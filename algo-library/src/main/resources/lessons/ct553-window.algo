@@ -1,0 +1,65 @@
+name=单字符重复子串的最大长度 · 按目标字母限制一个异字符
+topics=滑动窗口
+lc=1156
+slug=swap-for-longest-repeated-character-substring
+difficulty=2
+format=输入一行小写英文字母，输出至多一次交换后连续相同字母的最大长度。
+scene=固定目标字母 a，追踪窗口中第二个异字符出现时左边界如何变化。
+pre=一次交换至多能向目标区间补入一个目标字母，且整个区间不能比该字母的总数更长。
+idea=依次枚举目标字母，右端每次读入一个字符，若异字符多于一个就收缩左端。用窗口长度和总频次的较小值更新答案。
+proof=可行区间至多有一个异字符，因此这样的窗口涵盖所有答案。若窗外有目标字母可直接补齐。若目标字母全部在窗内，则把异字符移到窗口边缘即可保留少一位的连续段。
+vars=c 是目标字母编号，left 和 right 为窗口两端，bad 为异字符数，count 为频次表，best 是最优长度。
+invariant=每次收缩后窗口中至多一个异字符，且是以当前右端结尾的最长此类窗口。
+time=O(26n)，对每个字母两个端点各至多移动 n 次。
+space=O(26)，仅需字母频次表和几个下标。
+boundary=全相同时直接保留整串。所有字母互异时答案为一。
+mistakes=不能把 aaabaaa 直接判成七，整串只有六个 a。
+pitch=我给窗口留出一次修复机会。看到第二个异字符就收缩，再用字母总数限制能够达成的真实长度。
+template=public int maxRepOpt1(String text) {\n    int n = text.length();\n    int[] count = new int[26];\n    for (int i = 0; i < n; ++i) {\n        int c = text.charAt(i) - 'a';\n        ++count[c];\n    }\n    int best = 0;\n    for (int c = 0; c < 26; ++c) {\n        if (count[c] == 0) {\n            continue;\n        }\n        int left = 0, bad = 0;\n        for (int right = 0; right < n; ++right) {\n            if (text.charAt(right) - 'a' != c) {\n                ++bad;\n            }\n            while (bad > 1) {\n                if (text.charAt(left) - 'a' != c) {\n                    --bad;\n                }\n                ++left;\n            }\n            best = Math.max(best, Math.min(count[c], right - left + 1));\n        }\n    }\n    return best;\n}
+case=aaabaaa => 6
+case=ababa => 3
+case=aaaa => 4
+case=abcdef => 1
+case=aaabbaaa => 4
+case=a => 1
+run=String a=in.line(); in.check(a.matches("[a-z]{1,60}"),"请输入 1 至 60 个小写字母。"); return s.maxRepOpt1(a);
+%%
+    public int maxRepOpt1(String text) { // 按目标字母限制一个异字符。
+        int n = text.length(); // 记录文本长度。
+        //> t.row("文本",STRING,text).var("n",n).step(START,"记录文本长度。");
+        int[] count = new int[26]; // 按字母记录总数。
+        for (int i = 0; i < n; ++i) { // 逐个读取字母。
+            int c = text.charAt(i) - 'a'; // 计算从零编号的字母位置。
+            //> t.use("文本").focus(i).var("c",c).step(READ,"计算从零编号的字母位置。");
+            ++count[c]; // 交换不会改变字母总量。
+            //> t.row("总数",HASH,count).focus(c).quiz("该字母目前有几个？",count[c],"原计数加上刚读到的一项。").step(WRITE,"交换不会改变字母总量。");
+        }
+        int best = 0; // 当前尚未检查任何片段。
+        //> t.var("best",best).step(UPDATE_VARIABLE,"当前尚未检查任何片段。");
+        for (int c = 0; c < 26; ++c) { // 固定一个目标字母。
+            if (count[c] == 0) { // 跳过不存在的字母。
+                continue; // 检查下一个目标。
+            }
+            int left = 0, bad = 0; // 重置当前窗口。
+            //> t.use("总数").focus(c).var("c",c).step(UPDATE_VARIABLE,"重置当前窗口。");
+            for (int right = 0; right < n; ++right) { // 逐步向右扩展。
+            //> t.use("文本").focus(right).var("right",right).step(READ,"逐步向右扩展。");
+                if (text.charAt(right) - 'a' != c) { // 检查新字符是否偏离目标。
+                    ++bad; // 异字符数量加一。
+                    //> t.var("bad",bad).step(UPDATE_VARIABLE,"异字符数量加一。");
+                }
+                while (bad > 1) { // 超过一次交换的能力时收缩。
+                    if (text.charAt(left) - 'a' != c) { // 检查移出项是否为异字符。
+                        --bad; // 异字符离开窗口。
+                        //> t.var("bad",bad).step(UPDATE_VARIABLE,"异字符离开窗口。");
+                    }
+                    ++left; // 窗口左端右移。
+                    //> t.var("left",left).range(left,right+1).step(MOVE_POINTER,"窗口左端右移。");
+                }
+                best = Math.max(best, Math.min(count[c], right - left + 1)); // 不能超过目标字母的总数。
+                //> t.range(left,right+1).var("best",best).step(UPDATE_VARIABLE,"不能超过目标字母的总数。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"返回所有字母的最佳结果。");
+        return best; // 返回所有字母的最佳结果。
+    }

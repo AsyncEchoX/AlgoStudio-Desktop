@@ -1,0 +1,121 @@
+name=不同路径 III · 按访问集合合并路径数
+topics=递归与回溯,动态规划
+format=输入一行网格，行内用空格、行间用分号分隔。输出符合条件的路径数。
+lc=980
+slug=unique-paths-iii
+difficulty=3
+boundary=网格共有 2 至 9 格，恰有一个起点 1 和一个终点 2。空地用 0 表示，障碍用 −1 表示。不同的行走顺序分别计数。
+scene=观察两条到达同一格且走过相同位置的路线，检查它们能否共享后续的路径计数。
+pre=走过哪些格子与当前所在格共同决定后续选择。路径的具体先后顺序只影响已有方案数。
+idea=把已访问集合和当前格压成一个状态编号。按走过的格数逐层扩展，相同状态只入队一次，但所有到达它的路径数都累加。
+proof=每次转移都多走一格，队列取出某个状态时，它的所有前一层来源已处理完。相同状态的后续合法选择完全相同，因此合并计数不会丢失路径。只累加覆盖完整且终点正确的状态。
+vars=state 用 mask 乘总格数再加当前位置 id，ways 记录到达各状态的路径数，q 维护尚未展开的状态。
+invariant=每层处理完后，所有下一层状态的计数都等于走到该状态的合法路径总数。
+time=期望 O(N·2^N)。N 为总格数，每种集合至多对应 N 个终点，每个状态至多查看四个方向。
+space=O(N·2^N)。队列和哈希表只保存实际能到达的状态，最多覆盖全部集合与位置的组合。
+mistakes=重复到达同一状态需要增加方案数，但不能再次入队。只有第一次到达时才建立队列记录。
+pitch=我把已走格集合和落脚点相同的路线合并，按步数逐层转移计数，这样后续只需计算一次。
+template=public int uniquePathsIII(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int size = m * n;\n    int full = 0;\n    int start = 0;\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (grid[r][c] != -1) {\n                full |= 1 << (r * n + c);\n            }\n            if (grid[r][c] == 1) {\n                start = r * n + c;\n            }\n        }\n    }\n    int[] delta = {-1, 0, 1, 0, -1};\n    int first = (1 << start) * size + start;\n    int total = 0;\n    Map<Integer, Integer> ways = new LinkedHashMap<>();\n    ways.put(first, 1);\n    Deque<Integer> q = new ArrayDeque<>();\n    q.addLast(first);\n    while (!q.isEmpty()) {\n        int state = q.removeFirst();\n        int count = ways.get(state);\n        int mask = state / size;\n        int id = state % size;\n        int r = id / n;\n        int c = id % n;\n        if (grid[r][c] == 2) {\n            boolean complete = mask == full;\n            int gain = complete ? count : 0;\n            total += gain;\n            continue;\n        }\n        for (int d = 0; d < 4; ++d) {\n            int u = r + delta[d];\n            int v = c + delta[d + 1];\n            if (u >= 0 && u < m && v >= 0 && v < n) {\n                int to = u * n + v;\n                if (grid[u][v] != -1 && (mask & (1 << to)) == 0) {\n                    int next = (mask | (1 << to)) * size + to;\n                    if (!ways.containsKey(next)) {\n                        q.addLast(next);\n                    }\n                    ways.merge(next, count, Integer::sum);\n                }\n            }\n        }\n    }\n    return total;\n}
+case=1 0 0;0 0 2 => 1
+case=1 2 => 1
+case=1 2 0 => 0
+case=1 -1 2 => 0
+case=1 0 0;0 0 0;0 0 2 => 2
+case=1 0;2 -1 => 0
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 9 && a[0].length <= 9, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, -1, 2); int start = 0, end = 0; for (int[] row : a) for (int x : row) { if (x == 1) start++; if (x == 2) end++; } in.check(a.length * a[0].length <= 9 && start == 1 && end == 1, "最多九格，起点和终点各一个。"); return s.uniquePathsIII(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int uniquePathsIII(int[][] grid) { // 把已访问集合和当前格压成一个状态编号。按走过的格数逐层扩展，相同状态只入队一次，但所有到达它的路径数都累加。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "观察两条到达同一格且走过相同位置的路线，检查它们能否共享后续的路径计数。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int size = m * n; // 计算编号基数。
+        //> __view.begin("").scalar("m",m).scalar("n",n).scalar("size",size).show().step(UPDATE_VARIABLE, "计算编号基数。");
+        int full = 0; // 初始可走集合为空。
+        //> __view.begin("").scalar("size",size).scalar("full",full).show().step(UPDATE_VARIABLE, "初始可走集合为空。");
+        int start = 0; // 准备记录起点编号。
+        //> __view.begin("").scalar("full",full).scalar("start",start).show().step(UPDATE_VARIABLE, "准备记录起点编号。");
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("full",full).scalar("start",start).show().step(ENTER_LOOP, "读取本行下一格。");
+                //< __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("full",full).scalar("start",start).show().step(COMPARE, "跳过障碍。");
+                if (grid[r][c] != -1) { // 跳过障碍。
+                    full |= 1 << (r * n + c); // 将当前格加入必须覆盖的集合。
+                    //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("full",full).scalar("start",start).show().step(UPDATE_VARIABLE, "将当前格加入必须覆盖的集合。");
+                }
+                //< __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("full",full).scalar("start",start).show().step(COMPARE, "判断是否为起点。");
+                if (grid[r][c] == 1) { // 判断是否为起点。
+                    start = r * n + c; // 记录起点。
+                    //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("full",full).scalar("start",start).show().step(UPDATE_VARIABLE, "记录起点。");
+                }
+            }
+        }
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int first = (1 << start) * size + start; // 用集合与起点编号编码第一条记录。
+        //> __view.begin("").scalar("size",size).scalar("first",first).scalar("full",full).scalar("start",start).show().step(UPDATE_VARIABLE, "用集合与起点编号编码第一条记录。");
+        int total = 0; // 初始尚无完整路径。
+        //> __view.begin("").scalar("first",first).scalar("total",total).show().step(UPDATE_VARIABLE, "初始尚无完整路径。");
+        Map<Integer, Integer> ways = new LinkedHashMap<>(); // 按状态保存路线数量。
+        //> __view.begin("").scalar("first",first).lane("ways",HASH,ways).show().step(UPDATE_VARIABLE, "按状态保存路线数量。");
+        ways.put(first, 1); // 起点状态只有一种走法。
+        //> __view.begin("").scalar("first",first).lane("ways",HASH,ways).show().step(WRITE, "起点状态只有一种走法。");
+        Deque<Integer> q = new ArrayDeque<>(); // 准备按已走格数逐层处理。
+        //> __view.begin("").lane("q",QUEUE,q).lane("ways",HASH,ways).show().step(UPDATE_VARIABLE, "准备按已走格数逐层处理。");
+        q.addLast(first); // 先放入起点状态。
+        //> __view.begin("").lane("q",QUEUE,q).scalar("first",first).show().step(ENQUEUE, "先放入起点状态。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).scalar("total",total).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int state = q.removeFirst(); // 取出前一层已经汇总完成的状态。
+            //> __view.begin("").lane("q",QUEUE,q).scalar("state",state).scalar("total",total).show().step(DEQUEUE, "取出前一层已经汇总完成的状态。");
+            int count = ways.get(state); // 读取到达该状态的路径总数。
+            //> __view.begin("").scalar("state",state).scalar("count",count).scalar("total",total).show().step(UPDATE_VARIABLE, "读取到达该状态的路径总数。");
+            int mask = state / size; // 还原已走集合。
+            //> __view.begin("").scalar("state",state).scalar("mask",mask).scalar("total",total).show().step(UPDATE_VARIABLE, "还原已走集合。");
+            int id = state % size; // 还原当前格编号。
+            //> __view.begin("").scalar("state",state).scalar("mask",mask).scalar("id",id).show().step(UPDATE_VARIABLE, "还原当前格编号。");
+            int r = id / n; // 还原行下标。
+            //> __view.begin("").scalar("id",id).scalar("mask",mask).scalar("r",r).show().step(UPDATE_VARIABLE, "还原行下标。");
+            int c = id % n; // 还原列下标。
+            //> __view.begin("").grid("grid",grid,r,c).scalar("mask",mask).scalar("full",full).scalar("r",r).scalar("c",c).scalar("total",total).show().step(UPDATE_VARIABLE, "还原列下标。");
+            //< __view.begin("").grid("grid",grid,r,c).scalar("mask",mask).scalar("full",full).scalar("r",r).scalar("c",c).scalar("total",total).show().step(COMPARE, "一到终点就停止扩展。");
+            if (grid[r][c] == 2) { // 一到终点就停止扩展。
+                boolean complete = mask == full; // 对照两个掩码检查是否覆盖了所有非障碍格。
+                //> __view.begin("").grid("grid",grid,r,c).scalar("mask",mask).scalar("full",full).scalar("r",r).scalar("c",c).scalar("total",total).scalar("complete",complete).show().step(COMPARE, "已抵达终点，检查是否存在未走的空格。");
+                int gain = complete ? count : 0; // 提前到达终点的路线贡献为零。
+                //> __view.begin("").grid("grid",grid,r,c).scalar("mask",mask).scalar("full",full).scalar("r",r).scalar("c",c).scalar("total",total).scalar("complete",complete).scalar("gain",gain).show().step(READ, complete ? "全部格子都已走过，记录完整路线数。" : "还有格子未访问，这条路线无效。");
+                total += gain; // 计入有效路线后停止扩展当前状态。
+                //> __view.begin("").grid("grid",grid,r,c).scalar("mask",mask).scalar("full",full).scalar("r",r).scalar("c",c).scalar("total",total).scalar("complete",complete).scalar("gain",gain).show().step(UPDATE_VARIABLE, "累加本次有效路线数，不再从终点出发。");
+                continue; // 不允许离开终点后再回来。
+            }
+            for (int d = 0; d < 4; ++d) { // 尝试下一方向。
+            //> __view.begin("").grid("grid",grid,r,c).scalar("mask",mask).scalar("full",full).scalar("r",r).scalar("c",c).scalar("total",total).scalar("d",d).show().step(ENTER_LOOP, "尝试下一方向。");
+                int u = r + delta[d]; // 计算相邻行号。
+                //> __view.begin("").grid("grid",grid,r,c).scalar("mask",mask).scalar("full",full).scalar("r",r).scalar("c",c).scalar("total",total).scalar("d",d).scalar("u",u).show().step(UPDATE_VARIABLE, "计算相邻行号。");
+                int v = c + delta[d + 1]; // 计算相邻列号。
+                //> __view.begin("").grid("grid",grid,r,c).scalar("mask",mask).scalar("full",full).scalar("r",r).scalar("c",c).scalar("total",total).scalar("d",d).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算相邻列号。");
+                //< __view.begin("").grid("grid",grid,r,c).scalar("mask",mask).scalar("full",full).scalar("r",r).scalar("c",c).scalar("total",total).scalar("u",u).scalar("v",v).show().step(COMPARE, "只处理网格内的邻居。");
+                if (u >= 0 && u < m && v >= 0 && v < n) { // 只处理网格内的邻居。
+                    int to = u * n + v; // 算出相邻格编号。
+                    //> __view.begin("").grid("grid",grid,u,v,r,c).scalar("mask",mask).scalar("u",u).scalar("v",v).scalar("to",to).show().step(UPDATE_VARIABLE, "算出相邻格编号。");
+                    //< __view.begin("").grid("grid",grid,u,v,r,c).scalar("mask",mask).scalar("u",u).scalar("v",v).scalar("to",to).show().step(COMPARE, "排除障碍和已经走过的格子。");
+                    if (grid[u][v] != -1 && (mask & (1 << to)) == 0) { // 排除障碍和已经走过的格子。
+                        int next = (mask | (1 << to)) * size + to; // 加入相邻格并编码新状态。
+                        //> __view.begin("").grid("grid",grid,u,v,r,c).scalar("mask",mask).scalar("u",u).scalar("v",v).scalar("to",to).scalar("next",next).show().step(UPDATE_VARIABLE, "加入相邻格并编码新状态。");
+                        //< __view.begin("").grid("grid",grid,u,v,r,c).scalar("mask",mask).scalar("u",u).scalar("v",v).scalar("next",next).show().step(COMPARE, "首次生成该状态时才入队。");
+                        if (!ways.containsKey(next)) { // 首次生成该状态时才入队。
+                            q.addLast(next); // 安排在下一层处理。
+                            //> __view.begin("").lane("q",QUEUE,q).scalar("next",next).show().step(ENQUEUE, "安排在下一层处理。");
+                        }
+                        ways.merge(next, count, Integer::sum); // 把当前状态的所有路线加到新状态上。
+                        //> __view.begin("").lane("ways",HASH,ways).scalar("next",next).scalar("count",count).show().step(UPDATE_DP, "把当前状态的所有路线加到新状态上。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("grid",grid).scalar("total",total).show().step(RETURN_FUNCTION, "返回恰好覆盖所有可走格的路径数量。");
+        return total; // 返回恰好覆盖所有可走格的路径数量。
+    }

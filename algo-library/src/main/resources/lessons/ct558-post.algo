@@ -1,0 +1,68 @@
+name=监控二叉树 · 后序贪心补齐未覆盖孩子
+topics=二叉树
+format=一行紧凑层序，缺失节点写 null，空树用 []，输出最少台数。
+boundary=至多 63 个层序位置，每个节点值均为零。空树无需摄像头。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int minCameraCover(TreeNode root) {\n    int[] count = {0};\n    int state = visit(root, count);\n    if (state == 0) {\n        count[0]++;\n    }\n    return count[0];\n}\n\nprivate int visit(TreeNode node, int[] count) {\n    if (node == null) {\n        return 2;\n    }\n    int a = visit(node.left, count);\n    int b = visit(node.right, count);\n    if (a == 0 || b == 0) {\n        count[0]++;\n        return 1;\n    }\n    int state = a == 1 || b == 1 ? 2 : 0;\n    return state;\n}
+lc=968
+difficulty=3
+slug=binary-tree-cameras
+scene=从两个叶子向上看，确定哪一个共同节点可以同时覆盖这两个孩子。
+pre=空位不需要监控。孩子先返回是否需要父节点帮助。
+idea=用零、一、二表示未覆盖、装有相机、已覆盖。孩子需要帮助时给本节点装相机，最后检查根。
+proof=未覆盖的孩子只能由自己或其父补上。它的后代已经被处理，把额外相机从该孩子移到父节点不会破坏下面的覆盖，且能照顾兄弟和祖父。因此每次补装都可保留最优性。
+vars=count 记录台数，a、b 是左右状态。
+invariant=返回时除当前节点可能未覆盖外，其余子树均已覆盖。
+time=O(n)。每个节点合并两次返回值一次。
+space=O(h)。仅用递归栈和一个计数器。
+mistakes=根没有父节点，未覆盖时须单独安装。
+pitch=我让叶子先向上请求帮助，由父节点统一处理，最后单独检查根。
+case=0 0 null 0 0 => 1
+case=[] => 0
+case=0 => 1
+case=0 0 0 0 0 0 0 => 2
+case=0 null 0 null 0 null 0 => 2
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 0, 0); return s.minCameraCover(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int minCameraCover(TreeNode root) { // 后序处理相机。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "起初没有相机。");
+        int[] count = {0}; // 起初没有相机。
+        int state = visit(root, count); // 先处理所有后代。
+        //> __view.begin("").scalar("state", state).lane("count", ARRAY, count).show().step(WRITE, "先处理所有后代。");
+        //< __view.begin("").node("root", root).scalar("state", state).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "未覆盖的根须自己补装。");
+        if (state == 0) { // 未覆盖的根须自己补装。
+            count[0]++; // 补上最后一台。
+            //> __view.begin("").lane("count", ARRAY, count).show().step(WRITE, "补上最后一台。");
+        }
+        //< __view.begin("").lane("count", ARRAY, count).show().step(RETURN_FUNCTION, "返回安装总数。");
+        return count[0]; // 返回安装总数。
+    }
+
+    private int visit(TreeNode node, int[] count) { // 计算归属状态。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).lane("count", ARRAY, count).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "检查空位。");
+        if (node == null) { // 检查空位。
+            //< __view.begin("").lane("count", ARRAY, count).show().leave(2).step(RETURN_FUNCTION, "空位无需安装。");
+            return 2; // 空位无需安装。
+        }
+        int a = visit(node.left, count); // 查看左孩子。
+        //> __view.begin("").node("node", node).scalar("a", a).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "查看左孩子。");
+        int b = visit(node.right, count); // 查看右孩子。
+        //> __view.begin("").node("node", node).scalar("a", a).scalar("b", b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "查看右孩子。");
+        //< __view.begin("").node("node", node).scalar("a", a).scalar("b", b).lane("count", ARRAY, count).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这里要安装吗？", a==0 || b==0, "任一孩子未覆盖都需要安装。").step(COMPARE, "任一孩子未覆盖都需要安装。");
+        if (a == 0 || b == 0) { // 任一孩子未覆盖都需要安装。
+            count[0]++; // 一台即可覆盖两个直接孩子。
+            //> __view.begin("").node("node", node).lane("count", ARRAY, count).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "一台即可覆盖两个直接孩子。");
+            //< __view.begin("").node("node", node).lane("count", ARRAY, count).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(1).step(RETURN_FUNCTION, "标记本处已有相机。");
+            return 1; // 标记本处已有相机。
+        }
+        int state = a == 1 || b == 1 ? 2 : 0; // 孩子有相机就已覆盖，否则向父节点请求帮助。
+        //> __view.begin("").node("node", node).scalar("a", a).scalar("b", b).scalar("state", state).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "孩子有相机就已覆盖，否则向父节点请求帮助。");
+        //< __view.begin("").scalar("state", state).show().leave(state).step(RETURN_FUNCTION, "将本节点的状态交给父节点。");
+        return state; // 将本节点的状态交给父节点。
+    }

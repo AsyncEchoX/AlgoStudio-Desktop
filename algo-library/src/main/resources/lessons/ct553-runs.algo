@@ -1,0 +1,63 @@
+name=单字符重复子串的最大长度 · 合并间隔一位的同字母段
+topics=字符串,数组与双指针
+lc=1156
+slug=swap-for-longest-repeated-character-substring
+difficulty=2
+format=输入一行小写英文字母，输出至多一次交换后连续相同字母的最大长度。
+scene=将 aaabaaa 按连续的相同字母分成三段，观察中间只有一项时能否把前后两段合起来。
+pre=交换能补齐一处中断，若两段之间有两个不同位置待换，一次就不够。
+idea=逐个找到连续段，再从其末尾跳过一个字符，数一数后面连续的同字母。两段总长加一后受字母总数限制。
+proof=任何最终连续段要么来自延长一段，要么来自跨过单个异字符的两段。若没有多余字母可换入，把一端字母换到中间仍可得到两段长度之和。按每个原段开头枚举不会遗漏。
+vars=i 是原段起点，j 为其右开端，end 为跳过一个字符后继续向右的位置，count 保存总频次，best 为最佳长度。
+invariant=进入每轮时 i 指向一个新段的首字符，之前各段可实现的最优扩展都已计入。
+time=O(n)，每个连续段作为首段和后续段各最多扫描一次。
+space=O(26)，字母总数只需固定长度的表。
+boundary=原段延伸到末尾时仍可尝试从左侧补进一位，最终用总频次截断。
+mistakes=不能在合并后直接跳到第二段末尾，第二段还可能和它之后的第三段组成更好的结果。
+pitch=我按连续段推进，看看跳过一个异字符能否接上同字母段。再检查总数，决定是否真的有额外字母可以补进来。
+template=public int maxRepOpt1(String text) {\n    int n = text.length();\n    int[] count = new int[26];\n    for (int i = 0; i < n; ++i) {\n        int c = text.charAt(i) - 'a';\n        ++count[c];\n    }\n    int best = 0;\n    int i = 0;\n    while (i < n) {\n        int j = i + 1;\n        while (j < n && text.charAt(j) == text.charAt(i)) {\n            ++j;\n        }\n        int end = j + 1;\n        while (end < n && text.charAt(end) == text.charAt(i)) {\n            ++end;\n        }\n        int total = count[text.charAt(i) - 'a'];\n        best = Math.max(best, Math.min(total, end - i));\n        i = j;\n    }\n    return best;\n}
+case=aaabaaa => 6
+case=ababa => 3
+case=aaaa => 4
+case=abcdef => 1
+case=aaabbaaa => 4
+case=a => 1
+run=String a=in.line(); in.check(a.matches("[a-z]{1,60}"),"请输入 1 至 60 个小写字母。"); return s.maxRepOpt1(a);
+%%
+    public int maxRepOpt1(String text) { // 合并间隔一位的同字母段。
+        int n = text.length(); // 记录文本长度。
+        //> t.row("文本",STRING,text).var("n",n).step(START,"记录文本长度。");
+        int[] count = new int[26]; // 按字母记录总数。
+        for (int i = 0; i < n; ++i) { // 逐个读取字母。
+            int c = text.charAt(i) - 'a'; // 计算从零编号的字母位置。
+            //> t.use("文本").focus(i).var("c",c).step(READ,"计算从零编号的字母位置。");
+            ++count[c]; // 交换不会改变字母总量。
+            //> t.row("总数",HASH,count).focus(c).quiz("该字母目前有几个？",count[c],"原计数加上刚读到的一项。").step(WRITE,"交换不会改变字母总量。");
+        }
+        int best = 0; // 当前尚未检查任何片段。
+        //> t.var("best",best).step(UPDATE_VARIABLE,"当前尚未检查任何片段。");
+        int i = 0; // 从首段开始。
+        //> t.use("文本").focus(i).step(MOVE_POINTER,"从首段开始。");
+        while (i < n) { // 逐段处理。
+            int j = i + 1; // 先计入第一个字母。
+            //> t.focus(i).var("i",i).step(READ,"先计入第一个字母。");
+            while (j < n && text.charAt(j) == text.charAt(i)) { // 相同字母继续延伸。
+                ++j; // 将连续字母纳入首段。
+                //> t.range(i,j).var("j",j).step(MOVE_POINTER,"将连续字母纳入首段。");
+            }
+            int end = j + 1; // 越过一个可能被换掉的位置。
+            //> t.var("end",end).step(MOVE_POINTER,"越过一个可能被换掉的位置。");
+            while (end < n && text.charAt(end) == text.charAt(i)) { // 统计紧接其后的同字母段。
+                ++end; // 延长第二段。
+                //> t.range(i,end).var("end",end).step(MOVE_POINTER,"延长第二段。");
+            }
+            int total = count[text.charAt(i) - 'a']; // 确认可用字母总量。
+            //> t.var("total",total).step(READ,"确认可用字母总量。");
+            best = Math.max(best, Math.min(total, end - i)); // 比较合并长度与总量，更新最佳值。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"比较合并长度与总量，更新最佳值。");
+            i = j; // 下一次从相邻的新段出发。
+            //> t.var("i",i).step(MOVE_POINTER,"下一次从相邻的新段出发。");
+        }
+        //< t.step(RETURN_FUNCTION,"返回可实现的最大长度。");
+        return best; // 返回可实现的最大长度。
+    }

@@ -1489,6 +1489,42 @@ public final class RandomInputs {
             case "ct547-reverse" -> sample("bst-difference-stack");
             case "ct549-level" -> lines(pick(2,4),pick(0,9));
             case "ct550-divisor" -> random.nextBoolean()?Integer.toString((int)Math.pow(3,pick(0,19))):number(-30,4000);
+            default -> sample551(id);
+        };
+    }
+
+    private String sample551(String id) {
+        return switch (id) {
+            case "ct551-reach" -> {
+                int[][] clips=new int[length()][2];
+                for(int[] c:clips){c[0]=pick(0,6);c[1]=pick(c[0],10);}
+                clips[0][0]=0;
+                yield lines(grid(clips),pick(3,10));
+            }
+            case "ct552-series" -> number(0,80);
+            case "ct553-window" -> word("aabbc",pick(2,18));
+            case "ct554-seen" -> line(values(length(), -8, 16));
+            case "ct555-maxima" -> {
+                int n = pick(2, 5);
+                int[][] a = new int[n][];
+                for (int i=0; i<n; i++) a[i] = values(n, 0, 12);
+                yield grid(a);
+            }
+            case "ct556-stack" -> {
+                int[][] a = new int[3][3];
+                int[] order = distinct(4, 0, 8);
+                for (int i=0; i<4; i++) a[order[i]/3][order[i]%3] = i<2 ? i+1 : pick(-1, 0);
+                yield grid(a);
+            }
+            case "ct560-tree" -> {
+                int n = length();
+                int[] pid = distinct(n, 1, 100), ppid = new int[n];
+                for (int i=1; i<n; i++) ppid[i] = pid[pick(0, i-1)];
+                yield lines(line(pid), line(ppid), pid[pick(0, n-1)]);
+            }
+            case "ct557-sweeps" -> sample("unsorted-two-sweeps");
+            case "ct558-post" -> { int n=length(); yield encode(shape(new int[n],0,n)); }
+            case "ct559-write" -> { int[] a=values(2*length(),0,20); for (int i=0;i<a.length;i++) a[i]=a[i]*2+i%2; yield line(shuffle(a)); }
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

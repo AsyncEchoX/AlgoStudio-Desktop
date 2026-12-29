@@ -1,0 +1,45 @@
+name=视频拼接 · 枚举覆盖前缀的最后一段
+topics=动态规划
+lc=1024
+slug=video-stitching
+difficulty=2
+format=第一行输入片段矩阵，每行用分号分隔。第二行是目标时刻，输出最少片段数，无解返回 -1。
+scene=从一秒的目标开始逐步延长，每到一个时刻就寻找能覆盖最后一秒的片段。
+pre=最后一段可以从重叠处切入，只需前面的片段已经覆盖了它的开始时刻。
+idea=令每个前缀保存最少段数。枚举所有起点小于当前时刻且终点不早于该时刻的片段，把它接在其起点的最优前缀之后。
+proof=任一合法覆盖的最后一段都满足枚举条件，去掉它后前面至少覆盖到其起点。反过来最优前缀加上该段即可覆盖当前时刻，取最小值不会漏掉最优路线。
+vars=dp[i] 为覆盖到时刻 i 的最少段数，inf 是不可达标记，clip 为待试片段。
+invariant=确定 dp[i] 时，所有候选片段起点严格小于 i，对应的最少段数已经确定。
+time=O(mT)，每个目标时刻检查所有 m 个片段。
+space=O(T)，共保存 T+1 个前缀。
+boundary=时刻零需要零段，其余时刻初始不可达。不可达标记大于片段总数。
+mistakes=起点等于 i 的片段无法覆盖 i 之前的最后一秒，不能让状态依赖自己。
+pitch=我按目标时刻填表，只考虑能跨过最后一秒的片段，接在各自起点的最优答案后比较段数。
+template=public int videoStitching(int[][] clips, int time) {\n    int inf = clips.length + 1;\n    int[] dp = new int[time + 1];\n    for (int i = 1; i <= time; ++i) {\n        dp[i] = inf;\n        for (int[] clip : clips) {\n            if (clip[0] < i && clip[1] >= i) {\n                dp[i] = Math.min(dp[i], dp[clip[0]] + 1);\n            }\n        }\n    }\n    return dp[time] == inf ? -1 : dp[time];\n}
+case=0 2;1 5;4 7;0 1|7 => 3
+case=0 2;3 4|4 => -1
+case=0 9|3 => 1
+case=0 1;1 2|2 => 2
+case=1 4|3 => -1
+run=int[][] a=in.grid(); in.range(a.length,1,24); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,0,40); for(int[] row:a) in.check(row[0]<=row[1],"起点不能晚于终点。"); int k=in.range(in.num(),1,40); return s.videoStitching(a, k);
+%%
+    public int videoStitching(int[][] clips, int time) { // 枚举覆盖前缀的最后一段。
+        int inf = clips.length + 1; // 用比片段总数大的数表示无解。
+        //> t.row("目标",new int[]{time}).var("inf",inf).step(START,"用比片段总数大的数表示无解。");
+        int[] dp = new int[time + 1]; // 空前缀需要零段。
+        //> t.row("最少段数",DP,dp).focus(0).step(UPDATE_DP,"空前缀需要零段。");
+        for (int i = 1; i <= time; ++i) { // 依次延长目标。
+            dp[i] = inf; // 先假设不能到达。
+            //> t.row("最少段数",DP,dp).focus(i).step(UPDATE_DP,"先假设不能到达。");
+            for (int[] clip : clips) { // 查看候选片段。
+            //> t.row("片段",clip).var("i",i).step(READ,"查看候选片段。");
+                //< t.quiz("能覆盖最后一秒吗？",clip[0]<i&&clip[1]>=i,"必须早于目标开始且不早于目标结束。").step(COMPARE,"判断片段能否覆盖最后一个单位区间。");
+                if (clip[0] < i && clip[1] >= i) { // 判断片段能否覆盖最后一个单位区间。
+                    dp[i] = Math.min(dp[i], dp[clip[0]] + 1); // 在起点处接入这一段，尝试改进答案。
+                    //> t.row("最少段数",DP,dp).focus(i).deps(clip[0]).step(UPDATE_DP,"在起点处接入这一段，尝试改进答案。");
+                }
+            }
+        }
+        //< t.use("最少段数").focus(time).step(RETURN_FUNCTION,"将不可达标记转换为负一。");
+        return dp[time] == inf ? -1 : dp[time]; // 将不可达标记转换为负一。
+    }

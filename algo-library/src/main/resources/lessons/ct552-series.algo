@@ -1,0 +1,40 @@
+name=硬币 · 固定大硬币并用等差求和
+topics=数学
+lc=811
+slug=coin-lcci
+difficulty=2
+format=输入一行金额 n，输出不同硬币组合数对 1000000007 取余的结果。
+scene=固定 25 分硬币的枚数，比较还能选几枚 10 分以及随之变化的 5 分硬币选择数。
+pre=确定三种大面值的数量后，剩余金额只能用一分硬币补齐，补法唯一。
+idea=设扣除 25 分硬币后剩 r，最多用 d 枚 10 分硬币。选 j 枚时，5 分硬币有 ⌊r/5⌋−2j+1 种选择。将这些选择数相加。
+proof=j 从零到 d 的各组互不重叠，求和得到 (d+1)(⌊r/5⌋+1−d)。所有可能的 25 分枚数也恰好枚举一次，合计即全部方案。
+vars=r 表示未分配金额，d 是可用的最多 10 分硬币数，group 是当前组的组合数，ways 为累计答案。
+invariant=进入下一轮前，已统计所有使用更少 25 分硬币的组合。
+time=O(n/25+1)，每轮用一次公式求和。
+space=O(1)，只需金额和计数变量。乘法使用宽整数以容纳中间结果。
+boundary=r 为零时只有不再取币这一种，金额不足五时也只有一种。
+mistakes=5 分硬币允许使用零枚，漏掉这一项会使每组少算一种。
+pitch=我先固定最大的面值，再把剩余两种大币的选择数排成等差数列。最后一分硬币自动补齐，无需枚举。
+template=public int waysToChange(int n) {\n    long ways = 0;\n    for (int r = n; r >= 0; r -= 25) {\n        int d = r / 10;\n        long group = (d + 1L) * (r / 5 + 1 - d);\n        ways = (ways + group) % 1000000007;\n    }\n    return (int) ways;\n}
+case=10 => 4
+case=0 => 1
+case=5 => 2
+case=25 => 13
+case=1 => 1
+run=return s.waysToChange(in.range(in.num(),0,300));
+%%
+    public int waysToChange(int n) { // 固定大硬币并用等差求和。
+        long ways = 0; // 从零开始累计各组。
+        //> t.row("金额",new int[]{n}).var("ways",ways).step(START,"从零开始累计各组。");
+        for (int r = n; r >= 0; r -= 25) { // 每轮多使用一枚 25 分硬币。
+        //> t.var("r",r).step(READ,"每轮多使用一枚 25 分硬币。");
+            int d = r / 10; // 计算 10 分硬币的上限。
+            //> t.var("d",d).quiz("最多能用几枚 10 分硬币？",d,"剩余金额除以十向下取整。").step(UPDATE_VARIABLE,"计算 10 分硬币的上限。");
+            long group = (d + 1L) * (r / 5 + 1 - d); // 用项数乘平均值求本组方案数。
+            //> t.row("剩余与组合",new long[]{r,group}).var("group",group).step(UPDATE_VARIABLE,"用项数乘平均值求本组方案数。");
+            ways = (ways + group) % 1000000007; // 累加这一组并按要求取余。
+            //> t.var("ways",ways).step(UPDATE_VARIABLE,"累加这一组并按要求取余。");
+        }
+        //< t.step(RETURN_FUNCTION,"返回所有方案数的余数。");
+        return (int) ways; // 返回所有方案数的余数。
+    }

@@ -1,0 +1,41 @@
+name=硬币 · 完全背包正序累计
+topics=动态规划
+lc=811
+slug=coin-lcci
+difficulty=2
+format=输入一行金额 n，输出不同硬币组合数对 1000000007 取余的结果。
+scene=先只用一分硬币凑钱，再逐种加入大面值。观察加入五分面额后金额十的方案数。
+pre=每种面值可以无限次选择，处理该面值时要从小到大更新金额。
+idea=按面值逐轮扩充组合。金额 j 的旧值是不选当前硬币的方案数，再加入至少用一枚的方案数。
+proof=至少使用一枚当前硬币的组合去掉一枚后，恰好得到已允许当前硬币的较小金额组合。按面值分组不会重复计算使用顺序。
+vars=coins 为四种面值，dp[j] 表示用已处理面值凑 j 分的组合数，coin 为当前面值。
+invariant=完成一种面值后，每个金额的计数已包含这种面值任意次，但没有用到后面的面值。
+time=O(4n+1)，四种面值分别扫描一次金额表。
+space=O(n+1)，保存一行组合数。
+boundary=金额零必须有一种空组合，面值大于金额时无需更新。
+mistakes=金额放在外层会把不同拿取顺序重复计数。逆序更新金额又会限制一种面值只能选一次。
+pitch=我每次只开放一种新面值，用较小金额的当前结果增加大金额的方案数。按面值固定顺序，就不会重复算排列。
+template=public int waysToChange(int n) {\n    int[] coins = {1, 5, 10, 25};\n    int[] dp = new int[n + 1];\n    dp[0] = 1;\n    for (int coin : coins) {\n        for (int j = coin; j <= n; ++j) {\n            dp[j] = (dp[j] + dp[j - coin]) % 1000000007;\n        }\n    }\n    return dp[n];\n}
+case=10 => 4
+case=0 => 1
+case=5 => 2
+case=25 => 13
+case=1 => 1
+run=return s.waysToChange(in.range(in.num(),0,300));
+%%
+    public int waysToChange(int n) { // 完全背包正序累计。
+        int[] coins = {1, 5, 10, 25}; // 按面值依次开放四种硬币。
+        //> t.row("面值",coins).step(START,"按面值依次开放四种硬币。");
+        int[] dp = new int[n + 1]; // 每个金额保留一个计数。
+        dp[0] = 1; // 零金额有一种空组合。
+        //> t.row("组合数",DP,dp).focus(0).quiz("不取硬币有几种方式？",1,"空组合只能有一种。").step(UPDATE_DP,"零金额有一种空组合。");
+        for (int coin : coins) { // 加入新面值。
+        //> t.var("coin",coin).step(READ,"加入新面值。");
+            for (int j = coin; j <= n; ++j) { // 正向更新允许同一硬币重复选用。
+                dp[j] = (dp[j] + dp[j - coin]) % 1000000007; // 把至少使用一枚当前硬币的组合加入原计数。
+                //> t.row("组合数",DP,dp).focus(j).deps(j-coin).var("j",j).var("组合",dp[j]).step(UPDATE_DP,"把至少使用一枚当前硬币的组合加入原计数。");
+            }
+        }
+        //< t.focus(n).step(RETURN_FUNCTION,"返回目标金额的计数。");
+        return dp[n]; // 返回目标金额的计数。
+    }

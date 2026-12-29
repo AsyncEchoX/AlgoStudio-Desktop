@@ -1,0 +1,58 @@
+name=保持城市天际线 · 逐格十字扫描
+topics=贪心,数组与双指针
+format=输入一行方阵，行内用空格、行间用分号分隔。输出最大增高量之和。
+lc=807
+slug=max-increase-to-keep-city-skyline
+difficulty=2
+boundary=网格边长为 1 至 8，高度是 0 至 100 的整数。空地也可以建楼，不允许降低原高度。
+scene=为每栋楼单独沿十字方向扫描，找到限制它继续增高的行或列。
+pre=每栋楼的高度只能受所在行和列影响，不必检查网格其他位置。
+idea=固定当前楼，再同步扫描整行和整列。用两个局部最大值计算增高上限，处理下一栋楼时重新计算。
+proof=局部行列扫描得到该格的两个方向约束，任何合法增高都不能越过其中之一。同时增高到两个上界的较小值不会改变原本的行列最高点，故逐格相加就是最优总量。
+vars=highRow 与 highCol 是本轮扫描的行列最高值，i 同时控制行列扫描位置，total 是累计增量。
+invariant=内层循环每轮过后，两个最高值分别覆盖当前行、当前列已读的全部位置。
+time=O(n³)。对 n² 个格子分别扫描 n 次。
+space=O(1)。不保存整张行列最大值表，只保留局部最大高度。
+mistakes=换到下一格时必须重置两个局部最大值，否则会把其他行列的高楼当成当前限制。
+pitch=我为每一栋楼现场查找行列最高点，用更多重复扫描换取常数额外空间。
+template=public int maxIncreaseKeepingSkyline(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int total = 0;\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            int highRow = 0;\n            int highCol = 0;\n            for (int i = 0; i < n; ++i) {\n                highRow = Math.max(highRow, grid[r][i]);\n                highCol = Math.max(highCol, grid[i][c]);\n            }\n            int cap = Math.min(highRow, highCol);\n            total += cap - grid[r][c];\n        }\n    }\n    return total;\n}
+case=1 3;4 2 => 3
+case=0 => 0
+case=0 0;0 0 => 0
+case=2 0;0 2 => 4
+case=3 0 8 4;2 4 5 7;9 2 6 3;0 3 1 0 => 35
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 8 && a[0].length <= 8 && a.length == a[0].length, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 100);  return s.maxIncreaseKeepingSkyline(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxIncreaseKeepingSkyline(int[][] grid) { // 固定当前楼，再同步扫描整行和整列。用两个局部最大值计算增高上限，处理下一栋楼时重新计算。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "为每栋楼单独沿十字方向扫描，找到限制它继续增高的行或列。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int total = 0; // 初始增量为零。
+        //> __view.begin("").grid("grid",grid).scalar("total",total).show().step(UPDATE_VARIABLE, "初始增量为零。");
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("total",total).show().step(ENTER_LOOP, "读取本行下一格。");
+                int highRow = 0; // 从零开始扫描本行。
+                //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("total",total).scalar("highRow",highRow).show().step(UPDATE_VARIABLE, "从零开始扫描本行。");
+                int highCol = 0; // 从零开始扫描本列。
+                //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("total",total).scalar("highRow",highRow).scalar("highCol",highCol).show().step(UPDATE_VARIABLE, "从零开始扫描本列。");
+                for (int i = 0; i < n; ++i) { // 沿两个方向分别检查一个格子。
+                //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("total",total).scalar("highRow",highRow).scalar("highCol",highCol).scalar("i",i).show().step(ENTER_LOOP, "沿两个方向分别检查一个格子。");
+                    highRow = Math.max(highRow, grid[r][i]); // 比较当前行内的高度。
+                    //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("total",total).scalar("highRow",highRow).scalar("highCol",highCol).scalar("i",i).show().step(UPDATE_VARIABLE, "比较当前行内的高度。");
+                    highCol = Math.max(highCol, grid[i][c]); // 比较当前列内的高度。
+                    //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("total",total).scalar("highRow",highRow).scalar("highCol",highCol).scalar("i",i).show().step(UPDATE_VARIABLE, "比较当前列内的高度。");
+                }
+                int cap = Math.min(highRow, highCol); // 选择限制较严格的方向。
+                //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("total",total).scalar("highRow",highRow).scalar("highCol",highCol).scalar("cap",cap).show().step(UPDATE_VARIABLE, "选择限制较严格的方向。");
+                total += cap - grid[r][c]; // 累计当前格能增加的高度。
+                //> __view.begin("").grid("grid",grid,r,c).scalar("r",r).scalar("c",c).scalar("total",total).scalar("highRow",highRow).scalar("highCol",highCol).scalar("cap",cap).show().step(UPDATE_VARIABLE, "累计当前格能增加的高度。");
+            }
+        }
+        //< __view.begin("").grid("grid",grid).scalar("total",total).show().step(RETURN_FUNCTION, "所有高度上限可同时达到，返回总增量。");
+        return total; // 所有高度上限可同时达到，返回总增量。
+    }

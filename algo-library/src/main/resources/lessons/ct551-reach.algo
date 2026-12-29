@@ -1,0 +1,57 @@
+name=视频拼接 · 按起点记录最远延伸
+topics=贪心
+lc=1024
+slug=video-stitching
+difficulty=2
+format=第一行输入片段矩阵，每行用分号分隔。第二行是目标时刻，输出最少片段数，无解返回 -1。
+scene=观察两个起点相同、时长不同的片段，检查较短者能否让覆盖更远。
+pre=已有片段覆盖到时刻 i 时，所有起点不晚于 i 的片段都可以直接拼接。
+idea=按起点记录最长覆盖。在当前覆盖区间内维护可供下一次选择的最远终点，到达边界才使用一段。
+proof=相同起点保留最长片段不会削弱覆盖。若 k 段可达最远位置为 end，则再加一段的最远终点恰为所有起点不晚于 end 的片段终点最大值。逐层推进首次到达目标时段数最少。
+vars=reach 保存各起点的最远终点，end 是已选片段的覆盖边界，far 表示再用一段能达到的最远时刻，used 统计片段。
+invariant=处理时刻 i 后，far 覆盖所有起点不大于 i 的候选终点。
+time=O(m+T)，m 段视频和 T 个时间点各扫描一次。
+space=O(T)，保存目标之前每个起点的最远终点。
+boundary=恰好首尾相接可以拼接，长度为零的片段不能使覆盖前进。
+mistakes=不要每次看到更远终点就马上加一，当前覆盖区间内可能还有更好的候选。
+pitch=我等到旧覆盖区间耗尽才增加一次选择。此时能达到的最远终点就是下一轮的边界。
+template=public int videoStitching(int[][] clips, int time) {\n    int[] reach = new int[time];\n    for (int[] clip : clips) {\n        if (clip[0] < time) {\n            int start = clip[0];\n            reach[start] = Math.max(reach[start], clip[1]);\n        }\n    }\n    int used = 0, end = 0, far = 0;\n    for (int i = 0; i < time; ++i) {\n        far = Math.max(far, reach[i]);\n        if (i == end) {\n            if (far <= end) {\n                return -1;\n            }\n            end = far;\n            ++used;\n        }\n    }\n    return used;\n}
+case=0 2;1 5;4 7;0 1|7 => 3
+case=0 2;3 4|4 => -1
+case=0 9|3 => 1
+case=0 1;1 2|2 => 2
+case=1 4|3 => -1
+run=int[][] a=in.grid(); in.range(a.length,1,24); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,0,40); for(int[] row:a) in.check(row[0]<=row[1],"起点不能晚于终点。"); int k=in.range(in.num(),1,40); return s.videoStitching(a, k);
+%%
+    public int videoStitching(int[][] clips, int time) { // 按起点记录最远延伸。
+        int[] reach = new int[time]; // 记录各起点的最远终点。
+        //> t.row("终点",reach).var("目标",time).step(START,"记录各起点的最远终点。");
+        for (int[] clip : clips) { // 逐段读取时间范围。
+        //> t.row("片段",clip).step(READ,"逐段读取时间范围。");
+            //< t.quiz("起点在目标之前吗？",clip[0]<time,"只有这样的片段可能覆盖尚未完成的部分。").step(COMPARE,"起点已在目标之后的片段无需考虑。");
+            if (clip[0] < time) { // 起点已在目标之后的片段无需考虑。
+                int start = clip[0]; // 取出开始时刻。
+                reach[start] = Math.max(reach[start], clip[1]); // 相同起点只留最远终点。
+                //> t.row("终点",reach).focus(start).step(WRITE,"相同起点只留最远终点。");
+            }
+        }
+        int used = 0, end = 0, far = 0; // 从时刻零开始覆盖。
+        //> t.var("used",used).var("end",end).step(UPDATE_VARIABLE,"从时刻零开始覆盖。");
+        for (int i = 0; i < time; ++i) { // 检查所有可能起点。
+            far = Math.max(far, reach[i]); // 合并当前位置能带来的延伸。
+            //> t.use("终点").focus(i).var("far",far).step(READ,"合并当前位置能带来的延伸。");
+            //< t.var("i",i).step(COMPARE,"只有抵达已有边界才增加片段。");
+            if (i == end) { // 只有抵达已有边界才增加片段。
+                if (far <= end) { // 没有片段能越过当前边界。
+                    //< t.step(RETURN_FUNCTION,"存在无法跨过的缺口。");
+                    return -1; // 存在无法跨过的缺口。
+                }
+                end = far; // 选取能到达最远处的片段。
+                //> t.var("end",end).step(MOVE_POINTER,"选取能到达最远处的片段。");
+                ++used; // 已用片段数加一。
+                //> t.var("used",used).step(UPDATE_VARIABLE,"已用片段数加一。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"目标已完整覆盖，返回最少片段数。");
+        return used; // 目标已完整覆盖，返回最少片段数。
+    }

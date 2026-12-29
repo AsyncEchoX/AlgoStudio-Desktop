@@ -1,0 +1,57 @@
+name=杀死进程 · 逐个进程追溯父链
+topics=图论,哈希表
+format=第一行输入进程编号数组，第二行输入对应的父编号，第三行输入目标编号。输出受影响的编号数组。
+lc=582
+slug=kill-process
+difficulty=2
+boundary=进程数为 1 至 16，编号在 1 至 100 之间。两个数组等长，根唯一，其他父编号存在且无环。目标必须在树内。
+scene=从进程 10 沿父链向上走到 5，再检查进程 1 的父链为何不会经过目标。
+pre=每个非根进程都有唯一父进程。一个进程属于目标子树，当且仅当从它向上能遇到目标。
+idea=按输入顺序逐一查询，每次从本人开始沿父链上溯。到达目标就收录原编号，到达零则跳过。
+proof=树上每个节点到根都有唯一的路径。目标在这条路径上等价于当前节点是目标自身或其后代。按原编号顺序逐个判断自然保持输出次序。
+vars=parent 把编号映射到父编号，x 是待判断的原编号，u 是正沿父链移动的游标，out 收录命中项。
+invariant=每次循环前，u 仍在从 x 到根的路径上，已越过的位置均不等于目标。
+time=期望 O(nh)。n 是进程数，h 是树高，链状树最坏为平方时间。
+space=O(n)。保存父编号映射，不需要额外的队列或受影响集合。
+mistakes=必须从本人而不是父亲开始查，否则会漏掉目标进程本身。
+pitch=我逐个检查每个进程的祖先。遇到目标就把这个进程加入结果，树浅时这种方法直接，树深时会重复走相同的父链。
+template=public List<Integer> killProcess(int[] pid, int[] ppid, int kill) {\n    int n = pid.length;\n    Map<Integer, Integer> parent = new LinkedHashMap<>();\n    for (int i = 0; i < n; ++i) {\n        parent.put(pid[i], ppid[i]);\n    }\n    List<Integer> out = new ArrayList<>();\n    for (int x : pid) {\n        int u = x;\n        while (u != 0 && u != kill) {\n            u = parent.get(u);\n        }\n        if (u == kill) {\n            out.add(x);\n        }\n    }\n    return out;\n}
+case=1 3 10 5|3 0 5 3|5 => [10, 5]
+case=1|0|1 => [1]
+case=4 3 2 1|3 2 1 0|1 => [4, 3, 2, 1]
+case=4 3 2 1|3 2 1 0|4 => [4]
+case=2 9 7 6 1|9 0 9 2 2|2 => [2, 6, 1]
+run=int[] pid = in.ints(), ppid = in.ints(); int kill = in.num(); int n = in.range(pid.length, 1, 16); in.check(ppid.length == n, "父子编号数组需要等长。"); Map<Integer, Integer> parent = new HashMap<>(); int roots = 0; for (int i = 0; i < n; ++i) { in.range(pid[i], 1, 100); parent.put(pid[i], ppid[i]); if (ppid[i] == 0) roots++; } in.check(parent.size() == n && roots == 1 && parent.containsKey(kill), "检查编号、根或目标。"); for (int x : pid) { for (int i = 0; i < n && x != 0; i++) x = parent.getOrDefault(x, -1); in.check(x == 0, "父链必须到达根。"); } return s.killProcess(pid, ppid, kill);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> killProcess(int[] pid, int[] ppid, int kill) { // 按输入顺序逐一查询，每次从本人开始沿父链上溯。到达目标就收录原编号，到达零则跳过。
+        //< __view.begin("").lane("pid",ARRAY,pid).lane("ppid",ARRAY,ppid).scalar("kill",kill).show().quiz("目标进程编号是多少？", kill, "第三行指定目标进程。").step(START, "从进程 10 沿父链向上走到 5，再检查进程 1 的父链为何不会经过目标。");
+        int n = pid.length; // 读取元素个数。
+        //> __view.begin("").lane("pid",ARRAY,pid).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        Map<Integer, Integer> parent = new LinkedHashMap<>(); // 按进程编号索引父编号。
+        //> __view.begin("").lane("pid",ARRAY,pid).lane("parent",HASH,parent).show().step(UPDATE_VARIABLE, "按进程编号索引父编号。");
+        for (int i = 0; i < n; ++i) { // 读取一个节点和它的父编号。
+        //> __view.begin("").lane("pid",ARRAY,pid,"i",i).lane("ppid",ARRAY,ppid,"i",i).scalar("i",i).show().step(ENTER_LOOP, "读取一个节点和它的父编号。");
+            parent.put(pid[i], ppid[i]); // 记录上溯所需的下一跳。
+            //> __view.begin("").lane("pid",ARRAY,pid,"i",i).lane("ppid",ARRAY,ppid,"i",i).scalar("i",i).lane("parent",HASH,parent).show().step(WRITE, "记录上溯所需的下一跳。");
+        }
+        List<Integer> out = new ArrayList<>(); // 准备按原数组顺序收集结果。
+        //> __view.begin("").lane("pid",ARRAY,pid).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备按原数组顺序收集结果。");
+        for (int x : pid) { // 按原序检查一个进程。
+        //> __view.begin("").lane("pid",ARRAY,pid).lane("out",RESULT,out).scalar("x",x).scalar("kill",kill).show().step(READ, "按原序检查一个进程。");
+            int u = x; // 从当前进程本身开始。
+            //> __view.begin("").lane("pid",ARRAY,pid).lane("out",RESULT,out).scalar("x",x).scalar("kill",kill).scalar("u",u).show().step(UPDATE_VARIABLE, "从当前进程本身开始。");
+            while (u != 0 && u != kill) { // 尚未到根外也未找到目标。
+            //> __view.begin("").lane("pid",ARRAY,pid).lane("out",RESULT,out).scalar("x",x).scalar("kill",kill).scalar("u",u).show().step(ENTER_LOOP, "尚未到根外也未找到目标。");
+                u = parent.get(u); // 上溯到父进程。
+                //> __view.begin("").lane("pid",ARRAY,pid).lane("out",RESULT,out).scalar("x",x).scalar("kill",kill).scalar("u",u).lane("parent",HASH,parent).show().step(MOVE_POINTER, "上溯到父进程。");
+            }
+            //< __view.begin("").lane("pid",ARRAY,pid).lane("out",RESULT,out).scalar("x",x).scalar("kill",kill).scalar("u",u).show().step(COMPARE, "路径经过目标则此进程受影响。");
+            if (u == kill) { // 路径经过目标则此进程受影响。
+                out.add(x); // 加入当前进程的原编号。
+                //> __view.begin("").lane("pid",ARRAY,pid).lane("out",RESULT,out).scalar("x",x).scalar("kill",kill).show().step(WRITE, "加入当前进程的原编号。");
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).scalar("kill",kill).show().step(RETURN_FUNCTION, "返回受影响的进程列表。");
+        return out; // 返回受影响的进程列表。
+    }

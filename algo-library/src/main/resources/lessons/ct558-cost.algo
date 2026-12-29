@@ -1,0 +1,58 @@
+name=监控二叉树 · 三种覆盖条件的树形动态规划
+topics=二叉树
+format=一行紧凑层序，缺失节点写 null，空树用 []，输出最少台数。
+boundary=至多 63 个层序位置，每个节点值均为零。空树无需摄像头。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int minCameraCover(TreeNode root) {\n    int[] costs = visit(root);\n    return costs[1];\n}\n\nprivate int[] visit(TreeNode node) {\n    if (node == null) {\n        return new int[]{1000000, 0, 0};\n    }\n    int[] a = visit(node.left);\n    int[] b = visit(node.right);\n    int put = 1 + a[2] + b[2];\n    int full = Math.min(put, Math.min(a[0] + b[1], a[1] + b[0]));\n    int relax = Math.min(put, a[1] + b[1]);\n    return new int[]{put, full, relax};\n}
+lc=968
+difficulty=3
+slug=binary-tree-cameras
+scene=为叶子列出自己装相机、必须被覆盖和允许依靠父亲三种成本。
+pre=是否允许父节点提供帮助，决定当前子树内部的约束强度。
+idea=按后序计算装机成本、全覆盖成本以及允许根未覆盖的成本。分别组合左右子树的对应最优解。
+proof=装机时两孩子可依靠本点。若不装且必须覆盖，就要求至少一个孩子装机；若本点可依靠父亲，两个孩子只需各自全覆盖。这些选择穷尽全部合法情况，取最小即最优。
+vars=put、full 和 relax 对应装机、全覆盖和可依靠父节点三种条件。
+invariant=每次返回三项代价时，除根以外的后代都已覆盖。
+time=O(n)。每个节点计算三种常数规模的组合。
+space=O(h)。深度为树高，每层保留两个三元组。
+mistakes=空节点不允许安装，第一项应设成不可能的高成本。
+pitch=我分别回答三个限制程度不同的子问题，整棵树最终只读取全覆盖成本。
+case=0 0 null 0 0 => 1
+case=[] => 0
+case=0 => 1
+case=0 0 0 0 0 0 0 => 2
+case=0 null 0 null 0 null 0 => 2
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 0, 0); return s.minCameraCover(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int minCameraCover(TreeNode root) { // 求整棵树的全覆盖成本。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "从整树开始分解。");
+        int[] costs = visit(root); // 从整树开始分解。
+        //< __view.begin("").lane("costs", DP, costs).show().step(RETURN_FUNCTION, "根不能等待父节点。");
+        return costs[1]; // 根不能等待父节点。
+    }
+
+    private int[] visit(TreeNode node) { // 计算三种覆盖条件的最少台数。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "首先判断是否到达空位。");
+        if (node == null) { // 首先判断是否到达空位。
+            //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave("空").step(RETURN_FUNCTION, "空位无法安装，其余要求自动满足。");
+            return new int[]{1000000, 0, 0}; // 空位无法安装，其余要求自动满足。
+        }
+        int[] a = visit(node.left); // 取得左侧三种代价。
+        //> __view.begin("").node("node", node).lane("a", DP, a).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "取得左侧三种代价。");
+        int[] b = visit(node.right); // 取得右侧三种代价。
+        //> __view.begin("").node("node", node).lane("a", DP, a).lane("b", DP, b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "取得右侧三种代价。");
+        int put = 1 + a[2] + b[2]; // 装机后两个孩子都可向本节点求助。
+        //> __view.begin("").node("node", node).lane("a", DP, a).lane("b", DP, b).scalar("put", put).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前装机的总代价是多少？", put, "装机后两个孩子都可向本节点求助。").step(UPDATE_DP, "装机后两个孩子都可向本节点求助。");
+        int full = Math.min(put, Math.min(a[0] + b[1], a[1] + b[0])); // 本节点或某个孩子必须装机。
+        //> __view.begin("").node("node", node).scalar("put", put).scalar("full", full).lane("a", DP, a).lane("b", DP, b).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_DP, "本节点或某个孩子必须装机。");
+        int relax = Math.min(put, a[1] + b[1]); // 允许依靠父节点时可以只覆盖两侧。
+        //> __view.begin("").node("node", node).scalar("put", put).scalar("full", full).scalar("relax", relax).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_DP, "允许依靠父节点时可以只覆盖两侧。");
+        //< __view.begin("").scalar("put", put).scalar("full", full).scalar("relax", relax).show().leave(full).step(RETURN_FUNCTION, "返回代价表。");
+        return new int[]{put, full, relax}; // 返回代价表。
+    }

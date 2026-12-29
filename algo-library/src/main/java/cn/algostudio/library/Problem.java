@@ -110,6 +110,8 @@ public record Problem(int number,String slug,boolean related) {
             case "calculator-lcci" -> "面试题 16.26";
             case "longest-word-lcci" -> "面试题 17.15";
             case "ji-qi-ren-de-yun-dong-fan-wei-lcof" -> "LCR 130";
+            case "coin-lcci" -> "面试题 08.11";
+            case "sub-sort-lcci" -> "面试题 16.16";
             default -> Integer.toString(number);
         };
     }
