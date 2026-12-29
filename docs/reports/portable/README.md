@@ -53,7 +53,21 @@
 - [从交接版恢复](upgrade-from-500.txt)使用 `27ceac9` 的 1,148 个课例初始化临时档案。测试程序改用 7 个迁移课例作为打开的标签，重新编译新旧版本对应的 C++ 程序。逐项检查原课例 ID、笔记、熟练度、收藏、测验、复习日期、语言、速度、主题和断点，同时核对 7 个标签的输入、步骤、当前高亮和可见草稿。树状数组和线段树共用一个总榜名次，两者的原 ID 和草稿仍分别保留。
 - [实验室抽查](lab-1160.tsv)覆盖最后 40 题、涉及线程的课例及部分回归样例，共 98 课例、455 组输入。各例独立执行 CPython 3.14.10、判题进程和实验室调试，48,968 个行事件与断点一一对应，47,000 次生成非空画布。3,086 次变量快照触及显示上限。进程限制只在临时副本中使用 Linux 的 512 MiB 地址空间限制，未修改 Windows 程序。该表不计入 Windows 全库实验室统计。
 - [编辑器可见范围](viewport-1160.tsv)逐课测试首个样例的每一步，再跳到首、尾、中、首、尾五个位置。每种语言各有 164,633 次，另对六个课例做 9,258 次固定窗口和拖动宽高的测试。总计 503,157 次，408,875 次完整显示，94,282 次语句折行后高于面板并从行首显示。没有目标行缺失、偏出视口或可显示的行被裁切。[核对程序](../../../tools/viewport-audit/reports.py)按原生行号、实际位置和尺寸复算各项。修正停点搜索的栈动作和编辑器落点后，全量重测。相较上次，`ct614-stack` 每种语言各有一个位置从完整显示改为行首显示。Java、C++ 的第 234 步高 203 像素，面板高 182 像素。Python 的第 12 步高 137 像素，面板高 132 像素。表中 SHA-256 对应 Linux 的原始记录，仓库中的视口压缩包供 Windows 验收使用。
-- [全库可见步骤](sample-steps-1160.tsv)使用独立的应用快照，Java、C++ 和 Python 各复核 12,921 组样例的 940,142 个步骤。逐个对照高亮行和变量面板，三种语言各显示 5,088,172 行变量，标出 359,399 处变化，另有 4,348 个空面板。每个样例均回退到中间一步并重新打开检查。此快照取自 5 个栈动作标签修订前，复核了修订后全部样例的行号、步数和变量统计一致。每种语言的原始 TSV 保存在[隔离报告](sample-steps-1160.zip)中，摘要按原始字节计算。此项没有计时。
+- [全库可见步骤](sample-steps-1160.tsv)使用独立的应用快照，Java、C++ 和 Python 各复核 12,921 组样例的 940,142 个步骤。逐个对照高亮行和变量面板，三种语言各显示 5,088,172 行变量，标出 359,399 处变化，另有 4,348 个空面板。每个样例均回退到中间一步并重新打开检查。修正 5 个栈动作标签并更新跨页高亮定位后，从空白测试档案重跑三种语言。按语言比较全部样例的高亮行号、步数、变量统计和重新打开后的步号，三份 TSV 分别与修订前逐字节一致。每种语言的原始 TSV 保存在[隔离报告](sample-steps-1160.zip)中，摘要按原始字节计算。此项没有计时。
+
+### 跨页时第一帧的高亮
+
+在[原始回放](../handoff/playback.tsv)中找到 Windows 旧构建中高亮行延后可见的四项，包括 Java 的 `build-tree-stack` 和 C++ 的 `three-sum`、`ct125-two-stack-queue`、`max-submatrix-kadane`。将这四项与长间隔队列中各自的前一项、后一项一起保存在[输入表](layout/input.tsv)。在干净的 Linux 测试目录按原窗口、主题和 8 倍速执行 [ContinuityAudit](../../../tools/ContinuityAudit.java)，最大堆为 840 MiB。这些复测不计入 Windows 的回放总数。
+
+- [12 项复播](layout/repeated-playback.tsv)覆盖 782 个可见事件和 108 次定位。没有高亮延迟到下一次布局的情况。不同系统上有 8 项的折行数与原始回放不同，[当场再播](layout/wrap-verification.tsv)时，8 项的折行数均与本轮一致。
+- 3 项复播遇到超过 50 毫秒的回调间隔。在空闲环境用独立进程[再测这 3 项](layout/latency-recheck.tsv)，最大间隔分别为 `cover-enum` 的 63.9 毫秒、`build-tree` 的 32.1 毫秒和 `increasing-grid-path` 的 94.1 毫秒。三项的可见事件、定位和折行数均未改变。计时反映软件渲染环境中的 JavaFX 回调，无法据此判断显示器帧率。
+
+在仓库根目录可以只读核对以上两轮记录。
+
+~~~bash
+python3 -B tools/verify-replays.py docs/reports/portable/layout/input.tsv docs/reports/portable/layout/repeated-playback.tsv --historical --confirm docs/reports/portable/layout/wrap-verification.tsv
+python3 -B tools/verify-replays.py docs/reports/portable/layout/repeated-playback.tsv docs/reports/portable/layout/latency-recheck.tsv
+~~~
 
 ## 默写判定
 

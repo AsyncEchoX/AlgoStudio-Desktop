@@ -179,6 +179,40 @@ def step_view(samples):
     print(len(checked), "complete UI samples,", sum(t[0] for t in panels.values()), "variable rows per language")
 
 
+def compare_desktop_steps(limit):
+    """Match logical UI observations across hosts, regardless of execution order or line endings."""
+    target = f"portable/sample-steps-{limit}"
+    totals = list(report(target))
+    require([row["language"] for row in totals] == list(LANGUAGES), "Linux sample summaries")
+    observed = {}
+    for row in report("sample-steps"):
+        identity = row["language"], key(row)
+        require(identity not in observed, ("duplicate Windows sample", identity))
+        observed[identity] = row
+    with zipfile.ZipFile(REPORTS / (target + ".zip")) as z:
+        require(sorted(z.namelist()) == sorted(name + ".tsv" for name in TRACES), target)
+        for name, summary in zip(TRACES, totals, strict=True):
+            language = summary["language"]
+            data = z.read(name + ".tsv")
+            require(hashlib.sha256(data).hexdigest() == summary["sha256"], (target, language))
+            counts, lessons = Counter(), set()
+            for row in csv.DictReader(io.StringIO(data.decode("utf-8-sig")), delimiter="\t"):
+                identity = language, key(row)
+                require(row["language"] == language and row["status"] == "PASS" and
+                        observed.pop(identity, None) == row, ("Windows/Linux sample", identity))
+                require(int(row["reopened_step"]) == int(row["steps"])//2 + 1, (identity, "reopen"))
+                lessons.add(row["lesson"])
+                counts["samples"] += 1
+                for field in ("steps", "variables", "changes", "empty_frames"):
+                    counts[field] += int(row[field])
+            counts["lessons"] = len(lessons)
+            counts["reopened"] = counts["samples"]
+            require(counts["samples"] and all(int(summary[k]) == v for k, v in counts.items()),
+                    (target, language, "totals"))
+    require(not observed, ("missing Linux samples", len(observed)))
+    print(sum(int(r["samples"]) for r in totals), "Windows/Linux UI records match")
+
+
 def replay(samples, ranked, all_ids):
     for name, ids in (("codetop-playback", ranked), ("other-playback", all_ids - ranked)):
         checked = set()
@@ -620,6 +654,7 @@ def main():
     ranked = {line.split("\t")[1] for line in table}
     require(len(table) == len(ranked) and ranked <= exercises.keys(), "method list")
     step_view(samples)
+    compare_desktop_steps(max(int(line.split("\t", 1)[0]) for line in table))
     replay(samples, ranked, set(exercises))
     rank_ui()
     graphics()
