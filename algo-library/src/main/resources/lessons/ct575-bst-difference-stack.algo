@@ -1,0 +1,68 @@
+name=二叉搜索树节点最小距离 · 中序遍历比较前驱
+topics=二叉树
+scene=在二叉搜索树上寻找值最近的一对节点，追踪从左侧返回时前驱的变化。
+format=一行输入层序节点值，空孩子写 null，末尾空缺可以省略。输出最小差。
+pre=搜索树的中序结果有序。任意两个不相邻的数之间至少隔着另一项，最小差必然能在相邻项中找到。
+idea=沿左链入栈，再依次出栈访问根和右子树，按从小到大的顺序获得节点值。仅与上一次访问的节点比较，并维护最小差。
+proof=有序序列中，不相邻的两个数之差是若干相邻正差之和，不会小于最小相邻差。中序遍历恰好按此顺序访问全部节点。
+vars=stack 是中序访问的返回路径，prev 保存前一项，cur 是当前节点，best 累计相邻值的最小差。
+invariant=有序序列中，不相邻的两个数之差是若干相邻正差之和，不会小于最小相邻差。
+time=O(n)。每个节点进出栈一次。
+space=O(h)。栈高不超过树高。
+boundary=至少两个节点，输入为合法二叉搜索树，各值在 32 位有符号整数范围内，中序遍历严格递增。结果用 64 位整数。
+mistakes=中序前驱未必是当前节点的父亲。要给首个节点留空前驱，计算差值前先提升为宽整数。
+pitch=搜索树中序输出已经有序。隔着其他数的两个值无法比它们之间所有相邻差都更小，所以只需要保留前一个访问值。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic long getMinimumDifference(TreeNode root) {\n    List<TreeNode> stack = new ArrayList<>();\n    TreeNode cur = root;\n    TreeNode prev = null;\n    long best = 4294967296L;\n    while (cur != null || stack.size() > 0) {\n        while (cur != null) {\n            stack.add(cur);\n            cur = cur.left;\n        }\n        cur = stack.getLast();\n        stack.removeLast();\n        if (prev != null) {\n            best = Math.min(best, (long) cur.val - prev.val);\n        }\n        prev = cur;\n        cur = cur.right;\n    }\n    return best;\n}
+lc=783
+slug=minimum-distance-between-bst-nodes
+difficulty=1
+case=4 2 6 1 3 => 1
+case=1 0 48 null null 12 49 => 1
+case=10 3 17 => 7
+case=5 2 null null 4 => 1
+case=-2147483648 null 2147483647 => 4294967295
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); List<Solution.TreeNode> todo = new ArrayList<>(); Solution.TreeNode scan = root; List<Integer> ordered = new ArrayList<>(); while (scan != null || todo.size() > 0) {     while (scan != null) {         todo.add(scan);         scan = scan.left;     }     scan = todo.getLast();     todo.removeLast();     in.check(ordered.size() == 0 || ordered.getLast() < scan.val, "请输入中序严格递增的二叉搜索树。");     ordered.add(scan.val);     scan = scan.right; } in.check(ordered.size() >= 2, "至少输入两个节点。"); return s.getMinimumDifference(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public long getMinimumDifference(TreeNode root) { // 中序遍历比较前驱。沿左链入栈，再依次出栈访问根和右子树，按从小到大的顺序获得节点值。仅与上一次访问的节点比较，并维护最小差。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "中序遍历比较前驱。沿左链入栈，再依次出栈访问根和右子树，按从小到大的顺序获得节点值。仅与上一次访问的节点比较，并维护最小差。");
+        List<TreeNode> stack = new ArrayList<>(); // 建立空栈 stack，最后加入的元素最先取出。
+        //> __view.begin("stack").node("root", root).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "建立空栈 stack，最后加入的元素最先取出。");
+        TreeNode cur = root; // 将 root 存入 cur。
+        //> __view.begin("cur").node("root", root).lane("stack", STACK, stack).node("cur", cur).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 root 存入 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+        TreeNode prev = null; // 先让 prev 指向空，随后再连接到实际节点。
+        //> __view.begin("prev").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "先让 prev 指向空，随后再连接到实际节点。" + "  " + "prev = " + TraceBuilder.print(prev));
+        long best = 4294967296L; // 令 best 取值 4294967296。
+        //> __view.begin("best").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_VARIABLE, "令 best 取值 4294967296。" + "  " + "best = " + TraceBuilder.print(best));
+        while (cur != null || stack.size() > 0) { // 只要 cur 非空或 stack 非空，就继续循环。每轮开始前重新判断。
+        //> __view.begin("").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 cur 非空或 stack 非空，就继续循环。每轮开始前重新判断。");
+            while (cur != null) { // 只要 cur 非空，就继续循环。每轮开始前重新判断。
+            //> __view.begin("").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_LOOP, "只要 cur 非空，就继续循环。每轮开始前重新判断。");
+                stack.add(cur); // 把 cur 压到 stack 末端，保留之前的元素。
+                //> __view.begin("stack").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "把 cur 压到 stack 末端，保留之前的元素。");
+                cur = cur.left; // 沿 left 连接移动，让 cur 指向原位置的左孩子。
+                //> __view.begin("cur").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 left 连接移动，让 cur 指向原位置的左孩子。" + "  " + "cur = " + TraceBuilder.print(cur));
+            }
+            cur = stack.getLast(); // 读取 stack 的末项，把这个位置的值保存到 cur。
+            //> __view.begin("cur").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "读取 stack 的末项，把这个位置的值保存到 cur。" + "  " + "cur = " + TraceBuilder.print(cur));
+            stack.removeLast(); // 弹出 stack 的栈顶，下面的元素成为新的候选。
+            //> __view.begin("stack").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "弹出 stack 的栈顶，下面的元素成为新的候选。");
+            //< __view.begin("").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前条件成立吗？（是/否）", prev != null, "判断 prev 非空是否成立，决定是否进入这个分支。").step(COMPARE, "判断 prev 非空是否成立，决定是否进入这个分支。" + "  " + "条件 = " + TraceBuilder.print(prev != null));
+            if (prev != null) { // 判断 prev 非空是否成立，决定是否进入这个分支。
+                best = Math.min(best, (long) cur.val - prev.val); // 计算中序相邻两节点的值之差，与 best 比较后保留较小者。
+                //> __view.begin("best").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("这一步 best 的值是多少？", best, "计算中序相邻两节点的值之差，与 best 比较后保留较小者。").step(UPDATE_VARIABLE, "计算中序相邻两节点的值之差，与 best 比较后保留较小者。" + "  " + "best = " + TraceBuilder.print(best));
+            }
+            prev = cur; // 将 cur 存入 prev。
+            //> __view.begin("prev").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "将 cur 存入 prev。" + "  " + "prev = " + TraceBuilder.print(prev));
+            cur = cur.right; // 沿 right 连接移动，让 cur 指向原位置的右孩子。
+            //> __view.begin("cur").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(VISIT_NODE, "沿 right 连接移动，让 cur 指向原位置的右孩子。" + "  " + "cur = " + TraceBuilder.print(cur));
+        }
+        //< __view.begin("").node("root", root).lane("stack", STACK, stack).node("cur", cur).node("prev", prev).scalar("best", best).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "所有候选都已比较，返回记录的最优值 best。" + "  " + "返回值 = " + TraceBuilder.print(best));
+        return best; // 所有候选都已比较，返回记录的最优值 best。
+    }

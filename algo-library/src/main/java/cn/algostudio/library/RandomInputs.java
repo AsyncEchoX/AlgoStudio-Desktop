@@ -1550,6 +1550,39 @@ public final class RandomInputs {
             case "ct564-branch" -> lines(sample("bst-difference-stack"), pick(-10,15));
             case "ct566-skip" -> { int[] a=values(length(),0,3); yield lines(line(a),a[pick(0,a.length-1)]); }
             case "ct567-skip" -> { int[] a=distinct(length(),0,20); yield lines(line(a),a[pick(0,a.length-1)]); }
+            case "ct571-xor" -> {
+                int n=length(), x=pick(1,n-1), y=pick(x+1,n);
+                yield line(shuffle(IntStream.rangeClosed(1,n).filter(v->v!=x && v!=y).toArray()));
+            }
+            case "ct572-diagonal" -> word("abcd",pick(2,14));
+            case "ct574-prefix" -> java.time.LocalDate.of(1971,1,1).plusDays(pick(0,46600)).toString();
+            case "ct579-greedy" -> {
+                int a=pick(1,12);
+                yield lines(a,pick(a/2,2*a+2));
+            }
+            case "ct573-lower" -> {
+                var names = new LinkedHashSet<String>();
+                int n = pick(4, 9);
+                while (names.size() < n) names.add(word("abcd", pick(2, 6)));
+                yield lines(String.join(" ", names), random.nextBoolean() ? names.iterator().next() : word("abcd", 4));
+            }
+            case "ct578-threshold" -> {
+                int m = pick(2, 4), n = pick(2, 4);
+                int[][] a = new int[m][];
+                for (int i = 0; i < m; i++) a[i] = values(n, 1, 20);
+                yield grid(a);
+            }
+            case "ct580-binary" -> {
+                int[] a = values(length(), -3, 3);
+                Arrays.sort(a);
+                int[] b = new int[a.length];
+                int offset = random.nextInt(a.length);
+                for (int i = 0; i < b.length; i++) b[i] = a[(i+offset)%a.length];
+                yield lines(line(b), pick(-4, 4));
+            }
+            case "ct575-bst-difference-stack" -> sample("bst-difference-stack");
+            case "ct576-delta" -> { int n=length(); yield lines(word("012345",n),word("012345",n)); }
+            case "ct577-pair" -> lines(line(values(length(),1,40)), pick(2,80));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

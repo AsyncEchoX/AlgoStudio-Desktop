@@ -1,0 +1,61 @@
+name=搜索推荐系统 · 逐项保留最小三项
+topics=字符串,数组与双指针
+format=第一行输入空格分隔的商品名，第二行输入搜索词。输出一个二维列表，依次列出每个非空前缀的推荐项。
+lc=1268
+slug=search-suggestions-system
+difficulty=2
+boundary=商品数量为 1 至 24。商品名和搜索词分别由 1 至 12 个小写英文字母组成。每输入一个字母都要产生一组推荐结果。
+scene=按原顺序扫描商品，观察第四个候选出现时哪个较大的商品会被移出推荐列表。
+pre=只需要三个最小名称时，可以持续保留当前最优的三项，不必保存或排序全部匹配项。
+idea=每输入一个字母就扫描原商品表。匹配商品加入临时列表并排序，若超过三项便删去最大的名称。
+proof=空列表是正确的初始结果。每读到一个新候选，原来排在前三之后的商品不可能升入前三，只需比较原前三与新商品。归纳到最后即得完整结果。
+vars=prefix 表示已经输入的部分，row 是当前最小的至多三个名称，out 记录每次输入的结果。
+invariant=检查完前 i 项后，row 按字典序保留其中符合前缀的前三项，排序时最多暂存四项。
+time=O(nmL)。n 为商品数，m 为输入次数，L 为最大字符串长度。临时排序的规模至多为四。
+space=O(m+L) 辅助空间。只保留前缀和至多四个候选，结果列表另计。
+mistakes=不能凑满三个就停，后面的商品可能更小。每轮都要新建列表，避免更改先前的结果。
+pitch=我边扫边维护三个最小候选，新商品来了最多比较四个名字。这种方法保留原商品顺序，代价是每次都要重新扫描。
+template=public List<List<String>> suggestedProducts(String[] products, String searchWord) {\n    int n = products.length;\n    List<List<String>> out = new ArrayList<>();\n    String prefix = "";\n    for (char c : searchWord.toCharArray()) {\n        prefix += c;\n        List<String> row = new ArrayList<>();\n        for (String x : products) {\n            if (x.startsWith(prefix)) {\n                row.add(x);\n                Collections.sort(row);\n                if (row.size() > 3) {\n                    row.removeLast();\n                }\n            }\n        }\n        out.add(row);\n    }\n    return out;\n}
+case=mobile mouse moneypot monitor mousepad|mouse => [[mobile, moneypot, monitor], [mobile, moneypot, monitor], [mouse, mousepad], [mouse, mousepad], [mouse, mousepad]]
+case=a|a => [[a]]
+case=a|abc => [[a], [], []]
+case=hat hello|bat => [[], [], []]
+case=abc ab a abd|ab => [[a, ab, abc], [ab, abc, abd]]
+run=String[] a = in.words(); String word = in.line(); in.range(a.length, 1, 24); Set<String> seen = new HashSet<>(); for (String x : a) in.check(x.matches("[a-z]{1,12}") && seen.add(x), "商品名应互异且只含 1 至 12 个小写字母。"); in.check(word.matches("[a-z]{1,12}"), "搜索词只含 1 至 12 个小写字母。"); return s.suggestedProducts(a, word);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<String>> suggestedProducts(String[] products, String searchWord) { // 每输入一个字母就扫描原商品表。匹配商品加入临时列表并排序，若超过三项便删去最大的名称。
+        //< __view.begin("").lane("products",ARRAY,products).show().quiz("输入数组长度是多少？", products.length, "按输入顺序逐个计数。").step(START, "按原顺序扫描商品，观察第四个候选出现时哪个较大的商品会被移出推荐列表。");
+        int n = products.length; // 读取元素个数。
+        //> __view.begin("").lane("products",ARRAY,products).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        List<List<String>> out = new ArrayList<>(); // 为每个前缀保留一组独立推荐。
+        //> __view.begin("").lane("products",ARRAY,products).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "为每个前缀保留一组独立推荐。");
+        String prefix = ""; // 从空前缀开始。
+        //> __view.begin("").lane("searchWord",STRING,searchWord).lane("prefix",STRING,prefix).show().step(UPDATE_VARIABLE, "从空前缀开始。");
+        for (char c : searchWord.toCharArray()) { // 读取下一次输入。
+        //> __view.begin("").lane("products",ARRAY,products).scalar("c",c).lane("prefix",STRING,prefix).show().step(READ, "读取下一次输入。");
+            prefix += c; // 将新输入的字母接到前缀末尾。
+            //> __view.begin("").lane("products",ARRAY,products).scalar("c",c).lane("prefix",STRING,prefix).show().step(WRITE, "将新输入的字母接到前缀末尾。");
+            List<String> row = new ArrayList<>(); // 清空本轮候选列表。
+            //> __view.begin("").lane("products",ARRAY,products).lane("prefix",STRING,prefix).lane("row",RESULT,row).show().step(UPDATE_VARIABLE, "清空本轮候选列表。");
+            for (String x : products) { // 查看下一个商品。
+            //> __view.begin("").lane("products",ARRAY,products).lane("prefix",STRING,prefix).lane("row",RESULT,row).lane("x",STRING,x).show().step(READ, "查看下一个商品。");
+                //< __view.begin("").lane("products",ARRAY,products).lane("prefix",STRING,prefix).lane("row",RESULT,row).lane("x",STRING,x).show().step(COMPARE, "只处理符合当前前缀的商品。");
+                if (x.startsWith(prefix)) { // 只处理符合当前前缀的商品。
+                    row.add(x); // 暂时加入候选。
+                    //> __view.begin("").lane("products",ARRAY,products).lane("prefix",STRING,prefix).lane("row",RESULT,row).lane("x",STRING,x).show().step(INSERT, "暂时加入候选。");
+                    Collections.sort(row); // 对至多四个候选排序。
+                    //> __view.begin("").lane("products",ARRAY,products).lane("prefix",STRING,prefix).lane("row",RESULT,row).lane("x",STRING,x).show().step(WRITE, "对至多四个候选排序。");
+                    //< __view.begin("").lane("products",ARRAY,products).lane("prefix",STRING,prefix).lane("row",RESULT,row).lane("x",STRING,x).show().step(COMPARE, "候选数量是否超出上限？");
+                    if (row.size() > 3) { // 候选数量是否超出上限？
+                        row.removeLast(); // 移除字典序最大的候选。
+                        //> __view.begin("").lane("products",ARRAY,products).lane("prefix",STRING,prefix).lane("row",RESULT,row).lane("x",STRING,x).show().step(DELETE, "移除字典序最大的候选。");
+                    }
+                }
+            }
+            out.add(row); // 记录本次输入的推荐结果。
+            //> __view.begin("").lane("prefix",STRING,prefix).lane("row",RESULT,row).lane("out",RESULT,out).show().step(WRITE, "记录本次输入的推荐结果。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "按输入顺序返回各轮推荐。");
+        return out; // 按输入顺序返回各轮推荐。
+    }

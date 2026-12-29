@@ -1,0 +1,80 @@
+name=搜索推荐系统 · 排序后二分定位前缀
+topics=字符串,数组与双指针
+format=第一行输入空格分隔的商品名，第二行输入搜索词。输出一个二维列表，依次列出每个非空前缀的推荐项。
+lc=1268
+slug=search-suggestions-system
+difficulty=2
+boundary=商品数量为 1 至 24。商品名和搜索词分别由 1 至 12 个小写英文字母组成。每输入一个字母都要产生一组推荐结果。
+scene=逐次输入 mouse，检查从 mo 变成 mou 时第一个可选商品的下标如何变化。
+pre=排序后以指定前缀开头的字符串在同一个连续区间，任何匹配项都不会排在前缀字符串之前。
+idea=复制商品表并按字典序排序。对每个前缀二分定位第一个不小于它的名字，从这里开始最多收集三项匹配商品。
+proof=所有小于前缀的商品都不可能匹配。下界之后若某个名称没有该前缀，说明已越过匹配区间。故从下界起取连续的至多三项就是字典序最小的答案。
+vars=a 为有序副本，prefix 为当前前缀，lo 和 hi 是下界搜索的半开区间，row 保存本轮推荐。
+invariant=lo 左侧商品都小于前缀，hi 及其右侧均不小于前缀。相遇时 lo 就是第一个候选位置。
+time=O((n log n + m log(n+1))·L)。n 为商品数，m 为输入次数，L 是最大字符串长度，每次比较最多检查 L 个字符。
+space=O(nL+m) 辅助空间上界，用于排序副本及前缀，不计返回结果。
+mistakes=下界可能恰好是数组末尾。即使找到不小于前缀的商品，也要继续检查开头是否匹配。
+pitch=我把前缀搜索变成有序表的下界查询，定位后只看三个候选，遇到第一个不匹配的就停。
+template=public List<List<String>> suggestedProducts(String[] products, String searchWord) {\n    int n = products.length;\n    String[] a = products.clone();\n    Arrays.sort(a);\n    List<List<String>> out = new ArrayList<>();\n    String prefix = "";\n    for (char c : searchWord.toCharArray()) {\n        prefix += c;\n        List<String> row = new ArrayList<>();\n        int lo = 0;\n        int hi = n;\n        while (lo < hi) {\n            int mid = (lo + hi) / 2;\n            if (a[mid].compareTo(prefix) < 0) {\n                lo = mid + 1;\n            }\n            else {\n                hi = mid;\n            }\n        }\n        while (lo < n && row.size() < 3) {\n            if (!a[lo].startsWith(prefix)) {\n                break;\n            }\n            row.add(a[lo]);\n            lo += 1;\n        }\n        out.add(row);\n    }\n    return out;\n}
+case=mobile mouse moneypot monitor mousepad|mouse => [[mobile, moneypot, monitor], [mobile, moneypot, monitor], [mouse, mousepad], [mouse, mousepad], [mouse, mousepad]]
+case=a|a => [[a]]
+case=a|abc => [[a], [], []]
+case=hat hello|bat => [[], [], []]
+case=abc ab a abd|ab => [[a, ab, abc], [ab, abc, abd]]
+run=String[] a = in.words(); String word = in.line(); in.range(a.length, 1, 24); Set<String> seen = new HashSet<>(); for (String x : a) in.check(x.matches("[a-z]{1,12}") && seen.add(x), "商品名应互异且只含 1 至 12 个小写字母。"); in.check(word.matches("[a-z]{1,12}"), "搜索词只含 1 至 12 个小写字母。"); return s.suggestedProducts(a, word);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<String>> suggestedProducts(String[] products, String searchWord) { // 复制商品表并按字典序排序。对每个前缀二分定位第一个不小于它的名字，从这里开始最多收集三项匹配商品。
+        //< __view.begin("").lane("products",ARRAY,products).show().quiz("输入数组长度是多少？", products.length, "按输入顺序逐个计数。").step(START, "逐次输入 mouse，检查从 mo 变成 mou 时第一个可选商品的下标如何变化。");
+        int n = products.length; // 读取元素个数。
+        //> __view.begin("").lane("products",ARRAY,products).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        String[] a = products.clone(); // 复制原始商品表。
+        //> __view.begin("").lane("a",ARRAY,a).show().step(WRITE, "复制原始商品表。");
+        Arrays.sort(a); // 按字典序排列所有商品。
+        //> __view.begin("").lane("a",ARRAY,a).show().step(WRITE, "按字典序排列所有商品。");
+        List<List<String>> out = new ArrayList<>(); // 为每个前缀保留一组独立推荐。
+        //> __view.begin("").lane("a",ARRAY,a).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "为每个前缀保留一组独立推荐。");
+        String prefix = ""; // 从空前缀开始。
+        //> __view.begin("").lane("searchWord",STRING,searchWord).lane("prefix",STRING,prefix).show().step(UPDATE_VARIABLE, "从空前缀开始。");
+        for (char c : searchWord.toCharArray()) { // 读取下一次输入。
+        //> __view.begin("").lane("a",ARRAY,a).scalar("c",c).lane("prefix",STRING,prefix).show().step(READ, "读取下一次输入。");
+            prefix += c; // 将新输入的字母接到前缀末尾。
+            //> __view.begin("").lane("a",ARRAY,a).scalar("c",c).lane("prefix",STRING,prefix).show().step(WRITE, "将新输入的字母接到前缀末尾。");
+            List<String> row = new ArrayList<>(); // 清空本轮候选列表。
+            //> __view.begin("").lane("a",ARRAY,a).lane("prefix",STRING,prefix).lane("row",RESULT,row).show().step(UPDATE_VARIABLE, "清空本轮候选列表。");
+            int lo = 0; // 将左边界放在首项。
+            //> __view.begin("").lane("a",ARRAY,a).lane("prefix",STRING,prefix).lane("row",RESULT,row).scalar("lo",lo).show().step(UPDATE_VARIABLE, "将左边界放在首项。");
+            int hi = n; // 右边界不包含在搜索区间内。
+            //> __view.begin("").lane("a",ARRAY,a).lane("prefix",STRING,prefix).lane("row",RESULT,row).scalar("lo",lo).scalar("hi",hi).show().step(UPDATE_VARIABLE, "右边界不包含在搜索区间内。");
+            while (lo < hi) { // 继续缩小下界所在范围。
+            //> __view.begin("").lane("a",ARRAY,a,"lo",lo,"hi",hi).scalar("lo",lo).scalar("hi",hi).lane("prefix",STRING,prefix).lane("row",RESULT,row).show().step(ENTER_LOOP, "继续缩小下界所在范围。");
+                int mid = (lo + hi) / 2; // 取区间中点。
+                //> __view.begin("").lane("a",ARRAY,a,"lo",lo,"hi",hi).scalar("lo",lo).scalar("hi",hi).lane("prefix",STRING,prefix).lane("row",RESULT,row).scalar("mid",mid).show().step(UPDATE_VARIABLE, "取区间中点。");
+                //< __view.begin("").lane("a",ARRAY,a,"lo",lo,"hi",hi).scalar("lo",lo).scalar("hi",hi).lane("prefix",STRING,prefix).lane("row",RESULT,row).scalar("mid",mid).show().step(COMPARE, "中点名称是否小于前缀？");
+                if (a[mid].compareTo(prefix) < 0) { // 中点名称是否小于前缀？
+                    lo = mid + 1; // 丢弃中点及左侧候选。
+                    //> __view.begin("").lane("a",ARRAY,a,"lo",lo,"hi",hi).scalar("lo",lo).scalar("hi",hi).lane("prefix",STRING,prefix).lane("row",RESULT,row).show().step(MOVE_POINTER, "丢弃中点及左侧候选。");
+                }
+                else { // 中点及右侧都不小于前缀。
+                    hi = mid; // 保留中点作为可能的下界。
+                    //> __view.begin("").lane("a",ARRAY,a,"lo",lo,"hi",hi).scalar("lo",lo).scalar("hi",hi).lane("prefix",STRING,prefix).lane("row",RESULT,row).show().step(MOVE_POINTER, "保留中点作为可能的下界。");
+                }
+            }
+            while (lo < n && row.size() < 3) { // 从下界开始，最多检查三个候选。
+            //> __view.begin("").lane("a",ARRAY,a,"lo",lo,"hi",hi).scalar("lo",lo).scalar("hi",hi).lane("prefix",STRING,prefix).lane("row",RESULT,row).show().step(ENTER_LOOP, "从下界开始，最多检查三个候选。");
+                //< __view.begin("").lane("a",ARRAY,a,"lo",lo,"hi",hi).scalar("lo",lo).scalar("hi",hi).lane("prefix",STRING,prefix).lane("row",RESULT,row).show().step(COMPARE, "发现第一个前缀不匹配的商品。");
+                if (!a[lo].startsWith(prefix)) { // 发现第一个前缀不匹配的商品。
+                    //< __view.begin("").lane("a",ARRAY,a,"lo",lo,"hi",hi).scalar("lo",lo).scalar("hi",hi).lane("prefix",STRING,prefix).lane("row",RESULT,row).show().step(EXIT_LOOP, "后面的商品也不会匹配。");
+                    break; // 后面的商品也不会匹配。
+                }
+                row.add(a[lo]); // 加入当前匹配名称。
+                //> __view.begin("").lane("a",ARRAY,a,"lo",lo,"hi",hi).scalar("lo",lo).scalar("hi",hi).lane("prefix",STRING,prefix).lane("row",RESULT,row).show().step(WRITE, "加入当前匹配名称。");
+                lo += 1; // 移到下一个名称。
+                //> __view.begin("").lane("a",ARRAY,a,"lo",lo,"hi",hi).scalar("lo",lo).scalar("hi",hi).lane("prefix",STRING,prefix).lane("row",RESULT,row).show().step(MOVE_POINTER, "移到下一个名称。");
+            }
+            out.add(row); // 记录本次输入的推荐结果。
+            //> __view.begin("").lane("prefix",STRING,prefix).lane("row",RESULT,row).lane("out",RESULT,out).show().step(WRITE, "记录本次输入的推荐结果。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "按输入顺序返回各轮推荐。");
+        return out; // 按输入顺序返回各轮推荐。
+    }

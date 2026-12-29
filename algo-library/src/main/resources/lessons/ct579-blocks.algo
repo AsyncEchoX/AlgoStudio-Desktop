@@ -1,0 +1,60 @@
+name=不含 AAA 或 BBB 的字符串 · 按数量差拼接长短块
+topics=字符串,贪心
+lc=984
+slug=string-without-aaa-or-bbb
+difficulty=2
+format=第一行是字母 a 的数量，第二行是字母 b 的数量，输出满足要求的字符串。
+scene=把数量较少的字母当成隔板，在每个隔板之前放一到两个多数字母，最后检查还能剩几个。
+pre=每个隔板后都可以开始一段新的连续字符。若两种字符一样多，交替出现即可。
+idea=把较多的字符记为 X，较少的记为 Y。数量有差时拼接 XXY，数量相等时拼接 XY，最后补上剩余的 X。
+proof=每个长块消耗一个多余的 X，短块不改变数量差。可行条件保证所有 Y 用完后剩余 X 至多两个。每个完整块都以 Y 结尾，块间不会把 X 连成三项。
+vars=x 与 y 为多数和少数字母，high 和 low 是各自剩余数量，out 保存已完成的块。
+invariant=每个完整块后 high 不小于 low，且 high 至多为 2(low+1)。末尾的 y 将相邻的 x 段隔断。
+time=O(a+b)，按块写完全部字符。
+space=O(a+b) 为输出缓冲，除输出外只需常数空间。
+boundary=少数字母为零时完全由尾段完成。两者相等时只产生短块。
+mistakes=若数量相等时仍然构造长块，就可能过早耗尽一种字母，使另一种字母无法分隔。
+pitch=我把少数字母当作隔板。每次按数量差决定在隔板前放一个还是两个多数字母，剩余的放到末尾。
+template=public String strWithout3a3b(int a, int b) {\n    boolean preferA = a >= b;\n    StringBuilder out = new StringBuilder();\n    char x = preferA ? 'a' : 'b';\n    char y = preferA ? 'b' : 'a';\n    int high = Math.max(a,b), low = Math.min(a,b);\n    while (low > 0) {\n        if (high > low) {\n            out.append(x);\n            --high;\n        }\n        out.append(x).append(y);\n        --high;\n        --low;\n    }\n    while (high > 0) {\n        out.append(x);\n        --high;\n    }\n    return out.toString();\n}
+case=4|1 => aabaa
+case=1|2 => bba
+case=2|2 => abab
+case=0|2 => bb
+case=3|2 => aabab
+case=1|4 => bbabb
+run=int a=in.range(in.num(),0,40), b=in.range(in.num(),0,40); in.check(a+b>0 && Math.max(a,b)<=2*(Math.min(a,b)+1),"无法得到非空合法字符串。"); return s.strWithout3a3b(a,b);
+%%
+    public String strWithout3a3b(int a, int b) { // 按数量差拼接长短块。
+        boolean preferA = a >= b; // 记住最初的优先字母。
+        //> t.row("剩余",new int[]{a,b}).var("preferA",preferA).step(START,"记住最初的优先字母。");
+        StringBuilder out = new StringBuilder(); // 准备依次写入字符。
+        //> t.row("输出",STRING,"").quiz("相等时是否优先选 a？",preferA,"最初数量较多的字母优先，初始相同选 a。").step(UPDATE_VARIABLE,"准备依次写入字符。");
+        char x = preferA ? 'a' : 'b'; // 确定优先填入的字母。
+        //> t.var("x",x).step(UPDATE_VARIABLE,"确定优先填入的字母。");
+        char y = preferA ? 'b' : 'a'; // 另一种字母作为隔板。
+        //> t.var("y",y).step(UPDATE_VARIABLE,"另一种字母作为隔板。");
+        int high = Math.max(a,b), low = Math.min(a,b); // 确定两种数量。
+        //> t.row("多数与少数",new int[]{high,low}).step(UPDATE_VARIABLE,"确定两种数量。");
+        while (low > 0) { // 每个完整块使用一个隔板。
+            //< t.var("差",high-low).step(COMPARE,"检查是否有多余的 x。");
+            if (high > low) { // 检查是否有多余的 x。
+                out.append(x); // 长块先多放一个 x。
+                //> t.row("输出",STRING,out.toString()).step(WRITE,"长块先多放一个 x。");
+                --high; // 消耗一个多出来的字母。
+                //> t.row("多数与少数",new int[]{high,low}).step(UPDATE_VARIABLE,"消耗一个多出来的字母。");
+            }
+            out.append(x).append(y); // 追加完整块的固定结尾。
+            //> t.row("输出",STRING,out.toString()).step(WRITE,"追加完整块的固定结尾。");
+            --high; // 减少多数余量。
+            --low; // 消耗一块隔板。
+            //> t.row("多数与少数",new int[]{high,low}).step(UPDATE_VARIABLE,"消耗一块隔板。");
+        }
+        while (high > 0) { // 尾段最多包含两个字母。
+            out.append(x); // 追加结尾的多数项。
+            //> t.row("输出",STRING,out.toString()).step(WRITE,"追加结尾的多数项。");
+            --high; // 更新余量。
+            //> t.var("high",high).step(UPDATE_VARIABLE,"更新余量。");
+        }
+        //< t.step(RETURN_FUNCTION,"返回所有字母组成的字符串。");
+        return out.toString(); // 返回所有字母组成的字符串。
+    }

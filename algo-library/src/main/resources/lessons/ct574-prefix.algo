@@ -1,0 +1,46 @@
+name=一年中的第几天 · 平年前缀表加闰日修正
+topics=数学
+lc=1154
+slug=day-of-the-year
+difficulty=1
+format=输入一行公历日期，输出从一开始计算的年内日号。
+scene=分别查询闰年的二月二十九日和三月一日，比较两次需要补闰日的位置。
+pre=月初之前的天数可以预先算成平年累计表。只有三月及以后的日期才可能需要补一天。
+idea=读取年月日，查表得出平年中当月之前的天数，加上当月日号。若该年为闰年且月份大于二，再加一。
+proof=闰年只改变二月的长度，故一二月之前的累计天数不变，三月至十二月的累计天数统一增加一天。月内日号本身已经从一开始。
+vars=y 和 m 为年月，days 为日号，before 存储平年各月之前的天数，leap 为闰年标志。
+invariant=修正前 days 是平年月前累计值与日号之和。修正后包含所有已经过的闰日。
+time=O(1)，通过月份直接查表。
+space=O(1)，累计表固定为十二项。
+boundary=二月二十九日本身已经使用日号二十九，不能再加一。十二月末的最大结果为 366。
+mistakes=整百年不一定是闰年，例如 2100 年的三月一日仍是第六十天。
+pitch=我预先算好平年每个月的起点，再看闰日是否已经落在前面的完整月份里，只在需要时加一。
+template=public int dayOfYear(String date) {\n    int y = Integer.parseInt(date.substring(0, 4));\n    int m = Integer.parseInt(date.substring(5, 7));\n    int days = Integer.parseInt(date.substring(8));\n    boolean leap = y % 400 == 0 || (y % 4 == 0 && y % 100 != 0);\n    int[] before = {0,31,59,90,120,151,181,212,243,273,304,334};\n    days += before[m - 1];\n    if (leap && m > 2) {\n        ++days;\n    }\n    return days;\n}
+case=2020-03-01 => 61
+case=2019-01-01 => 1
+case=2000-02-29 => 60
+case=2100-12-31 => 365
+case=2024-12-31 => 366
+run=String a = in.line(); for (String date:new String[]{a}) { in.check(date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"),"日期格式应为 YYYY-MM-DD。"); try { in.range(java.time.LocalDate.parse(date).getYear(), 1971, 2100); } catch(java.time.DateTimeException err) { throw new IllegalArgumentException("日期不存在。"); } } return s.dayOfYear(a);
+%%
+    public int dayOfYear(String date) { // 平年前缀表加闰日修正。
+        int y = Integer.parseInt(date.substring(0, 4)); // 读取四位年份。
+        //> t.row("日期",STRING,date).var("y",y).step(START,"读取四位年份。");
+        int m = Integer.parseInt(date.substring(5, 7)); // 读取月份。
+        //> t.var("m",m).step(READ,"读取月份。");
+        int days = Integer.parseInt(date.substring(8)); // 先计入当月的天数。
+        //> t.var("days",days).step(UPDATE_VARIABLE,"先计入当月的天数。");
+        boolean leap = y % 400 == 0 || (y % 4 == 0 && y % 100 != 0); // 整百年必须能被四百整除才是闰年。
+        //> t.quiz("这一年是闰年吗？",leap,"四年一闰，百年不闰，四百年再闰。").var("leap",leap).step(COMPARE,"整百年必须能被四百整除才是闰年。");
+        int[] before = {0,31,59,90,120,151,181,212,243,273,304,334}; // 平年各月之前已过的天数。
+        //> t.row("月前累计",before).focus(m-1).step(READ,"平年各月之前已过的天数。");
+        days += before[m - 1]; // 加入完整月份。
+        //> t.var("days",days).step(UPDATE_VARIABLE,"加入完整月份。");
+        //< t.var("m",m).step(COMPARE,"三月之后含三月才需要修正。");
+        if (leap && m > 2) { // 三月之后含三月才需要修正。
+            ++days; // 补入闰日。
+            //> t.var("days",days).step(UPDATE_VARIABLE,"补入闰日。");
+        }
+        //< t.step(RETURN_FUNCTION,"返回年内日号。");
+        return days; // 返回年内日号。
+    }

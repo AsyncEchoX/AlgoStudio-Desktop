@@ -1,0 +1,52 @@
+name=猜数字游戏 · 分别计数后按位取小
+topics=哈希表
+format=两行分别输入秘密串、猜测串，保留前导零。输出 A 和 B 各自的数量与标记。
+boundary=两串均由 1 至 40 个十进制数字组成，长度相同，可含重复数字。
+template=public String getHint(String secret, String guess) {\n    int a = 0, b = 0;\n    int[] left = new int[10], right = new int[10];\n    for (int i = 0; i < secret.length(); i++) {\n        int x = secret.charAt(i) - '0';\n        int y = guess.charAt(i) - '0';\n        if (x == y) {\n            a++;\n        } else {\n            left[x]++;\n            right[y]++;\n        }\n    }\n    for (int d = 0; d < 10; d++) {\n        b += Math.min(left[d], right[d]);\n    }\n    return a + "A" + b + "B";\n}
+lc=299
+difficulty=1
+slug=bulls-and-cows
+scene=将两个串中错位的数字分别分组，看看两侧出现次数不等时可以配几次。
+pre=同一数字的匹配数量不能超过任意一侧的出现次数。
+idea=移除完全命中位置，把剩余数字分两张表计数。逐个数字取两张表的较小值并求和。
+proof=完全命中已移除，剩余的相同数字不可能原位相对。各组可以任意配对直到其中一边耗尽，互不影响。
+vars=left 和 right 保存两串剩余次数，a 和 b 分别统计完全与错位匹配。
+invariant=两张表只记录当前位置以前的不相等项。
+time=O(n+10)。遍历两串和十个数字。
+space=O(1)。两张固定长度的表。
+mistakes=若把完全正确的数字也放进统计表，它会重复贡献给 B。
+pitch=我先把位置正确的扣掉，再对每个数字看两边能凑出多少对。
+case=1807|7810 => 1A3B
+case=1123|0111 => 1A1B
+case=000|000 => 3A0B
+case=12|34 => 0A0B
+run=String a=in.line(), b=in.line(); in.check(a.matches("[0-9]{1,40}") && b.matches("[0-9]{1,40}") && a.length()==b.length(),"请输入等长数字串。"); return s.getHint(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String getHint(String secret, String guess) { // 统计完全命中和错位命中。
+        //< __view.begin("").lane("secret", STRING, secret).lane("guess", STRING, guess).show().step(START, "两种命中数均从零开始。");
+        int a = 0, b = 0; // 两种命中数均从零开始。
+        int[] left = new int[10], right = new int[10]; // 分两侧记录次数。
+        for (int i = 0; i < secret.length(); i++) { // 对齐当前两个位置。
+            int x = secret.charAt(i) - '0'; // 取秘密串的当前数字。
+            //> __view.begin("").scalar("x", x).lane("secret", STRING, secret, "i", i).show().step(READ, "取秘密串的当前数字。");
+            int y = guess.charAt(i) - '0'; // 取猜测串的当前数字。
+            //> __view.begin("").scalar("x", x).scalar("y", y).lane("guess", STRING, guess, "i", i).show().step(READ, "取猜测串的当前数字。");
+            //< __view.begin("").scalar("x", x).scalar("y", y).scalar("a", a).scalar("b", b).show().quiz("本位计入 A 吗？", x==y, "相同位置优先匹配。").step(COMPARE, "相同位置优先匹配。");
+            if (x == y) { // 相同位置优先匹配。
+                a++; // 完全正确，不能再参与错位匹配。
+                //> __view.begin("").scalar("a", a).scalar("b", b).show().step(WRITE, "完全正确，不能再参与错位匹配。");
+            } else { // 两项不同，进入错位统计。
+                left[x]++; // 记录秘密侧的剩余数字。
+                //> __view.begin("").lane("left", ARRAY, left, "x", x).show().step(WRITE, "记录秘密侧的剩余数字。");
+                right[y]++; // 记录猜测侧的剩余数字。
+                //> __view.begin("").lane("right", ARRAY, right, "y", y).show().step(WRITE, "记录猜测侧的剩余数字。");
+            }
+        }
+        for (int d = 0; d < 10; d++) { // 逐个数字处理。
+            b += Math.min(left[d], right[d]); // 增加两侧能配出的对数。
+            //> __view.begin("").lane("left", ARRAY, left, "d", d).lane("right", ARRAY, right, "d", d).scalar("b", b).show().step(WRITE, "增加两侧能配出的对数。");
+        }
+        //< __view.begin("").scalar("a", a).scalar("b", b).show().step(RETURN_FUNCTION, "按指定顺序拼接。");
+        return a + "A" + b + "B"; // 按指定顺序拼接。
+    }

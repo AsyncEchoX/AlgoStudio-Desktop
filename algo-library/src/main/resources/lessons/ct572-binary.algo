@@ -1,0 +1,59 @@
+name=最长重复子串 · 二分长度并用集合查重
+topics=基础算法,字符串
+lc=1062
+slug=longest-repeating-substring
+difficulty=2
+format=输入一行非空小写字母串，输出最长重复子串长度。
+scene=先查 banana 能否找到两个长度三的相同片段，再试长度四，观察存在性从真变成假的位置。
+pre=若有长度为 k 的重复串，它的任一更短非空前缀同样重复。
+idea=二分最大的可行长度。固定长度时，依序将各个子串放入集合，遇到已存在的内容就判定可行。
+proof=同一长度的不同起点按顺序逐个访问，集合中出现相同字符串就证明有两个不同起点。存在性随长度单调不增，二分保留最后一个可行值。
+vars=lo 是已确认可行的长度，hi 是答案上界，mid 是试探长度，seen 保存此前切出的不同片段，found 表示发现重复。
+invariant=最优长度始终位于闭区间 [lo,hi]，左端可行，右端不超过 n−1。
+time=期望 O(n² log n)，每轮至多复制和查找 n 个长度 O(n) 的片段，共 O(log n) 轮。
+space=O(n²)，一轮的集合最多存 n 个线性长度的字符串。
+boundary=长度一的字符串直接返回零。上界最多 n−1，整串只有一个起点。
+mistakes=二分取上中点，若只剩两个选项仍取下中点，可行时下界将无法前进。
+pitch=我把求最长改成判断某个长度能否重复，用集合保存实际片段，找到重复就朝更长的方向查。
+template=public int longestRepeatingSubstring(String s) {\n    int n = s.length();\n    int lo = 0, hi = n - 1;\n    while (lo < hi) {\n        int mid = (lo + hi + 1) / 2;\n        Set<String> seen = new HashSet<>();\n        boolean found = false;\n        for (int i = 0; i + mid <= n; ++i) {\n            String part = s.substring(i, i + mid);\n            if (seen.contains(part)) {\n                found = true;\n                break;\n            }\n            seen.add(part);\n        }\n        if (found) {\n            lo = mid;\n        } else {\n            hi = mid - 1;\n        }\n    }\n    return lo;\n}
+case=banana => 3
+case=abcd => 0
+case=aaaaa => 4
+case=abcabc => 3
+case=a => 0
+run=String a=in.line(); in.check(a.matches("[a-z]{1,48}"),"请输入 1 至 48 个小写字母。"); return s.longestRepeatingSubstring(a);
+%%
+    public int longestRepeatingSubstring(String s) { // 二分长度并用集合查重。
+        int n = s.length(); // 记录文本总长度。
+        //> t.row("字符",STRING,s).var("n",n).step(START,"记录文本总长度。");
+        int lo = 0, hi = n - 1; // 长度最多比原串少一。
+        //> t.var("lo",lo).var("hi",hi).step(SELECT_RANGE,"长度最多比原串少一。");
+        while (lo < hi) { // 缩小可能的长度范围。
+            int mid = (lo + hi + 1) / 2; // 选择上中点保证区间缩小。
+            //> t.var("mid",mid).step(UPDATE_VARIABLE,"选择上中点保证区间缩小。");
+            Set<String> seen = new HashSet<>(); // 每种长度单独查重。
+            //> t.row("已见",HASH,seen).step(WRITE,"每种长度单独查重。");
+            boolean found = false; // 尚未找到重复。
+            for (int i = 0; i + mid <= n; ++i) { // 逐个检查合法起点。
+                String part = s.substring(i, i + mid); // 切出当前候选片段。
+                //> t.use("字符").range(i,i+mid).var("part",part).step(READ,"切出当前候选片段。");
+                //< t.quiz("当前片段已经出现过吗？",seen.contains(part),"检查此前的片段集合。").step(COMPARE,"核对该片段是否已出现。");
+                if (seen.contains(part)) { // 核对该片段是否已出现。
+                    found = true; // 找到两个起点。
+                    //> t.var("found",found).step(UPDATE_VARIABLE,"找到两个起点。");
+                    break; // 本轮长度可行。
+                }
+                seen.add(part); // 存入首次出现的片段。
+                //> t.row("已见",HASH,seen).step(INSERT,"存入首次出现的片段。");
+            }
+            if (found) { // 根据存在性决定下一轮。
+                lo = mid; // 保留可行长度。
+                //> t.var("lo",lo).step(MOVE_POINTER,"保留可行长度。");
+            } else { // 该长度和更长的都不可行。
+                hi = mid - 1; // 缩小上界。
+                //> t.var("hi",hi).step(MOVE_POINTER,"缩小上界。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"返回最大可行长度。");
+        return lo; // 返回最大可行长度。
+    }

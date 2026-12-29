@@ -1,0 +1,84 @@
+name=最小体力消耗路径 · 逐格确定最小瓶颈值
+topics=图论,数组与双指针
+format=输入一行高度矩阵，行内用空格、行间用分号分隔。输出最小可能的最大高度差。
+lc=1631
+slug=path-with-minimum-effort
+difficulty=2
+boundary=行列数分别为 1 至 5，高度是 1 至 100 的整数。起点与终点相同时消耗为零。
+scene=对比两条通向同一格的路径，确认候选值取沿途最大落差而不是落差之和。
+pre=路径多走一步后，最大落差只可能保持或增加，因此可以按候选体力从小到大确定各格的最优值。
+idea=先把起点消耗设为零。反复选取未确定格中候选值最小的格子，向四邻居更新经过它所需的最小最大落差。
+proof=若存在更好的路线，沿它找到第一个未确定的格。前一格已被处理，该格的候选值不会超过整条路线的最大落差，这与当前所选候选值最小矛盾。
+vars=cost 记录每个编号对应的最小已知消耗，done 标明已确定的格子，id 指向当前选中的编号。
+invariant=已确定格的最小消耗不再改变。未确定格保存从已定区域再走一步得到的最好候选。
+time=O((mn)²)。每轮遍历所有格子选出最小候选，一共 mn 轮。
+space=O(mn)。标记表与候选消耗表各存一份网格大小的数据。
+mistakes=路径代价的更新是原代价与新落差取大，比较不同路径时再取小。普通最短路的加法会改变题意。
+pitch=我把路径长度的累加改成取最大值。继续走不会降低已有的最大代价，所以仍能先确定候选值最小的格子。
+template=public int minimumEffortPath(int[][] heights) {\n    int m = heights.length;\n    int n = heights[0].length;\n    int[] delta = {-1, 0, 1, 0, -1};\n    int size = m * n;\n    int[] cost = new int[size + 1];\n    Arrays.fill(cost, 1000000000);\n    int[] done = new int[size];\n    cost[0] = 0;\n    for (int step = 0; step < size; ++step) {\n        int id = size;\n        for (int i = 0; i < size; ++i) {\n            if (done[i] == 0 && cost[i] < cost[id]) {\n                id = i;\n            }\n        }\n        done[id] = 1;\n        int r = id / n;\n        int c = id % n;\n        for (int d = 0; d < 4; ++d) {\n            int u = r + delta[d];\n            int v = c + delta[d + 1];\n            if (u >= 0 && u < m && v >= 0 && v < n) {\n                int diff = Math.abs(heights[r][c] - heights[u][v]);\n                int to = u * n + v;\n                int next = Math.max(cost[id], diff);\n                cost[to] = Math.min(cost[to], next);\n            }\n        }\n    }\n    return cost[size-1];\n}
+case=1 2 2;3 8 2;5 3 5 => 2
+case=1 => 0
+case=2 2 2 => 0
+case=1 100 => 99
+case=1 2 3;3 8 4;5 3 5 => 1
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 5 && a[0].length <= 5, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 1, 100);  return s.minimumEffortPath(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minimumEffortPath(int[][] heights) { // 先把起点消耗设为零。反复选取未确定格中候选值最小的格子，向四邻居更新经过它所需的最小最大落差。
+        //< __view.begin("").grid("heights",heights).show().quiz("网格有几行？", heights.length, "每个分号分开上下两行。").step(START, "对比两条通向同一格的路径，确认候选值取沿途最大落差而不是落差之和。");
+        int m = heights.length; // 读取网格行数。
+        //> __view.begin("").grid("heights",heights).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = heights[0].length; // 读取每行列数。
+        //> __view.begin("").grid("heights",heights).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int size = m * n; // 将格子按行编号。
+        //> __view.begin("").scalar("m",m).scalar("n",n).scalar("size",size).show().step(UPDATE_VARIABLE, "将格子按行编号。");
+        int[] cost = new int[size + 1]; // 末尾一项作为选择最小值时的哨兵。
+        //> __view.begin("").lane("cost",DP,cost).scalar("size",size).show().step(UPDATE_VARIABLE, "末尾一项作为选择最小值时的哨兵。");
+        Arrays.fill(cost, 1000000000); // 用超过所有合法落差的数表示未知。
+        //> __view.begin("").lane("cost",DP,cost).scalar("size",size).show().step(WRITE, "用超过所有合法落差的数表示未知。");
+        int[] done = new int[size]; // 初始没有已确定格。
+        //> __view.begin("").lane("done",ARRAY,done).lane("cost",DP,cost).show().step(UPDATE_VARIABLE, "初始没有已确定格。");
+        cost[0] = 0; // 在起点的消耗为零。
+        //> __view.begin("").lane("cost",DP,cost).show().step(WRITE, "在起点的消耗为零。");
+        for (int step = 0; step < size; ++step) { // 每轮确定一个格子的最优消耗。
+        //> __view.begin("").lane("cost",DP,cost).scalar("step",step).show().step(ENTER_LOOP, "每轮确定一个格子的最优消耗。");
+            int id = size; // 先选取无穷大的哨兵。
+            //> __view.begin("").lane("cost",DP,cost,"id",id).scalar("id",id).show().step(UPDATE_VARIABLE, "先选取无穷大的哨兵。");
+            for (int i = 0; i < size; ++i) { // 检查所有尚未确定的格子。
+            //> __view.begin("").lane("cost",DP,cost,"id",id,"i",i).lane("done",ARRAY,done,"i",i).scalar("id",id).scalar("i",i).show().step(ENTER_LOOP, "检查所有尚未确定的格子。");
+                //< __view.begin("").lane("cost",DP,cost,"id",id,"i",i).lane("done",ARRAY,done,"i",i).scalar("id",id).scalar("i",i).show().step(COMPARE, "只保留更小的未确定候选。");
+                if (done[i] == 0 && cost[i] < cost[id]) { // 只保留更小的未确定候选。
+                    id = i; // 记录当前最优的候选编号。
+                    //> __view.begin("").lane("cost",DP,cost,"id",id,"i",i).lane("done",ARRAY,done,"i",i).scalar("id",id).scalar("i",i).show().step(UPDATE_VARIABLE, "记录当前最优的候选编号。");
+                }
+            }
+            done[id] = 1; // 选中的消耗已经无法继续变小。
+            //> __view.begin("").lane("cost",DP,cost,"id",id).lane("done",ARRAY,done,"id",id).scalar("id",id).show().step(WRITE, "选中的消耗已经无法继续变小。");
+            int r = id / n; // 恢复当前行。
+            //> __view.begin("").lane("cost",DP,cost,"id",id).lane("done",ARRAY,done,"id",id).scalar("id",id).scalar("r",r).show().step(UPDATE_VARIABLE, "恢复当前行。");
+            int c = id % n; // 恢复当前列。
+            //> __view.begin("").lane("cost",DP,cost,"id",id).lane("done",ARRAY,done,"id",id).scalar("id",id).scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "恢复当前列。");
+            for (int d = 0; d < 4; ++d) { // 尝试下一方向。
+            //> __view.begin("").grid("heights",heights,r,c).scalar("r",r).scalar("c",c).scalar("d",d).show().step(ENTER_LOOP, "尝试下一方向。");
+                int u = r + delta[d]; // 计算相邻行号。
+                //> __view.begin("").grid("heights",heights,r,c).scalar("r",r).scalar("c",c).scalar("d",d).scalar("u",u).show().step(UPDATE_VARIABLE, "计算相邻行号。");
+                int v = c + delta[d + 1]; // 计算相邻列号。
+                //> __view.begin("").grid("heights",heights,r,c).scalar("r",r).scalar("c",c).scalar("d",d).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算相邻列号。");
+                //< __view.begin("").grid("heights",heights,r,c).scalar("r",r).scalar("c",c).scalar("u",u).scalar("v",v).show().step(COMPARE, "只处理网格内的邻居。");
+                if (u >= 0 && u < m && v >= 0 && v < n) { // 只处理网格内的邻居。
+                    int diff = Math.abs(heights[r][c] - heights[u][v]); // 计算这一步的高度差绝对值。
+                    //> __view.begin("").grid("heights",heights,u,v,r,c).scalar("r",r).scalar("c",c).scalar("u",u).scalar("v",v).scalar("diff",diff).show().step(UPDATE_VARIABLE, "计算这一步的高度差绝对值。");
+                    int to = u * n + v; // 还原邻格编号。
+                    //> __view.begin("").grid("heights",heights,u,v,r,c).scalar("r",r).scalar("c",c).scalar("u",u).scalar("v",v).scalar("diff",diff).scalar("to",to).show().step(UPDATE_VARIABLE, "还原邻格编号。");
+                    int next = Math.max(cost[id], diff); // 整条路线承担其中最大的落差。
+                    //> __view.begin("").lane("cost",DP,cost,"to",to,"id",id).scalar("id",id).scalar("to",to).scalar("diff",diff).scalar("next",next).show().step(UPDATE_VARIABLE, "整条路线承担其中最大的落差。");
+                    cost[to] = Math.min(cost[to], next); // 选择最大落差较小的路线。
+                    //> __view.begin("").lane("cost",DP,cost,"to",to,"id",id).scalar("id",id).scalar("to",to).scalar("diff",diff).scalar("next",next).show().step(UPDATE_DP, "选择最大落差较小的路线。");
+                }
+            }
+        }
+        //< __view.begin("").lane("cost",DP,cost).scalar("size",size).show().step(RETURN_FUNCTION, "返回右下角的最小消耗。");
+        return cost[size-1]; // 返回右下角的最小消耗。
+    }

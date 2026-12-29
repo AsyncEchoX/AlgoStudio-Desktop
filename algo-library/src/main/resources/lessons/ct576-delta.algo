@@ -1,0 +1,58 @@
+name=猜数字游戏 · 差额表即时抵消
+topics=哈希表
+format=两行分别输入秘密串、猜测串，保留前导零。输出 A 和 B 各自的数量与标记。
+boundary=两串均由 1 至 40 个十进制数字组成，长度相同，可含重复数字。
+template=public String getHint(String secret, String guess) {\n    int a = 0, b = 0;\n    int[] delta = new int[10];\n    for (int i = 0; i < secret.length(); i++) {\n        int x = secret.charAt(i) - '0';\n        int y = guess.charAt(i) - '0';\n        if (x == y) {\n            a++;\n        } else {\n            if (delta[x] < 0) {\n                b++;\n            }\n            if (delta[y] > 0) {\n                b++;\n            }\n            delta[x]++;\n            delta[y]--;\n        }\n    }\n    return a + "A" + b + "B";\n}
+lc=299
+difficulty=1
+slug=bulls-and-cows
+scene=观察 1 首次出现时的余额，再跟踪对面出现同一数字时的变化。
+pre=正余额说明秘密串该数剩余，负余额说明猜测串该数剩余。
+idea=相同位置直接计入 A。其余位置用正负号表示来自两侧的待匹配次数，遇到反号余额时新增一次 B。
+proof=每个数字独立匹配。新项到达时若另一侧有剩余就立即消去一份，否则暂存，最终配对数正好是两侧可配数量的较小值。
+vars=delta 保存每个数字的差，a 和 b 分别统计两类命中。
+invariant=每个数字在已处理前缀中至多一侧还有未匹配的副本。
+time=O(n)。每位做常数次更新。
+space=O(1)。只用十个余额。
+mistakes=更新前判断符号，余额刚变成零也代表成功匹配。
+pitch=我用正负余额区分数字来自哪一边，发现相反的未配项就立即匹配。
+case=1807|7810 => 1A3B
+case=1123|0111 => 1A1B
+case=000|000 => 3A0B
+case=12|34 => 0A0B
+run=String a=in.line(), b=in.line(); in.check(a.matches("[0-9]{1,40}") && b.matches("[0-9]{1,40}") && a.length()==b.length(),"请输入等长数字串。"); return s.getHint(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String getHint(String secret, String guess) { // 统计完全命中和错位命中。
+        //< __view.begin("").lane("secret", STRING, secret).lane("guess", STRING, guess).show().step(START, "两种命中数均从零开始。");
+        int a = 0, b = 0; // 两种命中数均从零开始。
+        int[] delta = new int[10]; // 初始化十个数字的差额。
+        for (int i = 0; i < secret.length(); i++) { // 对齐当前两个位置。
+            int x = secret.charAt(i) - '0'; // 取秘密串的当前数字。
+            //> __view.begin("").scalar("x", x).lane("secret", STRING, secret, "i", i).show().step(READ, "取秘密串的当前数字。");
+            int y = guess.charAt(i) - '0'; // 取猜测串的当前数字。
+            //> __view.begin("").scalar("x", x).scalar("y", y).lane("guess", STRING, guess, "i", i).show().step(READ, "取猜测串的当前数字。");
+            //< __view.begin("").scalar("x", x).scalar("y", y).scalar("a", a).scalar("b", b).show().quiz("本位计入 A 吗？", x==y, "相同位置优先匹配。").step(COMPARE, "相同位置优先匹配。");
+            if (x == y) { // 相同位置优先匹配。
+                a++; // 完全正确，不能再参与错位匹配。
+                //> __view.begin("").scalar("a", a).scalar("b", b).show().step(WRITE, "完全正确，不能再参与错位匹配。");
+            } else { // 两项不同，进入错位统计。
+                //< __view.begin("").scalar("x", x).lane("delta", ARRAY, delta, "x", x).show().step(COMPARE, "猜测侧是否有多出的同值数字。");
+                if (delta[x] < 0) { // 猜测侧是否有多出的同值数字。
+                    b++; // 新秘密数字找到对应项。
+                    //> __view.begin("").scalar("b", b).scalar("x", x).show().step(WRITE, "新秘密数字找到对应项。");
+                }
+                //< __view.begin("").scalar("y", y).lane("delta", ARRAY, delta, "y", y).show().step(COMPARE, "秘密侧是否有多出的同值数字。");
+                if (delta[y] > 0) { // 秘密侧是否有多出的同值数字。
+                    b++; // 新猜测数字找到对应项。
+                    //> __view.begin("").scalar("b", b).scalar("y", y).show().step(WRITE, "新猜测数字找到对应项。");
+                }
+                delta[x]++; // 登记秘密侧。
+                //> __view.begin("").lane("delta", ARRAY, delta, "x", x).show().step(WRITE, "登记秘密侧。");
+                delta[y]--; // 登记猜测侧。
+                //> __view.begin("").lane("delta", ARRAY, delta, "y", y).show().step(WRITE, "登记猜测侧。");
+            }
+        }
+        //< __view.begin("").scalar("a", a).scalar("b", b).show().step(RETURN_FUNCTION, "按指定顺序拼接。");
+        return a + "A" + b + "B"; // 按指定顺序拼接。
+    }

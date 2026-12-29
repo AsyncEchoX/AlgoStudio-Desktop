@@ -1,0 +1,49 @@
+name=最长重复子串 · 逐距离扫描相等段
+topics=字符串,动态规划
+lc=1062
+slug=longest-repeating-substring
+difficulty=2
+format=输入一行非空小写字母串，输出最长重复子串长度。
+scene=把 banana 向右错开两位，对照下标一和三开始的字母，看连续匹配能坚持几步。
+pre=任意两个不同起点之间都有一个确定的正距离。同步向右移动两个指针会保持距离不变。
+idea=逐个枚举正距离，同时向右移动对应的两个位置。匹配时延长相同段，不匹配时清零。
+proof=每对不同起点恰好位于一条对应距离的对角线上。固定距离时，连续相等的一段恰好给出重复子串，取所有段的最大长度即是答案。
+vars=gap 为两次出现的距离，i 是右侧下标，run 记录当前连续相等的长度，best 为历史最大值。
+invariant=比较到下标 i 后，run 等于以 i 和 i−gap 结尾的最长公共后缀长度。
+time=O(n²)，每对不同下标比较一次。
+space=O(1)，每条对角线只需一个连续长度。
+boundary=单个字母没有可比较的位置。全部相同时距离一就能得到长度 n−1。
+mistakes=匹配长度可以超过起点距离，因为允许重叠。不能把长度截断为距离。
+pitch=我按起点差把所有比较分组，每组只要求最长连续相等段。每次相等就延长，不等就重启。
+template=public int longestRepeatingSubstring(String s) {\n    int n = s.length();\n    int best = 0;\n    for (int gap = 1; gap < n; ++gap) {\n        int run = 0;\n        for (int i = gap; i < n; ++i) {\n            if (s.charAt(i) == s.charAt(i - gap)) {\n                ++run;\n                best = Math.max(best, run);\n            } else {\n                run = 0;\n            }\n        }\n    }\n    return best;\n}
+case=banana => 3
+case=abcd => 0
+case=aaaaa => 4
+case=abcabc => 3
+case=a => 0
+run=String a=in.line(); in.check(a.matches("[a-z]{1,48}"),"请输入 1 至 48 个小写字母。"); return s.longestRepeatingSubstring(a);
+%%
+    public int longestRepeatingSubstring(String s) { // 逐距离扫描相等段。
+        int n = s.length(); // 记录文本总长度。
+        //> t.row("字符",STRING,s).var("n",n).step(START,"记录文本总长度。");
+        int best = 0; // 没有匹配时返回零。
+        //> t.var("best",best).step(UPDATE_VARIABLE,"没有匹配时返回零。");
+        for (int gap = 1; gap < n; ++gap) { // 两起点必须不同。
+            int run = 0; // 更换间距后重新计数。
+            //> t.var("gap",gap).var("run",run).step(UPDATE_VARIABLE,"更换间距后重新计数。");
+            for (int i = gap; i < n; ++i) { // 同步比较两个位置。
+                //< t.focus(i-gap,i).quiz("可以继续延长吗？",s.charAt(i)==s.charAt(i-gap),"两个高亮字符必须相同。").step(COMPARE,"检查两个字符是否相同。");
+                if (s.charAt(i) == s.charAt(i - gap)) { // 检查两个字符是否相同。
+                    ++run; // 延长当前公共后缀。
+                    //> t.var("run",run).step(UPDATE_DP,"延长当前公共后缀。");
+                    best = Math.max(best, run); // 记录最长连续匹配。
+                    //> t.var("best",best).step(UPDATE_VARIABLE,"记录最长连续匹配。");
+                } else { // 不匹配会中断当前连续段。
+                    run = 0; // 清空连续长度。
+                    //> t.var("run",run).step(UPDATE_DP,"清空连续长度。");
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"所有正距离均已检查。");
+        return best; // 所有正距离均已检查。
+    }

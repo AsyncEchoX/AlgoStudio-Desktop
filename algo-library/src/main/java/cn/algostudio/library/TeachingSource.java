@@ -89,6 +89,8 @@ final class TeachingSource {
             case "ct538-calc-parser" -> "calc-parser";
             case "ct568-dedup-letters-stack" -> "dedup-letters-stack";
             case "ct568-dedup-letters-front" -> "dedup-letters-front";
+            case "ct575-bst-difference-stack" -> "bst-difference-stack";
+            case "ct575-bst-difference-bounds" -> "bst-difference-bounds";
             default -> id;
         };
     }

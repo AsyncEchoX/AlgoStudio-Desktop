@@ -1,0 +1,43 @@
+name=一年中的第几天 · 逐月累加实际天数
+topics=数学
+lc=1154
+slug=day-of-the-year
+difficulty=1
+format=输入一行公历日期，输出从一开始计算的年内日号。
+scene=将目标日期写在日历上，从一月开始翻过整月，记录已经过去的天数。
+pre=一个日期所在的月只计算到当天，之前的月份则要完整计算，包括闰年二月。
+idea=根据年份确定二月天数，把日号作为初始值，再把当前月份之前的实际天数逐个加入。
+proof=年初到当天可以分成若干个互不重叠的完整月份和当前月的一段前缀，各部分天数之和正是年内日号。
+vars=y 表示年份，m 为月份，leap 表示是否闰年，lengths 为实际月长，days 是已累计的天数。
+invariant=每轮后，days 等于当前日号和刚处理完的所有整月天数之和。
+time=O(1)，最多处理十一个整月。
+space=O(1)，月份表大小固定。
+boundary=一月没有更早的整月，直接返回日号。闰年二月长度为二十九。
+mistakes=循环不应包含目标月份的整月长度，否则会多加这个月的天数。
+pitch=我把每个月的长度按年份定好，再把日期前面的整月都加到日号上。这样不会把还没过的本月天数也算进去。
+template=public int dayOfYear(String date) {\n    int y = Integer.parseInt(date.substring(0, 4));\n    int m = Integer.parseInt(date.substring(5, 7));\n    int days = Integer.parseInt(date.substring(8));\n    boolean leap = y % 400 == 0 || (y % 4 == 0 && y % 100 != 0);\n    int[] lengths = {31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};\n    for (int i = 0; i < m - 1; ++i) {\n        days += lengths[i];\n    }\n    return days;\n}
+case=2020-03-01 => 61
+case=2019-01-01 => 1
+case=2000-02-29 => 60
+case=2100-12-31 => 365
+case=2024-12-31 => 366
+run=String a = in.line(); for (String date:new String[]{a}) { in.check(date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"),"日期格式应为 YYYY-MM-DD。"); try { in.range(java.time.LocalDate.parse(date).getYear(), 1971, 2100); } catch(java.time.DateTimeException err) { throw new IllegalArgumentException("日期不存在。"); } } return s.dayOfYear(a);
+%%
+    public int dayOfYear(String date) { // 逐月累加实际天数。
+        int y = Integer.parseInt(date.substring(0, 4)); // 读取四位年份。
+        //> t.row("日期",STRING,date).var("y",y).step(START,"读取四位年份。");
+        int m = Integer.parseInt(date.substring(5, 7)); // 读取月份。
+        //> t.var("m",m).step(READ,"读取月份。");
+        int days = Integer.parseInt(date.substring(8)); // 先计入当月的天数。
+        //> t.var("days",days).step(UPDATE_VARIABLE,"先计入当月的天数。");
+        boolean leap = y % 400 == 0 || (y % 4 == 0 && y % 100 != 0); // 整百年必须能被四百整除才是闰年。
+        //> t.quiz("这一年是闰年吗？",leap,"四年一闰，百年不闰，四百年再闰。").var("leap",leap).step(COMPARE,"整百年必须能被四百整除才是闰年。");
+        int[] lengths = {31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}; // 按年份确定二月长度。
+        //> t.row("各月天数",lengths).step(WRITE,"按年份确定二月长度。");
+        for (int i = 0; i < m - 1; ++i) { // 加入当月之前的完整月份。
+            days += lengths[i]; // 累计整月天数。
+            //> t.focus(i).var("days",days).step(UPDATE_VARIABLE,"累计整月天数。");
+        }
+        //< t.step(RETURN_FUNCTION,"返回累计日号。");
+        return days; // 返回累计日号。
+    }

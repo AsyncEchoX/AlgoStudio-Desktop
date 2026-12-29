@@ -1,0 +1,78 @@
+name=搜索旋转排序数组 II · 消除重复端点后二分
+topics=数组与双指针
+format=第一行输入旋转后的数组，第二行输入目标值。输出 true 或 false。
+lc=81
+slug=search-in-rotated-sorted-array-ii
+difficulty=2
+boundary=数组含 1 至 64 个有符号 32 位整数，并且能由一个非递减数组循环移动得到。目标也是有符号 32 位整数。
+scene=在 1、0、1、1、1 中查找 0，尝试判断两端与中点都为 1 时为什么不能直接丢弃左半边。
+pre=旋转后的非递减数组至多有一个下降位置。除去端点与中点相同导致的歧义，可以据此找出有序的一半。
+idea=先检查中点是否命中。若左端与中点相等就只排除左端；否则比较两者判断哪半段有序，再按目标所在值域缩小区间。
+proof=中点失败后，与它相等的左端也不可能命中。左端严格小于中点时左半有序，严格大于时右半有序。根据有序段的两端判断目标可能在哪一半，因此不会删掉唯一匹配。
+vars=left、right 是闭区间的两个端点，mid 是本轮中点，target 是待查值。
+invariant=如果目标存在且尚未返回，至少有一个匹配位置仍在当前闭区间内。
+time=通常 O(log n)，无歧义时每轮排除约一半。重复值导致每次只排除一个端点时最坏 O(n)。
+space=O(1)。仅保存边界和中点。
+mistakes=当左端和中点相等时不能断言整个左半段有序，旋转点可能藏在相等元素之间。
+pitch=我先看中点，左端和中点相等时保守地排掉一个已知不匹配的值，否则利用有序半段做二分。
+template=public boolean search(int[] nums, int target) {\n    int n = nums.length;\n    int left = 0;\n    int right = n - 1;\n    while (left <= right) {\n        int mid = (left + right) / 2;\n        if (nums[mid] == target) {\n            return true;\n        }\n        if (nums[left] == nums[mid]) {\n            left += 1;\n            continue;\n        }\n        if (nums[left] < nums[mid]) {\n            if (nums[left] <= target && target < nums[mid]) {\n                right = mid - 1;\n            }\n            else {\n                left = mid + 1;\n            }\n        }\n        else {\n            if (nums[mid] < target && target <= nums[right]) {\n                left = mid + 1;\n            }\n            else {\n                right = mid - 1;\n            }\n        }\n    }\n    return false;\n}
+case=2 5 6 0 0 1|0 => true
+case=2 5 6 0 0 1|3 => false
+case=1 0 1 1 1|0 => true
+case=1 1 1 1|2 => false
+case=-7|-7 => true
+case=3 4 5 1 2|5 => true
+run=int[] a = in.ints(); int n = in.range(a.length, 1, 64); int drops = 0; for (int i = 0; i < n; ++i) if (a[i] > a[(i+1)%n]) ++drops; in.check(drops <= 1, "需要非递减数组的循环移动结果。"); return s.search(a, in.num());
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean search(int[] nums, int target) { // 先检查中点是否命中。若左端与中点相等就只排除左端；否则比较两者判断哪半段有序，再按目标所在值域缩小区间。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "在 1、0、1、1、1 中查找 0，尝试判断两端与中点都为 1 时为什么不能直接丢弃左半边。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int left = 0; // 从首项开始。
+        //> __view.begin("").lane("nums",ARRAY,nums,"left",left).scalar("left",left).scalar("target",target).show().step(UPDATE_VARIABLE, "从首项开始。");
+        int right = n - 1; // 末项也包含在搜索范围。
+        //> __view.begin("").lane("nums",ARRAY,nums,"right",right).scalar("right",right).scalar("target",target).show().step(UPDATE_VARIABLE, "末项也包含在搜索范围。");
+        while (left <= right) { // 区间非空时继续检查。
+        //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"right",right).scalar("left",left).scalar("right",right).scalar("target",target).show().step(ENTER_LOOP, "区间非空时继续检查。");
+            int mid = (left + right) / 2; // 计算当前中点。
+            //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(UPDATE_VARIABLE, "计算当前中点。");
+            //< __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(COMPARE, "检查中点是否命中。");
+            if (nums[mid] == target) { // 检查中点是否命中。
+                //< __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(RETURN_FUNCTION, "中点正好等于目标。");
+                return true; // 中点正好等于目标。
+            }
+            //< __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(COMPARE, "重复值可能遮住旋转点。");
+            if (nums[left] == nums[mid]) { // 重复值可能遮住旋转点。
+                left += 1; // 只排除已知不匹配的左端。
+                //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(MOVE_POINTER, "只排除已知不匹配的左端。");
+                //< __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(PRUNE, "重新判断剩余区间。");
+                continue; // 重新判断剩余区间。
+            }
+            //< __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(COMPARE, "左半段是否明确有序？");
+            if (nums[left] < nums[mid]) { // 左半段是否明确有序？
+                //< __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(COMPARE, "目标是否位于左侧有序段的值域？");
+                if (nums[left] <= target && target < nums[mid]) { // 目标是否位于左侧有序段的值域？
+                    right = mid - 1; // 排除中点和右半段。
+                    //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(MOVE_POINTER, "排除中点和右半段。");
+                }
+                else { // 左侧有序段不含目标。
+                    left = mid + 1; // 转向右半段。
+                    //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(MOVE_POINTER, "转向右半段。");
+                }
+            }
+            else { // 旋转点在左半段，因此右半段有序。
+                //< __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(COMPARE, "目标是否位于右侧有序段的值域？");
+                if (nums[mid] < target && target <= nums[right]) { // 目标是否位于右侧有序段的值域？
+                    left = mid + 1; // 保留右半段。
+                    //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(MOVE_POINTER, "保留右半段。");
+                }
+                else { // 目标只能在左半段。
+                    right = mid - 1; // 保留左半段。
+                    //> __view.begin("").lane("nums",ARRAY,nums,"left",left,"mid",mid,"right",right).scalar("left",left).scalar("mid",mid).scalar("right",right).scalar("target",target).show().step(MOVE_POINTER, "保留左半段。");
+                }
+            }
+        }
+        //< __view.begin("").lane("nums",ARRAY,nums).scalar("target",target).show().step(RETURN_FUNCTION, "已排除全部位置。");
+        return false; // 已排除全部位置。
+    }

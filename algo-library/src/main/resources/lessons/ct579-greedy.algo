@@ -1,0 +1,54 @@
+name=不含 AAA 或 BBB 的字符串 · 比较余量并避开三连
+topics=贪心,字符串
+lc=984
+slug=string-without-aaa-or-bbb
+difficulty=2
+format=第一行是字母 a 的数量，第二行是字母 b 的数量，输出满足要求的字符串。
+scene=先写两个 a，比较末尾已经相同和两字母余量相同这两项规则，看看哪条应优先。
+pre=若一种字母有 x 个，另一种有 y 个，则前者最多能分成 y+1 段，每段最多两个。
+idea=优先选剩余多的字母，平手沿用初始偏好。若末尾两个都等于拟选字母，就强制切换。
+proof=设初始多数字母为 X。两种都有剩余且数量不同时，先写两个 X 再写一个 Y，使数量差减一。数量相同时交替写即可。若少数字母已耗尽，可行条件保证剩余不超过两个。检查末尾防止任何三连。
+vars=preferA 为平手偏好，useA 表示本轮是否写 a，n 是已经写入的长度，out 为输出。
+invariant=每步后已写入的字符串无三连，计数恰是剩余未写的字母数。
+time=O(a+b)，每个字符只写一次。
+space=O(a+b) 用于构建输出，另有常数个状态。
+boundary=一种字母为零时另一种最多为二。若末尾是两个相同字母，必须先避免三连。
+mistakes=只比较数量会让四个 a 和一个 b 先写出三个 a，必须额外检查末尾。
+pitch=我先考虑哪种字符剩得多，再看放它会不会造成连续三个相同。若会就换字符，每步都只检查末尾两项。
+template=public String strWithout3a3b(int a, int b) {\n    boolean preferA = a >= b;\n    StringBuilder out = new StringBuilder();\n    while (a + b > 0) {\n        boolean useA = a > b || (a == b && preferA);\n        int n = out.length();\n        if (n >= 2 && out.charAt(n-1) == out.charAt(n-2)) {\n            useA = out.charAt(n-1) == 'b';\n        }\n        if (useA) {\n            out.append('a');\n            --a;\n        } else {\n            out.append('b');\n            --b;\n        }\n    }\n    return out.toString();\n}
+case=4|1 => aabaa
+case=1|2 => bba
+case=2|2 => abab
+case=0|2 => bb
+case=3|2 => aabab
+case=1|4 => bbabb
+run=int a=in.range(in.num(),0,40), b=in.range(in.num(),0,40); in.check(a+b>0 && Math.max(a,b)<=2*(Math.min(a,b)+1),"无法得到非空合法字符串。"); return s.strWithout3a3b(a,b);
+%%
+    public String strWithout3a3b(int a, int b) { // 比较余量并避开三连。
+        boolean preferA = a >= b; // 记住最初的优先字母。
+        //> t.row("剩余",new int[]{a,b}).var("preferA",preferA).step(START,"记住最初的优先字母。");
+        StringBuilder out = new StringBuilder(); // 准备依次写入字符。
+        //> t.row("输出",STRING,"").quiz("相等时是否优先选 a？",preferA,"最初数量较多的字母优先，初始相同选 a。").step(UPDATE_VARIABLE,"准备依次写入字符。");
+        while (a + b > 0) { // 还有未使用的字符。
+            boolean useA = a > b || (a == b && preferA); // 先按剩余数量选择。
+            //> t.var("useA",useA).step(COMPARE,"先按剩余数量选择。");
+            int n = out.length(); // 检查末尾两个字母。
+            if (n >= 2 && out.charAt(n-1) == out.charAt(n-2)) { // 末尾已有两个相同字母。
+                useA = out.charAt(n-1) == 'b'; // 强制选择另一种字母。
+                //> t.var("useA",useA).step(UPDATE_VARIABLE,"强制选择另一种字母。");
+            }
+            if (useA) { // 根据最终决定写入。
+                out.append('a'); // 加入一个 a。
+                //> t.row("输出",STRING,out.toString()).step(WRITE,"加入一个 a。");
+                --a; // 减少 a 的余量。
+                //> t.row("剩余",new int[]{a,b}).focus(0).step(UPDATE_VARIABLE,"减少 a 的余量。");
+            } else { // 当前选择 b。
+                out.append('b'); // 加入一个 b。
+                //> t.row("输出",STRING,out.toString()).step(WRITE,"加入一个 b。");
+                --b; // 减少 b 的余量。
+                //> t.row("剩余",new int[]{a,b}).focus(1).step(UPDATE_VARIABLE,"减少 b 的余量。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"返回所有字母组成的字符串。");
+        return out.toString(); // 返回所有字母组成的字符串。
+    }

@@ -1,0 +1,60 @@
+name=消失的两个数字 · 按最低不同位分组异或
+topics=技巧
+lc=1719
+slug=missing-two-lcci
+difficulty=3
+format=输入一行互异整数，输出按升序排列的两个缺失编号。
+scene=在 1 至 5 中去掉 2 和 5，观察异或结果的最低一位能否把两个缺口分开。
+pre=两个数异或时，某位为一说明两数在那一位不同。重复两次的相同值异或后相互抵消。
+idea=异或所有编号与现有值，提取结果最右侧的一位一。只对该位为一的编号和现有值再做异或，另一项用总异或值还原。
+proof=完整数据与现有数据的公共值始终进入同一组并完全抵消。缺失的两数互异，总异或值非零。最低不同位恰把它们分开，每组只剩一个未抵消的缺失值。
+vars=n 是完整上界，both 为两个缺口的异或，bit 只保留最低不同位，x 与 y 分别为两个缺失编号。
+invariant=每次异或后，相同编号在已处理数据中出现偶数次就不再贡献。第二轮只计算指定位为一的组。
+time=O(n)，两次扫描完整区间与现有数组。
+space=O(1)，仅使用整数变量。输入适配器另用集合校验互异性。
+boundary=输入为空时完整上界为二，仍能分离两个编号。输出需统一为升序。
+mistakes=不能直接用整个异或结果作掩码，多位同时为一时两个缺失编号可能都通过测试。
+pitch=我先消掉所有已经出现的编号，再利用两个缺口的任一不同位分组。第二遍只找其中一个，另一个由异或还原。
+template=public int[] missingTwo(int[] nums) {\n    int n = nums.length + 2;\n    int both = 0;\n    for (int v = 1; v <= n; ++v) {\n        both ^= v;\n    }\n    for (int v : nums) {\n        both ^= v;\n    }\n    int bit = both & -both;\n    int x = 0;\n    for (int v = 1; v <= n; ++v) {\n        if ((v & bit) != 0) {\n            x ^= v;\n        }\n    }\n    for (int v : nums) {\n        if ((v & bit) != 0) {\n            x ^= v;\n        }\n    }\n    int y = both ^ x;\n    return new int[]{Math.min(x,y), Math.max(x,y)};\n}
+case=4 1 3 => [2, 5]
+case=[] => [1, 2]
+case=1 => [2, 3]
+case=2 3 => [1, 4]
+case=4 3 2 => [1, 5]
+run=int[] a=in.ints(); in.range(a.length,0,80); Set<Integer> seen=new HashSet<>(); for(int v:a) { in.range(v,1,a.length+2); in.check(seen.add(v),"编号不可重复。"); } return s.missingTwo(a);
+%%
+    public int[] missingTwo(int[] nums) { // 按最低不同位分组异或。
+        int n = nums.length + 2; // 还原完整编号上界。
+        //> t.row("已有",nums).var("n",n).step(START,"还原完整编号上界。");
+        int both = 0; // 初始没有未配对的数。
+        //> t.var("both",both).step(UPDATE_VARIABLE,"初始没有未配对的数。");
+        for (int v = 1; v <= n; ++v) { // 遍历完整区间。
+            both ^= v; // 将完整编号异或进去。
+            //> t.var("v",v).var("both",both).step(UPDATE_VARIABLE,"将完整编号异或进去。");
+        }
+        for (int v : nums) { // 逐个抵消现有编号。
+            both ^= v; // 相同编号抵消。
+            //> t.var("v",v).var("both",both).step(UPDATE_VARIABLE,"相同编号抵消。");
+        }
+        int bit = both & -both; // 提取最低不同位。
+        //> t.var("bit",bit).quiz("两个缺失编号在这位是否不同？",true,"异或得到一表示两位不同。").step(UPDATE_VARIABLE,"提取最低不同位。");
+        int x = 0; // 只计算该位为一的一组。
+        for (int v = 1; v <= n; ++v) { // 处理完整编号。
+            //< t.var("v",v).step(COMPARE,"检查指定二进制位。");
+            if ((v & bit) != 0) { // 检查指定二进制位。
+                x ^= v; // 计入该组。
+                //> t.var("x",x).step(UPDATE_VARIABLE,"计入该组。");
+            }
+        }
+        for (int v : nums) { // 再次处理现有编号。
+            //< t.var("v",v).step(COMPARE,"只处理同一组。");
+            if ((v & bit) != 0) { // 只处理同一组。
+                x ^= v; // 消去已经出现的编号。
+                //> t.var("x",x).step(UPDATE_VARIABLE,"消去已经出现的编号。");
+            }
+        }
+        int y = both ^ x; // 恢复另一项。
+        //> t.var("y",y).step(UPDATE_VARIABLE,"恢复另一项。");
+        //< t.row("缺失",RESULT,new int[]{Math.min(x,y),Math.max(x,y)}).step(RETURN_FUNCTION,"按升序返回。");
+        return new int[]{Math.min(x,y), Math.max(x,y)}; // 按升序返回。
+    }
