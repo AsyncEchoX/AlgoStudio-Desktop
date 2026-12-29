@@ -1,0 +1,41 @@
+name=给 N x 3 网格图涂色的方案数 · 按首尾颜色压缩状态
+topics=动态规划,数学
+lc=1411
+slug=number-of-ways-to-paint-n-3-grid
+difficulty=3
+format=输入一行行数 n，输出 n 行三列网格的合法配色总数对 1000000007 取余的结果。
+scene=写下红蓝红与红蓝绿两种首行，分别列出其下方允许出现的各种第二行，比较后继的类别和数量。
+pre=只有相邻两行会纵向冲突。任意交换颜色名称不影响相容性，故只须区分末行的颜色相等关系。
+idea=首尾相同的排列记作甲类，三色不同记作乙类，首行两类各六种。每个甲类接三个甲和两个乙，每个乙类接两个甲和两个乙，逐行滚动计数。
+proof=用数字一二三代替颜色，甲类代表 121 的后继为 212、232、313、213、312，乙类代表 123 的后继为 212、232、231、312。任意同类行都可以通过置换颜色得到代表行，故按此数量转移完整且无重数。
+vars=same 和 diff 为末行首尾相同与不同的方案数，x 和 y 暂存下一行两类数量。
+invariant=每轮结束，两个数覆盖已涂各行的全部合法方案且分类互斥，均已按模数取余。
+time=O(n)，每行只计算两个线性组合。
+space=O(1)，只保存新旧两组状态。
+boundary=仅一行时直接将两类初值相加。系数与计数的乘积可能超过普通整数范围，要用宽整数。
+mistakes=更新第二类时不能混入已经更新过的第一类，两个新值必须共用上一行状态。
+pitch=我把每行按首尾是否同色分组。枚举两个代表行就能算出转移系数，随后逐行更新两组数量并在末尾求和。
+template=public int numOfWays(int n) {\n    int mod = 1000000007;\n    long same = 6;\n    long diff = 6;\n    for (int i = 1; i < n; ++i) {\n        long x = (3 * same + 2 * diff) % mod;\n        long y = (2 * same + 2 * diff) % mod;\n        same = x;\n        diff = y;\n    }\n    return (int) ((same + diff) % mod);\n}
+case=2 => 54
+case=1 => 12
+case=3 => 246
+case=5 => 5118
+run=int a=in.range(in.num(),1,5000); return s.numOfWays(a);
+%%
+    public int numOfWays(int n) { // 按首尾颜色压缩状态。
+        int mod = 1000000007; // 每轮按题意取余。
+        //> t.row("网格尺寸",new int[]{n,3}).step(START,"每轮按题意取余。");
+        long same = 6; // 首尾同色时前两格有三乘二种选择。
+        long diff = 6; // 三色全异共有六种排列。
+        //> t.row("同尾与异尾",new long[]{same,diff}).step(WRITE,"三色全异共有六种排列。");
+        for (int i = 1; i < n; ++i) { // 向下再涂一行。
+            long x = (3 * same + 2 * diff) % mod; // 统计首尾同色的新方案。
+            //> t.var("新行号",i+1).quiz("新的首尾同色方案数是多少？",x,"前一类各接三个同色末行，后一类各接两个，合计后取余。").step(READ,"统计首尾同色的新方案。");
+            long y = (2 * same + 2 * diff) % mod; // 两类都能接两个三色全异的末行。
+            same = x; // 保存同色类计数。
+            diff = y; // 同步换成新行状态。
+            //> t.row("同尾与异尾",new long[]{same,diff}).step(UPDATE_DP,"同步换成新行状态。");
+        }
+        //< t.step(RETURN_FUNCTION,"将两类方案合计取余。");
+        return (int) ((same + diff) % mod); // 将两类方案合计取余。
+    }

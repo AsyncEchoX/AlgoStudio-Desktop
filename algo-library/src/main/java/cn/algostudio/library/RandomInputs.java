@@ -2349,6 +2349,20 @@ public final class RandomInputs {
             case "ct834-queue" -> tree("invert");
             case "ct837-suffix" -> line(values(length(),1,16));
             case "ct838-two-single-xor" -> sample("two-single-xor");
+            case "ct841-pair" -> number(2,15);
+            case "ct846-search" -> lines(pick(5,60),pick(2,9),pick(2,9),pick(2,9));
+            case "ct847-sort" -> line(values(length(),-12,20));
+            case "ct849-mask" -> lines("a b c d",5,"a b","c","d",pick(0,1)==0?"a d":"b c",pick(0,1)==0?"b d":"a c d");
+            case "ct843-parameters" -> {
+                int[][] points=new int[4][2];
+                for(int i=0;i<4;i++) points[i]=values(2,-6,6);
+                yield grid(points);
+            }
+            case "ct844-buckets" -> lines(line(values(length(),-25,25)),pick(1,5),pick(0,8));
+            case "ct850-offset" -> lines(pick(1,28),pick(1,12),pick(1971,2100));
+            case "ct842-window" -> "1 1 2 -"+pick(298,301)+" 302 -302 -"+pick(590,610);
+            case "ct845-cut" -> lines(word("abcde",8),pick(0,8));
+            case "ct848-xor" -> Integer.toString(pick(1,50));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

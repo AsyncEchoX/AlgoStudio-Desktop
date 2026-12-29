@@ -1,0 +1,68 @@
+name=存在重复元素 III · 维护相邻值桶
+topics=哈希表,滑动窗口
+format=分三行输入空格分隔的数组、下标差上限和数值差上限。输出 true 或 false。
+lc=220
+slug=contains-duplicate-iii
+difficulty=2
+boundary=演示数组包含 1 至 40 个三十二位有符号整数。两项上限为 0 至 2147483647，允许下标上限超过数组长度。差值比较使用加宽类型。
+scene=把连续整数按允许差值划段，在当前数两侧寻找还没离开窗口的邻居。
+pre=宽度比允许差值多一时，同桶整数必然合格，隔着至少一个整桶就一定超限。
+idea=平移数轴使所有值非负，依次检查当前桶和左右邻桶。在插入当前位置后删除对下一轮已经过期的值。
+proof=同桶必返回，尚未成功时每桶至多保留一项。任意合法数对的较早者一定仍在窗口且桶号相差不超过一，较晚者检查时即会发现它。
+vars=width 为桶宽，box 记录桶号到平移值的映射，id 为当前桶号。
+invariant=访问每个新位置时，映射中只含可与它配对的历史元素。
+time=期望 O(n)。哈希表查询和更新期望常数时间，每个下标只检查三个桶。
+space=O(min(n,k+1))。窗口只临时保留最近的 k 项和当前项。
+mistakes=负数直接整除在不同语言中取整方向不同。用宽整数平移还可避免桶宽加一溢出。
+pitch=我用下标窗口控制可选位置，用定宽值桶缩小数值查找范围，邻桶只需再核对真实差值。
+template=public boolean containsNearbyAlmostDuplicate(int[] nums, int k, int t) {\n    int n = nums.length;\n    long width = t + 1L;\n    Map<Long, Long> box = new HashMap<>();\n    for (int i = 0; i < n; ++i) {\n        long x = nums[i] + 2147483648L;\n        long id = x / width;\n        for (int d = -1; d < 2; ++d) {\n            long key = id + d;\n            if (box.containsKey(key)) {\n                long diff = Math.abs(x - box.get(key));\n                if (diff <= t) {\n                    return true;\n                }\n            }\n        }\n        box.put(id, x);\n        if (i >= k) {\n            long gone = (nums[i - k] + 2147483648L) / width;\n            box.remove(gone);\n        }\n    }\n    return false;\n}
+case=1 2 3 1|3|0 => true
+case=1 5 9 1 5 9|2|3 => false
+case=-2147483648 2147483647|1|2147483647 => false
+case=-1 0|1|1 => true
+case=3 3|0|1 => false
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=40,"数据尺寸无效。"); for(int x:a) in.range(x,-2147483648,2147483647); int k=in.range(in.num(),0,2147483647); int t=in.range(in.num(),0,2147483647); return s.containsNearbyAlmostDuplicate(a,k,t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean containsNearbyAlmostDuplicate(int[] nums, int k, int t) { // 平移数轴使所有值非负，依次检查当前桶和左右邻桶。在插入当前位置后删除对下一轮已经过期的值。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "把连续整数按允许差值划段，在当前数两侧寻找还没离开窗口的邻居。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        long width = t + 1L; // 用宽整数容纳最大的桶宽。
+        //> __view.begin("").scalar("width",width).scalar("t",t).show().step(UPDATE_VARIABLE, "用宽整数容纳最大的桶宽。");
+        Map<Long, Long> box = new HashMap<>(); // 每个桶至多保存一个历史值。
+        //> __view.begin("").lane("box",HASH,box).show().step(UPDATE_VARIABLE, "每个桶至多保存一个历史值。");
+        for (int i = 0; i < n; ++i) { // 按下标递增读入当前值。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).show().step(ENTER_LOOP, "按下标递增读入当前值。");
+            long x = nums[i] + 2147483648L; // 平移到非负数轴并保持差值。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "平移到非负数轴并保持差值。");
+            long id = x / width; // 计算当前桶号。
+            //> __view.begin("").scalar("id",id).show().step(UPDATE_VARIABLE, "计算当前桶号。");
+            for (int d = -1; d < 2; ++d) { // 只查自身及左右相邻两个桶。
+            //> __view.begin("").scalar("id",id).scalar("d",d).show().step(ENTER_LOOP, "只查自身及左右相邻两个桶。");
+                long key = id + d; // 计算候选桶号。
+                //> __view.begin("").scalar("key",key).show().step(UPDATE_VARIABLE, "计算候选桶号。");
+                //< __view.begin("").lane("box",HASH,box).scalar("key",key).show().step(COMPARE, "当前窗口内有这个桶吗？");
+                if (box.containsKey(key)) { // 当前窗口内有这个桶吗？
+                    long diff = Math.abs(x - box.get(key)); // 计算与该历史值的真实距离。
+                    //> __view.begin("").scalar("diff",diff).show().step(UPDATE_VARIABLE, "计算与该历史值的真实距离。");
+                    //< __view.begin("").scalar("diff",diff).scalar("t",t).show().step(COMPARE, "检查数值上限。");
+                    if (diff <= t) { // 检查数值上限。
+                        //< __view.begin("").scalar("i",i).scalar("key",key).show().step(RETURN_FUNCTION, "同时满足窗口和数值条件。");
+                        return true; // 同时满足窗口和数值条件。
+                    }
+                }
+            }
+            box.put(id, x); // 登记当前值供后续使用。
+            //> __view.begin("").lane("box",HASH,box).show().step(UPDATE_VARIABLE, "登记当前值供后续使用。");
+            //< __view.begin("").scalar("i",i).scalar("k",k).show().step(COMPARE, "下一轮是否有元素过期？");
+            if (i >= k) { // 下一轮是否有元素过期？
+                long gone = (nums[i - k] + 2147483648L) / width; // 算出离开窗口的桶。
+                //> __view.begin("").scalar("gone",gone).show().step(UPDATE_VARIABLE, "算出离开窗口的桶。");
+                box.remove(gone); // 删除已过期的候选。
+                //> __view.begin("").lane("box",HASH,box).show().step(UPDATE_VARIABLE, "删除已过期的候选。");
+            }
+        }
+        //< __view.begin("").scalar("n",n).scalar("k",k).scalar("t",t).show().step(RETURN_FUNCTION, "所有可能的数对均不满足要求。");
+        return false; // 所有可能的数对均不满足要求。
+    }

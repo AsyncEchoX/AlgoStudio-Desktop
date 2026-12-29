@@ -1,0 +1,102 @@
+name=交点 · 直线方程与包围盒
+topics=数学
+format=一行输入四对坐标，每对写横坐标、纵坐标，点间以分号分隔。前两点为第一条线段的端点。输出形如 [x, y] 的交点或 []。
+lc=1603
+slug=intersection-lcci
+difficulty=3
+boundary=每个坐标为负一万至一万的整数。允许端点重合、零长度线段、平行和部分重合。坐标误差允许在百万分之一以内。
+scene=先求两条无限直线的公共点，再用两个坐标范围判断这个点能否同时落在两段上。
+pre=非退化线段等于其所在直线与端点构成的闭包围盒的交集。
+idea=由端点生成两条直线方程，行列式非零时用消元求交点，依次检验两个包围盒。行列式为零时检查四个端点，按横纵坐标择小。
+proof=方程独立时求出的点是唯一可能的交点，坐标同时在两个包围盒内是必要且充分条件。相关方程或退化线段若有公共部分，最小点总是端点，枚举可完整覆盖。
+vars=a、b、c 和 d、e、g 表示两条直线的系数，det 为行列式，x 和 y 为候选坐标。
+invariant=检查完一条线段后，仍被保留的交点满足该线段的直线与坐标范围约束。
+time=O(1)。解二元方程、检查两个包围盒和枚举端点的规模固定。
+space=O(1)。使用固定数目的系数和候选坐标。
+mistakes=不能只判断直线相交，延长线交点可能超出线段。行列式为零时还需区分重合和分离。
+pitch=我先对两条直线联立消元，再检查交点是否在两段的坐标范围内，平行时以公共端点兜底。
+template=public double[] intersection(int[][] p) {\n    int n = p.length;\n    int a = p[1][1] - p[0][1];\n    int b = p[0][0] - p[1][0];\n    int c = a * p[0][0] + b * p[0][1];\n    int d = p[3][1] - p[2][1];\n    int e = p[2][0] - p[3][0];\n    int g = d * p[2][0] + e * p[2][1];\n    int det = a * e - b * d;\n    if (det != 0) {\n        double x = (1.0 * c * e - 1.0 * b * g) / det + 0.0;\n        double y = (1.0 * a * g - 1.0 * c * d) / det + 0.0;\n        for (int i = 0; i < 2; ++i) {\n            int j = i * 2;\n            if (x < Math.min(p[j][0], p[j + 1][0]) || x > Math.max(p[j][0], p[j + 1][0])) {\n                return new double[0];\n            }\n            if (y < Math.min(p[j][1], p[j + 1][1]) || y > Math.max(p[j][1], p[j + 1][1])) {\n                return new double[0];\n            }\n        }\n        return new double[]{x, y};\n    }\n    int best = -1;\n    for (int i = 0; i < n; ++i) {\n        int j = i < 2 ? 2 : 0;\n        int x = p[i][0];\n        int y = p[i][1];\n        int cross = (x - p[j][0]) * (p[j+1][1] - p[j][1]) - (y - p[j][1]) * (p[j+1][0] - p[j][0]);\n        boolean inX = (x - p[j][0]) * (x - p[j+1][0]) <= 0;\n        boolean inY = (y - p[j][1]) * (y - p[j+1][1]) <= 0;\n        if (cross == 0 && inX && inY) {\n            if (best < 0 || x < p[best][0] || (x == p[best][0] && y < p[best][1])) {\n                best = i;\n            }\n        }\n    }\n    if (best < 0) {\n        return new double[0];\n    }\n    return new double[]{p[best][0], p[best][1]};\n}
+case=0 0;2 2;0 2;2 0 => [1.0, 1.0]
+case=0 1;0 5;0 4;0 2 => [0.0, 2.0]
+case=3 0;0 0;2 0;1 0 => [1.0, 0.0]
+case=0 0;1 1;0 1;1 2 => []
+case=0 0;1 1;0 1;1 0 => [0.5, 0.5]
+case=0 0;0 0;0 0;0 0 => [0.0, 0.0]
+run=int[][] p=in.grid(); in.check(p.length>=4 && p.length<=4 && (p.length==0 || p[0].length==2),"数据尺寸无效。"); for(int[] row:p) for(int x:row) in.range(x,-10000,10000);  return s.intersection(p);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public double[] intersection(int[][] p) { // 由端点生成两条直线方程，行列式非零时用消元求交点，依次检验两个包围盒。行列式为零时检查四个端点，按横纵坐标择小。
+        //< __view.begin("").grid("p",p).show().quiz("每条记录有几个字段？", p[0].length, "用第一条记录的列数判断。").step(START, "先求两条无限直线的公共点，再用两个坐标范围判断这个点能否同时落在两段上。");
+        int n = p.length; // 读取记录总数。
+        //> __view.begin("").grid("p",p).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int a = p[1][1] - p[0][1]; // 以纵向增量作为横坐标系数。
+        //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "以纵向增量作为横坐标系数。");
+        int b = p[0][0] - p[1][0]; // 以横向增量的相反数作纵坐标系数。
+        //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "以横向增量的相反数作纵坐标系数。");
+        int c = a * p[0][0] + b * p[0][1]; // 代入起点求出等式右端。
+        //> __view.begin("").scalar("c",c).show().step(UPDATE_VARIABLE, "代入起点求出等式右端。");
+        int d = p[3][1] - p[2][1]; // 以纵向增量作为横坐标系数。
+        //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "以纵向增量作为横坐标系数。");
+        int e = p[2][0] - p[3][0]; // 以横向增量的相反数作纵坐标系数。
+        //> __view.begin("").scalar("e",e).show().step(UPDATE_VARIABLE, "以横向增量的相反数作纵坐标系数。");
+        int g = d * p[2][0] + e * p[2][1]; // 代入起点求出等式右端。
+        //> __view.begin("").scalar("g",g).show().step(UPDATE_VARIABLE, "代入起点求出等式右端。");
+        int det = a * e - b * d; // 求系数矩阵的行列式。
+        //> __view.begin("").scalar("det",det).show().step(UPDATE_VARIABLE, "求系数矩阵的行列式。");
+        //< __view.begin("").scalar("det",det).show().step(COMPARE, "方程是否有唯一解？");
+        if (det != 0) { // 方程是否有唯一解？
+            double x = (1.0 * c * e - 1.0 * b * g) / det + 0.0; // 消去纵坐标。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "消去纵坐标。");
+            double y = (1.0 * a * g - 1.0 * c * d) / det + 0.0; // 消去横坐标。
+            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "消去横坐标。");
+            for (int i = 0; i < 2; ++i) { // 分别校验两条线段。
+            //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "分别校验两条线段。");
+                int j = i * 2; // 定位对应起始端点。
+                //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "定位对应起始端点。");
+                //< __view.begin("").scalar("x",x).scalar("j",j).show().step(COMPARE, "该坐标是否超出端点范围？");
+                if (x < Math.min(p[j][0], p[j + 1][0]) || x > Math.max(p[j][0], p[j + 1][0])) { // 该坐标是否超出端点范围？
+                    //< __view.begin("").scalar("x",x).scalar("j",j).show().step(RETURN_FUNCTION, "交点仅在延长线上。");
+                    return new double[0]; // 交点仅在延长线上。
+                }
+                //< __view.begin("").scalar("y",y).scalar("j",j).show().step(COMPARE, "该坐标是否超出端点范围？");
+                if (y < Math.min(p[j][1], p[j + 1][1]) || y > Math.max(p[j][1], p[j + 1][1])) { // 该坐标是否超出端点范围？
+                    //< __view.begin("").scalar("y",y).scalar("j",j).show().step(RETURN_FUNCTION, "交点仅在延长线上。");
+                    return new double[0]; // 交点仅在延长线上。
+                }
+            }
+            //< __view.begin("").scalar("x",x).scalar("y",y).show().step(RETURN_FUNCTION, "输出唯一交点。");
+            return new double[]{x, y}; // 输出唯一交点。
+        }
+        int best = -1; // 平行或退化时从端点中选择。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "平行或退化时从端点中选择。");
+        for (int i = 0; i < n; ++i) { // 尝试把当前端点作为公共点。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "尝试把当前端点作为公共点。");
+            int j = i < 2 ? 2 : 0; // 指向另一条线段的首端。
+            //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "指向另一条线段的首端。");
+            int x = p[i][0]; // 当前点横坐标。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "当前点横坐标。");
+            int y = p[i][1]; // 当前点纵坐标。
+            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "当前点纵坐标。");
+            int cross = (x - p[j][0]) * (p[j+1][1] - p[j][1]) - (y - p[j][1]) * (p[j+1][0] - p[j][0]); // 判断是否共线。
+            //> __view.begin("").scalar("cross",cross).show().step(UPDATE_VARIABLE, "判断是否共线。");
+            boolean inX = (x - p[j][0]) * (x - p[j+1][0]) <= 0; // 检查横坐标是否夹在两个端点之间。
+            //> __view.begin("").scalar("inX",inX).show().step(UPDATE_VARIABLE, "检查横坐标是否夹在两个端点之间。");
+            boolean inY = (y - p[j][1]) * (y - p[j+1][1]) <= 0; // 检查纵坐标范围。
+            //> __view.begin("").scalar("inY",inY).show().step(UPDATE_VARIABLE, "检查纵坐标范围。");
+            //< __view.begin("").scalar("x",x).scalar("y",y).show().step(COMPARE, "此端点也位于另一条线段上。");
+            if (cross == 0 && inX && inY) { // 此端点也位于另一条线段上。
+                //< __view.begin("").scalar("best",best).scalar("i",i).show().step(COMPARE, "横坐标优先，纵坐标次之。");
+                if (best < 0 || x < p[best][0] || (x == p[best][0] && y < p[best][1])) { // 横坐标优先，纵坐标次之。
+                    best = i; // 保存更加靠前的公共端点。
+                    //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "保存更加靠前的公共端点。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(COMPARE, "是否完全没有公共点？");
+        if (best < 0) { // 是否完全没有公共点？
+            //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "两条线段不相交。");
+            return new double[0]; // 两条线段不相交。
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回最小公共端点。");
+        return new double[]{p[best][0], p[best][1]}; // 返回最小公共端点。
+    }

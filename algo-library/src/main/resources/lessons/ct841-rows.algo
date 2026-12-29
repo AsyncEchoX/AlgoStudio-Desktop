@@ -1,0 +1,64 @@
+name=给 N x 3 网格图涂色的方案数 · 枚举行配色与相容转移
+topics=动态规划,基础算法
+lc=1411
+slug=number-of-ways-to-paint-n-3-grid
+difficulty=3
+format=输入一行行数 n，输出 n 行三列网格的合法配色总数对 1000000007 取余的结果。
+scene=把一行的三个颜色分别编码为零、一、二，列出水平不冲突的排列，再试着找出可以竖直相邻的两行。
+pre=一行可以当作三位三进制数。先过滤水平冲突，再检查两行各列，便能独立判断上下相容。
+idea=列出每个合法排列，用下标代表行状态。首行各状态计一，逐行遍历前后状态对，三列都不同时将旧计数加到新状态。
+proof=合法涂色唯一分解为一列相邻相容的行状态。反之每条相容状态序列都满足水平和竖直限制。按照上一行状态分类累加，正好枚举这些序列。
+vars=colors 的每行是一种配色，ways 为各末行方案数，next 存储新计数，a 和 b 是相邻状态编号。
+invariant=计算新表之前，ways 中的每个值都是截至上一行、以该配色收尾的方案总数。
+time=O(nS²)，S 为十二种合法行配色，每对只需比较三列。
+space=O(S)，保存行配色与两轮计数表，本题 S 固定。
+boundary=只有一行时所有合法状态各贡献一种。纵向只对齐比较同一列，不限制斜对角位置。
+mistakes=不能就地把后继贡献写回旧表，否则同一轮新增的方案可能再次被使用。
+pitch=我列出合法的三格配色，把它们当作状态。逐对判断上下两行是否冲突，只沿相容状态累计方案数。
+template=public int numOfWays(int n) {\n    int mod = 1000000007;\n    int[][] colors = new int[12][3];\n    int count = 0;\n    for (int id = 0; id < 27; ++id) {\n        int x = id / 9;\n        int y = id / 3 % 3;\n        int z = id % 3;\n        if (x != y && y != z) {\n            colors[count][0] = x;\n            colors[count][1] = y;\n            colors[count][2] = z;\n            ++count;\n        }\n    }\n    int[] ways = new int[count];\n    Arrays.fill(ways, 1);\n    for (int r = 1; r < n; ++r) {\n        int[] next = new int[count];\n        for (int a = 0; a < count; ++a) {\n            for (int b = 0; b < count; ++b) {\n                if (colors[a][0] != colors[b][0] && colors[a][1] != colors[b][1] && colors[a][2] != colors[b][2]) {\n                    next[b] = (next[b] + ways[a]) % mod;\n                }\n            }\n        }\n        ways = next;\n    }\n    int total = 0;\n    for (int i = 0; i < count; ++i) {\n        total = (total + ways[i]) % mod;\n    }\n    return total;\n}
+case=2 => 54
+case=1 => 12
+case=3 => 246
+case=5 => 5118
+run=int a=in.range(in.num(),1,5000); return s.numOfWays(a);
+%%
+    public int numOfWays(int n) { // 枚举行配色与相容转移。
+        int mod = 1000000007; // 每轮按题意取余。
+        //> t.row("网格尺寸",new int[]{n,3}).step(START,"每轮按题意取余。");
+        int[][] colors = new int[12][3]; // 首格三种，后两格各两种。
+        int count = 0; // 登记已找到的排列数。
+        for (int id = 0; id < 27; ++id) { // 枚举所有三位三进制编码。
+            int x = id / 9; // 最高位对应首列。
+            int y = id / 3 % 3; // 提取中列。
+            int z = id % 3; // 末位对应右列。
+            //< t.row("候选行",new int[]{x,y,z}).quiz("这一行可以单独使用吗？",x!=y&&y!=z,"只检查相邻的两对颜色。").step(COMPARE,"相邻列必须异色。");
+            if (x != y && y != z) { // 相邻列必须异色。
+                colors[count][0] = x; // 登记首格。
+                colors[count][1] = y; // 登记中格。
+                colors[count][2] = z; // 完成一个合法状态。
+                ++count; // 增长状态数。
+            }
+        }
+        int[] ways = new int[count]; // 分配每种末行的计数。
+        Arrays.fill(ways, 1); // 每个合法配色都可作首行。
+        //> t.grid("合法行",colors,0,0).row("方案数",ways).step(WRITE,"每个合法配色都可作首行。");
+        for (int r = 1; r < n; ++r) { // 添加下一行。
+            int[] next = new int[count]; // 从零开始累计后继计数。
+            for (int a = 0; a < count; ++a) { // 枚举上一行状态。
+                for (int b = 0; b < count; ++b) { // 枚举新行状态。
+                    if (colors[a][0] != colors[b][0] && colors[a][1] != colors[b][1] && colors[a][2] != colors[b][2]) { // 三列均无冲突才可连接。
+                        next[b] = (next[b] + ways[a]) % mod; // 按上一个末行分类累加。
+                    }
+                }
+            }
+            ways = next; // 完整替换为新行统计。
+            //> t.row("方案数",ways).var("行数",r+1).step(UPDATE_DP,"完整替换为新行统计。");
+        }
+        int total = 0; // 准备汇总末行。
+        for (int i = 0; i < count; ++i) { // 遍历每种配色。
+            total = (total + ways[i]) % mod; // 累加所有互斥类别。
+            //> t.focus(i).var("total",total).step(UPDATE_VARIABLE,"累加所有互斥类别。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

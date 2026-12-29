@@ -1,0 +1,68 @@
+name=最小的必要团队 · 枚举人员子集与增量覆盖
+topics=技巧,基础算法
+lc=1125
+slug=smallest-sufficient-team
+difficulty=3
+format=首行空格分隔所需技能，次行输入人数，再按编号每人一行列出技能，无技能写 []。输出最小团队成员的零基下标列表。
+scene=列出三个人的全部八种选择，用一个二进制位表示是否选择某一人，观察移除最低位后可以复用哪一组的技能。
+pre=人员子集和二进制掩码一一对应。清除最低置位能得到规模更小、编号也更小的已处理子集。
+idea=从小到大枚举非空人员集合。复用去掉最低位后的覆盖结果，再并入该位对应成员的技能。完整覆盖时比较子集人数。
+proof=每个非空子集都能唯一分为最低置位成员和其余成员，后者编号更小，因此可直接查表获得联合技能。遍历全部子集后，完整覆盖者中最少的人数必定最优。
+vars=mask 表示选择的人员，prev 为去掉最低位后的子集，i 为被移除者编号，cover 记录技能并集，best 保存最优子集。
+invariant=枚举到某个编号时，更小编号的技能覆盖均已计算准确，当前最佳团队一定覆盖全部需求。
+time=O(nm²+2^n)，逐名检查技能后枚举人员子集，固定位宽下可常数时间求最低置位位置和人员数。
+space=O(n+2^n)，每个人员子集保留一个技能整数，另有个人技能表和输出编号。
+boundary=全员覆盖由输入保证，故可用全员作为初始答案。多个最小团队并列时保留先枚举到的一组。
+mistakes=不能把最低置位的数值直接当成员编号，二进制一的位置才是下标。
+pitch=我枚举选人的所有方式，每次拆掉最低位对应的成员，直接复用剩余人员已算好的技能并集。只在覆盖全部需求时比较人数。
+template=public int[] smallestSufficientTeam(String[] reqSkills, List<List<String>> people) {\n    int m = reqSkills.length;\n    int n = people.size();\n    int full = (1 << m) - 1;\n    int[] skills = new int[n];\n    for (int i = 0; i < n; ++i) {\n        for (int j = 0; j < m; ++j) {\n            if (people.get(i).contains(reqSkills[j])) {\n                skills[i] |= 1 << j;\n            }\n        }\n    }\n    int limit = 1 << n;\n    int[] cover = new int[limit];\n    int best = limit - 1;\n    int size = n;\n    for (int mask = 1; mask < limit; ++mask) {\n        int prev = mask & (mask - 1);\n        int i = Integer.numberOfTrailingZeros(mask);\n        cover[mask] = cover[prev] | skills[i];\n        if (cover[mask] == full) {\n            int count = Integer.bitCount(mask);\n            if (count < size) {\n                best = mask;\n                size = count;\n            }\n        }\n    }\n    int[] answer = new int[Integer.bitCount(best)];\n    int pos = 0;\n    for (int i = 0; i < n; ++i) {\n        if ((best & (1 << i)) != 0) {\n            answer[pos] = i;\n            ++pos;\n        }\n    }\n    return answer;\n}
+case=java nodejs reactjs|3|java|nodejs|nodejs reactjs => [0, 2]
+case=a b|3|a|b|a b => [2]
+case=a|3|[]|a|a => [1]
+case=a b c|4|a b|b c|c|a => [0, 1]
+run=String[] req=in.words(); in.range(req.length,1,10); Set<String> wanted=new HashSet<>(); for(String skill:req) in.check(skill.matches("[a-z]{1,16}") && wanted.add(skill),"所需技能应为不同的小写单词。"); int n=in.range(in.num(),1,12); var people=new ArrayList<List<String>>(); Set<String> seen=new HashSet<>(); for(int i=0;i<n;i++){ List<String> row=Arrays.asList(in.words()); in.check(wanted.containsAll(row) && new HashSet<>(row).size()==row.size(),"请核对技能名。"); people.add(row); seen.addAll(row); } in.check(seen.equals(wanted),"技能无法覆盖。"); return s.smallestSufficientTeam(req,people);
+%%
+    public int[] smallestSufficientTeam(String[] reqSkills, List<List<String>> people) { // 枚举人员子集与增量覆盖。
+        int m = reqSkills.length; // 每项技能对应一个二进制位。
+        //> t.row("所需技能",reqSkills).step(START,"每项技能对应一个二进制位。");
+        int n = people.size(); // 候选人按输入次序编号。
+        int full = (1 << m) - 1; // 全部需求位都为一。
+        int[] skills = new int[n]; // 记录每个人能覆盖的技能位。
+        for (int i = 0; i < n; ++i) { // 依次处理每个候选人。
+            for (int j = 0; j < m; ++j) { // 按需求顺序检查技能。
+                if (people.get(i).contains(reqSkills[j])) { // 判断此人是否掌握当前技能。
+                    skills[i] |= 1 << j; // 设置对应位。
+                    //> t.use("所需技能").focus(j).row("个人技能位",skills).focus(i).step(WRITE,"设置对应位。");
+                }
+            }
+        }
+        int limit = 1 << n; // 所有人员子集的数量。
+        int[] cover = new int[limit]; // 空团队初始技能为零。
+        int best = limit - 1; // 以全体成员作为可行上界。
+        int size = n; // 记录当前最少人数。
+        for (int mask = 1; mask < limit; ++mask) { // 按人员编号集合的编码递增枚举。
+            int prev = mask & (mask - 1); // 去掉最低置位。
+            int i = Integer.numberOfTrailingZeros(mask); // 确定刚去掉的人。
+            cover[mask] = cover[prev] | skills[i]; // 并入这一人的技能。
+            //> t.use("个人技能位").focus(i).var("人员位",mask).var("覆盖",cover[mask]).quiz("当前团队能够完成任务吗？",cover[mask]==full,"覆盖整数应当等于所有技能位均为一的目标。").step(WRITE,"并入这一人的技能。");
+            if (cover[mask] == full) { // 只比较满覆盖团队。
+                int count = Integer.bitCount(mask); // 计算入选人数。
+                if (count < size) { // 人数更少时替换。
+                    best = mask; // 保存更小团队。
+                    size = count; // 收紧人数上界。
+                    //> t.var("最佳人员位",best).var("最少人数",size).step(UPDATE_VARIABLE,"收紧人数上界。");
+                }
+            }
+        }
+        int[] answer = new int[Integer.bitCount(best)]; // 按最少人数分配结果。
+        int pos = 0; // 准备输出首个编号。
+        for (int i = 0; i < n; ++i) { // 按原编号从小到大还原。
+            if ((best & (1 << i)) != 0) { // 团队包含当前人。
+                answer[pos] = i; // 写入成员编号。
+                //> t.row("入选编号",answer).focus(pos).var("成员",i).step(WRITE,"写入成员编号。");
+                ++pos; // 移到下一位置。
+            }
+        }
+        //< t.row("入选编号",answer).step(RETURN_FUNCTION,"返回最小团队。");
+        return answer; // 返回最小团队。
+    }

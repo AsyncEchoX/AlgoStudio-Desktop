@@ -1,0 +1,65 @@
+name=丑数 III · 容斥计数与二分下界
+topics=数学,基础算法
+lc=1201
+slug=ugly-number-iii
+difficulty=2
+format=依次输入 n 和三个除数，各占一行，输出按数值升序且去重后的第 n 项。
+scene=列出六以内二和三的倍数，观察六同时出现在两个集合中时，为什么计数只能增加一。
+pre=能同时被若干数整除的整数恰是它们最小公倍数的倍数。容斥计数可以避免交集重复。
+idea=预先用辗转相除得到全部交集周期。二分数值范围，每次用单项之和减去所有两重交集再补三重交集，判断当前名次够不够。
+proof=能被一个、两个或三个除数整除的数分别贡献一、二减一、三减三加一，均只计一次。计数随上界不降，且每次至多加一，首次达到 n 的数恰好是第 n 项。
+vars=period 存放各项周期，lo 和 hi 围住候选结果，value 为试探上界，count 是对应的去重数量。
+invariant=lo 之前的合格数不足 n 个，hi 处至少有 n 个，二分每次都保留首次达到 n 的位置。
+time=O(log M+log U)，M 为最大除数，U 为 n 乘最小除数。固定次数的辗转相除后每次计数只看七项。
+space=O(1)，七个固定周期和二分端点不随 n 增长。
+boundary=三个除数相等时容斥抵消为一项。最小公倍数要用宽整数保存。
+mistakes=三重交集在扣掉两两重合项后贡献为零，记得补回一次。
+pitch=我二分的是答案值，用七个周期直接统计它之前有多少不同倍数。首次累计到第 n 个时，这个值就是所求。
+template=public int nthUglyNumber(int n, int a, int b, int c) {\n    long[] period = {a, b, c, 0, 0, 0, 0};\n    for (int i = 3; i < 7; ++i) {\n        long u = period[i - 3];\n        long v = period[i == 6 ? 2 : (i - 2) % 3];\n        long x = u;\n        long y = v;\n        while (y != 0) {\n            long rem = x % y;\n            x = y;\n            y = rem;\n        }\n        period[i] = u / x * v;\n    }\n    long lo = 1;\n    long hi = (long) n * Math.min(a, Math.min(b, c));\n    while (lo < hi) {\n        long value = (lo + hi) / 2;\n        long count = 0;\n        for (int i = 0; i < 7; ++i) {\n            long term = value / period[i];\n            if (i >= 3 && i < 6) {\n                count -= term;\n            } else {\n                count += term;\n            }\n        }\n        if (count >= n) {\n            hi = value;\n        } else {\n            lo = value + 1;\n        }\n    }\n    return (int) lo;\n}
+case=3|2|3|5 => 4
+case=4|2|3|4 => 6
+case=5|2|11|13 => 10
+case=1000000000|2|217983653|336916467 => 1999999984
+run=int a=in.range(in.num(),1,1000000000); int b=in.range(in.num(),1,1000000000); int c=in.range(in.num(),1,1000000000); int d=in.range(in.num(),1,1000000000); in.check((long)b*c<=1000000000000000000L/d && (long)a*Math.min(b,Math.min(c,d))<=2000000000L,"请检查乘积与演示上界。"); return s.nthUglyNumber(a, b, c, d);
+%%
+    public int nthUglyNumber(int n, int a, int b, int c) { // 容斥计数与二分下界。
+        long[] period = {a, b, c, 0, 0, 0, 0}; // 前三项为单个除数，随后存三个两两公倍数和三者公倍数。
+        //> t.row("周期",period).var("n",n).step(START,"前三项为单个除数，随后存三个两两公倍数和三者公倍数。");
+        for (int i = 3; i < 7; ++i) { // 依次处理前两项、后两项、首尾项和全部三项。
+            long u = period[i - 3]; // 取第一个周期。
+            long v = period[i == 6 ? 2 : (i - 2) % 3]; // 最后一项使用前两数的公倍数和第三个数。
+            long x = u; // 用副本计算最大公约数。
+            long y = v; // 准备辗转相除。
+            while (y != 0) { // 不断把较大问题化成余数问题。
+                long rem = x % y; // 计算余数。
+                x = y; // 旧除数成为被除数。
+                y = rem; // 余数成为新除数。
+            }
+            period[i] = u / x * v; // 先除最大公约数再乘，得到最小公倍数。
+            //> t.row("周期",period).focus(i).var("最大公约数",x).step(WRITE,"先除最大公约数再乘，得到最小公倍数。");
+        }
+        long lo = 1; // 候选从正整数开始。
+        long hi = (long) n * Math.min(a, Math.min(b, c)); // 只取最小除数的倍数也足够。
+        while (lo < hi) { // 定位首个计数达标的位置。
+            long value = (lo + hi) / 2; // 试探中间位置。
+            long count = 0; // 按容斥原则统计到当前位置的不同倍数。
+            for (int i = 0; i < 7; ++i) { // 遍历全部交集周期。
+                long term = value / period[i]; // 统计这个周期内的正倍数。
+                if (i >= 3 && i < 6) { // 两两交集被重复计算。
+                    count -= term; // 扣除重复。
+                } else { // 单项和三重交集都应加入。
+                    count += term; // 累加贡献。
+                }
+            }
+            //< t.var("候选",value).var("计数",count).quiz("可以缩小右端吗？",count>=n,"已至少包含 n 个不同倍数时答案不会更大。").step(COMPARE,"检查目标名次是否已经出现。");
+            if (count >= n) { // 检查目标名次是否已经出现。
+                hi = value; // 保留可能正好命中的中点。
+                //> t.var("hi",hi).step(UPDATE_VARIABLE,"保留可能正好命中的中点。");
+            } else { // 中点以前还没有足够多的倍数。
+                lo = value + 1; // 排除整个左半。
+                //> t.var("lo",lo).step(UPDATE_VARIABLE,"排除整个左半。");
+            }
+        }
+        //< t.var("答案",lo).step(RETURN_FUNCTION,"返回去重序列的第 n 项。");
+        return (int) lo; // 返回去重序列的第 n 项。
+    }

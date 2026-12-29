@@ -1,0 +1,100 @@
+name=交点 · 叉积解线段参数
+topics=数学
+format=一行输入四对坐标，每对写横坐标、纵坐标，点间以分号分隔。前两点为第一条线段的端点。输出形如 [x, y] 的交点或 []。
+lc=1603
+slug=intersection-lcci
+difficulty=3
+boundary=每个坐标为负一万至一万的整数。允许端点重合、零长度线段、平行和部分重合。坐标误差允许在百万分之一以内。
+scene=让两个点分别沿各自线段从头走到尾，判断它们经过同一位置所需的两个进度。
+pre=叉积可消去另一个方向向量，得到两个进度共用的有符号分母。
+idea=用两段方向叉积作分母，起点差与两个方向的叉积作分子。把分子与零及分母比较，确认两个进度都在闭区间内后求坐标。平行时枚举公共端点。
+proof=两条非平行直线只有一对参数能使位置相等，两个参数都在零和一之间当且仅当交点在线段上。平行时若有公共部分，其字典序最小点一定是某段端点，逐一检查也覆盖退化线段。
+vars=dx、dy 和 ex、ey 为两个方向，den 是叉积分母，t、u 是两个参数的分子。
+invariant=只要尚未执行最后一次除法，进度范围判断全部由精确整数完成。
+time=O(1)。叉积和至多四个端点的检查次数固定。
+space=O(1)。只保留方向、分子分母与最小端点。
+mistakes=叉积分母可能为负，直接比较分子是否位于零和正分母之间会漏解。
+pitch=我先以叉积求出两段进度并做整数范围检查，平行或退化时改为挑选公共端点。
+template=public double[] intersection(int[][] p) {\n    int n = p.length;\n    int dx = p[1][0] - p[0][0];\n    int dy = p[1][1] - p[0][1];\n    int ex = p[3][0] - p[2][0];\n    int ey = p[3][1] - p[2][1];\n    int den = dx * ey - dy * ex;\n    if (den != 0) {\n        int hx = p[2][0] - p[0][0];\n        int hy = p[2][1] - p[0][1];\n        int t = hx * ey - hy * ex;\n        int u = hx * dy - hy * dx;\n        int low = Math.min(0, den);\n        int high = Math.max(0, den);\n        if (t < low || t > high || u < low || u > high) {\n            return new double[0];\n        }\n        double x = (1.0 * p[0][0] * den + 1.0 * dx * t) / den + 0.0;\n        double y = (1.0 * p[0][1] * den + 1.0 * dy * t) / den + 0.0;\n        return new double[]{x, y};\n    }\n    int best = -1;\n    for (int i = 0; i < n; ++i) {\n        int j = i < 2 ? 2 : 0;\n        int x = p[i][0];\n        int y = p[i][1];\n        int cross = (x - p[j][0]) * (p[j+1][1] - p[j][1]) - (y - p[j][1]) * (p[j+1][0] - p[j][0]);\n        boolean inX = (x - p[j][0]) * (x - p[j+1][0]) <= 0;\n        boolean inY = (y - p[j][1]) * (y - p[j+1][1]) <= 0;\n        if (cross == 0 && inX && inY) {\n            if (best < 0 || x < p[best][0] || (x == p[best][0] && y < p[best][1])) {\n                best = i;\n            }\n        }\n    }\n    if (best < 0) {\n        return new double[0];\n    }\n    return new double[]{p[best][0], p[best][1]};\n}
+case=0 0;2 2;0 2;2 0 => [1.0, 1.0]
+case=0 1;0 5;0 4;0 2 => [0.0, 2.0]
+case=3 0;0 0;2 0;1 0 => [1.0, 0.0]
+case=0 0;1 1;0 1;1 2 => []
+case=0 0;1 1;0 1;1 0 => [0.5, 0.5]
+case=0 0;0 0;0 0;0 0 => [0.0, 0.0]
+run=int[][] p=in.grid(); in.check(p.length>=4 && p.length<=4 && (p.length==0 || p[0].length==2),"数据尺寸无效。"); for(int[] row:p) for(int x:row) in.range(x,-10000,10000);  return s.intersection(p);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public double[] intersection(int[][] p) { // 用两段方向叉积作分母，起点差与两个方向的叉积作分子。把分子与零及分母比较，确认两个进度都在闭区间内后求坐标。平行时枚举公共端点。
+        //< __view.begin("").grid("p",p).show().quiz("每条记录有几个字段？", p[0].length, "用第一条记录的列数判断。").step(START, "让两个点分别沿各自线段从头走到尾，判断它们经过同一位置所需的两个进度。");
+        int n = p.length; // 读取记录总数。
+        //> __view.begin("").grid("p",p).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int dx = p[1][0] - p[0][0]; // 第一段横向位移。
+        //> __view.begin("").scalar("dx",dx).show().step(UPDATE_VARIABLE, "第一段横向位移。");
+        int dy = p[1][1] - p[0][1]; // 第一段纵向位移。
+        //> __view.begin("").scalar("dy",dy).show().step(UPDATE_VARIABLE, "第一段纵向位移。");
+        int ex = p[3][0] - p[2][0]; // 第二段横向位移。
+        //> __view.begin("").scalar("ex",ex).show().step(UPDATE_VARIABLE, "第二段横向位移。");
+        int ey = p[3][1] - p[2][1]; // 第二段纵向位移。
+        //> __view.begin("").scalar("ey",ey).show().step(UPDATE_VARIABLE, "第二段纵向位移。");
+        int den = dx * ey - dy * ex; // 两方向的叉积给出公共分母。
+        //> __view.begin("").scalar("den",den).show().step(UPDATE_VARIABLE, "两方向的叉积给出公共分母。");
+        //< __view.begin("").scalar("den",den).show().step(COMPARE, "两条直线是否有唯一交点？");
+        if (den != 0) { // 两条直线是否有唯一交点？
+            int hx = p[2][0] - p[0][0]; // 读取两起点的横向差。
+            //> __view.begin("").scalar("hx",hx).show().step(UPDATE_VARIABLE, "读取两起点的横向差。");
+            int hy = p[2][1] - p[0][1]; // 读取两起点的纵向差。
+            //> __view.begin("").scalar("hy",hy).show().step(UPDATE_VARIABLE, "读取两起点的纵向差。");
+            int t = hx * ey - hy * ex; // 消掉第二段方向后得到第一参数分子。
+            //> __view.begin("").scalar("t",t).scalar("den",den).show().step(UPDATE_VARIABLE, "消掉第二段方向后得到第一参数分子。");
+            int u = hx * dy - hy * dx; // 同理求出第二参数分子。
+            //> __view.begin("").scalar("u",u).scalar("den",den).show().step(UPDATE_VARIABLE, "同理求出第二参数分子。");
+            int low = Math.min(0, den); // 分母为负时它是较小端。
+            //> __view.begin("").scalar("low",low).show().step(UPDATE_VARIABLE, "分母为负时它是较小端。");
+            int high = Math.max(0, den); // 取较大端作为范围上界。
+            //> __view.begin("").scalar("high",high).show().step(UPDATE_VARIABLE, "取较大端作为范围上界。");
+            //< __view.begin("").scalar("t",t).scalar("u",u).scalar("low",low).scalar("high",high).show().step(COMPARE, "两个分子都必须落在闭区间中。");
+            if (t < low || t > high || u < low || u > high) { // 两个分子都必须落在闭区间中。
+                //< __view.begin("").scalar("t",t).scalar("u",u).show().step(RETURN_FUNCTION, "至少有一个交点进度超出线段。");
+                return new double[0]; // 至少有一个交点进度超出线段。
+            }
+            double x = (1.0 * p[0][0] * den + 1.0 * dx * t) / den + 0.0; // 把第一段起点与按进度缩放的位移合并。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "把第一段起点与按进度缩放的位移合并。");
+            double y = (1.0 * p[0][1] * den + 1.0 * dy * t) / den + 0.0; // 把第一段起点与按进度缩放的位移合并。
+            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "把第一段起点与按进度缩放的位移合并。");
+            //< __view.begin("").scalar("x",x).scalar("y",y).show().step(RETURN_FUNCTION, "输出唯一交点。");
+            return new double[]{x, y}; // 输出唯一交点。
+        }
+        int best = -1; // 平行或退化时从端点中选择。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "平行或退化时从端点中选择。");
+        for (int i = 0; i < n; ++i) { // 尝试把当前端点作为公共点。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "尝试把当前端点作为公共点。");
+            int j = i < 2 ? 2 : 0; // 指向另一条线段的首端。
+            //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "指向另一条线段的首端。");
+            int x = p[i][0]; // 当前点横坐标。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "当前点横坐标。");
+            int y = p[i][1]; // 当前点纵坐标。
+            //> __view.begin("").scalar("y",y).show().step(UPDATE_VARIABLE, "当前点纵坐标。");
+            int cross = (x - p[j][0]) * (p[j+1][1] - p[j][1]) - (y - p[j][1]) * (p[j+1][0] - p[j][0]); // 判断是否共线。
+            //> __view.begin("").scalar("cross",cross).show().step(UPDATE_VARIABLE, "判断是否共线。");
+            boolean inX = (x - p[j][0]) * (x - p[j+1][0]) <= 0; // 检查横坐标是否夹在两个端点之间。
+            //> __view.begin("").scalar("inX",inX).show().step(UPDATE_VARIABLE, "检查横坐标是否夹在两个端点之间。");
+            boolean inY = (y - p[j][1]) * (y - p[j+1][1]) <= 0; // 检查纵坐标范围。
+            //> __view.begin("").scalar("inY",inY).show().step(UPDATE_VARIABLE, "检查纵坐标范围。");
+            //< __view.begin("").scalar("x",x).scalar("y",y).show().step(COMPARE, "此端点也位于另一条线段上。");
+            if (cross == 0 && inX && inY) { // 此端点也位于另一条线段上。
+                //< __view.begin("").scalar("best",best).scalar("i",i).show().step(COMPARE, "横坐标优先，纵坐标次之。");
+                if (best < 0 || x < p[best][0] || (x == p[best][0] && y < p[best][1])) { // 横坐标优先，纵坐标次之。
+                    best = i; // 保存更加靠前的公共端点。
+                    //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "保存更加靠前的公共端点。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(COMPARE, "是否完全没有公共点？");
+        if (best < 0) { // 是否完全没有公共点？
+            //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "两条线段不相交。");
+            return new double[0]; // 两条线段不相交。
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回最小公共端点。");
+        return new double[]{p[best][0], p[best][1]}; // 返回最小公共端点。
+    }

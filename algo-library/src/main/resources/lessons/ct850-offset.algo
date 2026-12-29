@@ -1,0 +1,61 @@
+name=一周中的第几天 · 以一九七一年为起点
+topics=数学
+format=分三行依次输入日、月、年。输出星期的英文名称。
+lc=1185
+slug=day-of-the-week
+difficulty=1
+boundary=年份从 1971 至 2100，月份从 1 至 12，日期必须在对应月份内。英文星期名称首字母大写。
+scene=把一九七一年元旦标成星期五，把以后的每一天当作沿星期表移动一格。
+pre=公历闰年多一天，闰日位于二月末。
+idea=先累计目标年之前的整年天数，再加入目标月之前的整月天数和当月已经过的天数。最后以星期五为基准取模。
+proof=三个时间段首尾相接且互不重叠，精确覆盖从基准日到目标日前一天。日期每经过一天星期加一，整周不影响结果。
+vars=days 保存累计偏移量，length 保存目标年份的月长，idx 是从星期日为零的编号。
+invariant=每次累加完整年或月后，days 都等于到下一时间段首日的天数差。
+time=O(Y + 12)。Y 是目标年份与基准年份之差，每个完整年只检查一次。
+space=O(1)。月份和星期表的长度固定。
+mistakes=目标日当天尚未过去，日号要减一。整百年只有能被四百整除才是闰年。
+pitch=我从已知的星期五累计经过天数，分开处理年份、月份和日号，再对七取余。
+template=public String dayOfTheWeek(int day, int month, int year) {\n    int m = month - 1;\n    String[] names = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};\n    int days = day - 1;\n    for (int y = 1971; y < year; ++y) {\n        days += 365;\n        if (y % 400 == 0 || (y % 4 == 0 && y % 100 != 0)) {\n            days += 1;\n        }\n    }\n    int[] length = {31,28,31,30,31,30,31,31,30,31,30,31};\n    if (year % 400 == 0 || (year % 4 == 0 && year % 100 != 0)) {\n        length[1] = 29;\n    }\n    for (int i = 0; i < m; ++i) {\n        days += length[i];\n    }\n    int idx = (days + 5) % 7;\n    return names[idx];\n}
+case=31|8|2019 => Saturday
+case=1|1|1971 => Friday
+case=29|2|2000 => Tuesday
+case=1|3|2100 => Monday
+case=18|7|1999 => Sunday
+run=int day=in.range(in.num(),1,31); int month=in.range(in.num(),1,12); int year=in.range(in.num(),1971,2100); int[] md={31,28,31,30,31,30,31,31,30,31,30,31}; if(year%400==0 || year%4==0 && year%100!=0)md[1]++; in.check(day<=md[month-1],"日期无效。"); return s.dayOfTheWeek(day,month,year);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String dayOfTheWeek(int day, int month, int year) { // 先累计目标年之前的整年天数，再加入目标月之前的整月天数和当月已经过的天数。最后以星期五为基准取模。
+        //< __view.begin("").scalar("month",month).show().quiz("输入的 month 是多少？", month, "读取对应的一行输入。").step(START, "把一九七一年元旦标成星期五，把以后的每一天当作沿星期表移动一格。");
+        int m = month - 1; // 把月份换成从零开始的表下标。
+        //> __view.begin("").scalar("m",m).scalar("day",day).scalar("year",year).show().quiz("m 的初值是多少？", m, "把月份换成从零开始的表下标。").step(UPDATE_VARIABLE, "把月份换成从零开始的表下标。");
+        String[] names = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}; // 以星期日为零顺序列出星期。
+        //> __view.begin("").lane("names",ARRAY,names).show().step(UPDATE_VARIABLE, "以星期日为零顺序列出星期。");
+        int days = day - 1; // 先计入本月已经过去的天数。
+        //> __view.begin("").scalar("days",days).show().step(UPDATE_VARIABLE, "先计入本月已经过去的天数。");
+        for (int y = 1971; y < year; ++y) { // 枚举基准日起完整经过的年份。
+        //> __view.begin("").scalar("y",y).show().step(ENTER_LOOP, "枚举基准日起完整经过的年份。");
+            days += 365; // 平年共有三百六十五天。
+            //> __view.begin("").scalar("days",days).show().step(UPDATE_VARIABLE, "平年共有三百六十五天。");
+            //< __view.begin("").scalar("y",y).show().step(COMPARE, "根据公历判断闰年。");
+            if (y % 400 == 0 || (y % 4 == 0 && y % 100 != 0)) { // 根据公历判断闰年。
+                days += 1; // 闰年额外经过二月二十九日。
+                //> __view.begin("").scalar("days",days).show().step(UPDATE_VARIABLE, "闰年额外经过二月二十九日。");
+            }
+        }
+        int[] length = {31,28,31,30,31,30,31,31,30,31,30,31}; // 先按平年登记每月长度。
+        //> __view.begin("").lane("length",ARRAY,length).show().step(UPDATE_VARIABLE, "先按平年登记每月长度。");
+        //< __view.begin("").scalar("year",year).show().step(COMPARE, "目标年份是否为闰年？");
+        if (year % 400 == 0 || (year % 4 == 0 && year % 100 != 0)) { // 目标年份是否为闰年？
+            length[1] = 29; // 修正二月长度。
+            //> __view.begin("").lane("length",ARRAY,length).show().step(WRITE, "修正二月长度。");
+        }
+        for (int i = 0; i < m; ++i) { // 遍历今年已经结束的月份。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "遍历今年已经结束的月份。");
+            days += length[i]; // 累加完整月份天数。
+            //> __view.begin("").scalar("days",days).lane("length",ARRAY,length,"i",i).show().step(UPDATE_VARIABLE, "累加完整月份天数。");
+        }
+        int idx = (days + 5) % 7; // 从星期五前进相应天数。
+        //> __view.begin("").scalar("idx",idx).scalar("days",days).show().step(UPDATE_VARIABLE, "从星期五前进相应天数。");
+        //< __view.begin("").lane("names",ARRAY,names,"idx",idx).show().step(RETURN_FUNCTION, "查表返回英文星期全称。");
+        return names[idx]; // 查表返回英文星期全称。
+    }

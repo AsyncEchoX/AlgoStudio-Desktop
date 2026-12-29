@@ -194,6 +194,40 @@ class SolutionComparisonTest {
                         }
                     }
                 }
+            }else if(entry.rank()==849){
+                String[] lines=input.split("\\R");
+                Set<String> required=new HashSet<>(List.of(lines[0].strip().split("\\s+")));
+                int people=Integer.parseInt(lines[1]);
+                List<List<String>> skills=new ArrayList<>();
+                for(int i=0;i<people;i++)skills.add(lines[i+2].equals("[]")?List.of():List.of(lines[i+2].strip().split("\\s+")));
+                int optimum=people;
+                for(int mask=1;mask<(1<<people);mask++){
+                    if(Integer.bitCount(mask)>=optimum)continue;
+                    Set<String> collected=new HashSet<>();
+                    for(int i=0;i<people;i++)if((mask&(1<<i))!=0)collected.addAll(skills.get(i));
+                    if(collected.containsAll(required))optimum=Integer.bitCount(mask);
+                }
+                for(String answer:List.of(a,b)){
+                    int[] team=ints(answer);
+                    assertEquals(optimum,team.length,label);
+                    Set<String> covered=new HashSet<>();
+                    int last=-1;
+                    for(int index:team){
+                        assertTrue(index>last && index<people,label);
+                        last=index;
+                        covered.addAll(skills.get(index));
+                    }
+                    assertTrue(covered.containsAll(required),label);
+                }
+            }else if(entry.rank()==843||entry.rank()==879){
+                var vals=new ArrayList<double[]>();
+                for(String answer:List.of(a,b)){
+                    double[] point=Arrays.stream(answer.split("[\\[\\],\\s]+")).filter(x->!x.isEmpty()).mapToDouble(Double::parseDouble).toArray();
+                    assertTrue(Arrays.stream(point).allMatch(Double::isFinite),label);
+                    assertTrue(entry.rank()==843?(point.length==0||point.length==2):point.length==5,label);
+                    vals.add(point);
+                }
+                assertArrayEquals(vals.getFirst(),vals.getLast(),1e-6,label);
             }else if(Set.of(161,180,347,359,445,461,487).contains(entry.rank())){
                 for(String result:List.of(a,b))verifyChoice(entry.rank(),input,result,label);
             }else if(UNORDERED.contains(entry.rank())){

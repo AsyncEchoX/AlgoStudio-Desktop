@@ -1,0 +1,63 @@
+name=三次操作后最大值与最小值的最小差 · 单次扫描维护两端四项
+topics=技巧,数组与双指针
+lc=1509
+slug=minimum-difference-between-largest-and-smallest-value-in-three-moves
+difficulty=2
+format=输入一行整数数组，输出至多三次修改后的最小极差。
+scene=尝试只记住最小的四个和最大的四个数，分析三次修改后最小原值最多能向内推进到哪里。
+pre=维护固定长度有序表时，可以依次交换新值与更差的旧值，把被挤走的候选传给下一位。
+idea=单次遍历同步维护四个最小值和四个最大值，前者升序后者降序。枚举三次修改中取自小端的次数，按互补位置读取剩余两端。
+proof=至多改掉三个原值，未改的最小值和最大值必分别位于小端和大端前四项中。把预算按两端分配后，剩余位置都落在对应端点之间，外部元素能改到区间内。每次插入都保留已读前缀所需的四个极值，足够覆盖全部分法。
+vars=small 升序保存最小四项，large 降序保存最大四项，x 和 y 是各自尚待插入的候选，k 是小端去掉的项数。
+invariant=每次处理完新数，两个表都按约定次序保存已读部分的四个极值，不足处由哨兵补齐。
+time=O(n)，每项只参与两个长度为四的表的更新。
+space=O(1)，只使用两个固定大小的表和临时变量。
+boundary=有重复值时保留多份。初始化哨兵取题设两侧极限，不影响实际极值。
+mistakes=两个表排序方向相反，小端跳过 k 项时大端跳过三减 k 项，不能读取相同下标。
+pitch=我只跟踪最小四项和最大四项，因为改三次无法越过它们。用有序插入不断维护这八个位置，再按预算互补配对。
+template=public int minDifference(int[] nums) {\n    int n = nums.length;\n    if (n <= 4) {\n        return 0;\n    }\n    int best = 2000000000;\n    int[] small = new int[4];\n    int[] large = new int[4];\n    Arrays.fill(small, 1000000000);\n    Arrays.fill(large, -1000000000);\n    for (int i = 0; i < n; ++i) {\n        int x = nums[i];\n        int y = nums[i];\n        for (int j = 0; j < 4; ++j) {\n            if (x < small[j]) {\n                int old = small[j];\n                small[j] = x;\n                x = old;\n            }\n            if (y > large[j]) {\n                int old = large[j];\n                large[j] = y;\n                y = old;\n            }\n        }\n        int span = large[0] - small[0];\n    }\n    for (int k = 0; k <= 3; ++k) {\n        int gap = large[3 - k] - small[k];\n        best = Math.min(best, gap);\n    }\n    return best;\n}
+case=1 5 0 10 14 => 1
+case=5 3 2 4 => 0
+case=3 100 20 => 0
+case=1 1 2 3 4 => 0
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,-1000000000,1000000000); return s.minDifference(a);
+%%
+    public int minDifference(int[] nums) { // 单次扫描维护两端四项。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        if (n <= 4) { // 最多只需改动另外三项。
+            //< t.step(RETURN_FUNCTION,"全部改成同一值。");
+            return 0; // 全部改成同一值。
+        }
+        int best = 2000000000; // 任意两项之差不超过此值。
+        int[] small = new int[4]; // 保存最小四项。
+        int[] large = new int[4]; // 保存最大四项。
+        Arrays.fill(small, 1000000000); // 用上界补齐空位。
+        Arrays.fill(large, -1000000000); // 用下界补齐空位。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            int x = nums[i]; // 尝试进入最小值表。
+            int y = nums[i]; // 独立尝试进入最大值表。
+            for (int j = 0; j < 4; ++j) { // 逐位留下更合适的元素。
+                if (x < small[j]) { // 新候选更小。
+                    int old = small[j]; // 原值继续参与后一位比较。
+                    small[j] = x; // 留下较小者。
+                    x = old; // 传递被挤出的候选。
+                }
+                if (y > large[j]) { // 新候选更大。
+                    int old = large[j]; // 暂存旧值。
+                    large[j] = y; // 留下较大者。
+                    y = old; // 继续尝试下一位置。
+                }
+            }
+            int span = large[0] - small[0]; // 记录已读前缀的极差。
+            //> t.row("小端升序",small).row("大端降序",large).var("前缀极差",span).var("下标",i).step(WRITE,"记录已读前缀的极差。");
+        }
+        for (int k = 0; k <= 3; ++k) { // 枚举小端去掉的项数。
+            int gap = large[3 - k] - small[k]; // 大端使用余下次数。
+            //> t.use("小端升序").focus(k).use("大端降序").focus(3-k).quiz("大端需要跳过几项？",3-k,"两端共用三次操作。").step(READ,"大端使用余下次数。");
+            best = Math.min(best, gap); // 更新最佳差值。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"更新最佳差值。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

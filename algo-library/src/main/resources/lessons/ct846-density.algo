@@ -1,0 +1,72 @@
+name=丑数 III · 密度下界与倍数归并
+topics=数学,技巧
+lc=1201
+slug=ugly-number-iii
+difficulty=2
+format=依次输入 n 和三个除数，各占一行，输出按数值升序且去重后的第 n 项。
+scene=以二、三、五为例，先估算每三十个整数大约包含多少个不同倍数，再试着跳到目标名次之前。
+pre=倍数计数是上界除以周期向下取整的结果。用实数除法代替整除，每个周期的误差小于一。
+idea=用十亿为单位把并集密度向上估计，按目标名次减四直接跳到安全起点。精确计算该点排名，再把三个等差序列中严格更大的下一项取最小，逐次向前归并。
+proof=设真实密度 D 为七个周期倒数的容斥和。计数介于 xD 减四与 xD 加三之间。估计密度比 D 多不到七个十亿分之一，用它反推的起点计数小于 n。上界至多二十亿，所以密度误差至多影响十四项，起点取整再损失至多一项，剩余仅常数次归并。
+vars=scale 是密度单位，upper 表示放大后的密度上界，value 为当前值，count 是截至该值的实际排名。
+invariant=起点的名次严格低于 n，每次取严格大于当前值的首个倍数，名次恰好增加一。
+time=O(log M+1)，M 为最大除数。求公倍数后，本题数值范围保证额外归并次数为常数。
+space=O(1)，仅需固定数量的周期与三个候选倍数。
+boundary=目标不超过四时从零开始。多个序列下一项相同也只增加一次名次。
+mistakes=估计密度要向上取界，加项向上取整、减项向下取整，才能保证起点不会跳过答案。
+pitch=我用倍数密度估计第 n 项附近的安全起点，再用容斥校准它的真实名次。最后每轮取三个严格后继中最小的那个，补齐剩余项。
+template=public int nthUglyNumber(int n, int a, int b, int c) {\n    long[] period = {a, b, c, 0, 0, 0, 0};\n    for (int i = 3; i < 7; ++i) {\n        long u = period[i - 3];\n        long v = period[i == 6 ? 2 : (i - 2) % 3];\n        long x = u;\n        long y = v;\n        while (y != 0) {\n            long rem = x % y;\n            x = y;\n            y = rem;\n        }\n        period[i] = u / x * v;\n    }\n    long scale = 1000000000;\n    long upper = 0;\n    for (int i = 0; i < 7; ++i) {\n        if (i >= 3 && i < 6) {\n            upper -= scale / period[i];\n        } else {\n            upper += (scale - 1) / period[i] + 1;\n        }\n    }\n    long value = Math.max(0, n - 4) * scale / upper;\n    long count = 0;\n    for (int i = 0; i < 7; ++i) {\n        long term = value / period[i];\n        if (i >= 3 && i < 6) {\n            count -= term;\n        } else {\n            count += term;\n        }\n    }\n    while (count < n) {\n        long x = (value / a + 1) * a;\n        long y = (value / b + 1) * b;\n        long z = (value / c + 1) * c;\n        value = Math.min(x, Math.min(y, z));\n        ++count;\n    }\n    return (int) value;\n}
+case=3|2|3|5 => 4
+case=4|2|3|4 => 6
+case=5|2|11|13 => 10
+case=1000000000|2|217983653|336916467 => 1999999984
+run=int a=in.range(in.num(),1,1000000000); int b=in.range(in.num(),1,1000000000); int c=in.range(in.num(),1,1000000000); int d=in.range(in.num(),1,1000000000); in.check((long)b*c<=1000000000000000000L/d && (long)a*Math.min(b,Math.min(c,d))<=2000000000L,"请检查乘积与演示上界。"); return s.nthUglyNumber(a, b, c, d);
+%%
+    public int nthUglyNumber(int n, int a, int b, int c) { // 密度下界与倍数归并。
+        long[] period = {a, b, c, 0, 0, 0, 0}; // 前三项为单个除数，随后存三个两两公倍数和三者公倍数。
+        //> t.row("周期",period).var("n",n).step(START,"前三项为单个除数，随后存三个两两公倍数和三者公倍数。");
+        for (int i = 3; i < 7; ++i) { // 依次处理前两项、后两项、首尾项和全部三项。
+            long u = period[i - 3]; // 取第一个周期。
+            long v = period[i == 6 ? 2 : (i - 2) % 3]; // 最后一项使用前两数的公倍数和第三个数。
+            long x = u; // 用副本计算最大公约数。
+            long y = v; // 准备辗转相除。
+            while (y != 0) { // 不断把较大问题化成余数问题。
+                long rem = x % y; // 计算余数。
+                x = y; // 旧除数成为被除数。
+                y = rem; // 余数成为新除数。
+            }
+            period[i] = u / x * v; // 先除最大公约数再乘，得到最小公倍数。
+            //> t.row("周期",period).focus(i).var("最大公约数",x).step(WRITE,"先除最大公约数再乘，得到最小公倍数。");
+        }
+        long scale = 1000000000; // 使用整数定点单位避免浮点误差。
+        long upper = 0; // 累加并集密度的上界。
+        for (int i = 0; i < 7; ++i) { // 每个周期贡献一个倒数。
+            if (i >= 3 && i < 6) { // 负项向下取整后再减。
+                upper -= scale / period[i]; // 少扣除一些以保持上界。
+            } else { // 正项向上取整。
+                upper += (scale - 1) / period[i] + 1; // 整数除法计算上取整。
+            }
+        }
+        long value = Math.max(0, n - 4) * scale / upper; // 预留容斥整除误差并跳到安全起点。
+        //> t.var("密度上界单位数",upper).var("起点",value).step(UPDATE_VARIABLE,"预留容斥整除误差并跳到安全起点。");
+        long count = 0; // 按容斥原则统计到当前位置的不同倍数。
+        for (int i = 0; i < 7; ++i) { // 遍历全部交集周期。
+            long term = value / period[i]; // 统计这个周期内的正倍数。
+            if (i >= 3 && i < 6) { // 两两交集被重复计算。
+                count -= term; // 扣除重复。
+            } else { // 单项和三重交集都应加入。
+                count += term; // 累加贡献。
+            }
+        }
+        //< t.var("count",count).var("value",value).quiz("还需要前进到下一个倍数吗？",count<n,"实际名次尚未到达目标时需要继续。").step(COMPARE,"从当前排名继续归并。");
+        while (count < n) { // 从当前排名继续归并。
+            long x = (value / a + 1) * a; // 严格更大的首个甲倍数。
+            long y = (value / b + 1) * b; // 乙序列的下一项。
+            long z = (value / c + 1) * c; // 丙序列的下一项。
+            value = Math.min(x, Math.min(y, z)); // 合并三路并同时越过重复值。
+            ++count; // 名次只增加一。
+            //> t.row("三个后继",new long[]{x,y,z}).var("新值",value).var("名次",count).step(UPDATE_VARIABLE,"名次只增加一。");
+        }
+        //< t.var("答案",value).step(RETURN_FUNCTION,"返回最后选出的倍数。");
+        return (int) value; // 返回最后选出的倍数。
+    }

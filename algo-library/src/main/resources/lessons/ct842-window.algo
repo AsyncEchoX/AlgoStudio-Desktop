@@ -1,0 +1,60 @@
+name=敲击计数器 · 按秒合并与窗口淘汰
+topics=栈队列与堆
+format=一行用正整数 t 记录一次敲击，负整数 −t 表示在 t 秒查询。输出各次查询结果，空指令写 []。
+boundary=最多 60 项，时间戳为 1 至十亿的整数。查询只统计在它之前已经执行的敲击。
+template=public List<Integer> simulate(int[] ops) {\n    List<Integer> out = new ArrayList<>();\n    Deque<Integer> q = new ArrayDeque<>();\n    Map<Integer,Integer> counts = new HashMap<>();\n    int total = 0;\n    for (int op:ops) {\n        int now = Math.abs(op);\n        while (!q.isEmpty() && q.peek()<=now-300) {\n            int expired = q.remove();\n            total -= counts.remove(expired);\n        }\n        if (op>0) {\n            if (!counts.containsKey(now)) {\n                q.add(now);\n            }\n            counts.put(now,counts.getOrDefault(now,0)+1);\n            total++;\n        } else {\n            out.add(total);\n        }\n    }\n    return out;\n}
+lc=362
+difficulty=2
+slug=design-hit-counter
+scene=把同一秒连续的敲击捆成一组。当窗口越过这秒时，一次移走整组即可。
+pre=时间有序，队首始终是最早尚未淘汰的时间戳。
+idea=维护时间队列与每秒计数。在处理每条指令前先移除与当前时间相差至少三百秒的组，随后更新当秒或报告总数。
+proof=只要队首仍过期就减去全部对应次数，停下时队首和更晚的组都有效。过去的组永远不会再次有效，故总数恰是当前窗口内的敲击次数。
+vars=q 为递增的秒数队列，counts 记录每秒次数，total 是窗口总次数，now 是当前秒数。
+invariant=每一秒在队列中至多出现一次，total 等于队列内所有秒数的次数之和。
+time=平均 O(1) 每条指令，每组至多入队和出队各一次，哈希表按平均常数计算。
+space=O(300) 辅助空间，只保留窗口内的秒数和计数。
+mistakes=时间恰好相差三百秒就已过期。移除的是该秒全部敲击，不能只减一次。
+pitch=时间的单调性允许只从队首淘汰，按秒合并后存储量与敲击密度无关。
+case=1 1 2 -300 -301 => [3, 1]
+case=-4 4 -4 4 -4 => [0, 1, 2]
+case=10 -310 -500 => [0, 0]
+case=[] => []
+run=int[] ops=in.ints(); in.check(ops.length<=60,"至多 60 条指令。"); int last=1; for(int x:ops){ in.range(x,-1000000000,1000000000); last=in.range(Math.abs(x),last,1000000000); } return s.simulate(ops);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> simulate(int[] ops) { // 按时间顺序执行敲击和查询。
+        //< __view.begin("").lane("ops", ARRAY, ops).show().step(START, "只记录查询答案。");
+        List<Integer> out = new ArrayList<>(); // 只记录查询答案。
+        Deque<Integer> q = new ArrayDeque<>(); // 队首保存最早的一组。
+        Map<Integer,Integer> counts = new HashMap<>(); // 按秒保存窗口内的次数。
+        int total = 0; // 尚未记录敲击。
+        //> __view.begin("").scalar("total", total).lane("q", QUEUE, q).show().step(WRITE, "尚未记录敲击。");
+        for (int op:ops) { // 读取一条带符号的指令。
+            int now = Math.abs(op); // 取绝对值得到当前时间。
+            //> __view.begin("").scalar("op", op).scalar("now", now).show().quiz("当前时间是第几秒？", now, "取绝对值得到当前时间。").step(READ, "取绝对值得到当前时间。");
+            //< __view.begin("").lane("q", QUEUE, q).scalar("now", now).scalar("total", total).show().step(COMPARE, "检查最早的一组是否过期。");
+            while (!q.isEmpty() && q.peek()<=now-300) { // 检查最早的一组是否过期。
+                int expired = q.remove(); // 丢弃过期秒数。
+                //> __view.begin("").lane("q", QUEUE, q).scalar("expired", expired).show().step(DEQUEUE, "丢弃过期秒数。");
+                total -= counts.remove(expired); // 减去该秒的全部次数。
+                //> __view.begin("").scalar("total", total).scalar("expired", expired).lane("counts", HASH, counts).show().step(UPDATE_VARIABLE, "减去该秒的全部次数。");
+            }
+            //< __view.begin("").scalar("op", op).scalar("now", now).show().step(COMPARE, "正数表示敲击。");
+            if (op>0) { // 正数表示敲击。
+                if (!counts.containsKey(now)) { // 只为当秒首次敲击入队。
+                    q.add(now); // 添加新的时间组。
+                    //> __view.begin("").lane("q", QUEUE, q).scalar("now", now).show().step(ENQUEUE, "添加新的时间组。");
+                }
+                counts.put(now,counts.getOrDefault(now,0)+1); // 增加当秒次数。
+                //> __view.begin("").lane("counts", HASH, counts).scalar("now", now).show().step(WRITE, "增加当秒次数。");
+                total++; // 同步维护总数。
+                //> __view.begin("").scalar("total", total).scalar("now", now).show().step(UPDATE_VARIABLE, "同步维护总数。");
+            } else { // 查询直接读取已维护的总数。
+                out.add(total); // 写入窗口内次数。
+                //> __view.begin("").lane("out", RESULT, out).scalar("total", total).show().step(WRITE, "写入窗口内次数。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "按查询次序返回次数。");
+        return out; // 按查询次序返回次数。
+    }
