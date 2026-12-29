@@ -46,8 +46,8 @@ def batches():
     return chunks
 
 
-def residual_gaps():
-    """Read only the rows still over 50 ms after the immediate repeat in [play-all]."""
+def full_gaps():
+    """Retest every first-pass gap above 50 ms, including isolated extreme delays."""
     current = CHECKS['read'](REPORTS / 'codetop-playback.tsv')
     extra = CHECKS['read'](REPORTS / 'other-playback.tsv')
     repeats = CHECKS['read'](REPORTS / 'repeated-playback.tsv')
@@ -58,8 +58,9 @@ def residual_gaps():
         require(len(lessons) == len(set(lessons)) == total and expected == rows.keys(),
                 ('expected all lessons in all three languages', name))
     require(current.keys().isdisjoint(extra), 'overlap between ranked and extra lessons')
-    CHECKS['verify'](current | extra, repeats, {}, False)
-    items = [r for r in repeats.values() if int(r['gaps_gt50_ms'])]
+    first = current | extra
+    CHECKS['verify'](first, repeats, {}, False)
+    items = [r for r in first.values() if int(r['gaps_gt50_ms'])]
     require(items, 'no further replay needed')
     return items
 
@@ -72,7 +73,7 @@ def main():
     args = parser.parse_args()
     final = args.part == 'final'
     verify_build(args.directory, FULL if final else HISTORICAL)
-    selected = residual_gaps() if final else batches()[int(args.part)-1]
+    selected = full_gaps() if final else batches()[int(args.part)-1]
     with args.output.open('x', encoding='utf-8', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=CHECKS['HEADER'], delimiter='\t', lineterminator='\n')
         writer.writeheader()
