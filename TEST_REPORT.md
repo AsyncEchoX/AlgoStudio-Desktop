@@ -6,6 +6,8 @@
 
 [分批记录](docs/EXPANSION.md)列出后续题目在 Linux 的独立编译、判定、教学回放和真实停靠顺序。下表保留交接时的口径。[Windows x64 分批验收](docs/reports/windows/README.md)按提交列出 Windows 单元测试、画布、安装包及隔离升级证据。
 
+[无界面回归](docs/reports/portable/README.md)单列 GitHub 与隔离 Linux 的结果。交接的 584 课例、3,338 组样例已在 520 题版本中逐课复核文件摘要。从 520 扩充至 780 时，原有程序、模板和输入输出内容保持一致。
+
 ## 前 500 名交接基线
 
 | 项目 | 结果 | 检查依据 |
