@@ -8,6 +8,7 @@ import hashlib
 import csv
 import io
 import itertools
+import runpy
 import zipfile
 from collections import Counter
 from pathlib import Path
@@ -422,6 +423,7 @@ def main():
     switches(samples, set(exercises))
     live_and_listings(samples)
     motion(samples)
+    runpy.run_path(str(PROJECT / "tools/viewport-audit/reports.py"))["check"](samples)
     print("PASS: debugger stops, teaching steps, visible lines, replay and language-switch reports agree.")
 
 

@@ -16,7 +16,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\viewport-audit\a
 | `Languages` | 逐个检查所有解法的第一组样例，包含连续停留在同一行的每一步，每份源码再追加 5 次定位 |
 | `Java`、`Cpp`、`Python` | 只做指定语言的全库检查 |
 
-每次调用在 `build/viewport-audit-<随机标识>/` 写入按语言或定向用例分开的 TSV 文件。当前 1,148 个解法的第一组样例共 74,243 步，每种语言附加 5,740 次跳转，共 79,983 次定位。三种语言合计 239,949 次。全库检查改变编辑器宽高，轮换三种主题、10 到 30 像素字号、自动换行、行内讲解及 Solution 与 ACM 源码。
+每次调用在 `build/viewport-audit-<随机标识>/` 写入按语言或定向用例分开的 TSV 文件。每种语言的定位次数为所有课例首个样例的总步数加上课例数的五倍。全库检查改变编辑器宽高，轮换三种主题、10 到 30 像素字号、自动换行、行内讲解及 Solution 与 ACM 源码。
 
 ## 怎样读报告
 
@@ -29,3 +29,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\viewport-audit\a
 遇到失败时保留首次测量并以非零退出码结束该组。旧版本中个别失败步骤会在记录结果后重新定位，以减少对后续步骤的影响。这不会把失败改成通过。
 
 本工具专门检查源码定位。它使用内置样例的教学事件与各语言行号表，单独控制编辑器布局。真实时钟播放、画布动画和语言切换由 [continuity.ps1](../continuity.ps1) 检查，三种语言程序的实际运行结果由课程测试验证。
+
+## 核对并归档
+
+在与测试程序相同版本的源码根目录运行，目录名替换成审查时实际输出的路径。
+
+~~~bash
+python -B tools/viewport-audit/reports.py build/viewport-audit-实际目录
+~~~
+
+工具对照每个样例的三语言高亮行、定向用例的固定序列及每份源码的五次额外定位，并根据代码区实测边界复核结果。在四份记录均通过后，更新 [视口汇总](../../docs/reports/viewport.tsv) 和 [原始记录](../../docs/reports/viewport-events.zip)，保留旧版本的记录。完整的 `tools/check-reports.py` 也会重新核验归档。仅核对原生停靠点时使用 `--native-only`。
