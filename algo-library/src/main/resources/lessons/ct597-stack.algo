@@ -1,0 +1,62 @@
+name=解析布尔表达式 · 字符栈归约完整子式
+topics=栈队列与堆
+format=输入一行不含空格的合法表达式，多项参数用英文逗号分隔。输出 true 或 false。
+boundary=长度为 1 至 80。取反仅有一个参数，与和或至少各有一个参数。
+template=public boolean parseBoolExpr(String s) {\n    List<Character> stack = new ArrayList<>();\n    for (char c : s.toCharArray()) {\n        if (c == ',') {\n            continue;\n        }\n        if (c != ')') {\n            stack.add(c);\n            continue;\n        }\n        boolean yes = false, no = false;\n        while (stack.getLast() != '(') {\n            char v = stack.removeLast();\n            yes |= v == 't';\n            no |= v == 'f';\n        }\n        stack.removeLast();\n        char op = stack.removeLast();\n        boolean value = op == '!' ? no : op == '&' ? !no : yes;\n        stack.add(value ? 't' : 'f');\n    }\n    return stack.getLast() == 't';\n}
+lc=1106
+difficulty=3
+slug=parsing-a-boolean-expression
+scene=在内层的右括号处暂停，观察嵌套的表达式如何变成外层的一项参数。
+pre=最近一次尚未匹配的左括号标出当前参数列表的起点。
+idea=跳过逗号，平时将字符压栈。读到右括号就收集到左括号为止的真假值，按其前的运算符归约为单个常量。
+proof=处理右括号前，所有更内层的操作都已按定义替换为等价常量。当前层只需检查是否含真和是否含假，归约不改变整式结果。最后栈中恰好只剩一个真值。
+vars=stack 保存未归约片段，yes 和 no 记录当前层是否含真与假，op 为当前运算符。
+invariant=每个已结束子表达式在栈中只占一个常量位置。
+time=O(n)。每个字符或归约值至多入栈出栈各一次。
+space=O(n)。栈保存当前未完成的字符。
+mistakes=不能跨过左括号继续取值，否则会把外层参数也纳入本层。
+pitch=我把右括号作为计算信号，把刚结束的子式缩成一个真值供外层接着用。
+case=&(!(f),&(t,t)) => true
+case=t => true
+case=!(t) => false
+case=&(t,f,t) => false
+case=!(&(f,t)) => true
+run=String a=in.line(); in.check(a.length()<=80 && !a.isEmpty(),"表达式长度 1 至 80。"); Deque<Character> ops=new ArrayDeque<>(); boolean need=true; for(int i=0;i<a.length();i++){ char c=a.charAt(i); if(need){ if(c=='t'||c=='f') need=false; else { in.check("!&|".indexOf(c)>=0 && ++i<a.length() && a.charAt(i)=='(',"需要常量或运算符与左括号。"); ops.push(c); } } else { in.check(!ops.isEmpty(),"多余的符号。"); if(c==')') ops.pop(); else { in.check(c==',' && ops.peek()!='!',"参数或分隔符有误。"); need=true; } } } in.check(!need && ops.isEmpty(),"表达式未完成。"); return s.parseBoolExpr(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean parseBoolExpr(String s) { // 求合法表达式的真值。
+        //< __view.begin("").lane("s", STRING, s).show().step(START, "准备保存未完成的操作和参数。");
+        List<Character> stack = new ArrayList<>(); // 准备保存未完成的操作和参数。
+        for (char c : s.toCharArray()) { // 逐个读取字符。
+            //< __view.begin("").scalar("c", c).lane("stack", STACK, stack).show().quiz("当前是分隔符吗？", c==',', "逗号仅分隔参数。").step(COMPARE, "逗号仅分隔参数。");
+            if (c == ',') { // 逗号仅分隔参数。
+                continue; // 跳过分隔符。
+            }
+            //< __view.begin("").scalar("c", c).lane("stack", STACK, stack).show().step(COMPARE, "子式尚未结束。");
+            if (c != ')') { // 子式尚未结束。
+                stack.add(c); // 压入当前字符。
+                //> __view.begin("").scalar("c", c).lane("stack", STACK, stack).show().step(PUSH, "压入当前字符。");
+                continue; // 读取下一字符。
+            }
+            boolean yes = false, no = false; // 准备统计这一层出现的真假值。
+            //> __view.begin("").scalar("yes", yes).scalar("no", no).lane("stack", STACK, stack).show().step(WRITE, "准备统计这一层出现的真假值。");
+            while (stack.getLast() != '(') { // 直到本层左括号。
+                char v = stack.removeLast(); // 读取一个已经求值的参数。
+                //> __view.begin("").scalar("v", v).lane("stack", STACK, stack).show().step(POP, "读取一个已经求值的参数。");
+                yes |= v == 't'; // 记录是否存在真。
+                //> __view.begin("").scalar("yes", yes).scalar("v", v).show().step(WRITE, "记录是否存在真。");
+                no |= v == 'f'; // 记录是否存在假。
+                //> __view.begin("").scalar("no", no).scalar("v", v).show().step(WRITE, "记录是否存在假。");
+            }
+            stack.removeLast(); // 删除左括号。
+            //> __view.begin("").lane("stack", STACK, stack).show().step(POP, "删除左括号。");
+            char op = stack.removeLast(); // 取得该层运算符。
+            //> __view.begin("").scalar("op", op).scalar("yes", yes).scalar("no", no).lane("stack", STACK, stack).show().step(POP, "取得该层运算符。");
+            boolean value = op == '!' ? no : op == '&' ? !no : yes; // 取反看唯一参数是否为假，与要求无假，或要求有真。
+            //> __view.begin("").scalar("op", op).scalar("yes", yes).scalar("no", no).scalar("value", value).show().step(WRITE, "取反看唯一参数是否为假，与要求无假，或要求有真。");
+            stack.add(value ? 't' : 'f'); // 将子式替换为常量。
+            //> __view.begin("").lane("stack", STACK, stack).scalar("value", value).show().step(PUSH, "将子式替换为常量。");
+        }
+        //< __view.begin("").lane("stack", STACK, stack).show().step(RETURN_FUNCTION, "唯一余项就是最终真值。");
+        return stack.getLast() == 't'; // 唯一余项就是最终真值。
+    }

@@ -1,0 +1,47 @@
+name=括号的分数 · 栈保存外层累计值
+topics=栈队列与堆
+format=一行输入只含圆括号的合法串，输出整数得分。
+boundary=长度为 2 至 50，每个前缀的左括号数不少于右括号数，整个串左右括号数相等。
+template=public int scoreOfParentheses(String s) {\n    int score = 0;\n    List<Integer> stack = new ArrayList<>();\n    for (char c : s.toCharArray()) {\n        if (c == '(') {\n            stack.add(score);\n            score = 0;\n        } else {\n            int outer = stack.removeLast();\n            score = outer + Math.max(1, 2 * score);\n        }\n    }\n    return score;\n}
+lc=856
+difficulty=2
+slug=score-of-parentheses
+scene=每次读到左括号都另开一张记分表，观察何时把得分加回上层。
+pre=外层已经完成的并列部分不参与新子串的翻倍。
+idea=遇左括号保存当前得分并清零。遇右括号用一分或内部得分的两倍加回上层。
+proof=每次关闭括号时内部所有子问题均已完成，空内容得一分，非空部分翻倍。加回旧得分恰对应并列求和。
+vars=stack 保存各外层在进入子串之前的得分，score 是当前层得分。
+invariant=栈高等于未闭合的左括号数。
+time=O(n)。每个括号触发一次栈操作。
+space=O(h)。最深嵌套 h 层时保存 h 项。
+mistakes=空内容要记一分，不能简单把零翻倍。
+pitch=我遇到左括号就暂停外层记分，处理完内部后把分数换算回外层。
+case=(()(())) => 6
+case=() => 1
+case=(()) => 2
+case=()()() => 3
+case=((())())() => 7
+run=String a=in.line(); in.check(a.matches("[()]{2,50}"),"需 2 至 50 个圆括号。"); int d=0; for(char c:a.toCharArray()){ d+=c==40?1:-1; in.check(d>=0,"缺少左括号。"); } in.check(d==0,"括号不配对。"); return s.scoreOfParentheses(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int scoreOfParentheses(String s) { // 按照组合与嵌套规则求分。
+        //< __view.begin("").lane("s", STRING, s).show().step(START, "初始得分为零。");
+        int score = 0; // 初始得分为零。
+        List<Integer> stack = new ArrayList<>(); // 准备保存外层得分。
+        for (char c : s.toCharArray()) { // 逐项读取括号。
+            //< __view.begin("").scalar("c", c).scalar("score", score).lane("stack", STACK, stack).show().quiz("要暂存当前得分吗？", c=='(', "判断是否开始新层。").step(COMPARE, "判断是否开始新层。");
+            if (c == '(') { // 判断是否开始新层。
+                stack.add(score); // 暂停当前层。
+                //> __view.begin("").scalar("score", score).lane("stack", STACK, stack).show().step(PUSH, "暂停当前层。");
+                score = 0; // 新层从零开始。
+                //> __view.begin("").scalar("score", score).lane("stack", STACK, stack).show().step(WRITE, "新层从零开始。");
+            } else { // 内部子串已经结束。
+                int outer = stack.removeLast(); // 取回进入前的得分。
+                //> __view.begin("").scalar("score", score).scalar("outer", outer).lane("stack", STACK, stack).show().step(POP, "取回进入前的得分。");
+                score = outer + Math.max(1, 2 * score); // 空串得一分，否则内部翻倍后加回外层。
+                //> __view.begin("").scalar("outer", outer).scalar("score", score).lane("stack", STACK, stack).show().step(WRITE, "空串得一分，否则内部翻倍后加回外层。");
+            }
+        }
+        //< __view.begin("").scalar("score", score).show().step(RETURN_FUNCTION, "返回完整得分。");
+        return score; // 返回完整得分。
+    }

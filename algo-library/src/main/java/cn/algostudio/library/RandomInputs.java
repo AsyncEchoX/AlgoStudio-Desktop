@@ -1625,6 +1625,49 @@ public final class RandomInputs {
             }
             case "ct584-prefix" -> word("abC12",pick(1,6));
             case "ct586-root" -> number(0,10000);
+            case "ct594-rolling" -> {
+                int[][] a=new int[pick(2,6)][pick(2,6)];
+                for(int[] row:a) for(int j=0;j<row.length;j++)row[j]=pick(0,3)==0?0:1;
+                yield grid(a);
+            }
+            case "ct595-offset" -> number(0,90000);
+            case "ct596-masks" -> {
+                String[] a=new String[length()];
+                for(int i=0;i<a.length;i++)a[i]=word("abcdefghi",pick(1,6));
+                yield String.join(" ",a);
+            }
+            case "ct598-waves" -> {
+                int n = pick(3, 5);
+                int[][] a = new int[n][n];
+                int gap = pick(1, n-2);
+                for (int j = 0; j < n; j++) {
+                    if (j == 0 || random.nextBoolean()) a[0][j] = 1;
+                    else break;
+                }
+                for (int j = n-1; j >= 0; j--) {
+                    if (j == n-1 || random.nextBoolean()) a[gap+1][j] = 1;
+                    else break;
+                }
+                yield grid(a);
+            }
+            case "ct599-reverse" -> {
+                int m = pick(2, 4), n = pick(2, 4);
+                int[][] a = new int[m][];
+                for (int i = 0; i < m; i++) a[i] = values(n, 0, 6);
+                yield grid(a);
+            }
+            case "ct600-score" -> {
+                int n = pick(2, 8), candidate = pick(1, n);
+                boolean valid = random.nextBoolean();
+                var pairs = new StringJoiner(";");
+                for (int i = 1; i <= n; ++i) for (int j = 1; j <= n; ++j)
+                    if (i != j && (!valid || i != candidate) && ((valid && j == candidate) || pick(0, 4) == 0))
+                        pairs.add(line(i, j));
+                yield lines(n, pairs.length() == 0 ? "[]" : pairs);
+            }
+            case "ct591-stack" -> line(values(length(),1,20));
+            case "ct592-depth" -> "(".repeat(2)+"()".repeat(pick(1,5))+"))"+"()".repeat(pick(0,4));
+            case "ct597-stack" -> { String p=random.nextBoolean()?"&":"|"; StringJoiner list=new StringJoiner(",",p+"(",")"); for(int i=0;i<6;i++) list.add(List.of("t","f","!(f)","&(f,t)","|(t,f)").get(pick(0,4))); yield list.toString(); }
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

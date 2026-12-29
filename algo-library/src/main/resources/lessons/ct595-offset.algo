@@ -1,0 +1,57 @@
+name=数字序列中某一位的数字 · 从零开始按位宽跳段
+topics=数学
+lc=163
+slug=shu-zi-xu-lie-zhong-mou-yi-wei-de-shu-zi-lcof
+difficulty=2
+format=输入一行从零计数的下标 n，输出该位置的数字，取值为 0 至 9。
+scene=依次定位下标 189、190 和 191，手算跳过整数 99 后，怎样分别找到 100 的前两位。
+pre=一位数从 0 到 9 共十个。位宽至少为二时，首个整数是十的整次幂，这一段的整数个数恰好是首个整数的九倍。
+idea=先处理前十个字符。剩余下标依次减去完整位宽段的字符总数，再把偏移除以当前位宽，得到跳过的整数个数以及目标数位的下标。
+proof=每个同宽整数占据连续且等长的一段。整数除法把偏移唯一写为商乘位宽再加小于位宽的余数，因此加上段首便能定位整数，余数正好给出从左往右的取位位置。
+vars=start 表示当前段的首个整数，width 是位宽，offset 相对该段开头从零计数，value 是包含目标的整数。
+invariant=检查一段时，已扣除的字符数加 offset 始终等于 n。跳段只发生在该段全部字符都位于目标之前时。
+time=O(log(n+2))，最多按十进制位宽逐段跳过，再将一个目标整数转为十进制文本。
+space=O(log(n+2))，额外保存目标整数的十进制表示，不构造整个序列。
+boundary=下标零的数字就是零。下标 10 对应两位数段的第一个字符。整段容量可能超过 32 位整数上限。
+mistakes=偏移从零计数，恰好等于本段容量时已经落在下一段。若只在严格大于时跳段，就会把新段首字符当作旧段内容。
+pitch=我单独处理开头十个数字，之后每段长度都能直接算出来。跳到目标所在段后，用商选整数，用余数选整数里的字符。
+template=public int findNthDigit(int n) {\n    long offset = n;\n    if (n < 10) {\n        return n;\n    }\n    offset -= 10;\n    long start = 10;\n    int width = 2;\n    while (offset >= 9 * start * width) {\n        offset -= 9 * start * width;\n        start *= 10;\n        ++width;\n    }\n    long value = start + offset / width;\n    int pos = (int) (offset % width);\n    return Long.toString(value).charAt(pos) - '0';\n}
+case=11 => 0
+case=0 => 0
+case=9 => 9
+case=10 => 1
+case=189 => 9
+case=190 => 1
+case=191 => 0
+case=2147483647 => 2
+run=return s.findNthDigit(in.range(in.num(),0,2147483647));
+%%
+    public int findNthDigit(int n) { // 从零开始按位宽跳段。
+        long offset = n; // 用宽整数保存从序列开头起算的下标。
+        //> t.row("输入",new int[]{n}).var("offset",offset).step(START,"用宽整数保存从序列开头起算的下标。");
+        //< t.quiz("能直接将下标当作答案吗？",n<10,"最初十个位置恰好依次写着零到九。").step(COMPARE,"检查是否还在一位数段。");
+        if (n < 10) { // 检查是否还在一位数段。
+            //< t.var("n",n).step(RETURN_FUNCTION,"前十个位置的数字与下标一致。");
+            return n; // 前十个位置的数字与下标一致。
+        }
+        offset -= 10; // 略过开头十个字符。
+        //> t.var("offset",offset).step(UPDATE_VARIABLE,"略过开头十个字符。");
+        long start = 10; // 两位数从十开始。
+        int width = 2; // 当前段的整数均占两位。
+        //> t.var("start",start).var("width",width).step(UPDATE_VARIABLE,"当前段的整数均占两位。");
+        while (offset >= 9 * start * width) { // 偏移达到整段容量时才跳过。
+        //> t.var("段容量",9*start*width).step(ENTER_LOOP,"偏移达到整段容量时才跳过。");
+            offset -= 9 * start * width; // 扣掉全部同位数整数的贡献。
+            //> t.var("offset",offset).step(UPDATE_VARIABLE,"扣掉全部同位数整数的贡献。");
+            start *= 10; // 下段首个整数扩大十倍。
+            //> t.var("start",start).step(MOVE_POINTER,"下段首个整数扩大十倍。");
+            ++width; // 进入更长一位的区间。
+            //> t.var("width",width).step(UPDATE_VARIABLE,"进入更长一位的区间。");
+        }
+        long value = start + offset / width; // 段首加上已完整跳过的整数个数。
+        //> t.var("value",value).step(UPDATE_VARIABLE,"段首加上已完整跳过的整数个数。");
+        int pos = (int) (offset % width); // 余数指出整数内从左边起算的下标。
+        //> t.row("目标整数",Long.toString(value)).focus(pos).var("pos",pos).step(MOVE_POINTER,"余数指出整数内从左边起算的下标。");
+        //< t.var("数字",Long.toString(value).charAt(pos)-'0').step(RETURN_FUNCTION,"取出该字符并转成数字。");
+        return Long.toString(value).charAt(pos) - '0'; // 取出该字符并转成数字。
+    }

@@ -1,0 +1,57 @@
+name=统计全为 1 的正方形子矩阵 · 用矩形前缀和检验面积
+topics=数组与双指针,技巧
+lc=1277
+slug=count-square-submatrices-with-all-ones
+difficulty=2
+format=输入一行整数矩阵，行间用分号分隔，同一行的单元用空格分隔。输出满足条件的正方形总数。
+scene=从左上角为 1 的单元出发，逐次增加边长，观察方形和在首次小于面积后能否再次等于面积。
+pre=二值区域的和等于其中 1 的个数。以左上角为原点预处理矩形和，使用四个前缀就能恢复任意矩形的和。
+idea=建立带零边界的二维前缀和表，逐个左上角从小到大测试正方形。当区域和小于面积时，停止扩展该起点。
+proof=两个方向的前缀相加后，重叠部分被计算两次，减去一次即可。区域内各项不超过一，和等于面积等价于全部为一。扩展方形会保留已有的零，故提前停止不会漏算。
+vars=prefix[i][j] 累加前 i 行前 j 列，r 和 c 是左上角，x 和 y 是右下方的开边界，side 为当前边长。
+invariant=检查边长 side 前，这个起点所有更小的方形已经验证通过并计入 total。遇到首个不合格的方形后直接换起点。
+time=O(mn·min(m,n))，建表耗时 O(mn)，每个起点至多尝试较短维度那么多种边长。
+space=O(mn)，额外空间用于带零边界的前缀和表。
+boundary=起点在最后一行或最后一列时仍需要检查单格，右侧或下侧的开边界允许等于矩阵尺寸。
+mistakes=从整个前缀减去上方和左侧时，左上区域被重复减去，遗漏最后的加回项会算错内部方形。
+pitch=我用四个前缀和算出正方形里有几个一。只要少于面积，这个起点更大的方形也会包含零，就可以停止了。
+template=public int countSquares(int[][] matrix) {\n    int m = matrix.length, n = matrix[0].length;\n    int total = 0;\n    int[][] prefix = new int[m + 1][n + 1];\n    for (int i = 1; i <= m; ++i) {\n        for (int j = 1; j <= n; ++j) {\n            prefix[i][j] = matrix[i - 1][j - 1] + prefix[i - 1][j] + prefix[i][j - 1] - prefix[i - 1][j - 1];\n        }\n    }\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            for (int side = 1; r + side <= m && c + side <= n; ++side) {\n                int x = r + side, y = c + side;\n                int area = prefix[x][y] - prefix[r][y] - prefix[x][c] + prefix[r][c];\n                if (area != side * side) {\n                    break;\n                }\n                ++total;\n            }\n        }\n    }\n    return total;\n}
+case=0 1 1 1;1 1 1 1;0 1 1 1 => 15
+case=1 0 1;1 1 0;1 1 0 => 7
+case=1 1;1 1 => 5
+case=1 => 1
+case=0 0 => 0
+run=int[][] a=in.grid(); in.range(a.length,1,10); in.range(a[0].length,1,10); for(int[] row:a) for(int v:row) in.range(v,0,1);  return s.countSquares(a);
+%%
+    public int countSquares(int[][] matrix) { // 用矩形前缀和检验面积。
+        int m = matrix.length, n = matrix[0].length; // 读出网格的行数和列数。
+        //> t.grid("矩阵",matrix,0,0).var("m",m).var("n",n).step(START,"读出网格的行数和列数。");
+        int total = 0; // 还没有统计任何正方形。
+        int[][] prefix = new int[m + 1][n + 1]; // 预留全零的首行和首列。
+        //> t.grid("前缀和",prefix,0,0).step(UPDATE_DP,"预留全零的首行和首列。");
+        for (int i = 1; i <= m; ++i) { // 向下扩展前缀。
+            for (int j = 1; j <= n; ++j) { // 向右扩展前缀。
+                prefix[i][j] = matrix[i - 1][j - 1] + prefix[i - 1][j] + prefix[i][j - 1] - prefix[i - 1][j - 1]; // 合并上方和左侧的前缀，去掉一次重叠。
+                //> t.grid("矩阵",matrix,i-1,j-1).grid("前缀和",prefix,i,j,(i-1)*(n+1)+j,i*(n+1)+j-1,(i-1)*(n+1)+j-1).step(UPDATE_DP,"合并上方和左侧的前缀，去掉一次重叠。");
+            }
+        }
+        for (int r = 0; r < m; ++r) { // 确定方形的上边。
+            for (int c = 0; c < n; ++c) { // 确定方形的左边。
+                for (int side = 1; r + side <= m && c + side <= n; ++side) { // 只尝试完全落在矩阵中的方形。
+                    int x = r + side, y = c + side; // 计算行列的开边界。
+                    //> t.grid("矩阵",matrix,r,c).var("side",side).var("x",x).var("y",y).step(SELECT_RANGE,"计算行列的开边界。");
+                    int area = prefix[x][y] - prefix[r][y] - prefix[x][c] + prefix[r][c]; // 用四个前缀求方形内一的个数。
+                    //> t.grid("前缀和",prefix,x,y,r*(n+1)+y,x*(n+1)+c,r*(n+1)+c).var("area",area).step(READ,"用四个前缀求方形内一的个数。");
+                    //< t.quiz("该方形中每格都是一吗？",area==side*side,"二值矩阵中只有全一时区域和才等于面积。").step(COMPARE,"将一的个数与实际面积相比较。");
+                    if (area != side * side) { // 将一的个数与实际面积相比较。
+                        //< t.var("side",side).step(READ,"所有更大的方形都包含这个零。");
+                        break; // 所有更大的方形都包含这个零。
+                    }
+                    ++total; // 这个左上角和边长唯一确定一个合法方形。
+                    //> t.var("total",total).step(UPDATE_VARIABLE,"这个左上角和边长唯一确定一个合法方形。");
+                }
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回全部合格方形的数量。");
+        return total; // 返回全部合格方形的数量。
+    }

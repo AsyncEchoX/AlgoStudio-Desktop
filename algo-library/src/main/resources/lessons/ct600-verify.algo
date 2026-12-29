@@ -1,0 +1,68 @@
+name=找到小镇的法官 · 筛选唯一候选再验票
+topics=图论,数组与双指针
+format=第一行输入人数 n。第二行输入信任关系，每对依次写信任者与被信任者，关系之间用分号分隔，无关系写 []。输出编号或 −1。
+lc=997
+slug=find-the-town-judge
+difficulty=1
+boundary=人数为 1 至 24，关系数不超过 64 条。每对编号不同且都在 1 至 n 范围内，有序编号对互不重复。只有一人且没有关系时，此人是法官。
+scene=在两个居民都没有发出信任关系时，检查为什么即使其中一人得到很多信任也不能成为法官。
+pre=若法官存在，其余每个人都至少有一条指向法官的出边，所以只有法官自己可以没有出边。
+idea=先排除所有主动信任别人的居民，确认还剩唯一候选。再扫一遍关系，统计候选是否恰好获得其余所有人的信任。
+proof=无出边是必要条件。若多人没有出边，就无法彼此信任，任何人都不能成为法官。若仅一人没有出边，再检查其入度是否达到 n−1，这同时验证全部条件。
+vars=active 标记有出边的居民，candidate 是尚未排除的人，votes 是该人收到的不同信任数。
+invariant=第一轮结束后所有主动信任他人的人都已排除。第二轮只统计明确指向唯一候选的关系。
+time=O(n+m)。对 m 条信任关系最多扫描两轮，另扫描 n 名居民一次。
+space=O(n)。只存储哪些居民有出边，以及常数个计数变量。
+mistakes=没有出边的唯一候选不一定被所有人信任，第二次验证不可省略。
+pitch=我先用不信任任何人的条件排除候选，再单独验证唯一剩下的人是否得到其他所有人的支持。
+template=public int findJudge(int n, int[][] trust) {\n    int[] active = new int[n + 1];\n    for (int[] e : trust) {\n        active[e[0]] = 1;\n    }\n    int candidate = 0;\n    for (int i = 1; i < n + 1; ++i) {\n        if (active[i] == 0) {\n            if (candidate != 0) {\n                return -1;\n            }\n            candidate = i;\n        }\n    }\n    if (candidate == 0) {\n        return -1;\n    }\n    int votes = 0;\n    for (int[] e : trust) {\n        if (e[1] == candidate) {\n            votes += 1;\n        }\n    }\n    return votes == n - 1 ? candidate : -1;\n}
+case=3|1 3;2 3 => 3
+case=1|[] => 1
+case=2|[] => -1
+case=3|1 3;2 3;3 1 => -1
+case=2|2 1 => 1
+run=int n = in.range(in.num(), 1, 24); int[][] a = in.grid(); in.check(a.length <= 64, "至多 64 条关系。"); Set<Integer> seen = new HashSet<>(); for (int[] e : a) { in.check(e.length == 2 && e[0] != e[1], "请输入两位不同居民。"); in.range(e[0], 1, n); in.range(e[1], 1, n); in.check(seen.add(e[0]*n+e[1]), "信任关系不得重复。"); } return s.findJudge(n, a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findJudge(int n, int[][] trust) { // 先排除所有主动信任别人的居民，确认还剩唯一候选。再扫一遍关系，统计候选是否恰好获得其余所有人的信任。
+        //< __view.begin("").lane("trust",ARRAY,trust).scalar("n",n).show().quiz("法官至少需要几人信任？", n-1, "除本人外的居民都应当信任法官。").step(START, "在两个居民都没有发出信任关系时，检查为什么即使其中一人得到很多信任也不能成为法官。");
+        int[] active = new int[n + 1]; // 按居民编号建表，零号位置不使用。
+        //> __view.begin("").lane("active",ARRAY,active).scalar("n",n).show().quiz("表中有多少个位置？", n+1, "为编号零多保留一个位置。").step(WRITE, "按居民编号建表，零号位置不使用。");
+        for (int[] e : trust) { // 读取一条有向关系。
+        //> __view.begin("").lane("active",ARRAY,active).lane("e",ARRAY,e).show().step(READ, "读取一条有向关系。");
+            active[e[0]] = 1; // 将信任他人的居民排除。
+            //> __view.begin("").lane("active",ARRAY,active,"出",e[0]).lane("e",ARRAY,e).show().step(WRITE, "将信任他人的居民排除。");
+        }
+        int candidate = 0; // 零代表尚未找到候选。
+        //> __view.begin("").lane("active",ARRAY,active).scalar("candidate",candidate).show().step(UPDATE_VARIABLE, "零代表尚未找到候选。");
+        for (int i = 1; i < n + 1; ++i) { // 依次检查是否被排除。
+        //> __view.begin("").lane("active",ARRAY,active,"i",i).scalar("i",i).scalar("candidate",candidate).show().step(ENTER_LOOP, "依次检查是否被排除。");
+            //< __view.begin("").lane("active",ARRAY,active,"i",i).scalar("i",i).scalar("candidate",candidate).show().step(COMPARE, "没有出边才可能是法官。");
+            if (active[i] == 0) { // 没有出边才可能是法官。
+                //< __view.begin("").lane("active",ARRAY,active,"i",i).scalar("i",i).scalar("candidate",candidate).show().step(COMPARE, "发现第二个没有出边的人。");
+                if (candidate != 0) { // 发现第二个没有出边的人。
+                    //< __view.begin("").lane("active",ARRAY,active,"i",i).scalar("i",i).scalar("candidate",candidate).show().step(RETURN_FUNCTION, "两人都没有出边，无法满足他人必须信任法官的条件。");
+                    return -1; // 两人都没有出边，无法满足他人必须信任法官的条件。
+                }
+                candidate = i; // 记录唯一可能的候选。
+                //> __view.begin("").lane("active",ARRAY,active,"i",i).scalar("i",i).scalar("candidate",candidate).show().step(UPDATE_VARIABLE, "记录唯一可能的候选。");
+            }
+        }
+        //< __view.begin("").lane("active",ARRAY,active).scalar("candidate",candidate).show().step(COMPARE, "判断是否无人可选。");
+        if (candidate == 0) { // 判断是否无人可选。
+            //< __view.begin("").lane("active",ARRAY,active).scalar("candidate",candidate).show().step(RETURN_FUNCTION, "所有人都主动信任别人，没有法官。");
+            return -1; // 所有人都主动信任别人，没有法官。
+        }
+        int votes = 0; // 准备验证候选收到的信任数量。
+        //> __view.begin("").scalar("votes",votes).scalar("candidate",candidate).show().step(UPDATE_VARIABLE, "准备验证候选收到的信任数量。");
+        for (int[] e : trust) { // 再次检查各条信任关系。
+        //> __view.begin("").lane("e",ARRAY,e).scalar("votes",votes).scalar("candidate",candidate).show().step(READ, "再次检查各条信任关系。");
+            //< __view.begin("").lane("e",ARRAY,e).scalar("votes",votes).scalar("candidate",candidate).show().step(COMPARE, "是否指向唯一候选？");
+            if (e[1] == candidate) { // 是否指向唯一候选？
+                votes += 1; // 增加一份信任。
+                //> __view.begin("").lane("e",ARRAY,e).scalar("votes",votes).scalar("candidate",candidate).show().step(UPDATE_VARIABLE, "增加一份信任。");
+            }
+        }
+        //< __view.begin("").scalar("candidate",candidate).scalar("votes",votes).scalar("n",n).show().step(RETURN_FUNCTION, "只有获得全部其他居民的信任才能当选。");
+        return votes == n - 1 ? candidate : -1; // 只有获得全部其他居民的信任才能当选。
+    }

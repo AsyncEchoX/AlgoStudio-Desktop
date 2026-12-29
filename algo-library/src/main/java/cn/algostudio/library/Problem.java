@@ -8,7 +8,7 @@ public record Problem(int number,String slug,boolean related) {
     private static final Set<String> RELATED=Set.of(
         "ct561-sides","ct561-area",
         "bellman-ford","bfs","bst","compression","dfs","difference","factorial","fixed-window",
-        "floyd","heap-ops","knapsack-01","knapsack-full","kruskal","linear","next-greater","prim",
+        "floyd","heap-ops","knapsack-01","knapsack-full","kruskal","linear","prim",
         "union-find","upper","fenwick","segment-tree","prefix","prefix-grid","trie","min-stack",
         "dijkstra","lru","stream-median","compress","bubble","selection","insertion","lower","window-slow",
         "odd-even-sorted", "odd-even-divide", "dependency-kahn", "dependency-colors",
@@ -116,6 +116,7 @@ public record Problem(int number,String slug,boolean related) {
             case "shan-chu-lian-biao-de-jie-dian-lcof" -> "LCR 136";
             case "missing-two-lcci" -> "面试题 17.19";
             case "pile-box-lcci" -> "面试题 08.13";
+            case "shu-zi-xu-lie-zhong-mou-yi-wei-de-shu-zi-lcof" -> "LCR 163";
             default -> Integer.toString(number);
         };
     }
@@ -207,6 +208,7 @@ public record Problem(int number,String slug,boolean related) {
             case "剑指 Offer 13" -> p.code().equals("LCR 130");
             case "剑指 Offer 18" -> p.code().equals("LCR 136");
             case "补充题19" -> p.related() && p.slug().equals("largest-triangle-area");
+            case "剑指 Offer 44" -> p.code().equals("LCR 163");
             default -> key.equals(p.code());
         };
     }

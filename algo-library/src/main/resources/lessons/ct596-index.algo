@@ -1,0 +1,72 @@
+name=最大单词长度乘积 · 按字母索引排除冲突单词
+topics=字符串,哈希表
+lc=318
+slug=maximum-product-of-word-lengths
+difficulty=2
+format=输入一行用空格分隔的小写英文单词，输出最大长度乘积。不存在合法配对时输出 0。
+scene=对含有 a 的每个单词记下它的下标。再选中 aab，沿着字母 a 与 b 的下标表找出所有不能搭配的词。
+pre=按字母建立倒排索引，可以从某个字母直接查到包含它的所有单词。用标记数组记录本轮已经排除的下标。
+idea=先给每个字母记录含它的单词下标，重复出现时只记一次。选择第一个单词后，沿每个不同字母的索引标出所有冲突项，再比较剩余候选的长度乘积。
+proof=若某词与首词共有字母，它必在该字母的索引中并被排除。每个被排除的词也确实含有首词某个字母。所以剩余词全部可选，逐次更新即可取到最大值。
+vars=lists 按字母保存单词下标，size 表示各行的有效长度，last 记录上次加入某个字母索引的词号，seen 避免重复访问同一行，blocked 标出冲突词。
+invariant=处理首词的每个新字母后，blocked 恰好标出所有包含已处理字母中任意一个的词。完成该词后重新初始化标记。
+time=O(S+26n²)，S 是字符总数。每个首词访问至多二十六行，每行至多 n 项，还会扫描所有后继词。
+space=O(26n)，按固定字母表预留每个字母最多 n 个单词下标，另有临时标记。
+boundary=相同单词出现在不同位置时应分别收录。一个词中多次出现同一字母则只在对应行中登记一次。
+mistakes=若每轮沿用之前的冲突标记，就可能把与上个单词有交集、与当前单词互不相交的合法搭档排除。
+pitch=我给每个字母做一张单词下标表。确定首词后，逐字母查表，划去所有含有这些字母的词，再从没划去的后继词里选搭档。
+template=public int maxProduct(String[] words) {\n    int n = words.length;\n    int best = 0;\n    int[][] lists = new int[26][n];\n    int[] size = new int[26];\n    int[] last = new int[26];\n    for (int i = 0; i < n; ++i) {\n        for (int k = 0; k < words[i].length(); ++k) {\n            int c = words[i].charAt(k) - 'a';\n            if (last[c] != i + 1) {\n                lists[c][size[c]] = i;\n                ++size[c];\n                last[c] = i + 1;\n            }\n        }\n    }\n    for (int i = 0; i < n; ++i) {\n        int[] blocked = new int[n];\n        int[] seen = new int[26];\n        for (int k = 0; k < words[i].length(); ++k) {\n            int c = words[i].charAt(k) - 'a';\n            if (seen[c] == 0) {\n                seen[c] = 1;\n                for (int j = 0; j < size[c]; ++j) {\n                    blocked[lists[c][j]] = 1;\n                }\n            }\n        }\n        for (int j = i + 1; j < n; ++j) {\n            if (blocked[j] == 0) {\n                int product = words[i].length() * words[j].length();\n                best = Math.max(best, product);\n            }\n        }\n    }\n    return best;\n}
+case=abcw baz foo bar xtfn abcdef => 16
+case=a ab abc d cd bcd abcd => 4
+case=a aa aaa aaaa => 0
+case=zzz xx => 6
+case=az zz a => 2
+run=String[] a=in.words(); in.range(a.length,2,12); for(String w:a) in.check(w.matches("[a-z]{1,12}"),"每个单词应由 1 至 12 个小写字母组成。"); return s.maxProduct(a);
+%%
+    public int maxProduct(String[] words) { // 按字母索引排除冲突单词。
+        int n = words.length; // 记录单词总数。
+        //> t.row("单词",words).var("n",n).step(START,"记录单词总数。");
+        int best = 0; // 尚未发现合法配对时答案为零。
+        int[][] lists = new int[26][n]; // 一个字母至多出现在全部单词中。
+        int[] size = new int[26]; // 每个字母的有效下标数从零起。
+        int[] last = new int[26]; // 用词号加一表示登记记录，零表示尚无记录。
+        for (int i = 0; i < n; ++i) { // 按原始顺序登记各词。
+            for (int k = 0; k < words[i].length(); ++k) { // 从左至右读取字母。
+                int c = words[i].charAt(k) - 'a'; // 确定要访问的字母行。
+                //> t.use("单词").focus(i).var("c",c).var("i",i).step(READ,"确定要访问的字母行。");
+                //< t.var("last[c]",last[c]).quiz("需要新增一条记录吗？",last[c]!=i+1,"上次登记词号不同才追加下标，词号存储时加一。").step(COMPARE,"同一词在同一字母下仅登记一次。");
+                if (last[c] != i + 1) { // 同一词在同一字母下仅登记一次。
+                    lists[c][size[c]] = i; // 在当前字母行末追加词下标。
+                    ++size[c]; // 有效下标数增加一个。
+                    //> t.row("含当前字母的词",Arrays.copyOf(lists[c],size[c])).focus(size[c]-1).var("size[c]",size[c]).step(WRITE,"有效下标数增加一个。");
+                    last[c] = i + 1; // 标明当前词已完成登记。
+                }
+            }
+        }
+        for (int i = 0; i < n; ++i) { // 依次选定首词。
+            int[] blocked = new int[n]; // 每轮重新标记冲突词。
+            //> t.use("单词").focus(i).row("冲突",blocked).var("i",i).step(WRITE,"每轮重新标记冲突词。");
+            int[] seen = new int[26]; // 标记本轮查过的字母。
+            for (int k = 0; k < words[i].length(); ++k) { // 按首词中的字母查表。
+                int c = words[i].charAt(k) - 'a'; // 查找所有含该字母的单词。
+                //> t.row("含当前字母的词",Arrays.copyOf(lists[c],size[c])).var("c",c).step(READ,"查找所有含该字母的单词。");
+                if (seen[c] == 0) { // 同一行只遍历一次。
+                    seen[c] = 1; // 记录已经访问。
+                    for (int j = 0; j < size[c]; ++j) { // 只检查已经写入的下标。
+                        blocked[lists[c][j]] = 1; // 该词与首词共享一个字母。
+                        //> t.use("含当前字母的词").focus(j).row("冲突",blocked).focus(lists[c][j]).step(WRITE,"该词与首词共享一个字母。");
+                    }
+                }
+            }
+            for (int j = i + 1; j < n; ++j) { // 只考察首词之后的搭档。
+                //< t.use("单词").focus(i,j).use("冲突").focus(j).var("j",j).step(COMPARE,"未被划去的词没有公共字母。");
+                if (blocked[j] == 0) { // 未被划去的词没有公共字母。
+                    int product = words[i].length() * words[j].length(); // 计算这一对的长度乘积。
+                    best = Math.max(best, product); // 比较所有可用的搭档。
+                    //> t.var("product",product).var("best",best).step(UPDATE_VARIABLE,"比较所有可用的搭档。");
+                }
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回最大合法长度乘积。");
+        return best; // 返回最大合法长度乘积。
+    }

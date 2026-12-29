@@ -1,0 +1,54 @@
+name=统计全为 1 的正方形子矩阵 · 按右下角累加最大边长
+topics=动态规划
+lc=1277
+slug=count-square-submatrices-with-all-ones
+difficulty=2
+format=输入一行整数矩阵，行间用分号分隔，同一行的单元用空格分隔。输出满足条件的正方形总数。
+scene=在三行连续的 1 中挖掉左上角，比较右下角还能形成几个不同大小的全 1 正方形。
+pre=固定右下角时，全 1 正方形向内缩去一行一列仍然全为 1。因此知道最大边长就知道以这里结尾的方案数。
+idea=逐行更新每列的最大边长。当前是 0 时清零，是 1 时取左、上和左上三个边长的最小值加一。把每格的新边长加到总数。
+proof=若三处都至少支持边长 k，它们各自的 k 阶正方形和当前格恰能覆盖边长 k+1 的区域。反过来，任何边长 k+1 的正方形都包含这三个 k 阶区域。每个正方形的右下角唯一，所以求和恰好计数一次。
+vars=dp[j] 对应原矩阵的第 j−1 列，above 暂存更新前的上方值，diagonal 保存上一行左侧的值，total 是累计个数。
+invariant=更新第 j 列前，左侧的 dp 已属于当前行，从 j 起仍属于上一行。行首用零模拟左边界。
+time=O(mn)，每个单元只读取三个相邻状态。
+space=O(n)，保存含零边界的一行状态以及常数个变量。
+boundary=第一行和第一列的单格最多贡献一个正方形。遇到 0 也需要保存旧的上方状态供下一列使用。
+mistakes=若把更新后的 dp[j] 赋给 diagonal，下一列会把当前行的左邻居误当成原来的左上角。
+pitch=我把每个正方形分给自己的右下角。这个格子的最大边长也是它贡献的个数，只要滚动记录上边、左边和左上角就能逐格累加。
+template=public int countSquares(int[][] matrix) {\n    int m = matrix.length, n = matrix[0].length;\n    int total = 0;\n    int[] dp = new int[n + 1];\n    for (int i = 0; i < m; ++i) {\n        int diagonal = 0;\n        for (int j = 1; j <= n; ++j) {\n            int above = dp[j];\n            if (matrix[i][j - 1] == 0) {\n                dp[j] = 0;\n            } else {\n                dp[j] = 1 + Math.min(diagonal, Math.min(above, dp[j - 1]));\n            }\n            total += dp[j];\n            diagonal = above;\n        }\n    }\n    return total;\n}
+case=0 1 1 1;1 1 1 1;0 1 1 1 => 15
+case=1 0 1;1 1 0;1 1 0 => 7
+case=1 1;1 1 => 5
+case=1 => 1
+case=0 0 => 0
+run=int[][] a=in.grid(); in.range(a.length,1,10); in.range(a[0].length,1,10); for(int[] row:a) for(int v:row) in.range(v,0,1);  return s.countSquares(a);
+%%
+    public int countSquares(int[][] matrix) { // 按右下角累加最大边长。
+        int m = matrix.length, n = matrix[0].length; // 读出网格的行数和列数。
+        //> t.grid("矩阵",matrix,0,0).var("m",m).var("n",n).step(START,"读出网格的行数和列数。");
+        int total = 0; // 还没有统计任何正方形。
+        int[] dp = new int[n + 1]; // 在第零列保留固定的零边界。
+        //> t.row("最大边长",dp).step(UPDATE_DP,"在第零列保留固定的零边界。");
+        for (int i = 0; i < m; ++i) { // 从上往下扫描。
+            int diagonal = 0; // 首列左上方越界，边长记零。
+            //> t.var("diagonal",diagonal).step(UPDATE_VARIABLE,"首列左上方越界，边长记零。");
+            for (int j = 1; j <= n; ++j) { // 原矩阵列号比状态下标小一。
+                int above = dp[j]; // 先保存上一行的边长。
+                //> t.grid("矩阵",matrix,i,j-1).var("above",above).var("left",dp[j-1]).step(READ,"先保存上一行的边长。");
+                //< t.quiz("这个右下角至少贡献一个正方形吗？",matrix[i][j-1]!=0,"单格等于一时就有边长为一的正方形。").step(COMPARE,"检查当前格能否作为全 1 正方形的右下角。");
+                if (matrix[i][j - 1] == 0) { // 检查当前格能否作为全 1 正方形的右下角。
+                    dp[j] = 0; // 含零的角不能形成全 1 区域。
+                    //> t.row("最大边长",dp).focus(j).step(UPDATE_DP,"含零的角不能形成全 1 区域。");
+                } else { // 用三处共同支持的边长扩展。
+                    dp[j] = 1 + Math.min(diagonal, Math.min(above, dp[j - 1])); // 最大边长由最短的邻接状态限制。
+                    //> t.row("最大边长",dp).focus(j).deps(j-1).step(UPDATE_DP,"最大边长由最短的邻接状态限制。");
+                }
+                total += dp[j]; // 从一到最大边长各有一种方案。
+                //> t.var("total",total).step(UPDATE_VARIABLE,"从一到最大边长各有一种方案。");
+                diagonal = above; // 旧的上方状态成为下一格的左上角。
+                //> t.var("diagonal",diagonal).step(UPDATE_VARIABLE,"旧的上方状态成为下一格的左上角。");
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回所有右下角贡献的总数。");
+        return total; // 返回所有右下角贡献的总数。
+    }

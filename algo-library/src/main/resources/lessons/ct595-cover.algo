@@ -1,0 +1,65 @@
+name=数字序列中某一位的数字 · 二分首次覆盖下标的整数
+topics=数学,基础算法
+lc=163
+slug=shu-zi-xu-lie-zhong-mou-yi-wei-de-shu-zi-lcof
+difficulty=2
+format=输入一行从零计数的下标 n，输出该位置的数字，取值为 0 至 9。
+scene=把从零写到 10 和写到 11 的总长度列成表，找出第一个让总长度严格超过下标 11 的整数。
+pre=写到 x 的总字符数随 x 严格递增。任意十进制位都从一个十的幂开始出现，例如十位从 10 开始、百位从 100 开始。
+idea=在零到 n 间二分目标整数。每次先算开头的零，再按个位、十位等累计其余整数所占的位数。总长超过 n 时保留候选，继续向左缩小。最后从右侧去掉多余数位。
+proof=从 1 到 mid，中间有 mid−p+1 个整数包含权值为 p 的数位，其中 p 是不大于 mid 的十的幂。因此总长度准确。首个让总长度超过下标的整数必包含该位置，其最后下标与 n 的差正好是右侧多余位数。
+vars=left、right 是候选闭区间，count 是写到 mid 的总字符数，value 是已找到的最小可行整数，extra 是其目标位置右边的数位个数。
+invariant=二分每轮都排除一侧。可行中点先保存再排除，所有未检查且可能更小的可行整数都留在闭区间内。
+time=O(log²(n+2))，每轮二分按十进制权位统计总长度。
+space=O(1)，只保存若干个范围端点、累计长度和数位变量。
+boundary=n 为零时只检查整数零，总长度为一。区间上界 n 总能覆盖目标，因为每个非负整数至少贡献一位。
+mistakes=下标从零开始，长度等于 n 时最后的下标只有 n−1。可行条件一定是严格大于 n。
+pitch=我二分第一个让总字符数超过下标的整数。每一位从对应的十的整数次幂开始贡献长度，找到整数后再从右边去掉超出的几位。
+template=public int findNthDigit(int n) {\n    long left = 0, right = n;\n    long value = 0, extra = 0;\n    while (left <= right) {\n        long mid = left + (right - left) / 2;\n        long count = 1;\n        long p = 1;\n        while (p <= mid) {\n            count += mid - p + 1;\n            p *= 10;\n        }\n        if (count > n) {\n            value = mid;\n            extra = count - 1 - n;\n            right = mid - 1;\n        } else {\n            left = mid + 1;\n        }\n    }\n    while (extra > 0) {\n        value /= 10;\n        --extra;\n    }\n    return (int) (value % 10);\n}
+case=11 => 0
+case=0 => 0
+case=9 => 9
+case=10 => 1
+case=189 => 9
+case=190 => 1
+case=191 => 0
+case=2147483647 => 2
+run=return s.findNthDigit(in.range(in.num(),0,2147483647));
+%%
+    public int findNthDigit(int n) { // 二分首次覆盖下标的整数。
+        long left = 0, right = n; // 在包含零的闭区间搜索。
+        //> t.row("输入",new int[]{n}).var("left",left).var("right",right).step(START,"在包含零的闭区间搜索。");
+        long value = 0, extra = 0; // 预留可行整数及其右侧多余位数。
+        while (left <= right) { // 还有待检验的整数。
+            long mid = left + (right - left) / 2; // 选择当前闭区间中点。
+            //> t.var("mid",mid).step(MOVE_POINTER,"选择当前闭区间中点。");
+            long count = 1; // 开头的零单独贡献一个字符。
+            //> t.var("count",count).step(UPDATE_VARIABLE,"开头的零单独贡献一个字符。");
+            long p = 1; // 从个位开始。
+            while (p <= mid) { // 逐个检查十进制权位。
+                count += mid - p + 1; // 从 p 到中点的每个整数都含有这一位。
+                //> t.var("p",p).var("count",count).step(UPDATE_VARIABLE,"从 p 到中点的每个整数都含有这一位。");
+                p *= 10; // 推进到更高一位。
+            }
+            //< t.quiz("累计长度已覆盖目标吗？",count>n,"长度必须比从零计数的目标下标大。").step(COMPARE,"检查写到中点时是否已经覆盖目标下标。");
+            if (count > n) { // 检查写到中点时是否已经覆盖目标下标。
+                value = mid; // 保留一个更小的可行整数。
+                //> t.var("value",value).step(UPDATE_VARIABLE,"保留一个更小的可行整数。");
+                extra = count - 1 - n; // 用末字符下标减去目标下标。
+                //> t.var("extra",extra).step(UPDATE_VARIABLE,"用末字符下标减去目标下标。");
+                right = mid - 1; // 向左找更早覆盖目标的位置。
+                //> t.var("right",right).step(MOVE_POINTER,"向左找更早覆盖目标的位置。");
+            } else { // 需要写出更多整数。
+                left = mid + 1; // 排除中点与所有更小整数。
+                //> t.var("left",left).step(MOVE_POINTER,"排除中点与所有更小整数。");
+            }
+        }
+        while (extra > 0) { // 丢弃目标右侧的数位。
+            value /= 10; // 移去最右边的一个数字。
+            //> t.var("value",value).step(UPDATE_VARIABLE,"移去最右边的一个数字。");
+            --extra; // 需要丢弃的位数减一。
+            //> t.var("extra",extra).step(UPDATE_VARIABLE,"需要丢弃的位数减一。");
+        }
+        //< t.var("数字",value%10).step(RETURN_FUNCTION,"现在个位就是所求数字。");
+        return (int) (value % 10); // 现在个位就是所求数字。
+    }

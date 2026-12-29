@@ -1,0 +1,58 @@
+name=链表中的下一个更大节点 · 正向单调栈回填
+topics=链表,栈队列与堆
+format=一行输入链表中的正整数，空链用 []。输出等长整数列表。
+boundary=演示链长最多 40，节点值为 1 至 1000000000，可以重复。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic List<Integer> nextLargerNodes(ListNode head) {\n    List<Integer> out = new ArrayList<>();\n    ListNode cur = head;\n    List<Integer> seen = new ArrayList<>();\n    List<Integer> stack = new ArrayList<>();\n    while (cur != null) {\n        int x = cur.val;\n        while (!stack.isEmpty() && seen.get(stack.getLast()) < x) {\n            int i = stack.removeLast();\n            out.set(i, x);\n        }\n        stack.add(seen.size());\n        seen.add(x);\n        out.add(0);\n        cur = cur.next;\n    }\n    return out;\n}
+lc=1019
+difficulty=2
+slug=next-greater-node-in-linked-list
+scene=观察 5 到达时，哪些先前等待的节点会同时找到答案。
+pre=尚未发现右侧更大值的位置需要保留原始下标，才能在后面回填。
+idea=扫描链表并记录遇到的值。只要栈顶位置的值较小，就弹出下标并写入当前值。新下标入栈。
+proof=栈内位置此前从未见过更大值。每个弹出项首次遇到更大值，留下的项都不小于当前值，故没有遗漏。
+vars=seen 按位置保存节点值，stack 存待回答下标，out 用零初始化。
+invariant=栈内下标递增，对应的值非递增。
+time=O(n)。每个下标压入一次且最多弹出一次。
+space=O(n)。下标栈和已读值表的长度都不超过链长。
+mistakes=相等不能弹栈，同值节点也有各自的位置。
+pitch=我先给每一项留出零答案，更大值出现时一次性解决等待中的较小项。
+case=2 1 5 => [5, 5, 0]
+case=2 7 4 3 5 => [7, 0, 5, 5, 0]
+case=4 4 4 => [0, 0, 0]
+case=[] => []
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } in.check(headValues.length<=40,"最多 40 项。"); for(int a:headValues) in.range(a,1,1000000000); return s.nextLargerNodes(head);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Integer> nextLargerNodes(ListNode head) { // 按链表次序寻找右侧首个更大值。
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "准备结果表。");
+        List<Integer> out = new ArrayList<>(); // 准备结果表。
+        ListNode cur = head; // 从首节点开始。
+        List<Integer> seen = new ArrayList<>(); // 记录已经访问的值。
+        List<Integer> stack = new ArrayList<>(); // 保存未解决位置。
+        while (cur != null) { // 依次处理链中节点。
+            int x = cur.val; // 读取当前值。
+            //> __view.begin("").node("cur", cur).scalar("x", x).lane("stack", STACK, stack).lane("seen", ARRAY, seen).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("待处理栈为空吗？", stack.isEmpty(), "读取当前值。").step(READ, "读取当前值。");
+            while (!stack.isEmpty() && seen.get(stack.getLast()) < x) { // 连续弹出小于当前值的待处理项。
+                int i = stack.removeLast(); // 取出一个待回填下标。
+                //> __view.begin("").scalar("i", i).lane("stack", STACK, stack).lane("seen", ARRAY, seen, "i", i).show().step(POP, "取出一个待回填下标。");
+                out.set(i, x); // 当前值是该项遇到的首个更大值。
+                //> __view.begin("").scalar("x", x).lane("out", RESULT, out, "i", i).show().step(WRITE, "当前值是该项遇到的首个更大值。");
+            }
+            stack.add(seen.size()); // 把当前下标放入待处理栈。
+            //> __view.begin("").lane("stack", STACK, stack).show().step(PUSH, "把当前下标放入待处理栈。");
+            seen.add(x); // 记录当前值。
+            //> __view.begin("").lane("seen", ARRAY, seen).scalar("x", x).show().step(INSERT, "记录当前值。");
+            out.add(0); // 暂时用零占位。
+            //> __view.begin("").lane("out", RESULT, out).lane("stack", STACK, stack).show().step(INSERT, "暂时用零占位。");
+            cur = cur.next; // 外层向后前进一步。
+            //> __view.begin("").node("cur", cur).lane("out", RESULT, out).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "外层向后前进一步。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回原节点顺序下的答案。");
+        return out; // 返回原节点顺序下的答案。
+    }

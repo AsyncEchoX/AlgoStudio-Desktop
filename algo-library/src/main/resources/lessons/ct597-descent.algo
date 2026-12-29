@@ -1,0 +1,62 @@
+name=解析布尔表达式 · 共享读取位置递归下降
+topics=栈队列与堆
+format=输入一行不含空格的合法表达式，多项参数用英文逗号分隔。输出 true 或 false。
+boundary=长度为 1 至 80。取反仅有一个参数，与和或至少各有一个参数。
+template=public boolean parseBoolExpr(String s) {\n    int[] pos = {0};\n    boolean result = visit(s, pos);\n    return result;\n}\n\nprivate boolean visit(String s, int[] pos) {\n    char op = s.charAt(pos[0]);\n    pos[0]++;\n    if (op == 't' || op == 'f') {\n        return op == 't';\n    }\n    pos[0]++;\n    boolean value = visit(s, pos);\n    while (s.charAt(pos[0]) == ',') {\n        pos[0]++;\n        boolean arg = visit(s, pos);\n        value = op == '&' ? value && arg : value || arg;\n    }\n    pos[0]++;\n    return op == '!' ? !value : value;\n}
+lc=1106
+difficulty=3
+slug=parsing-a-boolean-expression
+scene=在外层运算已知结果时，跟踪内部的读取位置，检查是否完整走过剩余参数。
+pre=每次递归负责一个完整表达式，返回后游标刚好越过该表达式。
+idea=先读首字符。常量直接返回；遇到运算符就越过左括号，递归读入全部参数，在右括号处结束计算。
+proof=常量消耗一位。假定每个参数递归后停在它之后，本层就能依次越过逗号并完整合并所有真值，最后恰好消耗一个匹配的右括号。
+vars=pos 保存下一字符的位置，op 为本层操作，value 为本层已读参数的结果。
+invariant=处理完每个子项后，游标停在当前层的分隔符或结束括号上。
+time=O(n)。每个字符都只被读取常数次。
+space=O(h)。递归调用深度为嵌套层数。
+mistakes=短路逻辑不能跳过解析后面的参数，否则游标会留在子式中。
+pitch=我让每次调用读完一个子式，调用方只看它的真值和结束位置。
+case=&(!(f),&(t,t)) => true
+case=t => true
+case=!(t) => false
+case=&(t,f,t) => false
+case=!(&(f,t)) => true
+run=String a=in.line(); in.check(a.length()<=80 && !a.isEmpty(),"表达式长度 1 至 80。"); Deque<Character> ops=new ArrayDeque<>(); boolean need=true; for(int i=0;i<a.length();i++){ char c=a.charAt(i); if(need){ if(c=='t'||c=='f') need=false; else { in.check("!&|".indexOf(c)>=0 && ++i<a.length() && a.charAt(i)=='(',"需要常量或运算符与左括号。"); ops.push(c); } } else { in.check(!ops.isEmpty(),"多余的符号。"); if(c==')') ops.pop(); else { in.check(c==',' && ops.peek()!='!',"参数或分隔符有误。"); need=true; } } } in.check(!need && ops.isEmpty(),"表达式未完成。"); return s.parseBoolExpr(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean parseBoolExpr(String s) { // 求合法表达式的真值。
+        //< __view.begin("").lane("s", STRING, s).show().step(START, "从首字符开始读取。");
+        int[] pos = {0}; // 从首字符开始读取。
+        boolean result = visit(s, pos); // 解析完整表达式。
+        //> __view.begin("").lane("pos", ARRAY, pos).scalar("result", result).show().step(WRITE, "解析完整表达式。");
+        //< __view.begin("").scalar("result", result).show().step(RETURN_FUNCTION, "返回最终真值。");
+        return result; // 返回最终真值。
+    }
+
+    private boolean visit(String s, int[] pos) { // 读入一个常量或嵌套操作。
+        //< t.enter("visit", ""); __view.begin("").lane("s", STRING, s).lane("pos", ARRAY, pos).show().step(ENTER_FUNCTION, "查看本次子式的首字符。");
+        char op = s.charAt(pos[0]); // 查看本次子式的首字符。
+        pos[0]++; // 越过首字符。
+        //> __view.begin("").scalar("op", op).lane("pos", ARRAY, pos).show().step(MOVE_POINTER, "越过首字符。");
+        //< __view.begin("").scalar("op", op).lane("pos", ARRAY, pos).show().quiz("当前是常量吗？", op=='t' || op=='f', "常量不需要再读参数。").step(COMPARE, "常量不需要再读参数。");
+        if (op == 't' || op == 'f') { // 常量不需要再读参数。
+            //< __view.begin("").scalar("op", op).show().leave(op=='t').step(RETURN_FUNCTION, "返回常量的真假。");
+            return op == 't'; // 返回常量的真假。
+        }
+        pos[0]++; // 跳过左括号。
+        //> __view.begin("").scalar("op", op).lane("pos", ARRAY, pos).show().step(MOVE_POINTER, "跳过左括号。");
+        boolean value = visit(s, pos); // 先完整解析第一个参数。
+        //> __view.begin("").scalar("op", op).scalar("value", value).lane("pos", ARRAY, pos).show().step(WRITE, "先完整解析第一个参数。");
+        while (s.charAt(pos[0]) == ',') { // 分隔符说明还有下一项。
+            pos[0]++; // 越过逗号。
+            //> __view.begin("").scalar("op", op).scalar("value", value).lane("pos", ARRAY, pos).show().step(MOVE_POINTER, "越过逗号。");
+            boolean arg = visit(s, pos); // 即使已知结果也要把参数读完。
+            //> __view.begin("").scalar("op", op).scalar("value", value).scalar("arg", arg).lane("pos", ARRAY, pos).show().step(READ, "即使已知结果也要把参数读完。");
+            value = op == '&' ? value && arg : value || arg; // 按本层运算符合并。
+            //> __view.begin("").scalar("op", op).scalar("value", value).scalar("arg", arg).show().step(WRITE, "按本层运算符合并。");
+        }
+        pos[0]++; // 越过右括号。
+        //> __view.begin("").scalar("op", op).scalar("value", value).lane("pos", ARRAY, pos).show().step(MOVE_POINTER, "越过右括号。");
+        //< __view.begin("").scalar("op", op).scalar("value", value).show().leave(op=='!' ? !value : value).step(RETURN_FUNCTION, "取反只作用于唯一参数。");
+        return op == '!' ? !value : value; // 取反只作用于唯一参数。
+    }

@@ -1,0 +1,53 @@
+name=最大单词长度乘积 · 用字母集合比较单词对
+topics=字符串,技巧
+lc=318
+slug=maximum-product-of-word-lengths
+difficulty=2
+format=输入一行用空格分隔的小写英文单词，输出最大长度乘积。不存在合法配对时输出 0。
+scene=分别给 abcw、xtfn 和 abcdef 标出它们占用的字母位置，观察哪一对能让按位与的结果为零。
+pre=二十六个小写字母可以对应整数中的二十六个位。用按位或加入一个字母，用按位与取两个字母集合的交集。
+idea=逐词遍历所有字符，把对应位设为一。随后枚举下标递增的单词对，只在两个整数按位与为零时比较原始长度乘积。
+proof=设置已有的位不会改变字母集合。两个整数按位与留下的每一位都代表一个公共字母，结果为零恰好表示两词无交集。每个不同下标的组合只检查一次，保留的最大值覆盖所有可行解。
+vars=mask[i] 记录第 i 个单词的字母集合，letter 是当前字母相对 a 的编号，i、j 枚举下标，best 记录最大乘积。
+invariant=编码当前词时，每处理一个字符，已置位的位置恰好对应读过的字母。配对时，best 保留所有已检查且没有共同字母的组合中的最大乘积。
+time=O(S+n²)，S 是字符总数，n 是单词数。每对单词只需要一次固定宽度的交集运算。
+space=O(n)，每个单词额外保存一个 26 位集合。
+boundary=两个词只要都含有同一个字母就不能配对。单词自身含重复字母时仍使用原始长度。
+mistakes=按位异或会把出现两次的字母清掉，导致冲突被漏判。统计长度时也不能只数集合中置为一的位数。
+pitch=我先用整数表示每个词包含哪些字母。任意两个词按位与为零就能搭配，此时拿它们的原始长度相乘并更新最大值。
+template=public int maxProduct(String[] words) {\n    int n = words.length;\n    int best = 0;\n    int[] mask = new int[n];\n    for (int i = 0; i < n; ++i) {\n        for (int k = 0; k < words[i].length(); ++k) {\n            int letter = words[i].charAt(k) - 'a';\n            mask[i] |= 1 << letter;\n        }\n    }\n    for (int i = 0; i < n; ++i) {\n        for (int j = i + 1; j < n; ++j) {\n            if ((mask[i] & mask[j]) == 0) {\n                int product = words[i].length() * words[j].length();\n                best = Math.max(best, product);\n            }\n        }\n    }\n    return best;\n}
+case=abcw baz foo bar xtfn abcdef => 16
+case=a ab abc d cd bcd abcd => 4
+case=a aa aaa aaaa => 0
+case=zzz xx => 6
+case=az zz a => 2
+run=String[] a=in.words(); in.range(a.length,2,12); for(String w:a) in.check(w.matches("[a-z]{1,12}"),"每个单词应由 1 至 12 个小写字母组成。"); return s.maxProduct(a);
+%%
+    public int maxProduct(String[] words) { // 用字母集合比较单词对。
+        int n = words.length; // 记录单词总数。
+        //> t.row("单词",words).var("n",n).step(START,"记录单词总数。");
+        int best = 0; // 尚未发现合法配对时答案为零。
+        int[] mask = new int[n]; // 每个单词的字母集合初始为空。
+        //> t.row("字母集合",mask).step(WRITE,"每个单词的字母集合初始为空。");
+        for (int i = 0; i < n; ++i) { // 依次编码单词。
+            for (int k = 0; k < words[i].length(); ++k) { // 扫描当前词的每个字符。
+                int letter = words[i].charAt(k) - 'a'; // 把字符映射到零至二十五。
+                //> t.use("单词").focus(i).var("k",k).var("letter",letter).step(READ,"把字符映射到零至二十五。");
+                mask[i] |= 1 << letter; // 将这个字母对应的位设为一。
+                //> t.row("字母集合",mask).focus(i).var("二进制",Integer.toBinaryString(mask[i])).step(WRITE,"将这个字母对应的位设为一。");
+            }
+        }
+        for (int i = 0; i < n; ++i) { // 选择第一个单词。
+            for (int j = i + 1; j < n; ++j) { // 第二个单词的下标严格更大。
+                //< t.use("单词").focus(i,j).use("字母集合").focus(i,j).var("i",i).var("j",j).quiz("这对单词能一起选吗？",(mask[i]&mask[j])==0,"两组字母对应位没有同时为一时可以配对。").step(COMPARE,"检查两词的字母集合是否互不相交。");
+                if ((mask[i] & mask[j]) == 0) { // 检查两词的字母集合是否互不相交。
+                    int product = words[i].length() * words[j].length(); // 相乘的是原始长度，重复字母仍占长度。
+                    //> t.var("product",product).step(UPDATE_VARIABLE,"相乘的是原始长度，重复字母仍占长度。");
+                    best = Math.max(best, product); // 记录更大的合法乘积。
+                    //> t.var("best",best).step(UPDATE_VARIABLE,"记录更大的合法乘积。");
+                }
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回最大值，无合法配对时保留零。");
+        return best; // 返回最大值，无合法配对时保留零。
+    }

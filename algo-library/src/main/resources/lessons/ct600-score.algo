@@ -1,0 +1,48 @@
+name=找到小镇的法官 · 入度减出度计分
+topics=图论,数组与双指针
+format=第一行输入人数 n。第二行输入信任关系，每对依次写信任者与被信任者，关系之间用分号分隔，无关系写 []。输出编号或 −1。
+lc=997
+slug=find-the-town-judge
+difficulty=1
+boundary=人数为 1 至 24，关系数不超过 64 条。每对编号不同且都在 1 至 n 范围内，有序编号对互不重复。只有一人且没有关系时，此人是法官。
+scene=先让所有人都信任 3，再增加一条由 3 发出的信任关系，观察净得分为什么不再达标。
+pre=每个人最多得到其余 n−1 人的信任。若他还信任别人，净得分就会更低。
+idea=扫描每对关系，信任者减一，被信任者加一。完成后寻找得分等于人数减一的居民。
+proof=每人的得分等于入度减出度。入度不超过 n−1，出度非负，所以等于 n−1 当且仅当入度达到上限且出度为零。这正是法官的两个条件。
+vars=score 按编号记录得分，e 的前项是信任者，后项是被信任者，i 是正在核对的编号。
+invariant=扫描完任意一段关系后，得分反映这部分关系的净入度，所有人的得分之和为零。
+time=O(n+m)。m 条关系各更新两个位置，再检查 n 名居民。
+space=O(n)。每位居民只需一个得分位置。
+mistakes=必须完成全部关系的统计再判断。暂时得分达标的人之后仍可能成为信任者。
+pitch=我让每条信任关系从信任者扣一分，加给被信任者。满分是人数减一，拿到满分就说明两条要求都已满足。
+template=public int findJudge(int n, int[][] trust) {\n    int[] score = new int[n + 1];\n    for (int[] e : trust) {\n        score[e[0]] -= 1;\n        score[e[1]] += 1;\n    }\n    for (int i = 1; i < n + 1; ++i) {\n        if (score[i] == n - 1) {\n            return i;\n        }\n    }\n    return -1;\n}
+case=3|1 3;2 3 => 3
+case=1|[] => 1
+case=2|[] => -1
+case=3|1 3;2 3;3 1 => -1
+case=2|2 1 => 1
+run=int n = in.range(in.num(), 1, 24); int[][] a = in.grid(); in.check(a.length <= 64, "至多 64 条关系。"); Set<Integer> seen = new HashSet<>(); for (int[] e : a) { in.check(e.length == 2 && e[0] != e[1], "请输入两位不同居民。"); in.range(e[0], 1, n); in.range(e[1], 1, n); in.check(seen.add(e[0]*n+e[1]), "信任关系不得重复。"); } return s.findJudge(n, a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int findJudge(int n, int[][] trust) { // 扫描每对关系，信任者减一，被信任者加一。完成后寻找得分等于人数减一的居民。
+        //< __view.begin("").lane("trust",ARRAY,trust).scalar("n",n).show().quiz("法官至少需要几人信任？", n-1, "除本人外的居民都应当信任法官。").step(START, "先让所有人都信任 3，再增加一条由 3 发出的信任关系，观察净得分为什么不再达标。");
+        int[] score = new int[n + 1]; // 按居民编号建表，零号位置不使用。
+        //> __view.begin("").lane("score",ARRAY,score).scalar("n",n).show().quiz("表中有多少个位置？", n+1, "为编号零多保留一个位置。").step(WRITE, "按居民编号建表，零号位置不使用。");
+        for (int[] e : trust) { // 读取一条有向关系。
+        //> __view.begin("").lane("score",ARRAY,score).lane("e",ARRAY,e).show().step(READ, "读取一条有向关系。");
+            score[e[0]] -= 1; // 信任者扣一分。
+            //> __view.begin("").lane("score",ARRAY,score,"出",e[0]).lane("e",ARRAY,e).show().step(WRITE, "信任者扣一分。");
+            score[e[1]] += 1; // 被信任者加一分。
+            //> __view.begin("").lane("score",ARRAY,score,"入",e[1]).lane("e",ARRAY,e).show().step(WRITE, "被信任者加一分。");
+        }
+        for (int i = 1; i < n + 1; ++i) { // 检查每位居民的净得分。
+        //> __view.begin("").lane("score",ARRAY,score,"i",i).scalar("i",i).scalar("n",n).show().step(ENTER_LOOP, "检查每位居民的净得分。");
+            //< __view.begin("").lane("score",ARRAY,score,"i",i).scalar("i",i).scalar("n",n).show().step(COMPARE, "达到理论最高分就满足所有条件。");
+            if (score[i] == n - 1) { // 达到理论最高分就满足所有条件。
+                //< __view.begin("").lane("score",ARRAY,score,"i",i).scalar("i",i).scalar("n",n).show().step(RETURN_FUNCTION, "返回法官编号。");
+                return i; // 返回法官编号。
+            }
+        }
+        //< __view.begin("").lane("score",ARRAY,score).scalar("n",n).show().step(RETURN_FUNCTION, "所有人都未达到条件。");
+        return -1; // 所有人都未达到条件。
+    }

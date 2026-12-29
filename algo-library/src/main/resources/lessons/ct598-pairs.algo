@@ -1,0 +1,106 @@
+name=最短的桥 · 枚举跨岛端点距离
+topics=图论
+format=输入一行零一方阵，行内用空格、行间用分号分隔。输出最少需要改变的水格数。
+lc=934
+slug=shortest-bridge
+difficulty=2
+boundary=地图边长为 2 至 5，所有格子为 0 或 1，且按四邻域划分恰好有两座岛。对角相邻的两个格子不能直接连通。
+scene=选择两座岛上不同的陆格作为桥头，比较行差与列差之和，找到最少需要填入的格数。
+pre=没有障碍阻挡时，两格间最少步数等于曼哈顿距离，两个端点本身不需要改造。
+idea=先标记第一座岛。对每个已标记的陆格，枚举所有未标记的陆格，计算两者曼哈顿距离减一并取最小值。
+proof=任何连接路线都包含从第一座岛最后一个陆格到第二座岛第一个陆格的片段，至少要填两端距离减一格。反过来，选距离最小的两端按最短路线走，中间至多填这么多格，故下界可达。
+vars=dist 为零标记第一座岛，负一表示其余位置。i、j 与 u、v 是两座岛上的候选端点，best 是最小填海数。
+invariant=检查完任意一组端点后，best 是所有已比较配对中最小的中间格数量。
+time=O(n⁴)。边长为 n，两组候选点的数量分别至多 n²，枚举所有配对。
+space=O(n²)。标记第一座岛需要访问表和队列。
+mistakes=比较端点前必须同时检查未标记和确实为陆地，否则会错误选择紧邻的水格。
+pitch=我把桥头放在两座岛的陆地上，计算最近的一对桥头有多远，扣掉到终点的最后一步就是需要填入的水格数。
+template=public int shortestBridge(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[][] dist = new int[m][n];\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            dist[r][c] = -1;\n            if (grid[r][c] == 1 && q.isEmpty()) {\n                dist[r][c] = 0;\n                q.addLast(r * n + c);\n            }\n        }\n    }\n    int[] delta = {-1, 0, 1, 0, -1};\n    while (!q.isEmpty()) {\n        int id = q.removeFirst();\n        int r = id / n;\n        int c = id % n;\n        for (int d = 0; d < 4; ++d) {\n            int u = r + delta[d];\n            int v = c + delta[d + 1];\n            if (u >= 0 && u < m && v >= 0 && v < n) {\n                if (grid[u][v] == 1 && dist[u][v] == -1) {\n                    dist[u][v] = 0;\n                    q.addLast(u * n + v);\n                }\n            }\n        }\n    }\n    int best = m + n;\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            if (dist[i][j] == 0) {\n                for (int u = 0; u < m; ++u) {\n                    for (int v = 0; v < n; ++v) {\n                        if (grid[u][v] == 1 && dist[u][v] == -1) {\n                            int water = Math.abs(i - u) + Math.abs(j - v) - 1;\n                            best = Math.min(best, water);\n                        }\n                    }\n                }\n            }\n        }\n    }\n    return best;\n}
+case=1 0 0;0 0 0;0 0 1 => 3
+case=0 1;1 0 => 1
+case=1 1 0;0 0 0;0 1 1 => 1
+case=1 0 0;1 0 0;0 0 1 => 2
+case=1 1 1 1 1;1 0 0 0 1;1 0 1 0 1;1 0 0 0 1;1 1 1 1 1 => 1
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 5 && a[0].length <= 5 && a.length == a[0].length, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1); int n = a.length, parts = 0; boolean[][] seen = new boolean[n][n]; for (int r=0; r<n; ++r) for (int c=0; c<n; ++c) if (a[r][c] == 1 && !seen[r][c]) { parts++; Deque<Integer> todo = new ArrayDeque<>(); todo.add(r*n+c); seen[r][c] = true; while (!todo.isEmpty()) { int z = todo.pop(); for (int d=0; d<4; ++d) { int i = z/n + (d==0 ? 1 : d==1 ? -1 : 0), j = z%n + (d==2 ? 1 : d==3 ? -1 : 0); if (i>=0 && i<n && j>=0 && j<n && a[i][j] == 1 && !seen[i][j]) { seen[i][j] = true; todo.push(i*n+j); } } } } in.check(parts == 2, "网格中必须恰有两座岛。"); return s.shortestBridge(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int shortestBridge(int[][] grid) { // 先标记第一座岛。对每个已标记的陆格，枚举所有未标记的陆格，计算两者曼哈顿距离减一并取最小值。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "选择两座岛上不同的陆格作为桥头，比较行差与列差之和，找到最少需要填入的格数。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[][] dist = new int[m][n]; // 预留标记矩阵。
+        //> __view.begin("").grid("dist",dist).show().step(UPDATE_VARIABLE, "预留标记矩阵。");
+        Deque<Integer> q = new ArrayDeque<>(); // 准备定位第一座岛。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "准备定位第一座岛。");
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).lane("q",QUEUE,q).show().step(ENTER_LOOP, "读取本行下一格。");
+                dist[r][c] = -1; // 初始化为尚未标记。
+                //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).lane("q",QUEUE,q).show().step(WRITE, "初始化为尚未标记。");
+                //< __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).lane("q",QUEUE,q).show().step(COMPARE, "只选择遇到的第一个陆格。");
+                if (grid[r][c] == 1 && q.isEmpty()) { // 只选择遇到的第一个陆格。
+                    dist[r][c] = 0; // 该格属于第一座岛。
+                    //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).lane("q",QUEUE,q).show().step(WRITE, "该格属于第一座岛。");
+                    q.addLast(r * n + c); // 入队等待标记同岛其他陆格。
+                    //> __view.begin("").grid("grid",grid,r,c).grid("dist",dist,r,c).scalar("r",r).scalar("c",c).lane("q",QUEUE,q).show().step(ENQUEUE, "入队等待标记同岛其他陆格。");
+                }
+            }
+        }
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).grid("dist",dist).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int id = q.removeFirst(); // 取出当前格。
+            //> __view.begin("").scalar("id",id).lane("q",QUEUE,q).show().step(DEQUEUE, "取出当前格。");
+            int r = id / n; // 计算所在行。
+            //> __view.begin("").scalar("id",id).scalar("r",r).show().step(UPDATE_VARIABLE, "计算所在行。");
+            int c = id % n; // 计算所在列。
+            //> __view.begin("").scalar("id",id).scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "计算所在列。");
+            for (int d = 0; d < 4; ++d) { // 尝试下一方向。
+            //> __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).scalar("d",d).show().step(ENTER_LOOP, "尝试下一方向。");
+                int u = r + delta[d]; // 计算相邻行号。
+                //> __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).scalar("d",d).scalar("u",u).show().step(UPDATE_VARIABLE, "计算相邻行号。");
+                int v = c + delta[d + 1]; // 计算相邻列号。
+                //> __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).scalar("d",d).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算相邻列号。");
+                //< __view.begin("").grid("dist",dist,r,c).scalar("r",r).scalar("c",c).scalar("u",u).scalar("v",v).show().step(COMPARE, "只处理网格内的邻居。");
+                if (u >= 0 && u < m && v >= 0 && v < n) { // 只处理网格内的邻居。
+                    //< __view.begin("").grid("grid",grid,u,v).grid("dist",dist,u,v,r,c).scalar("u",u).scalar("v",v).lane("q",QUEUE,q).show().step(COMPARE, "只扩展到相连且未标记的陆地。");
+                    if (grid[u][v] == 1 && dist[u][v] == -1) { // 只扩展到相连且未标记的陆地。
+                        dist[u][v] = 0; // 属于同一座岛，填海代价为零。
+                        //> __view.begin("").grid("grid",grid,u,v).grid("dist",dist,u,v,r,c).scalar("u",u).scalar("v",v).lane("q",QUEUE,q).show().step(WRITE, "属于同一座岛，填海代价为零。");
+                        q.addLast(u * n + v); // 继续检查新发现的位置。
+                        //> __view.begin("").grid("grid",grid,u,v).grid("dist",dist,u,v,r,c).scalar("u",u).scalar("v",v).lane("q",QUEUE,q).show().step(ENQUEUE, "继续检查新发现的位置。");
+                    }
+                }
+            }
+        }
+        int best = m + n; // 设为超过任意两格距离的初值。
+        //> __view.begin("").scalar("best",best).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "设为超过任意两格距离的初值。");
+        for (int i = 0; i < m; ++i) { // 枚举第一座岛的行。
+        //> __view.begin("").scalar("i",i).scalar("best",best).show().step(ENTER_LOOP, "枚举第一座岛的行。");
+            for (int j = 0; j < n; ++j) { // 枚举第一座岛的列。
+            //> __view.begin("").scalar("i",i).scalar("j",j).scalar("best",best).show().step(ENTER_LOOP, "枚举第一座岛的列。");
+                //< __view.begin("").grid("dist",dist,i,j).scalar("i",i).scalar("j",j).scalar("best",best).show().step(COMPARE, "选取第一座岛上的陆格。");
+                if (dist[i][j] == 0) { // 选取第一座岛上的陆格。
+                    for (int u = 0; u < m; ++u) { // 枚举另一座岛的行。
+                    //> __view.begin("").scalar("i",i).scalar("j",j).scalar("u",u).scalar("best",best).show().step(ENTER_LOOP, "枚举另一座岛的行。");
+                        for (int v = 0; v < n; ++v) { // 枚举另一座岛的列。
+                        //> __view.begin("").grid("grid",grid,u,v,i,j).scalar("i",i).scalar("j",j).scalar("u",u).scalar("v",v).scalar("best",best).show().step(ENTER_LOOP, "枚举另一座岛的列。");
+                            //< __view.begin("").grid("grid",grid,u,v,i,j).scalar("i",i).scalar("j",j).scalar("u",u).scalar("v",v).scalar("best",best).show().step(COMPARE, "另一端必须是未标记陆地。");
+                            if (grid[u][v] == 1 && dist[u][v] == -1) { // 另一端必须是未标记陆地。
+                                int water = Math.abs(i - u) + Math.abs(j - v) - 1; // 计算两端点间最短路线的中间格数。
+                                //> __view.begin("").grid("grid",grid,u,v,i,j).scalar("i",i).scalar("j",j).scalar("u",u).scalar("v",v).scalar("best",best).scalar("water",water).show().step(UPDATE_VARIABLE, "计算两端点间最短路线的中间格数。");
+                                best = Math.min(best, water); // 更新最短桥长。
+                                //> __view.begin("").grid("grid",grid,u,v,i,j).scalar("i",i).scalar("j",j).scalar("u",u).scalar("v",v).scalar("best",best).scalar("water",water).show().step(UPDATE_VARIABLE, "更新最短桥长。");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").grid("grid",grid).scalar("best",best).show().step(RETURN_FUNCTION, "返回跨岛端点的最少中间格数。");
+        return best; // 返回跨岛端点的最少中间格数。
+    }
