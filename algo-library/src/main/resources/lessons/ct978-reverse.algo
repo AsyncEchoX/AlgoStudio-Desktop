@@ -1,0 +1,54 @@
+name=N叉树的后序遍历 · 根优先逆向展开再反转
+topics=二叉树
+format=一行输入层序，根后按父节点顺序给出各组孩子，组首写 null，末尾空组可省略。输出后序列表。
+boundary=层序至多 48 项，空树写 []。连续两个 null 表示前一组没有孩子，相同节点值按各自位置输出。
+template=static class Node {\n    int val;\n    List<Node> children = new ArrayList<>();\n    Node(int val) { this.val = val; }\n}\npublic List<Integer> postorder(Node root) {\n    List<Integer> out = new ArrayList<>();\n    Deque<Node> stack = new ArrayDeque<>();\n    if (root!=null) {\n        stack.push(root);\n    }\n    while (!stack.isEmpty()) {\n        Node node = stack.pop();\n        out.add(node.val);\n        for (Node child:node.children) {\n            stack.push(child);\n        }\n    }\n    Collections.reverse(out);\n    return out;\n}
+lc=590
+difficulty=1
+slug=n-ary-tree-postorder-traversal
+scene=先写根，再从最右孩子开始展开，看看为什么反转整条记录后会从最左孩子的后代开始。
+pre=逆转一串由多段拼成的列表，会同时反转段的次序和每一段内部的次序。
+idea=根先入栈，每次弹出一个节点并记录值，将它的孩子按正常顺序压栈。处理完成后整体反转。
+proof=栈让最右孩子最先处理，记录得到根以及从右到左各子树的逆后序。反转后各子树从左到右，内部也恢复后序，根恰在末尾。
+vars=stack 为待展开的节点栈，node 为已弹出的根，out 先收集逆后序再反转。
+invariant=每次出栈时，未展开的右侧子树总会在同层左侧子树之前完成。
+time=O(n)，每个节点出入栈一次，结果整体反转一次。
+space=O(n)，宽树可能同时保留大量待访问的孩子。
+mistakes=压栈时要按原序放入孩子，弹出才会先右后左。最后还要整体反转。
+pitch=从后序的反方向思考，先记录根，再从右至左展开孩子，最后翻转列表就得到答案。
+case=1 null 3 2 4 null 5 6 => [5, 6, 3, 2, 4, 1]
+case=[] => []
+case=5 => [5]
+case=1 null 2 3 null null 4 => [2, 4, 3, 1]
+run=String[] tokens=in.words(); in.check(tokens.length<=48,"层序输入至多 48 项。"); List<Solution.Node> originals=new ArrayList<>(); Solution.Node root=tokens.length==0 ? null : new Solution.Node(Integer.parseInt(tokens[0])); if (root!=null) originals.add(root); int p=1; for (int parent=0;p<tokens.length;parent++) {     in.check(parent<originals.size() && tokens[p++].equals("null"),"每组孩子前应有 null 和对应的父节点。");     while(p<tokens.length && !tokens[p].equals("null")) {         var next=new Solution.Node(Integer.parseInt(tokens[p++]));         originals.get(parent).children.add(next);         originals.add(next);     } } return s.postorder(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class Node { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        List<Node> children = new ArrayList<>(); // 有序保存孩子或邻接节点，不复制节点对象。
+        Node(int val) { this.val = val; } // 新建节点还没有连接。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Integer> postorder(Node root) { // 按照孩子优先的后序遍历返回值列表。
+        //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(START, "从空结果开始。");
+        List<Integer> out = new ArrayList<>(); // 从空结果开始。
+        Deque<Node> stack = new ArrayDeque<>(); // 准备待访问栈。
+        if (root!=null) { // 非空时才加入根。
+            stack.push(root); // 登记根节点。
+            //> __view.begin("").lane("stack", STACK, stack).node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(PUSH, "登记根节点。");
+        }
+        while (!stack.isEmpty()) { // 处理剩余子树。
+            Node node = stack.pop(); // 弹出下一个根。
+            //> __view.begin("").node("node", node).lane("stack", STACK, stack).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("刚弹出的节点值是多少？", node.val, "弹出下一个根。").step(POP, "弹出下一个根。");
+            out.add(node.val); // 先按逆后序访问根。
+            //> __view.begin("").lane("out", RESULT, out).node("node", node).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(WRITE, "先按逆后序访问根。");
+            for (Node child:node.children) { // 从左到右压入所有孩子。
+                stack.push(child); // 让更靠右的孩子先弹出。
+                //> __view.begin("").lane("stack", STACK, stack).node("child", child).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(PUSH, "让更靠右的孩子先弹出。");
+            }
+        }
+        Collections.reverse(out); // 恢复后序的正确方向。
+        //> __view.begin("").lane("out", RESULT, out).show().step(WRITE, "恢复后序的正确方向。");
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回完整后序列表。");
+        return out; // 返回完整后序列表。
+    }

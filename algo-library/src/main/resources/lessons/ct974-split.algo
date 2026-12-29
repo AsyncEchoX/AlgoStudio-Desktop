@@ -1,0 +1,55 @@
+name=缺失的区间 · 按已有中点分治
+topics=数组与双指针
+format=首行输入有序整数，空数组写 []。第二、三行分别为下界、上界。输出闭区间列表。
+boundary=课堂至多 40 个数，范围的上下界在负十亿至十亿之间，允许上下界相等，数组值必须在范围内。
+template=public List<List<Integer>> findMissingRanges(int[] a,int lo,int hi) {\n    List<List<Integer>> out = new ArrayList<>();\n    int count = visit(a,0,a.length,lo,hi,out);\n    return out;\n}\nprivate int visit(int[] a,int l,int r,int lo,int hi,List<List<Integer>> out) {\n    if (lo>hi) {\n        return 0;\n    }\n    if (l==r) {\n        out.add(List.of(lo,hi));\n        return 1;\n    }\n    int m = (l+r)/2;\n    int left = visit(a,l,m,lo,a[m]-1,out);\n    int right = visit(a,m+1,r,a[m]+1,hi,out);\n    return left+right;\n}
+lc=163
+difficulty=2
+slug=missing-ranges
+scene=把已知数 3 当作一堵隔墙。任何缺失段都不能穿越它，左右范围可以独立求解。
+pre=有序数组的中点把其余已知值准确分为更小与更大的两组。
+idea=对每个待查数值范围，若没有已知项就整段输出，否则取已知数组中项为界，在两侧分别递归，先左后右。
+proof=每次拆分都移走一个不允许包含的已知值，所得两段互不重叠且不能合并。递归到无已知项时，非空范围内的全部整数都缺失，左右顺序保证结果有序。
+vars=l 与 r 是已知下标的半开范围，lo 与 hi 是待查整数的闭区间，m 是被排除的已知下标。
+invariant=递归进入时下标范围中的项恰是数值范围内的全部已知值。
+time=O(n)，每个已知项只作为一次分界点，空分支数量至多 n 加一。
+space=O(log(n+1)) 辅助空间，每次按已知数数量近似平分。
+mistakes=数组范围为空与整数范围为空含义相反，前者可能要输出整段，后者必须直接结束。
+pitch=用中间已知数把问题切成两半，直到某个数值区间不再含已知数就直接输出。
+case=0 1 3 50 75|0|99 => [[2, 2], [4, 49], [51, 74], [76, 99]]
+case=[]|-2|2 => [[-2, 2]]
+case=0|0|0 => []
+case=-1 1|-2|2 => [[-2, -2], [0, 0], [2, 2]]
+run=int[] a=in.ints(); int lo=in.range(in.num(),-1000000000,1000000000); int hi=in.range(in.num(),lo,1000000000); in.check(a.length<=40,"最多 40 项。"); int prev=lo-1; for(int x:a){ in.check(prev<x && x<=hi,"数组须严格递增且在范围内。"); prev=x; } return s.findMissingRanges(a,lo,hi);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> findMissingRanges(int[] a,int lo,int hi) { // 用极大闭区间表示缺失的数。
+        //< __view.begin("").lane("a", ARRAY, a).scalar("lo", lo).scalar("hi", hi).show().step(START, "按起点递增登记缺口。");
+        List<List<Integer>> out = new ArrayList<>(); // 按起点递增登记缺口。
+        int count = visit(a,0,a.length,lo,hi,out); // 递归处理整段并统计结果数量。
+        //> __view.begin("").scalar("count", count).lane("out", RESULT, out).show().step(READ, "递归处理整段并统计结果数量。");
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回缺失区间列表。");
+        return out; // 返回缺失区间列表。
+    }
+    private int visit(int[] a,int l,int r,int lo,int hi,List<List<Integer>> out) { // 分割数值范围并返回新增段数。
+        //< t.enter("visit", ""); __view.begin("").scalar("lo", lo).scalar("hi", hi).scalar("l", l).scalar("r", r).show().step(ENTER_FUNCTION, "数值区间已空。");
+        if (lo>hi) { // 数值区间已空。
+            //< __view.begin("").scalar("lo", lo).scalar("hi", hi).show().leave(0).step(RETURN_FUNCTION, "没有要覆盖的数字。");
+            return 0; // 没有要覆盖的数字。
+        }
+        //< __view.begin("").scalar("l", l).scalar("r", r).scalar("lo", lo).scalar("hi", hi).show().step(COMPARE, "再无已知数可将区间隔开。");
+        if (l==r) { // 再无已知数可将区间隔开。
+            out.add(List.of(lo,hi)); // 整个区间均缺失。
+            //> __view.begin("").scalar("lo", lo).scalar("hi", hi).lane("out", RESULT, out).show().step(WRITE, "整个区间均缺失。");
+            //< __view.begin("").lane("out", RESULT, out).show().leave(1).step(RETURN_FUNCTION, "新增一段。");
+            return 1; // 新增一段。
+        }
+        int m = (l+r)/2; // 取当前已知数的中点。
+        //> __view.begin("").scalar("l", l).scalar("m", m).scalar("r", r).lane("a", ARRAY, a, "m", m).show().quiz("作为分界的已知下标是多少？", m, "取当前已知数的中点。").step(WRITE, "取当前已知数的中点。");
+        int left = visit(a,l,m,lo,a[m]-1,out); // 先求分界值左侧。
+        //> __view.begin("").scalar("left", left).lane("out", RESULT, out).show().step(READ, "先求分界值左侧。");
+        int right = visit(a,m+1,r,a[m]+1,hi,out); // 再求分界值右侧。
+        //> __view.begin("").scalar("right", right).lane("out", RESULT, out).show().step(READ, "再求分界值右侧。");
+        //< __view.begin("").scalar("left", left).scalar("right", right).show().leave(left+right).step(RETURN_FUNCTION, "合并两边新增段数。");
+        return left+right; // 合并两边新增段数。
+    }

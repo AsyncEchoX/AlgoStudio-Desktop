@@ -1,0 +1,56 @@
+name=重新排列日志文件 · 稳定排序与组合键
+topics=字符串
+format=一行输入日志，分号分隔，日志内部单空格分词。输出重排后的日志列表。
+boundary=1 至 15 条日志，每条至多 64 个字符。标识由小写字母或数字组成，正文非空且词均为小写字母或均为数字。
+template=public String[] reorderLogFiles(String[] logs) {\n    int n = logs.length;\n    String[] key = new String[n];\n    Integer[] order = new Integer[n];\n    for (int i=0;i<n;i++) {\n        String line = logs[i];\n        int p = line.indexOf(' ');\n        if (line.charAt(p+1)<'a') {\n            key[i] = "{";\n        } else {\n            key[i] = line.substring(p+1)+(char)1+line.substring(0,p);\n        }\n        order[i] = i;\n    }\n    Arrays.sort(order,Comparator.comparing(i->key[i]));\n    String[] out = new String[n];\n    for (int i=0;i<n;i++) {\n        out[i] = logs[order[i]];\n    }\n    return out;\n}
+lc=937
+difficulty=1
+slug=reorder-data-in-log-files
+scene=把每条数字日志都看成同一个排序键。观察稳定排序如何在移动它们到末尾时保持先后次序。
+pre=稳定排序会保留所有相等键之间的输入顺序。
+idea=为每项生成键。数字日志统一用高于小写字母的标记，字母日志用正文、低于空格的分隔符和标识符拼接。按键稳定排序原下标。
+proof=正文出现首个差异时由它决定顺序，正文为前缀时较小的分隔符保证短者在前，完全相同时才比较标识。数字键相同且更大，稳定性保证保序。
+vars=key 记录组合键，order 是待排的原下标，p 为标识结束位置，out 是重排结果。
+invariant=每个排序键只取决于原日志，数字日志之间不因内容差异而互换顺序。
+time=O(nL log(n+1))，L 为最长日志长度，比较字符串最坏需读 L 个字符。
+space=O(nL)，每条日志构造一个排序键，并存储原下标。
+mistakes=若分隔符比空格大，正文为另一正文前缀时会误把较长者排在前面。
+pitch=用统一键表达类型、正文和标识的优先级，再用稳定性保留数字日志的相对顺序。
+case=d2 8 1;l3 art can;d1 3;l1 art can;l2 zoo => [l1 art can, l3 art can, l2 zoo, d2 8 1, d1 3]
+case=a 2;b 1 => [a 2, b 1]
+case=a z;b a => [b a, a z]
+case=a x => [a x]
+run=String[] a=in.line().split(";",-1); in.check(a.length<=15,"课堂至多 15 条日志。"); for(String x:a)in.check(x.length()<=64 && x.matches("[a-z0-9]+( [a-z]+( [a-z]+)*| [0-9]+( [0-9]+)*)"),"日志须含标识和同类正文，使用单个空格。"); return s.reorderLogFiles(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String[] reorderLogFiles(String[] logs) { // 按内容排序字母日志并保留数字日志顺序。
+        //< __view.begin("").lane("logs", ARRAY, logs).show().step(START, "记录日志总数。");
+        int n = logs.length; // 记录日志总数。
+        String[] key = new String[n]; // 为每项准备排序键。
+        Integer[] order = new Integer[n]; // 下标保留原日志的位置。
+        for (int i=0;i<n;i++) { // 读取日志首个分隔符。
+            String line = logs[i]; // 提取完整日志。
+            //> __view.begin("").scalar("i", i).lane("logs", ARRAY, logs, "i", i).show().step(READ, "提取完整日志。");
+            int p = line.indexOf(' '); // 首个空格分离标识和正文。
+            //> __view.begin("").lane("line", STRING, line).scalar("p", p).show().quiz("首个空格的下标是多少？", p, "首个空格分离标识和正文。").step(WRITE, "首个空格分离标识和正文。");
+            //< __view.begin("").scalar("p", p).lane("line", STRING, line).show().step(COMPARE, "正文首字符是数字时无需细分。");
+            if (line.charAt(p+1)<'a') { // 正文首字符是数字时无需细分。
+                key[i] = "{"; // 左花括号的编码大于所有小写字母。
+                //> __view.begin("").lane("key", ARRAY, key, "i", i).scalar("i", i).show().step(WRITE, "左花括号的编码大于所有小写字母。");
+            } else { // 字母日志优先比较正文。
+                key[i] = line.substring(p+1)+(char)1+line.substring(0,p); // 用比空格更小的字符隔开正文与标识。
+                //> __view.begin("").scalar("p", p).scalar("i", i).lane("logs", ARRAY, logs, "i", i).show().step(WRITE, "用比空格更小的字符隔开正文与标识。");
+            }
+            order[i] = i; // 登记原始位置。
+            //> __view.begin("").lane("order", ARRAY, order, "i", i).show().step(WRITE, "登记原始位置。");
+        }
+        Arrays.sort(order,Comparator.comparing(i->key[i])); // 按键稳定排列下标。
+        //> __view.begin("").lane("order", ARRAY, order).show().step(WRITE, "按键稳定排列下标。");
+        String[] out = new String[n]; // 分配输出位置。
+        for (int i=0;i<n;i++) { // 按重排后的下标收集原文。
+            out[i] = logs[order[i]]; // 保持每条日志内部内容不变。
+            //> __view.begin("").scalar("i", i).lane("order", ARRAY, order, "i", i).lane("out", RESULT, out, "i", i).show().step(WRITE, "保持每条日志内部内容不变。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回完整日志列表。");
+        return out; // 返回完整日志列表。
+    }

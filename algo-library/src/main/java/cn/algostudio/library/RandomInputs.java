@@ -2691,6 +2691,27 @@ public final class RandomInputs {
             case "ct966-span" -> word("ABCDE",length());
             case "ct967-double" -> { String s=word("abc",8); int k=pick(0,7); yield lines(s,s.substring(k)+s.substring(0,k)); }
             case "ct970-bst-morris" -> sample("valid-bst");
+            case "ct973-prefix" -> lines(grid(new int[][]{values(4,0,6),values(4,0,6),values(4,0,6)}),pick(0,24));
+            case "ct976-delta" -> grid(new int[][]{values(2,1,80),values(2,1,80),values(2,1,80),values(2,1,80)});
+            case "ct977-built" -> lines("a b ab ba abc bac " + word("abc",pick(2,4)));
+            case "ct972-window" -> lines("7 3 2 1 8", "Kim Ben Doug Lee Mary", line(values(5,100,450)), "2 4 1 5 3");
+            case "ct975-queue" -> lines("8 1 3 6 2 4",line(values(6,-50,80)),"0 8 8 1 1 3",pick(0,1)==0?8:1);
+            case "ct979-adjacent" -> {
+                int[] a=IntStream.rangeClosed(1,5).toArray();
+                shuffle(a);
+                yield lines(line(a),"3 3",line(a[0],a[1],a[2],a[pick(1,2)],a[3],a[4]));
+            }
+            case "ct980-union" -> {
+                int n=pick(3,7);
+                int[][] e=new int[n][2];
+                for(int i=1;i<n;i++)e[i-1]=new int[]{i,i+1};
+                e[n-1]=new int[]{1,pick(3,n)};
+                Collections.shuffle(Arrays.asList(e),new Random(random.nextLong()));
+                yield grid(e);
+            }
+            case "ct971-stable" -> "d1 5;a "+word("ab",2)+";b aa;d2 "+pick(1,9)+";c ab";
+            case "ct974-cursor" -> lines("0 1 "+pick(2,5)+" 8",-2,10);
+            case "ct978-children" -> sample("nary-codec-depth");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

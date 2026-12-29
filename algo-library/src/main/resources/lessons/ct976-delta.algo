@@ -1,0 +1,43 @@
+name=两地调度 · 按改派差价选择
+topics=贪心,基础算法
+lc=1029
+slug=two-city-scheduling
+difficulty=1
+format=输入费用矩阵，每人两笔费用以空格分隔，不同人用分号分隔。输出两地人数相同时的最低总费用。
+scene=先假设所有人去乙地，再逐人计算改派到甲地会多花或少花多少。
+pre=会解释有符号差价的正负含义，并能用交换两个候选人的方法比较方案。
+idea=先累计全去乙地的费用，再加上最小的一半改派差价。
+proof=若已改派者的差价大于未改派者，交换两人的目的地保持名额不变且更便宜。消除所有逆序后就是选最小的一半。
+vars=delta 存储改派增量，total 从基准费用逐渐变为合法方案的费用。
+invariant=加入前 i 项差价后，所得费用是恰好派 i 人去甲地的最低费用。
+time=O(n log n)，为 n 个差价排序，再累加前半段。
+space=O(n)，保存每位候选人的差价。
+boundary=所有差价都为正时仍需改派恰好半数，差价相同者可任意选择。
+mistakes=不要按甲地绝对费用排序，也不能取差价的绝对值，这会丢掉改派方向。
+pitch=我统一以乙地作基准，用交换论证说明应选择最小的若干差价，人数约束就变成选择项数。
+template=public int twoCitySchedCost(int[][] costs) {\n    int n = costs.length;\n    int half = n / 2;\n    int[] delta = new int[n];\n    int total = 0;\n    for (int i = 0; i < n; ++i) {\n        total += costs[i][1];\n        delta[i] = costs[i][0] - costs[i][1];\n    }\n    Arrays.sort(delta);\n    for (int i = 0; i < half; ++i) {\n        total += delta[i];\n    }\n    return total;\n}
+case=10 20;30 200;400 50;30 20 => 110
+case=8 8;3 3 => 11
+case=10 1;1 10 => 2
+run=int[][] a=in.grid(); in.range(a.length,1,32); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,1,1000);  in.check(a.length%2==0,"人数为偶数。"); return s.twoCitySchedCost(a);
+%%
+    public int twoCitySchedCost(int[][] costs) { // 按改派差价选择。
+        int n = costs.length; // 记录总人数。
+        //> t.grid("两地费用",costs,0,0).var("n",n).step(START,"记录总人数。");
+        int half = n / 2; // 每地恰好分一半人。
+        int[] delta = new int[n]; // 为每人记录净变化。
+        int total = 0; // 从零累计基准费用。
+        for (int i = 0; i < n; ++i) { // 查看每位候选人。
+            total += costs[i][1]; // 先计入去乙地的费用。
+            delta[i] = costs[i][0] - costs[i][1]; // 计算改派到甲地的费用变化。
+            //> t.row("差价",delta).focus(i).var("乙地基准",total).step(UPDATE_VARIABLE,"计算改派到甲地的费用变化。");
+        }
+        Arrays.sort(delta); // 按改派增量升序排列。
+        //> t.row("有序差价",delta).step(WRITE,"按改派增量升序排列。");
+        for (int i = 0; i < half; ++i) { // 只安排前一半人改派。
+            //< t.quiz("这次改派能节省费用吗？",delta[i]<0,"负差价说明去甲地更便宜。").step(COMPARE,"把当前变化计入总费用。");
+            total += delta[i]; // 把当前变化计入总费用。
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

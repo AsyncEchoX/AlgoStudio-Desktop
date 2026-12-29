@@ -1,0 +1,48 @@
+name=词典中最长的单词 · 排序后接续可构造前缀
+topics=字符串,哈希表
+lc=720
+slug=longest-word-in-dictionary
+difficulty=1
+format=一行输入空格分隔的单词，输出可逐字构造的最长单词，并列取字典序最小。没有答案时输出空串。
+scene=把 world 放到开头再排序，观察它的四个前缀怎样逐步获得构造资格。
+pre=理解字典序中真前缀排在原词之前，并会用集合判断前缀能否接续。
+idea=按字典序处理所有词，集合从空串开始，每次仅检查去掉末字母的前缀能否构造。
+proof=若一个词可构造，它的直接前缀可构造且已处理。反之可以在可构造前缀后添加末字母得到当前词，故判断充要。同长度时最早出现的合格词最小。
+vars=ordered 是排序后的词表，built 存放已验证的词，best 保存最长候选。
+invariant=处理完前 i 个词后，集合恰包含空串和其中的可构造词，最长记录只在长度严格增加时更新。
+time=平均 O(nL log(n+1))，L 为最大词长，比较和散列都可能查看整个单词。
+space=O(nL)，保存排序副本及已验证的词。
+boundary=没有长度为一的单词时集合始终只有空串，重复单词不会改变结果。
+mistakes=直接前缀必须能构造，仅检查它是否出现在原词典会跳过中间缺失的层次。
+pitch=我先用排序保证前缀早于原词，这样每次只用一次集合查询就能验证整条链，遇到并列时沿用已有答案。
+template=public String longestWord(String[] words) {\n    int n = words.length;\n    String best = "";\n    String[] ordered = words.clone();\n    Arrays.sort(ordered);\n    Set<String> built = new HashSet<>();\n    built.add("");\n    for (int i = 0; i < n; ++i) {\n        String word = ordered[i];\n        String prefix = word.substring(0, word.length() - 1);\n        if (built.contains(prefix)) {\n            built.add(word);\n            if (word.length() > best.length()) {\n                best = word;\n            }\n        }\n    }\n    return best;\n}
+case=world w wo wor worl => world
+case=a banana app appl ap apply apple => apple
+case=abc ab => ""
+case=ab a z => ab
+run=String[] a=in.words(); in.range(a.length,1,32); for(String w:a) in.check(w.matches("[a-z]{1,16}"),"请检查单词字符与长度。"); return s.longestWord(a);
+%%
+    public String longestWord(String[] words) { // 排序后接续可构造前缀。
+        int n = words.length; // 读出词条数量。
+        //> t.var("词条数",n).row("首词",words[0]).step(START,"读出词条数量。");
+        String best = ""; // 尚未发现可构造单词。
+        String[] ordered = words.clone(); // 保留原词典的次序。
+        Arrays.sort(ordered); // 按字典序排列。
+        Set<String> built = new HashSet<>(); // 仅收录可构造的单词。
+        built.add(""); // 把空串作为构造起点。
+        for (int i = 0; i < n; ++i) { // 按序考察单词。
+            String word = ordered[i]; // 取出当前词。
+            String prefix = word.substring(0, word.length() - 1); // 去掉最后一个字母。
+            //> t.row("当前词",word).var("直接前缀",prefix).step(UPDATE_VARIABLE,"去掉最后一个字母。");
+            //< t.quiz("可以接上当前词吗？",built.contains(prefix),"去掉末字母后必须是已验证的前缀。").step(COMPARE,"判断前缀能否逐步构造。");
+            if (built.contains(prefix)) { // 判断前缀能否逐步构造。
+                built.add(word); // 加入可构造集合。
+                if (word.length() > best.length()) { // 只替换严格更短的旧记录。
+                    best = word; // 记录新的最长单词。
+                    //> t.var("best",best).step(UPDATE_VARIABLE,"记录新的最长单词。");
+                }
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回最长且字典序最小的可构造词。");
+        return best; // 返回最长且字典序最小的可构造词。
+    }

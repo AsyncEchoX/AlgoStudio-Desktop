@@ -1,0 +1,64 @@
+name=冗余连接 · 顺序合并端点
+topics=图论,进阶数据结构
+format=一行输入无向边矩阵，每条边写两个端点，以分号分隔多条边。输出应删除的端点对。
+lc=684
+slug=redundant-connection
+difficulty=2
+boundary=演示图有 3 至 12 个节点，与边数相等，节点号从一开始。输入必须连通，无自环或重复无向边。最终恰好只有一个环。
+scene=按给定次序画边，判断当前边的两端是否已经存在一条连接路径。
+pre=一棵树中的任意两点之间只有一条简单路径，添加一条新边只产生一个环。
+idea=为每个点建立独立集合。按输入逐条寻找两端的根，若同根就立即返回当前边，否则合并两个集合。
+proof=首次同根时，新边和已有路径恰好形成唯一环，其他环边此前都已处理。删去任何环边都恢复为树，而环外边不能删除，因此当前边正是最晚可删除的边。
+vars=parent 保存各点父指针，a 和 b 最终是两个端点所在集合的代表。
+invariant=遇到同根边之前，已加入的边形成森林，代表相同恰好表示连通。
+time=O(n²) 保守上界。朴素并查集每次查询最多沿父链走 n 步，共 n 条边。
+space=O(n)。只保存一份父指针数组。
+mistakes=查到的是代表编号，应返回原输入端点，不能把两个根作为答案。
+pitch=我按输入顺序合并连通块，首次两端已经连通时恰好闭合唯一环，因此立即返回该边。
+template=public int[] findRedundantConnection(int[][] edges) {\n    int n = edges.length;\n    int[] parent = new int[n + 1];\n    for (int i = 1; i < n + 1; ++i) {\n        parent[i] = i;\n    }\n    for (int[] p : edges) {\n        int a = p[0];\n        while (parent[a] != a) {\n            a = parent[a];\n        }\n        int b = p[1];\n        while (parent[b] != b) {\n            b = parent[b];\n        }\n        if (a == b) {\n            return p;\n        }\n        parent[a] = b;\n    }\n    return new int[0];\n}
+case=1 2;1 3;2 3 => [2, 3]
+case=1 2;2 3;3 4;1 4;1 5 => [1, 4]
+case=1 2;2 3;3 1;3 4 => [3, 1]
+case=4 3;1 3;2 4;1 2 => [1, 2]
+case=1 2;1 3;2 3;3 4;4 5 => [2, 3]
+run=int[][] a=in.grid(); in.check(a.length>=3 && a.length<=12 && (a.length==0 || a[0].length==2),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,1,12);  int n=a.length;Set<Integer> keys=new HashSet<>();boolean[] vis=new boolean[n+1];vis[1]=true; for(int[] p:a){int x=Math.min(p[0],p[1]),y=Math.max(p[0],p[1]);in.check(y<=n&&x<y&&keys.add(x*20+y),"边无效。");}    for(int i=0;i<n;i++)for(int[] p:a)vis[p[0]]=vis[p[1]]=vis[p[0]]||vis[p[1]];   for(int i=1;i<=n;i++)in.check(vis[i],"图不连通。"); return s.findRedundantConnection(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] findRedundantConnection(int[][] edges) { // 为每个点建立独立集合。按输入逐条寻找两端的根，若同根就立即返回当前边，否则合并两个集合。
+        //< __view.begin("").grid("edges",edges).show().quiz("每条记录有几个字段？", edges[0].length, "用第一条记录的列数判断。").step(START, "按给定次序画边，判断当前边的两端是否已经存在一条连接路径。");
+        int n = edges.length; // 读取记录总数。
+        //> __view.begin("").grid("edges",edges).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int[] parent = new int[n + 1]; // 节点从一开始编号。
+        //> __view.begin("").lane("parent",ARRAY,parent).show().step(UPDATE_VARIABLE, "节点从一开始编号。");
+        for (int i = 1; i < n + 1; ++i) { // 初始每个节点独立。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "初始每个节点独立。");
+            parent[i] = i; // 自身是初始代表。
+            //> __view.begin("").lane("parent",ARRAY,parent,"i",i).show().step(WRITE, "自身是初始代表。");
+        }
+        for (int[] p : edges) { // 按原输入顺序加边。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "按原输入顺序加边。");
+            int a = p[0]; // 读取边的一个端点。
+            //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "读取边的一个端点。");
+            while (parent[a] != a) { // 沿父链查找所在组根。
+            //> __view.begin("").scalar("a",a).show().step(ENTER_LOOP, "沿父链查找所在组根。");
+                a = parent[a]; // 向根移动一步。
+                //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "向根移动一步。");
+            }
+            int b = p[1]; // 读取边的一个端点。
+            //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "读取边的一个端点。");
+            while (parent[b] != b) { // 沿父链查找所在组根。
+            //> __view.begin("").scalar("b",b).show().step(ENTER_LOOP, "沿父链查找所在组根。");
+                b = parent[b]; // 向根移动一步。
+                //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "向根移动一步。");
+            }
+            //< __view.begin("").scalar("a",a).scalar("b",b).show().step(COMPARE, "两端是否已经连通？");
+            if (a == b) { // 两端是否已经连通？
+                //< __view.begin("").lane("p",ARRAY,p).show().step(RETURN_FUNCTION, "这是唯一环中最后出现的那条边。");
+                return p; // 这是唯一环中最后出现的那条边。
+            }
+            parent[a] = b; // 合并两端所在的不同连通块。
+            //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).show().step(WRITE, "合并两端所在的不同连通块。");
+        }
+        //< __view.begin("").scalar("n",n).show().step(RETURN_FUNCTION, "合法输入恰好含有一个环，不会走到此处。");
+        return new int[0]; // 合法输入恰好含有一个环，不会走到此处。
+    }

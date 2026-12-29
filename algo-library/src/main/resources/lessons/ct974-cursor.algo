@@ -1,0 +1,47 @@
+name=缺失的区间 · 追踪最小未处理值
+topics=数组与双指针
+format=首行输入有序整数，空数组写 []。第二、三行分别为下界、上界。输出闭区间列表。
+boundary=课堂至多 40 个数，范围的上下界在负十亿至十亿之间，允许上下界相等，数组值必须在范围内。
+template=public List<List<Integer>> findMissingRanges(int[] a,int lo,int hi) {\n    List<List<Integer>> out = new ArrayList<>();\n    int start = lo;\n    for (int x:a) {\n        if (start<x) {\n            out.add(List.of(start,x-1));\n        }\n        start = x+1;\n    }\n    if (start<=hi) {\n        out.add(List.of(start,hi));\n    }\n    return out;\n}
+lc=163
+difficulty=2
+slug=missing-ranges
+scene=遇到 3 时，前面已经处理到 1，所以下一个应出现的 2 自成一段缺失区间。
+pre=若当前未处理的最小整数小于下一个已知数，中间全部都是缺失值。
+idea=以范围下界做游标。每次读到已知数，先输出游标至该数之前的非空区间，再越过这个已知数。末尾检查上界。
+proof=按序扫描保证两次已知数之间不存在其他已知项，缺口两端又都被已知数或边界阻隔，因此每一段都是必须独立保留的极大区间。
+vars=start 为尚未处理的最小整数，x 是当前已知值，hi 为最后可能缺失的数。
+invariant=所有小于 start 的数都已正确分类，out 中已有区间不再需要扩展。
+time=O(n)，每个已知数只处理一次。
+space=O(1) 辅助空间，结果至多有 n 加一段。
+mistakes=遇到连续已知值时没有空隙。输入为空或最后一个值小于上界时必须补查尾段。
+pitch=我追踪下一个期望值，用每个已知数关掉前一段缺口，最后再收尾。
+case=0 1 3 50 75|0|99 => [[2, 2], [4, 49], [51, 74], [76, 99]]
+case=[]|-2|2 => [[-2, 2]]
+case=0|0|0 => []
+case=-1 1|-2|2 => [[-2, -2], [0, 0], [2, 2]]
+run=int[] a=in.ints(); int lo=in.range(in.num(),-1000000000,1000000000); int hi=in.range(in.num(),lo,1000000000); in.check(a.length<=40,"最多 40 项。"); int prev=lo-1; for(int x:a){ in.check(prev<x && x<=hi,"数组须严格递增且在范围内。"); prev=x; } return s.findMissingRanges(a,lo,hi);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<Integer>> findMissingRanges(int[] a,int lo,int hi) { // 用极大闭区间表示缺失的数。
+        //< __view.begin("").lane("a", ARRAY, a).scalar("lo", lo).scalar("hi", hi).show().step(START, "按起点递增登记缺口。");
+        List<List<Integer>> out = new ArrayList<>(); // 按起点递增登记缺口。
+        int start = lo; // 游标起初位于闭区间左端。
+        //> __view.begin("").scalar("start", start).scalar("lo", lo).scalar("hi", hi).show().step(WRITE, "游标起初位于闭区间左端。");
+        for (int x:a) { // 依次读取已知值。
+            //< __view.begin("").scalar("start", start).scalar("x", x).show().quiz("此时最小未处理整数是多少？", start, "判断该值之前是否有未出现的数。").step(COMPARE, "判断该值之前是否有未出现的数。");
+            if (start<x) { // 判断该值之前是否有未出现的数。
+                out.add(List.of(start,x-1)); // 只保留已知值之前的缺口。
+                //> __view.begin("").scalar("start", start).scalar("x", x).lane("out", RESULT, out).show().step(WRITE, "只保留已知值之前的缺口。");
+            }
+            start = x+1; // 越过已知值。
+            //> __view.begin("").scalar("start", start).scalar("x", x).show().step(MOVE_POINTER, "越过已知值。");
+        }
+        //< __view.begin("").scalar("start", start).scalar("hi", hi).show().step(COMPARE, "检查剩余尾部是否非空。");
+        if (start<=hi) { // 检查剩余尾部是否非空。
+            out.add(List.of(start,hi)); // 尾部一直延伸到上界。
+            //> __view.begin("").lane("out", RESULT, out).show().step(WRITE, "尾部一直延伸到上界。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回全部极大缺失段。");
+        return out; // 返回全部极大缺失段。
+    }

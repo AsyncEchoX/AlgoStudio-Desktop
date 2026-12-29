@@ -1,0 +1,56 @@
+name=最后一个能上公交车的人 · 还原队列逐人累计
+topics=数组与双指针,基础算法
+format=四行分别输入乘客编号、姓名、重量和上车轮次，行内空格分隔。各列同一位置表示同一位乘客。输出最后上车者的姓名。
+lc=1204
+slug=last-person-to-fit-in-the-bus
+difficulty=2
+boundary=演示 1 至 32 人，编号为互异三十二位整数，姓名由 1 至 16 个英文字母组成，重量为正三十二位整数。轮次恰为从一到人数的一个排列，保证第一位乘客能上车。
+scene=将乱序输入还原为上车顺序，逐人观察还剩多少可用载重。
+pre=轮次恰为从一开始的连续编号，所有乘客重量均为正。
+idea=将轮次映射到原始记录下标。按轮次依次检查当前重量是否超过剩余容量，能上车就更新最后成功者，否则停止。
+proof=按轮次累加时所有前缀重量严格递增，第一次超限后没有任何更长前缀可行。每次更新都在确认容量足够之后，因此保留的一定是最后上车者。
+vars=order 把上车轮次映射到原记录，used 是已用载重，last 是最后成功上车的原下标。
+invariant=每次检查下一位之前，已处理队列前缀全部上车且累计重量不超过一千。
+time=O(n)。按轮次建表和扫描队列各一次。
+space=O(n)。为每个上车轮次保留一个原下标。
+mistakes=轮次与乘客编号不能混淆。先用剩余载重比较，避免巨大重量与已用载重相加溢出。
+pitch=我利用轮次连续性恢复队列，遇到第一位超重乘客就停下，返回上一位成功上车者。
+template=public String lastPassenger(int[] ids, String[] names, int[] weight, int[] turn) {\n    int n = ids.length;\n    int last = -1;\n    int[] order = new int[n];\n    for (int i = 0; i < n; ++i) {\n        order[turn[i] - 1] = i;\n    }\n    int used = 0;\n    for (int i : order) {\n        if (weight[i] > 1000 - used) {\n            break;\n        }\n        used += weight[i];\n        last = i;\n    }\n    return names[last];\n}
+case=4 2 1 3|Dan Bob Alice Cara|200 350 250 300|4 2 1 3 => Cara
+case=1|Lee|1000|1 => Lee
+case=7 4|Z Jo|1 1000|2 1 => Jo
+case=8 9 7|A B C|500 500 10|2 1 3 => A
+case=2 3 4|A B C|1 2 3|1 2 3 => C
+run=int[] id=in.ints();String[] names=in.words();int[] w=in.ints(),t=in.ints(); in.check(id.length >= 1 && id.length <= 32 && id.length == names.length && id.length == w.length && id.length == t.length,"四列长度无效。"); int n=id.length;in.check(Arrays.stream(id).distinct().count()==n && Arrays.stream(t).distinct().count()==n,"乘客编号或轮次重复。"); for(int i=0;i<n;i++)in.check(names[i].matches("[a-zA-Z]{1,16}")&&t[i]>=1&&t[i]<=n&&w[i]>0&&(t[i]!=1||w[i]<=1000),"乘客信息无效。"); return s.lastPassenger(id,names,w,t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String lastPassenger(int[] ids, String[] names, int[] weight, int[] turn) { // 将轮次映射到原始记录下标。按轮次依次检查当前重量是否超过剩余容量，能上车就更新最后成功者，否则停止。
+        //< __view.begin("").lane("ids",ARRAY,ids).show().quiz("输入数组长度是多少？", ids.length, "按输入顺序逐个计数。").step(START, "将乱序输入还原为上车顺序，逐人观察还剩多少可用载重。");
+        int n = ids.length; // 读取元素个数。
+        //> __view.begin("").lane("ids",ARRAY,ids).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int last = -1; // 暂未确认最后上车者。
+        //> __view.begin("").scalar("last",last).show().step(UPDATE_VARIABLE, "暂未确认最后上车者。");
+        int[] order = new int[n]; // 预留每个轮次的位置。
+        //> __view.begin("").lane("order",ARRAY,order).show().step(UPDATE_VARIABLE, "预留每个轮次的位置。");
+        for (int i = 0; i < n; ++i) { // 依次读取原始记录。
+        //> __view.begin("").lane("turn",ARRAY,turn,"i",i).show().step(ENTER_LOOP, "依次读取原始记录。");
+            order[turn[i] - 1] = i; // 按轮次写入队列的对应格。
+            //> __view.begin("").lane("order",ARRAY,order).show().step(WRITE, "按轮次写入队列的对应格。");
+        }
+        int used = 0; // 起始载重为零。
+        //> __view.begin("").scalar("used",used).show().step(UPDATE_VARIABLE, "起始载重为零。");
+        for (int i : order) { // 按真正上车顺序检查。
+        //> __view.begin("").lane("names",ARRAY,names,"i",i).show().step(ENTER_LOOP, "按真正上车顺序检查。");
+            //< __view.begin("").lane("weight",ARRAY,weight,"i",i).scalar("used",used).show().step(COMPARE, "下一人是否超过剩余容量？");
+            if (weight[i] > 1000 - used) { // 下一人是否超过剩余容量？
+                //< __view.begin("").scalar("used",used).scalar("i",i).show().step(EXIT_LOOP, "超重之后不能跳过此人。");
+                break; // 超重之后不能跳过此人。
+            }
+            used += weight[i]; // 登记新乘客的重量。
+            //> __view.begin("").scalar("used",used).show().step(UPDATE_VARIABLE, "登记新乘客的重量。");
+            last = i; // 更新最后成功上车者。
+            //> __view.begin("").lane("names",ARRAY,names,"last",last).show().step(UPDATE_VARIABLE, "更新最后成功上车者。");
+        }
+        //< __view.begin("").lane("names",ARRAY,names,"last",last).show().step(RETURN_FUNCTION, "第一位一定能上车，按原下标返回姓名。");
+        return names[last]; // 第一位一定能上车，按原下标返回姓名。
+    }

@@ -1,0 +1,85 @@
+name=冗余连接 · 剥离树枝定位环
+topics=图论,进阶数据结构
+format=一行输入无向边矩阵，每条边写两个端点，以分号分隔多条边。输出应删除的端点对。
+lc=684
+slug=redundant-connection
+difficulty=2
+boundary=演示图有 3 至 12 个节点，与边数相等，节点号从一开始。输入必须连通，无自环或重复无向边。最终恰好只有一个环。
+scene=从外围不断剥掉只有一个邻居的节点，观察最后哪些顶点组成无法继续剥离的环。
+pre=树枝的最外端是叶子，环内的点至少有两个环内邻居。
+idea=先统计度数并把所有叶子入队。每删除一片叶子就减少其剩余邻居的度数。最后逆序检查边，返回两端都仍在环内的第一条边。
+proof=叶子不可能在环中，反复删除叶子也不会破坏环。所有挂在环外的有限树最终都会剥完，所以剩下的正是环。逆序查找满足最晚输入的要求。
+vars=degree 是剩余度数，q 存待删除叶子，id 为逆序核对的原边号。
+invariant=每次移除叶子后，环上所有点仍然保留至少两个邻居，被移除点度数为零。
+time=O(n²)。至多删除 n 个叶子，每次线性扫描边表寻找其邻居。
+space=O(n)。记录每个点剩余度数和待删除队列。
+mistakes=要逆序检查环内边，最后输入的一条边可能只是无关的树枝。
+pitch=我用度数逐层剥去不在环上的树枝，然后倒序找到最后一条仍在环中的边。
+template=public int[] findRedundantConnection(int[][] edges) {\n    int n = edges.length;\n    int[] degree = new int[n + 1];\n    for (int[] p : edges) {\n        degree[p[0]] += 1;\n        degree[p[1]] += 1;\n    }\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int i = 1; i < n + 1; ++i) {\n        if (degree[i] == 1) {\n            q.addLast(i);\n        }\n    }\n    while (!q.isEmpty()) {\n        int u = q.removeFirst();\n        degree[u] = 0;\n        for (int[] p : edges) {\n            if (p[0] == u || p[1] == u) {\n                int v = p[0] == u ? p[1] : p[0];\n                if (degree[v] > 0) {\n                    degree[v] -= 1;\n                    if (degree[v] == 1) {\n                        q.addLast(v);\n                    }\n                }\n            }\n        }\n    }\n    for (int i = 0; i < n; ++i) {\n        int id = n - i - 1;\n        if (degree[edges[id][0]] > 0 && degree[edges[id][1]] > 0) {\n            return edges[id];\n        }\n    }\n    return new int[0];\n}
+case=1 2;1 3;2 3 => [2, 3]
+case=1 2;2 3;3 4;1 4;1 5 => [1, 4]
+case=1 2;2 3;3 1;3 4 => [3, 1]
+case=4 3;1 3;2 4;1 2 => [1, 2]
+case=1 2;1 3;2 3;3 4;4 5 => [2, 3]
+run=int[][] a=in.grid(); in.check(a.length>=3 && a.length<=12 && (a.length==0 || a[0].length==2),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,1,12);  int n=a.length;Set<Integer> keys=new HashSet<>();boolean[] vis=new boolean[n+1];vis[1]=true; for(int[] p:a){int x=Math.min(p[0],p[1]),y=Math.max(p[0],p[1]);in.check(y<=n&&x<y&&keys.add(x*20+y),"边无效。");}    for(int i=0;i<n;i++)for(int[] p:a)vis[p[0]]=vis[p[1]]=vis[p[0]]||vis[p[1]];   for(int i=1;i<=n;i++)in.check(vis[i],"图不连通。"); return s.findRedundantConnection(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] findRedundantConnection(int[][] edges) { // 先统计度数并把所有叶子入队。每删除一片叶子就减少其剩余邻居的度数。最后逆序检查边，返回两端都仍在环内的第一条边。
+        //< __view.begin("").grid("edges",edges).show().quiz("每条记录有几个字段？", edges[0].length, "用第一条记录的列数判断。").step(START, "从外围不断剥掉只有一个邻居的节点，观察最后哪些顶点组成无法继续剥离的环。");
+        int n = edges.length; // 读取记录总数。
+        //> __view.begin("").grid("edges",edges).scalar("n",n).show().quiz("共有几条记录？", n, "每一行都是一条独立记录。").step(UPDATE_VARIABLE, "读取记录总数。");
+        int[] degree = new int[n + 1]; // 记录各节点的有效邻居数。
+        //> __view.begin("").lane("degree",ARRAY,degree).show().step(UPDATE_VARIABLE, "记录各节点的有效邻居数。");
+        for (int[] p : edges) { // 枚举所有无向连接。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "枚举所有无向连接。");
+            degree[p[0]] += 1; // 首端度数加一。
+            //> __view.begin("").lane("degree",ARRAY,degree).show().step(WRITE, "首端度数加一。");
+            degree[p[1]] += 1; // 末端度数加一。
+            //> __view.begin("").lane("degree",ARRAY,degree).show().step(WRITE, "末端度数加一。");
+        }
+        Deque<Integer> q = new ArrayDeque<>(); // 保存准备移除的叶子。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "保存准备移除的叶子。");
+        for (int i = 1; i < n + 1; ++i) { // 查找所有初始叶子。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "查找所有初始叶子。");
+            //< __view.begin("").lane("degree",ARRAY,degree,"i",i).show().step(COMPARE, "只剩一条边就不在环内。");
+            if (degree[i] == 1) { // 只剩一条边就不在环内。
+                q.addLast(i); // 加入待删除队列。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "加入待删除队列。");
+            }
+        }
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int u = q.removeFirst(); // 取出当前叶子。
+            //> __view.begin("").scalar("u",u).show().step(DEQUEUE, "取出当前叶子。");
+            degree[u] = 0; // 将叶子标为已删除。
+            //> __view.begin("").lane("degree",ARRAY,degree,"u",u).show().step(WRITE, "将叶子标为已删除。");
+            for (int[] p : edges) { // 查找仍然存在的相邻边。
+                if (p[0] == u || p[1] == u) { // 该边是否包含叶子？
+                    int v = p[0] == u ? p[1] : p[0]; // 取得另一端节点。
+                    //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "取得另一端节点。");
+                    //< __view.begin("").scalar("v",v).show().step(COMPARE, "只处理未删除的邻点。");
+                    if (degree[v] > 0) { // 只处理未删除的邻点。
+                        degree[v] -= 1; // 从邻点移除这条边。
+                        //> __view.begin("").lane("degree",ARRAY,degree,"v",v).show().step(WRITE, "从邻点移除这条边。");
+                        //< __view.begin("").scalar("v",v).show().step(COMPARE, "邻点是否变成新的叶子？");
+                        if (degree[v] == 1) { // 邻点是否变成新的叶子？
+                            q.addLast(v); // 继续向内剥离。
+                            //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "继续向内剥离。");
+                        }
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < n; ++i) { // 倒序核对输入边。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "倒序核对输入边。");
+            int id = n - i - 1; // 取得原始边号。
+            //> __view.begin("").scalar("id",id).show().step(UPDATE_VARIABLE, "取得原始边号。");
+            //< __view.begin("").scalar("id",id).show().step(COMPARE, "两端是否都留在环中？");
+            if (degree[edges[id][0]] > 0 && degree[edges[id][1]] > 0) { // 两端是否都留在环中？
+                //< __view.begin("").scalar("id",id).show().step(RETURN_FUNCTION, "倒序首个符合条件的边即为答案。");
+                return edges[id]; // 倒序首个符合条件的边即为答案。
+            }
+        }
+        //< __view.begin("").scalar("n",n).show().step(RETURN_FUNCTION, "合法输入恰好含有一个环，不会走到此处。");
+        return new int[0]; // 合法输入恰好含有一个环，不会走到此处。
+    }

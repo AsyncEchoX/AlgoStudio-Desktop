@@ -1,0 +1,51 @@
+name=最后一个能上公交车的人 · 比较各人前缀总重
+topics=数组与双指针,基础算法
+format=四行分别输入乘客编号、姓名、重量和上车轮次，行内空格分隔。各列同一位置表示同一位乘客。输出最后上车者的姓名。
+lc=1204
+slug=last-person-to-fit-in-the-bus
+difficulty=2
+boundary=演示 1 至 32 人，编号为互异三十二位整数，姓名由 1 至 16 个英文字母组成，重量为正三十二位整数。轮次恰为从一到人数的一个排列，保证第一位乘客能上车。
+scene=逐位询问如果轮到这名乘客，前面的人连同他自己总共会有多重。
+pre=某人能上车，等价于所有轮次不超过他的人加起来仍未超重。
+idea=无需改变输入次序。为每位乘客重新计算对应队列前缀的总重量，保留总重不超过一千且轮次最大的候选。
+proof=因为每个人都有正重量，当前缀总重不超限时更短前缀也不超限，因此合格者一定可以依次上车。轮次最大的合格者就是最终答案。
+vars=total 是本轮候选人对应的前缀总重，last 记录当前最晚可上车者的原下标。
+invariant=每位候选检查完毕后，last 保存已检查合格者中轮次最大的一位。
+time=O(n²)。对 n 名候选各检查整张表。
+space=O(1)。使用宽整数累计重量并保存下标。
+mistakes=必须把候选人自己的重量也加进去，恰好一千仍然允许上车。
+pitch=我给每人求截至其轮次的总重，再在不超过限重的候选中取轮次最大者。
+template=public String lastPassenger(int[] ids, String[] names, int[] weight, int[] turn) {\n    int n = ids.length;\n    int last = -1;\n    for (int i = 0; i < n; ++i) {\n        long total = 0;\n        for (int j = 0; j < n; ++j) {\n            if (turn[j] <= turn[i]) {\n                total += weight[j];\n            }\n        }\n        if (total <= 1000 && (last < 0 || turn[i] > turn[last])) {\n            last = i;\n        }\n    }\n    return names[last];\n}
+case=4 2 1 3|Dan Bob Alice Cara|200 350 250 300|4 2 1 3 => Cara
+case=1|Lee|1000|1 => Lee
+case=7 4|Z Jo|1 1000|2 1 => Jo
+case=8 9 7|A B C|500 500 10|2 1 3 => A
+case=2 3 4|A B C|1 2 3|1 2 3 => C
+run=int[] id=in.ints();String[] names=in.words();int[] w=in.ints(),t=in.ints(); in.check(id.length >= 1 && id.length <= 32 && id.length == names.length && id.length == w.length && id.length == t.length,"四列长度无效。"); int n=id.length;in.check(Arrays.stream(id).distinct().count()==n && Arrays.stream(t).distinct().count()==n,"乘客编号或轮次重复。"); for(int i=0;i<n;i++)in.check(names[i].matches("[a-zA-Z]{1,16}")&&t[i]>=1&&t[i]<=n&&w[i]>0&&(t[i]!=1||w[i]<=1000),"乘客信息无效。"); return s.lastPassenger(id,names,w,t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String lastPassenger(int[] ids, String[] names, int[] weight, int[] turn) { // 无需改变输入次序。为每位乘客重新计算对应队列前缀的总重量，保留总重不超过一千且轮次最大的候选。
+        //< __view.begin("").lane("ids",ARRAY,ids).show().quiz("输入数组长度是多少？", ids.length, "按输入顺序逐个计数。").step(START, "逐位询问如果轮到这名乘客，前面的人连同他自己总共会有多重。");
+        int n = ids.length; // 读取元素个数。
+        //> __view.begin("").lane("ids",ARRAY,ids).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int last = -1; // 暂未确认最后上车者。
+        //> __view.begin("").scalar("last",last).show().step(UPDATE_VARIABLE, "暂未确认最后上车者。");
+        for (int i = 0; i < n; ++i) { // 枚举最后上车者候选。
+        //> __view.begin("").lane("names",ARRAY,names,"i",i).show().step(ENTER_LOOP, "枚举最后上车者候选。");
+            long total = 0; // 用宽整数累加此人及其前方乘客的重量。
+            //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "用宽整数累加此人及其前方乘客的重量。");
+            for (int j = 0; j < n; ++j) { // 检查全部乘客。
+                if (turn[j] <= turn[i]) { // 该乘客是否不晚于候选人上车？
+                    total += weight[j]; // 加入这位乘客的重量。
+                    //> __view.begin("").scalar("total",total).lane("weight",ARRAY,weight,"j",j).show().step(UPDATE_VARIABLE, "加入这位乘客的重量。");
+                }
+            }
+            //< __view.begin("").scalar("total",total).scalar("i",i).scalar("last",last).show().step(COMPARE, "允许上车且轮次更晚吗？");
+            if (total <= 1000 && (last < 0 || turn[i] > turn[last])) { // 允许上车且轮次更晚吗？
+                last = i; // 保存更晚的合格候选人。
+                //> __view.begin("").lane("names",ARRAY,names,"last",last).show().step(UPDATE_VARIABLE, "保存更晚的合格候选人。");
+            }
+        }
+        //< __view.begin("").lane("names",ARRAY,names,"last",last).show().step(RETURN_FUNCTION, "第一位一定能上车，按原下标返回姓名。");
+        return names[last]; // 第一位一定能上车，按原下标返回姓名。
+    }

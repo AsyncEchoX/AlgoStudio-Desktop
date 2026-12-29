@@ -1,0 +1,57 @@
+name=员工的重要性 · 逐人追溯上级
+topics=图论,哈希表
+format=四行依次为员工编号、重要值、直接上级编号和查询员工号。前三行各项用空格分隔，同一列表示同一人。输出管理范围内的重要值总和。
+lc=690
+slug=employee-importance
+difficulty=1
+boundary=演示有 1 至 20 名员工，编号为 1 至 2000 的互异整数，重要值为负一百至一百。每人最多有一位直接上级，管理关系无环，零表示没有上级。目标员工必须存在。
+scene=选一名员工一路向上寻找管理者，判断他是否最终会向查询员工汇报。
+pre=一名员工属于查询者管理范围，恰好等价于其包含自身的上级链中出现目标编号。
+idea=先建立编号到上级的映射。逐个从员工自身向上走，若找到目标就计入该员工原始重要值，若先到零则跳过。
+proof=组织无环保证每条上级链有限且唯一。遇到目标表示存在从目标向下到达此人的路径，直至根仍未遇到则没有这种路径。逐人检查不重复计入。
+vars=up 是上级映射，i 是被检查的员工位置，x 是目前追溯到的上级编号。
+invariant=每完成一条上级链的检查，总和都准确包含已扫描人员中的目标及其下属。
+time=期望 O(nh)。n 名员工每人最多进行 h 次哈希查询，h 为组织最高层数。
+space=O(n)。保存上级编号表，追溯过程只使用一个当前位置。
+mistakes=追溯时走到上级后，不能把上级的重要值当作当前被检查员工的重要值。
+pitch=我把成员归属问题变成一条祖先链上的查找，找到目标后加回起始员工的分数。
+template=public int getImportance(int[] ids, int[] w, int[] boss, int target) {\n    int n = ids.length;\n    int ans = 0;\n    Map<Integer, Integer> up = new HashMap<>();\n    for (int i = 0; i < n; ++i) {\n        up.put(ids[i], boss[i]);\n    }\n    for (int i = 0; i < n; ++i) {\n        int x = ids[i];\n        while (x != 0 && x != target) {\n            x = up.get(x);\n        }\n        if (x == target) {\n            ans += w[i];\n        }\n    }\n    return ans;\n}
+case=1 2 3|5 3 3|0 1 1|1 => 11
+case=7|0|0|7 => 0
+case=5 1 8|8 -5 10|1 0 5|5 => 18
+case=1 9 10|-2 3 4|0 0 9|1 => -2
+case=9 3|6 4|0 9|3 => 4
+run=int[] ids=in.ints(); in.check(ids.length>=1 && ids.length<=20,"数据尺寸无效。"); for(int x:ids) in.range(x,1,2000); int[] w=in.ints(); in.check(w.length>=1 && w.length<=20,"数据尺寸无效。"); for(int x:w) in.range(x,-100,100); int[] boss=in.ints(); in.check(boss.length>=1 && boss.length<=20,"数据尺寸无效。"); for(int x:boss) in.range(x,0,2000); int target=in.range(in.num(),1,2000); in.check(w.length == ids.length && boss.length == ids.length,"员工各列长度不一致。"); Map<Integer,Integer> up=new HashMap<>();for(int i=0;i<ids.length;i++)up.put(ids[i],boss[i]); in.check(up.size()==ids.length&&up.containsKey(target),"员工编号或目标无效。"); for(int x:ids){int k=0;while(x!=0){in.check(up.containsKey(x)&&k++<ids.length,"上级无效或成环。");x=up.get(x);}}      return s.getImportance(ids,w,boss,target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int getImportance(int[] ids, int[] w, int[] boss, int target) { // 先建立编号到上级的映射。逐个从员工自身向上走，若找到目标就计入该员工原始重要值，若先到零则跳过。
+        //< __view.begin("").lane("ids",ARRAY,ids).show().quiz("输入数组长度是多少？", ids.length, "按输入顺序逐个计数。").step(START, "选一名员工一路向上寻找管理者，判断他是否最终会向查询员工汇报。");
+        int n = ids.length; // 读取元素个数。
+        //> __view.begin("").lane("ids",ARRAY,ids).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int ans = 0; // 初始化管理范围内的重要值总和。
+        //> __view.begin("").scalar("target",target).scalar("ans",ans).show().step(UPDATE_VARIABLE, "初始化管理范围内的重要值总和。");
+        Map<Integer, Integer> up = new HashMap<>(); // 记录员工到上级的对应关系。
+        //> __view.begin("").lane("up",HASH,up).show().step(UPDATE_VARIABLE, "记录员工到上级的对应关系。");
+        for (int i = 0; i < n; ++i) { // 扫描所有员工。
+        //> __view.begin("").lane("ids",ARRAY,ids,"i",i).show().step(ENTER_LOOP, "扫描所有员工。");
+            up.put(ids[i], boss[i]); // 保存上级编号。
+            //> __view.begin("").lane("up",HASH,up).show().step(UPDATE_VARIABLE, "保存上级编号。");
+        }
+        for (int i = 0; i < n; ++i) { // 逐人判断是否归目标管理。
+        //> __view.begin("").lane("ids",ARRAY,ids,"i",i).show().step(ENTER_LOOP, "逐人判断是否归目标管理。");
+            int x = ids[i]; // 从本人开始检查。
+            //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "从本人开始检查。");
+            while (x != 0 && x != target) { // 尚未遇到目标或根的上方。
+            //> __view.begin("").scalar("x",x).show().step(ENTER_LOOP, "尚未遇到目标或根的上方。");
+                x = up.get(x); // 移动到直接上级。
+                //> __view.begin("").scalar("x",x).show().step(UPDATE_VARIABLE, "移动到直接上级。");
+            }
+            //< __view.begin("").scalar("x",x).show().step(COMPARE, "能沿上级链找到查询者吗？");
+            if (x == target) { // 能沿上级链找到查询者吗？
+                ans += w[i]; // 累加起始员工的重要值。
+                //> __view.begin("").scalar("ans",ans).lane("w",ARRAY,w,"i",i).show().step(UPDATE_VARIABLE, "累加起始员工的重要值。");
+            }
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "返回包含目标本人在内的管理范围总和。");
+        return ans; // 返回包含目标本人在内的管理范围总和。
+    }

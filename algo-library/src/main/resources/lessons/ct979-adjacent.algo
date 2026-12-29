@@ -1,0 +1,83 @@
+name=序列重建 · 验证相邻位置约束
+topics=图论,数组与双指针
+format=三行分别输入目标排列、各序列长度、按给定顺序拼接的全部元素。行内空格分隔，无序列时后两行写 []。输出 true 或 false。
+lc=444
+slug=sequence-reconstruction
+difficulty=2
+boundary=演示排列长度为 1 至 10，序列至多 16 条，非空且每个值都在 1 至 n 之间，总长度至多 64。允许重复给出相同的先后约束，无序列时返回假。
+scene=拿掉目标中两个相邻数字之间的直接先后约束，试着对调它们后重新检查全部序列。
+pre=若全部子序列能嵌入目标，每条先后关系都必定沿目标下标递增。
+idea=建立元素到目标下标的映射。扫描序列时验证次序、标记出现过的数，并记录目标中相邻下标的直接约束。最后检查覆盖是否完整。
+proof=如果某对相邻位置缺少直接约束，交换二者不会改变任何已知先后关系，答案就不唯一。若每对相邻位置都有约束，则它们串成完整链，所有数字都已出现，唯一最短答案就是该链。
+vars=pos 保存目标下标，seen 标记出现位置，link 标记该位置与后一位之间的直接约束。
+invariant=扫描过的子序列均与目标相容，且 link 只记录实际遇到的相邻约束。
+time=O(n + S)。建立和检查下标表为线性时间，所有序列共读取 S 个元素。
+space=O(n)。只记录目标位置、出现标志与相邻约束。
+mistakes=只有一个元素时没有相邻对可检验，仍须确认它确实出现过。
+pitch=我用目标位置检验每条序列的顺序，再看所有相邻对是否被强制固定，缺一对就能交换出另一个答案。
+template=public boolean sequenceReconstruction(int[] nums, int[][] seq) {\n    int n = nums.length;\n    int[] seen = new int[n + 1];\n    int[] pos = new int[n + 1];\n    int[] link = new int[n];\n    for (int i = 0; i < n; ++i) {\n        pos[nums[i]] = i;\n    }\n    for (int[] row : seq) {\n        int prev = 0;\n        for (int x : row) {\n            seen[x] = 1;\n            if (prev != 0) {\n                if (pos[prev] >= pos[x]) {\n                    return false;\n                }\n                if (pos[prev] + 1 == pos[x]) {\n                    link[pos[prev]] = 1;\n                }\n            }\n            prev = x;\n        }\n    }\n    for (int i = 0; i < n; ++i) {\n        if (seen[nums[i]] == 0) {\n            return false;\n        }\n        if (i + 1 < n && link[i] == 0) {\n            return false;\n        }\n    }\n    return true;\n}
+case=1 2 3|2 2|1 2 1 3 => false
+case=1 2 3|2 2 2|1 2 1 3 2 3 => true
+case=1|1|1 => true
+case=1|[]|[] => false
+case=2 1|2 2|2 1 1 2 => false
+case=2 1 3|2 2 2|2 1 2 1 1 3 => true
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=10,"数据尺寸无效。"); for(int x:a) in.range(x,1,10); int[] l=in.ints(); in.check(l.length>=0 && l.length<=16,"数据尺寸无效。"); for(int x:l) in.range(x,1,64); int[] b=in.ints(); in.check(b.length>=0 && b.length<=64,"数据尺寸无效。"); for(int x:b) in.range(x,1,10); int n=a.length;in.check(Arrays.stream(a).distinct().count()==n&&Arrays.stream(l).sum()==b.length,"排列或长度无效。"); for(int x:a)in.range(x,1,n);for(int x:b)in.range(x,1,n); int[][] seq=new int[l.length][];int p=0; for(int i=0;i<l.length;i++){seq[i]=Arrays.copyOfRange(b,p,p+l[i]);p+=l[i];}   return s.sequenceReconstruction(a,seq);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean sequenceReconstruction(int[] nums, int[][] seq) { // 建立元素到目标下标的映射。扫描序列时验证次序、标记出现过的数，并记录目标中相邻下标的直接约束。最后检查覆盖是否完整。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "拿掉目标中两个相邻数字之间的直接先后约束，试着对调它们后重新检查全部序列。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] seen = new int[n + 1]; // 标记在序列中出现过的元素。
+        //> __view.begin("").lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "标记在序列中出现过的元素。");
+        int[] pos = new int[n + 1]; // 建立值到目标下标的反向映射。
+        //> __view.begin("").lane("pos",ARRAY,pos).show().step(UPDATE_VARIABLE, "建立值到目标下标的反向映射。");
+        int[] link = new int[n]; // 标记每个相邻位置之间的约束。
+        //> __view.begin("").lane("link",ARRAY,link).show().step(UPDATE_VARIABLE, "标记每个相邻位置之间的约束。");
+        for (int i = 0; i < n; ++i) { // 读取目标排列。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).show().step(ENTER_LOOP, "读取目标排列。");
+            pos[nums[i]] = i; // 记录该数在目标中的位置。
+            //> __view.begin("").lane("pos",ARRAY,pos).show().step(WRITE, "记录该数在目标中的位置。");
+        }
+        for (int[] row : seq) { // 读取一条约束序列。
+        //> __view.begin("").lane("row",ARRAY,row).show().step(ENTER_LOOP, "读取一条约束序列。");
+            int prev = 0; // 用零表示此前没有元素。
+            //> __view.begin("").scalar("prev",prev).show().step(UPDATE_VARIABLE, "用零表示此前没有元素。");
+            for (int x : row) { // 保留原有次序逐项检查。
+            //> __view.begin("").scalar("x",x).show().step(ENTER_LOOP, "保留原有次序逐项检查。");
+                seen[x] = 1; // 记录这一项出现过。
+                //> __view.begin("").lane("seen",ARRAY,seen,"x",x).show().step(WRITE, "记录这一项出现过。");
+                //< __view.begin("").scalar("prev",prev).scalar("x",x).show().step(COMPARE, "除首项外都提供一条先后约束。");
+                if (prev != 0) { // 除首项外都提供一条先后约束。
+                    //< __view.begin("").lane("pos",ARRAY,pos,"prev",prev,"x",x).show().step(COMPARE, "目标次序是否与此序列矛盾？");
+                    if (pos[prev] >= pos[x]) { // 目标次序是否与此序列矛盾？
+                        //< __view.begin("").scalar("prev",prev).scalar("x",x).show().step(RETURN_FUNCTION, "目标不包含当前序列。");
+                        return false; // 目标不包含当前序列。
+                    }
+                    //< __view.begin("").scalar("prev",prev).scalar("x",x).show().step(COMPARE, "这条约束是否固定了目标中的相邻两项？");
+                    if (pos[prev] + 1 == pos[x]) { // 这条约束是否固定了目标中的相邻两项？
+                        link[pos[prev]] = 1; // 标记这一处次序不可交换。
+                        //> __view.begin("").lane("link",ARRAY,link).show().step(WRITE, "标记这一处次序不可交换。");
+                    }
+                }
+                prev = x; // 保存本项以便连接后继。
+                //> __view.begin("").scalar("prev",prev).show().step(UPDATE_VARIABLE, "保存本项以便连接后继。");
+            }
+        }
+        for (int i = 0; i < n; ++i) { // 逐个核对目标位置。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).show().step(ENTER_LOOP, "逐个核对目标位置。");
+            //< __view.begin("").scalar("i",i).show().step(COMPARE, "是否有元素没有出现？");
+            if (seen[nums[i]] == 0) { // 是否有元素没有出现？
+                //< __view.begin("").scalar("i",i).show().step(RETURN_FUNCTION, "删除此项可得到更短答案。");
+                return false; // 删除此项可得到更短答案。
+            }
+            //< __view.begin("").lane("link",ARRAY,link,"i",i).show().step(COMPARE, "相邻位置的次序是否没有固定？");
+            if (i + 1 < n && link[i] == 0) { // 相邻位置的次序是否没有固定？
+                //< __view.begin("").scalar("i",i).show().step(RETURN_FUNCTION, "交换此处两项仍然满足所有约束。");
+                return false; // 交换此处两项仍然满足所有约束。
+            }
+        }
+        //< __view.begin("").lane("nums",ARRAY,nums).show().step(RETURN_FUNCTION, "所有位置都与唯一顺序一致。");
+        return true; // 所有位置都与唯一顺序一致。
+    }

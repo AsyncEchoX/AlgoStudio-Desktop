@@ -127,6 +127,16 @@ def products(db, query, data):
     return records(rows(db.execute(query), "sell_date", "num_sold", "products"))
 
 
+def last_passenger(db, query, data):
+    db.execute("""
+        CREATE TABLE Queue(person_id INTEGER PRIMARY KEY, person_name TEXT, weight INTEGER, turn INTEGER UNIQUE)
+    """)
+    ids, names, weights, turns = map(values, data.split("|"))
+    db.executemany("INSERT INTO Queue VALUES(?,?,?,?)",
+                   zip(map(int, ids), names, map(int, weights), map(int, turns), strict=True))
+    return nullable_scalar(db.execute(query), "person_name")
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
@@ -137,4 +147,5 @@ FIXTURES = {
     885: top_three,
     907: active,
     908: products,
+    972: last_passenger,
 }

@@ -1,0 +1,70 @@
+name=词典中最长的单词 · 字典树沿途检查词尾
+topics=字符串,进阶数据结构
+lc=720
+slug=longest-word-in-dictionary
+difficulty=1
+format=一行输入空格分隔的单词，输出可逐字构造的最长单词，并列取字典序最小。没有答案时输出空串。
+scene=沿 apple 对应的树枝向下走，标出哪些结点恰好对应一个词的结尾。
+pre=理解前缀树中的边代表字母，路径代表字符串，结点还要单独标记是否为单词。
+idea=先把所有词插入字典树并标出词尾，再从根重走每个词，要求经过的每个非根结点都有标记。
+proof=到第 j 层时的结点恰好对应前 j 个字母，所有结点均为词尾就等价于每一步都有词可用。显式比较长度与字典序即可处理任意输入顺序。
+vars=child 为各结点的子结点编号，end 标记词尾，ok 表示至今经过的前缀全部存在。
+invariant=第二趟走到任一位置时，node 对应该位置的完整前缀，一旦发现缺失的词尾就永远取消本词资格。
+time=O(26S)，S 是全部词长之和，包括初始化每个结点的子表。
+space=O(26S)，按总字符数预留结点。
+boundary=共享前缀只创建一次，根结点不必标记，单字母结点也必须检查。
+mistakes=路径存在只说明它是某个单词的前缀，还应验证这个前缀本身是不是单词。
+pitch=我把词典压进前缀树，沿词的路径逐层检查词尾标记，这样不需要反复切出前缀，也不需要预先排序。
+template=public String longestWord(String[] words) {\n    int n = words.length;\n    String best = "";\n    int capacity = 1;\n    for (int i = 0; i < n; ++i) {\n        capacity += words[i].length();\n    }\n    int[][] child = new int[capacity][26];\n    int[] end = new int[capacity];\n    int count = 1;\n    for (int i = 0; i < n; ++i) {\n        String word = words[i];\n        int node = 0;\n        for (int j = 0; j < word.length(); ++j) {\n            int x = word.charAt(j) - 'a';\n            if (child[node][x] == 0) {\n                child[node][x] = count;\n                ++count;\n            }\n            node = child[node][x];\n        }\n        end[node] = 1;\n    }\n    for (int i = 0; i < n; ++i) {\n        String word = words[i];\n        int node = 0;\n        boolean ok = true;\n        for (int j = 0; j < word.length(); ++j) {\n            int x = word.charAt(j) - 'a';\n            node = child[node][x];\n            if (end[node] == 0) {\n                ok = false;\n            }\n        }\n        boolean earlier = word.length() == best.length() && word.compareTo(best) < 0;\n        if (ok && (word.length() > best.length() || earlier)) {\n            best = word;\n        }\n    }\n    return best;\n}
+case=world w wo wor worl => world
+case=a banana app appl ap apply apple => apple
+case=abc ab => ""
+case=ab a z => ab
+run=String[] a=in.words(); in.range(a.length,1,32); for(String w:a) in.check(w.matches("[a-z]{1,16}"),"请检查单词字符与长度。"); return s.longestWord(a);
+%%
+    public String longestWord(String[] words) { // 字典树沿途检查词尾。
+        int n = words.length; // 读出词条数量。
+        //> t.var("词条数",n).row("首词",words[0]).step(START,"读出词条数量。");
+        String best = ""; // 尚未发现可构造单词。
+        int capacity = 1; // 先给根结点预留位置。
+        for (int i = 0; i < n; ++i) { // 累计字符总数。
+            capacity += words[i].length(); // 每个字符至多新增一个结点。
+        }
+        int[][] child = new int[capacity][26]; // 按小写字母建立子结点表。
+        int[] end = new int[capacity]; // 默认没有词尾标记。
+        int count = 1; // 编号零保留给根。
+        for (int i = 0; i < n; ++i) { // 第一趟插入单词。
+            String word = words[i]; // 取待插入的词。
+            int node = 0; // 从根出发。
+            for (int j = 0; j < word.length(); ++j) { // 逐字母建立路径。
+                int x = word.charAt(j) - 'a'; // 计算字母编号。
+                if (child[node][x] == 0) { // 缺少边时新建结点。
+                    child[node][x] = count; // 保存新结点编号。
+                    ++count; // 准备分配下一个结点。
+                }
+                node = child[node][x]; // 继续沿路径前进。
+            }
+            end[node] = 1; // 只标记完整词的终点。
+            //> t.row("插入",word).var("词尾结点",node).step(WRITE,"只标记完整词的终点。");
+        }
+        for (int i = 0; i < n; ++i) { // 第二趟验证各词的前缀。
+            String word = words[i]; // 取待验证的词。
+            int node = 0; // 从根重新出发。
+            boolean ok = true; // 空前缀必定可行。
+            for (int j = 0; j < word.length(); ++j) { // 检查每一层的标记。
+                int x = word.charAt(j) - 'a'; // 确定要走的边。
+                node = child[node][x]; // 进入下一个前缀。
+                //< t.quiz("这个结点代表词典中的单词吗？",end[node]==1,"只有带有结束标记的结点对应完整词条。").step(COMPARE,"整条链不能缺失任一前缀。");
+                if (end[node] == 0) { // 整条链不能缺失任一前缀。
+                    ok = false; // 取消当前词资格。
+                }
+            }
+            boolean earlier = word.length() == best.length() && word.compareTo(best) < 0; // 同长度时比较字典序。
+            if (ok && (word.length() > best.length() || earlier)) { // 仅替换为更优的合法词。
+                best = word; // 更新答案。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"更新答案。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回最长且字典序最小的可构造词。");
+        return best; // 返回最长且字典序最小的可构造词。
+    }

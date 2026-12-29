@@ -1,0 +1,48 @@
+name=元素和小于等于阈值的正方形的最大边长 · 二维前缀和逐格扩边
+topics=数组与双指针,技巧
+lc=1292
+slug=maximum-side-length-of-a-square-with-sum-less-than-or-equal-to-threshold
+difficulty=2
+format=首行给出矩阵，各行用分号分隔，同一行的数字用空格分隔。次行给出阈值，输出最大合格正方形的边长。
+scene=把每个格子看作候选右下角，试着把已发现的边长纪录从一推到二。
+pre=能用四个矩形的面积解释二维前缀和的容斥公式，理解补零边框。
+idea=按行填前缀表，同时尝试以当前格为右下角、边长比纪录多一的正方形。
+proof=若某处存在边长更大的合格方块，删去其末行末列就得到之前已扫描的合格小一号方块，因此此处最多提升一。
+vars=表 sum 包含左上矩形的总和，best 为已扫描的最大可行边长，side 为下一目标。
+invariant=每次完成一个格子后，所有已处理的右下角都不可能提供比 best 更大的合格方块。
+time=O(mn)，每格只需一次前缀更新和至多一次方块查询。
+space=O(mn)，保存上边和左边补零的二维前缀表。
+boundary=边长超过当前行号或列号就无法放下，阈值为零也要接纳全零块。
+mistakes=查询时左上角重叠区域被减了两次，需加回，行列号按补零后的编号使用。
+pitch=我把求和和找最大边长合并在一趟扫描里，利用先遇到小方块的性质，每格只做一次矩形查询。
+template=public int maxSideLength(int[][] mat, int threshold) {\n    int m = mat.length;\n    int n = mat[0].length;\n    int[][] sum = new int[m + 1][n + 1];\n    int best = 0;\n    for (int i = 1; i <= m; ++i) {\n        for (int j = 1; j <= n; ++j) {\n            sum[i][j] = mat[i - 1][j - 1] + sum[i - 1][j] + sum[i][j - 1] - sum[i - 1][j - 1];\n            int side = best + 1;\n            if (side <= i && side <= j) {\n                int value = sum[i][j] - sum[i - side][j] - sum[i][j - side] + sum[i - side][j - side];\n                if (value <= threshold) {\n                    best = side;\n                }\n            }\n        }\n    }\n    return best;\n}
+case=1 1 3;1 1 3;1 1 3|4 => 2
+case=2 2;2 2|1 => 0
+case=0 0;0 0|0 => 2
+case=7 0 1|1 => 1
+run=int[][] a=in.grid(); in.range(a.length,1,16); in.range(a[0].length,1,16); for(int[] row:a) for(int v:row) in.range(v,0,10000); int k=in.range(in.num(),0,100000); return s.maxSideLength(a, k);
+%%
+    public int maxSideLength(int[][] mat, int threshold) { // 二维前缀和逐格扩边。
+        int m = mat.length; // 记录行数和阈值。
+        //> t.grid("矩阵",mat,0,0).var("threshold",threshold).step(START,"记录行数和阈值。");
+        int n = mat[0].length; // 记录列数。
+        int[][] sum = new int[m + 1][n + 1]; // 给矩形左侧和上方补零。
+        int best = 0; // 尚未确认任何合格格子。
+        for (int i = 1; i <= m; ++i) { // 逐行推进右下角。
+            for (int j = 1; j <= n; ++j) { // 从左向右处理这一行。
+                sum[i][j] = mat[i - 1][j - 1] + sum[i - 1][j] + sum[i][j - 1] - sum[i - 1][j - 1]; // 合并相邻矩形并扣除重叠部分。
+                int side = best + 1; // 本格最多刷新一次纪录。
+                if (side <= i && side <= j) { // 只查询放得下的方块。
+                    int value = sum[i][j] - sum[i - side][j] - sum[i][j - side] + sum[i - side][j - side]; // 用四个角求方块总和。
+                    //> t.grid("矩阵",mat,i-1,j-1).var("side",side).var("value",value).step(UPDATE_VARIABLE,"用四个角求方块总和。");
+                    //< t.quiz("这个方块能刷新纪录吗？",value<=threshold,"总和不超过阈值就能把最大边长增加一。").step(COMPARE,"检验总和是否满足限制。");
+                    if (value <= threshold) { // 检验总和是否满足限制。
+                        best = side; // 记录新的最大边长。
+                        //> t.var("best",best).step(UPDATE_VARIABLE,"记录新的最大边长。");
+                    }
+                }
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

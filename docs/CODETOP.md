@@ -1,8 +1,8 @@
-# CodeTop 前 970 · 按最优解分类
+# CodeTop 前 980 · 按最优解分类
 
 [按出现次数查看完整排名](../ALGORITHM_COVERAGE.md#codetop)　·　[图文指南](../USER_GUIDE.md)　·　[离线题库和样例](QUESTIONS.md)　·　[数据库题](#数据库题参考语句)
 
-**120 个分类 · 2055 种解法**　简单 255 题、中等 545 题、困难 170 题。
+**122 个分类 · 2075 种解法**　简单 260 题、中等 550 题、困难 170 题。
 
 题目来自 [CodeTop](https://codetop.cc/) 2026-12-29 默认总榜。CT 后为名次，“次”对应当天的频度。类别按题量排列，组内保留原排名。“原新增”沿用前 100 的历史分组，共 26 题。应用题名与榜单有措辞差异时列出原名。
 
@@ -14,31 +14,31 @@
 
 | 分类与题数 | 分类与题数 | 分类与题数 |
 |---|---|---|
-| [动态规划](#动态规划) · 91 | [贪心](#贪心) · 57 | [数学](#数学) · 55 |
-| [双指针](#双指针) · 52 | [广度优先搜索](#广度优先搜索) · 52 | [深度优先搜索](#深度优先搜索) · 44 |
+| [动态规划](#动态规划) · 91 | [贪心](#贪心) · 58 | [数学](#数学) · 55 |
+| [双指针](#双指针) · 52 | [广度优先搜索](#广度优先搜索) · 52 | [深度优先搜索](#深度优先搜索) · 45 |
 | [哈希表](#哈希表) · 44 | [二分查找](#二分查找) · 40 | [位运算](#位运算) · 36 |
-| [字符串](#字符串) · 34 | [链表](#链表) · 31 | [栈与队列](#栈与队列) · 30 |
+| [字符串](#字符串) · 35 | [链表](#链表) · 31 | [栈与队列](#栈与队列) · 30 |
 | [滑动窗口](#滑动窗口) · 29 | [回溯](#回溯) · 19 | [单调栈](#单调栈) · 18 |
-| [二叉搜索树](#二叉搜索树) · 18 | [前缀和](#前缀和) · 12 | [排序](#排序) · 11 |
+| [二叉搜索树](#二叉搜索树) · 18 | [前缀和](#前缀和) · 13 | [排序](#排序) · 12 |
 | [堆](#堆) · 11 | [模拟](#模拟) · 11 | [数组](#数组) · 10 |
 | [矩阵模拟](#矩阵模拟) · 9 | [快慢指针](#快慢指针) · 9 | [树形动态规划](#树形动态规划) · 9 |
-| [字典树](#字典树) · 7 | [区间动态规划](#区间动态规划) · 7 | [二分答案](#二分答案) · 7 |
-| [状态压缩](#状态压缩) · 7 | [最短路](#最短路) · 7 | [计数](#计数) · 7 |
-| [字典序](#字典序) · 6 | [分治](#分治) · 6 | [Morris 遍历](#morris-遍历) · 6 |
-| [拓扑排序](#拓扑排序) · 6 | [计算几何](#计算几何) · 6 | [单调队列](#单调队列) · 5 |
-| [双向扫描](#双向扫描) · 5 | [表达式求值](#表达式求值) · 5 | [树状数组](#树状数组) · 5 |
-| [并查集](#并查集) · 5 | [并发](#并发) · 5 | [分组统计](#分组统计) · 5 |
+| [拓扑排序](#拓扑排序) · 7 | [字典树](#字典树) · 7 | [区间动态规划](#区间动态规划) · 7 |
+| [二分答案](#二分答案) · 7 | [状态压缩](#状态压缩) · 7 | [最短路](#最短路) · 7 |
+| [计数](#计数) · 7 | [字典序](#字典序) · 6 | [分治](#分治) · 6 |
+| [Morris 遍历](#morris-遍历) · 6 | [并查集](#并查集) · 6 | [计算几何](#计算几何) · 6 |
+| [单调队列](#单调队列) · 5 | [双向扫描](#双向扫描) · 5 | [表达式求值](#表达式求值) · 5 |
+| [树状数组](#树状数组) · 5 | [并发](#并发) · 5 | [分组统计](#分组统计) · 5 |
 | [哈希表与链表](#哈希表与链表) · 4 | [归并排序](#归并排序) · 4 | [背包动态规划](#背包动态规划) · 4 |
 | [二叉树](#二叉树) · 4 | [快速幂](#快速幂) · 4 | [差分](#差分) · 4 |
 | [选择算法](#选择算法) · 3 | [摩尔投票](#摩尔投票) · 3 | [区间贪心](#区间贪心) · 3 |
 | [递归](#递归) · 3 | [桶排序](#桶排序) · 3 | [计数排序](#计数排序) · 3 |
-| [枚举](#枚举) · 3 | [设计](#设计) · 3 | [前缀异或](#前缀异或) · 3 |
-| [贪心与二分](#贪心与二分) · 2 | [有限状态机](#有限状态机) · 2 | [原地哈希](#原地哈希) · 2 |
-| [矩阵搜索](#矩阵搜索) · 2 | [堆排序](#堆排序) · 2 | [概率与随机](#概率与随机) · 2 |
-| [进阶数据结构](#进阶数据结构) · 2 | [前缀积与后缀积](#前缀积与后缀积) · 2 | [KMP](#kmp) · 2 |
-| [中序遍历](#中序遍历) · 2 | [最小生成树](#最小生成树) · 2 | [扫描线](#扫描线) · 2 |
-| [日期计算](#日期计算) · 2 | [连通块](#连通块) · 2 | [频数统计](#频数统计) · 2 |
-| [数组扫描](#数组扫描) · 2 | [优先队列](#优先队列) · 2 | [拒绝采样](#拒绝采样) · 1 |
+| [枚举](#枚举) · 3 | [设计](#设计) · 3 | [数组扫描](#数组扫描) · 3 |
+| [前缀异或](#前缀异或) · 3 | [贪心与二分](#贪心与二分) · 2 | [有限状态机](#有限状态机) · 2 |
+| [原地哈希](#原地哈希) · 2 | [矩阵搜索](#矩阵搜索) · 2 | [堆排序](#堆排序) · 2 |
+| [概率与随机](#概率与随机) · 2 | [进阶数据结构](#进阶数据结构) · 2 | [前缀积与后缀积](#前缀积与后缀积) · 2 |
+| [KMP](#kmp) · 2 | [中序遍历](#中序遍历) · 2 | [最小生成树](#最小生成树) · 2 |
+| [扫描线](#扫描线) · 2 | [日期计算](#日期计算) · 2 | [连通块](#连通块) · 2 |
+| [频数统计](#频数统计) · 2 | [优先队列](#优先队列) · 2 | [拒绝采样](#拒绝采样) · 1 |
 | [基数排序](#基数排序) · 1 | [前缀和与哈希](#前缀和与哈希) · 1 | [字典树与动态规划](#字典树与动态规划) · 1 |
 | [后缀自动机](#后缀自动机) · 1 | [记忆化搜索](#记忆化搜索) · 1 | [数位动态规划](#数位动态规划) · 1 |
 | [牛顿迭代](#牛顿迭代) · 1 | [组合数学](#组合数学) · 1 | [槽位计数](#槽位计数) · 1 |
@@ -54,10 +54,11 @@
 | [数学规律](#数学规律) · 1 | [余数统计](#余数统计) · 1 | [数学变换](#数学变换) · 1 |
 | [逆序建图](#逆序建图) · 1 | [极角排序](#极角排序) · 1 | [凸包与二分查找](#凸包与二分查找) · 1 |
 | [有序集合](#有序集合) · 1 | [贡献统计](#贡献统计) · 1 | [字符串匹配](#字符串匹配) · 1 |
+| [数组与双指针](#数组与双指针) · 1 | [组织层级](#组织层级) · 1 |  |
 
 ## 数据库题参考语句
 
-共 9 题、18 份 SQL。在程序里搜索对应的名次，例如 `ct421`。先看三种语言如何分组、排序或连接，再到“题目”里展开“SQL 参考解法”。选择其他解法可对照另一条语句。
+共 10 题、20 份 SQL。在程序里搜索对应的名次，例如 `ct421`。先看三种语言如何分组、排序或连接，再到“题目”里展开“SQL 参考解法”。选择其他解法可对照另一条语句。
 
 表名和列名使用力扣题目的定义。仓库在独立的 SQLite 内存库中核对每份语句，每个输入都重新建表。可查阅[建表与输入转换](../tools/references/database.py)。
 
@@ -72,6 +73,7 @@
 | CT 885 | 部门工资前三高的所有员工 | 1 | [维护前三种工资](../algo-library/src/main/resources/sql/ct885-rank.sql) · [统计更高工资种类](../algo-library/src/main/resources/sql/ct885-count.sql) |
 | CT 907 | 查询活跃业务 | 1 | [分类汇总与业务计数](../algo-library/src/main/resources/sql/ct907-group.sql) · [逐行核对同类记录](../algo-library/src/main/resources/sql/ct907-window.sql) |
 | CT 908 | 按日期分组销售产品 | 1 | [每日有序集合](../algo-library/src/main/resources/sql/ct908-group.sql) · [联合排序与分段去重](../algo-library/src/main/resources/sql/ct908-window.sql) |
+| CT 972 | 最后一个能上公交车的人 | 1 | [还原队列逐人累计](../algo-library/src/main/resources/sql/ct972-window.sql) · [比较各人前缀总重](../algo-library/src/main/resources/sql/ct972-sum.sql) |
 
 ## 动态规划
 
@@ -982,6 +984,12 @@
 - **最优解**　从左向右贪心与到期标记　[Java](../algo-library/src/main/resources/lessons/ct947-expire.algo) · [C++](../algo-library/src/main/resources/cpp/ct947-expire.cpp) · [Python](../algo-library/src/main/resources/python/ct947-expire.py)
   - 处理到某位时，更早的位置都已确定，之后只有从该位开始的窗口还能改变它。用差分记录翻转何时失效，维护当前覆盖次数的奇偶性即可线性完成。
 - 二进制布局最短路　[Java](../algo-library/src/main/resources/lessons/ct947-bfs.algo) · [C++](../algo-library/src/main/resources/cpp/ct947-bfs.cpp) · [Python](../algo-library/src/main/resources/python/ct947-bfs.py)
+
+**CT 976 · 1 次**　[1029 · 两地调度](https://leetcode.cn/problems/two-city-scheduling/)　·　简单　·　[题目与示例](QUESTIONS.md#976-两地调度)
+
+- **最优解**　按改派差价选择　[Java](../algo-library/src/main/resources/lessons/ct976-delta.algo) · [C++](../algo-library/src/main/resources/cpp/ct976-delta.cpp) · [Python](../algo-library/src/main/resources/python/ct976-delta.py)
+  - 把每个人都先送往乙地，用甲地费用减去乙地费用表示改派的净变化，按变化从小到大选恰好一半人即可。
+- 按甲地名额递推　[Java](../algo-library/src/main/resources/lessons/ct976-quota.algo) · [C++](../algo-library/src/main/resources/cpp/ct976-quota.cpp) · [Python](../algo-library/src/main/resources/python/ct976-quota.py)
 
 ## 数学
 
@@ -2252,6 +2260,12 @@
   - 所有目标都保证在树内。将它们放入身份集合，遇到目标就能代表整个下方分支；当两侧都返回非空代表时，当前节点就是汇合位置。
 - 逐条祖先链累计次数　[Java](../algo-library/src/main/resources/lessons/ct888-votes.algo) · [C++](../algo-library/src/main/resources/cpp/ct888-votes.cpp) · [Python](../algo-library/src/main/resources/python/ct888-votes.py)
 
+**CT 978 · 1 次**　[590 · N叉树的后序遍历](https://leetcode.cn/problems/n-ary-tree-postorder-traversal/)　·　简单　·　[题目与示例](QUESTIONS.md#978-n叉树的后序遍历)
+
+- **最优解**　孩子完成后记录根　[Java](../algo-library/src/main/resources/lessons/ct978-children.algo) · [C++](../algo-library/src/main/resources/cpp/ct978-children.cpp) · [Python](../algo-library/src/main/resources/python/ct978-children.py)
+  - 后序要求所有孩子子树完成后再访问父亲。按孩子列表顺序逐个递归，返回时追加父节点即可使每个节点只写一次。
+- 根优先逆向展开再反转　[Java](../algo-library/src/main/resources/lessons/ct978-reverse.algo) · [C++](../algo-library/src/main/resources/cpp/ct978-reverse.cpp) · [Python](../algo-library/src/main/resources/python/ct978-reverse.py)
+
 ## 哈希表
 
 [返回分类索引](#分类索引)
@@ -3207,6 +3221,12 @@
 - **最优解**　按出现次数求解映射长度　[Java](../algo-library/src/main/resources/lessons/ct919-length.algo) · [C++](../algo-library/src/main/resources/cpp/ct919-length.cpp) · [Python](../algo-library/src/main/resources/python/ct919-length.py)
   - 统计两种模式字符出现次数，固定一种映射长度便能推算另一种。只需沿模式验证每次出现是否指向相同内容，并检查两个实际出现的映射不能相同。
 - 显式栈搜索首次绑定　[Java](../algo-library/src/main/resources/lessons/ct919-bind.algo) · [C++](../algo-library/src/main/resources/cpp/ct919-bind.cpp) · [Python](../algo-library/src/main/resources/python/ct919-bind.py)
+
+**CT 977 · 1 次**　[720 · 词典中最长的单词](https://leetcode.cn/problems/longest-word-in-dictionary/)　·　简单　·　[题目与示例](QUESTIONS.md#977-词典中最长的单词)
+
+- **最优解**　排序后接续可构造前缀　[Java](../algo-library/src/main/resources/lessons/ct977-built.algo) · [C++](../algo-library/src/main/resources/cpp/ct977-built.cpp) · [Python](../algo-library/src/main/resources/python/ct977-built.py)
+  - 字典序中一个单词的真前缀总在它之前。只要去掉末字母后已能构造，就能接上这一位。按字典序遍历也自然处理了同长度时的选择。
+- 字典树沿途检查词尾　[Java](../algo-library/src/main/resources/lessons/ct977-trie.algo) · [C++](../algo-library/src/main/resources/cpp/ct977-trie.cpp) · [Python](../algo-library/src/main/resources/python/ct977-trie.py)
 
 ## 链表
 
@@ -4196,6 +4216,14 @@
   - 把字母项加一、数字项减一，两个相等的前缀差之间就拥有相同数量的两类元素。每个差值只保留最早位置，便能在一次扫描中找到最长区间。
 - 按偶数长度滑窗　[Java](../algo-library/src/main/resources/lessons/ct803-length.algo) · [C++](../algo-library/src/main/resources/cpp/ct803-length.cpp) · [Python](../algo-library/src/main/resources/python/ct803-length.py)
 
+**CT 972 · 1 次**　[1204 · 最后一个能上公交车的人](https://leetcode.cn/problems/last-person-to-fit-in-the-bus/)　·　中等　·　[题目与示例](QUESTIONS.md#972-最后一个能上公交车的人)
+
+榜单原名为“最后一个能进入电梯的人”。
+
+- **最优解**　还原队列逐人累计　[Java](../algo-library/src/main/resources/lessons/ct972-window.algo) · [C++](../algo-library/src/main/resources/cpp/ct972-window.cpp) · [Python](../algo-library/src/main/resources/python/ct972-window.py) · [SQL](../algo-library/src/main/resources/sql/ct972-window.sql)
+  - 上车顺序是从一开始的连续编号，用它直接还原队列。乘客重量都为正，因此第一次超过限重时，前面刚好是允许上车的最长前缀。
+- 比较各人前缀总重　[Java](../algo-library/src/main/resources/lessons/ct972-sum.algo) · [C++](../algo-library/src/main/resources/cpp/ct972-sum.cpp) · [Python](../algo-library/src/main/resources/python/ct972-sum.py) · [SQL](../algo-library/src/main/resources/sql/ct972-sum.sql)
+
 ## 排序
 
 [返回分类索引](#分类索引)
@@ -4266,6 +4294,12 @@
 - **最优解**　排序检查相邻差　[Java](../algo-library/src/main/resources/lessons/ct917-adjacent.algo) · [C++](../algo-library/src/main/resources/cpp/ct917-adjacent.cpp) · [Python](../algo-library/src/main/resources/python/ct917-adjacent.py)
   - 排序后，任意不相邻的两个不同数字之间都能插入一个更接近的数。只需检查相邻差就能找到全部最优数对。
 - 枚举所有无序对　[Java](../algo-library/src/main/resources/lessons/ct917-all.algo) · [C++](../algo-library/src/main/resources/cpp/ct917-all.cpp) · [Python](../algo-library/src/main/resources/python/ct917-all.py)
+
+**CT 971 · 1 次**　[937 · 重新排列日志文件](https://leetcode.cn/problems/reorder-data-in-log-files/)　·　简单　·　[题目与示例](QUESTIONS.md#971-重新排列日志文件)
+
+- **最优解**　稳定排序与组合键　[Java](../algo-library/src/main/resources/lessons/ct971-stable.algo) · [C++](../algo-library/src/main/resources/cpp/ct971-stable.cpp) · [Python](../algo-library/src/main/resources/python/ct971-stable.py)
+  - 字母日志用正文和标识符组成两级排序键，数字日志共用一个靠后的键。稳定排序即可同时满足字母日志排序与数字日志保序两种规则。
+- 分类后按正文插入　[Java](../algo-library/src/main/resources/lessons/ct971-insert.algo) · [C++](../algo-library/src/main/resources/cpp/ct971-insert.cpp) · [Python](../algo-library/src/main/resources/python/ct971-insert.py)
 
 ## 堆
 
@@ -4652,6 +4686,52 @@
 - **最优解**　后序计算两种起步方向　[Java](../algo-library/src/main/resources/lessons/ct889-post.algo) · [C++](../algo-library/src/main/resources/cpp/ct889-post.cpp) · [Python](../algo-library/src/main/resources/python/ct889-post.py)
   - 向左一步后只能接右起步的交错段，反之亦然。后序为每个节点计算两种起步方向的长度，同时保留所有起点中的最大值。
 - 自顶向下维护交替后缀　[Java](../algo-library/src/main/resources/lessons/ct889-prefix.algo) · [C++](../algo-library/src/main/resources/cpp/ct889-prefix.cpp) · [Python](../algo-library/src/main/resources/python/ct889-prefix.py)
+
+## 拓扑排序
+
+[返回分类索引](#分类索引)
+
+**CT 94 · 71 次**　[207 · 课程表](https://leetcode.cn/problems/course-schedule/)　·　中等　·　[题目与示例](QUESTIONS.md#094-课程表)　·　[代码随想录](https://programmercarl.com/algo/other/0207-course-schedule.html)
+
+- **最优解**　入度队列拓扑排序　[Java](../algo-library/src/main/resources/lessons/courses-kahn.algo) · [C++](../algo-library/src/main/resources/cpp/courses-kahn.cpp) · [Python](../algo-library/src/main/resources/python/courses-kahn.py)
+  - 每门课入队至多一次，每条依赖只消除一次。与三色搜索同为线性时间，入度队列能直接展示哪些课已就绪，也避开递归深度。
+- 三色深度优先判环　[Java](../algo-library/src/main/resources/lessons/courses.algo) · [C++](../algo-library/src/main/resources/cpp/courses.cpp) · [Python](../algo-library/src/main/resources/python/courses.py)
+
+**CT 130 · 47 次**　[补充题23 · 关联练习 207 · 检测循环依赖](https://leetcode.cn/problems/course-schedule/)　·　中等　·　[题目与示例](QUESTIONS.md#130-检测循环依赖)
+
+- **最优解**　入度归零拓扑排序　[Java](../algo-library/src/main/resources/lessons/dependency-kahn.algo) · [C++](../algo-library/src/main/resources/cpp/dependency-kahn.cpp) · [Python](../algo-library/src/main/resources/python/dependency-kahn.py)
+  - 把入度为零的任务全部加入队列。完成一个任务就消去它发出的所有边，比较最后完成的任务数与总数。有向无环图的任一非空子图都存在入度为零的点。
+- 三色深度优先搜索　[Java](../algo-library/src/main/resources/lessons/dependency-colors.algo) · [C++](../algo-library/src/main/resources/cpp/dependency-colors.cpp) · [Python](../algo-library/src/main/resources/python/dependency-colors.py)
+
+**CT 161 · 35 次**　[210 · 课程表 II](https://leetcode.cn/problems/course-schedule-ii/)　·　中等　·　[题目与示例](QUESTIONS.md#161-课程表-ii)　·　[代码随想录](https://programmercarl.com/algo/other/0210-course-schedule-ii.html)
+
+- **最优解**　入度队列　[Java](../algo-library/src/main/resources/lessons/topological.algo) · [C++](../algo-library/src/main/resources/cpp/topological.cpp) · [Python](../algo-library/src/main/resources/python/topological.py)
+  - 逐次删除入度为零的课程并释放后继，每个顶点入队一次、每条依赖边访问一次。
+- 三色深搜与后序　[Java](../algo-library/src/main/resources/lessons/course-order-dfs.algo) · [C++](../algo-library/src/main/resources/cpp/course-order-dfs.cpp) · [Python](../algo-library/src/main/resources/python/course-order-dfs.py)
+
+**CT 509 · 4 次**　[310 · 最小高度树](https://leetcode.cn/problems/minimum-height-trees/)　·　中等　·　[题目与示例](QUESTIONS.md#509-最小高度树)
+
+- **最优解**　分层剥离所有叶子　[Java](../algo-library/src/main/resources/lessons/ct509-peel.algo) · [C++](../algo-library/src/main/resources/cpp/ct509-peel.cpp) · [Python](../algo-library/src/main/resources/python/ct509-peel.py)
+  - 每轮一起删去全部叶子，剩下的节点到最远叶子的距离同时减少一。维护度数和队列即可在线性时间内找到所有中心，无须逐个尝试根节点。
+- 两次广度优先搜索取直径中点　[Java](../algo-library/src/main/resources/lessons/ct509-diameter.algo) · [C++](../algo-library/src/main/resources/cpp/ct509-diameter.cpp) · [Python](../algo-library/src/main/resources/python/ct509-diameter.py)
+
+**CT 540 · 4 次**　[269 · 火星词典](https://leetcode.cn/problems/alien-dictionary/)　·　困难　·　[题目与示例](QUESTIONS.md#540-火星词典)
+
+- **最优解**　按字母序选择前驱齐全的节点　[Java](../algo-library/src/main/resources/lessons/ct540-order.algo) · [C++](../algo-library/src/main/resources/cpp/ct540-order.cpp) · [Python](../algo-library/src/main/resources/python/ct540-order.py)
+  - 相邻单词的首个不同字符确定先后关系。每轮选择前置条件都满足的最小字母，在较小的字母表上逐一检查开销很低，无须枚举全部字母子集。
+- 子集动态规划保留最小前缀　[Java](../algo-library/src/main/resources/lessons/ct540-subsets.algo) · [C++](../algo-library/src/main/resources/cpp/ct540-subsets.cpp) · [Python](../algo-library/src/main/resources/python/ct540-subsets.py)
+
+**CT 805 · 2 次**　[1059 · 从始点到终点的所有路径](https://leetcode.cn/problems/all-paths-from-source-lead-to-destination/)　·　中等　·　[题目与示例](QUESTIONS.md#805-从始点到终点的所有路径)
+
+- **最优解**　逆向消去安全出边　[Java](../algo-library/src/main/resources/lessons/ct805-reverse.algo) · [C++](../algo-library/src/main/resources/cpp/ct805-reverse.cpp) · [Python](../algo-library/src/main/resources/python/ct805-reverse.py)
+  - 从没有后继的目标点出发反向确认安全点，只有全部出边都已安全的前驱才能加入。可达环和错误的终点都无法通过这一检查。
+- 传递闭包排除坏路径　[Java](../algo-library/src/main/resources/lessons/ct805-closure.algo) · [C++](../algo-library/src/main/resources/cpp/ct805-closure.cpp) · [Python](../algo-library/src/main/resources/python/ct805-closure.py)
+
+**CT 979 · 1 次**　[444 · 序列重建](https://leetcode.cn/problems/sequence-reconstruction/)　·　中等　·　[题目与示例](QUESTIONS.md#979-序列重建)
+
+- **最优解**　验证相邻位置约束　[Java](../algo-library/src/main/resources/lessons/ct979-adjacent.algo) · [C++](../algo-library/src/main/resources/cpp/ct979-adjacent.cpp) · [Python](../algo-library/src/main/resources/python/ct979-adjacent.py)
+  - 希望还原的顺序已经给定，先检查所有子序列与它相容，再核对目标中每一对相邻元素是否都有直接先后约束。这样可以直接证明顺序唯一。
+- 唯一拓扑序检验　[Java](../algo-library/src/main/resources/lessons/ct979-topology.algo) · [C++](../algo-library/src/main/resources/cpp/ct979-topology.cpp) · [Python](../algo-library/src/main/resources/python/ct979-topology.py)
 
 ## 字典树
 
@@ -5062,45 +5142,45 @@
 - 传递严格上下界　[Java](../algo-library/src/main/resources/lessons/ct970-valid-bst.algo) · [C++](../algo-library/src/main/resources/cpp/ct970-valid-bst.cpp) · [Python](../algo-library/src/main/resources/python/ct970-valid-bst.py)
 - 迭代中序判递增　[Java](../algo-library/src/main/resources/lessons/ct970-bst-stack.algo) · [C++](../algo-library/src/main/resources/cpp/ct970-bst-stack.cpp) · [Python](../algo-library/src/main/resources/python/ct970-bst-stack.py)
 
-## 拓扑排序
+## 并查集
 
 [返回分类索引](#分类索引)
 
-**CT 94 · 71 次**　[207 · 课程表](https://leetcode.cn/problems/course-schedule/)　·　中等　·　[题目与示例](QUESTIONS.md#094-课程表)　·　[代码随想录](https://programmercarl.com/algo/other/0207-course-schedule.html)
+**CT 472 · 5 次**　[399 · 除法求值](https://leetcode.cn/problems/evaluate-division/)　·　中等　·　[题目与示例](QUESTIONS.md#472-除法求值)
 
-- **最优解**　入度队列拓扑排序　[Java](../algo-library/src/main/resources/lessons/courses-kahn.algo) · [C++](../algo-library/src/main/resources/cpp/courses-kahn.cpp) · [Python](../algo-library/src/main/resources/python/courses-kahn.py)
-  - 每门课入队至多一次，每条依赖只消除一次。与三色搜索同为线性时间，入度队列能直接展示哪些课已就绪，也避开递归深度。
-- 三色深度优先判环　[Java](../algo-library/src/main/resources/lessons/courses.algo) · [C++](../algo-library/src/main/resources/cpp/courses.cpp) · [Python](../algo-library/src/main/resources/python/courses.py)
+- **最优解**　按大小合并的带权并查集　[Java](../algo-library/src/main/resources/lessons/equations-weighted-union.algo) · [C++](../algo-library/src/main/resources/cpp/equations-weighted-union.cpp) · [Python](../algo-library/src/main/resources/python/equations-weighted-union.py)
+  - 每个变量保存自己除以父节点的值。寻找根时沿路径累乘并压缩。合并两个根时，用已知等式和两侧相对根的比值确定新边权。查询同根的两个变量时让相对根的值相除。若 a/A 和 b/B 已知，且 a/b 为 v，那么 A/B 就等于 v 乘 b/B 再除以 a/A。
+- 双向带权图逐次广搜　[Java](../algo-library/src/main/resources/lessons/equations-graph-bfs.algo) · [C++](../algo-library/src/main/resources/cpp/equations-graph-bfs.cpp) · [Python](../algo-library/src/main/resources/python/equations-graph-bfs.py)
 
-**CT 130 · 47 次**　[补充题23 · 关联练习 207 · 检测循环依赖](https://leetcode.cn/problems/course-schedule/)　·　中等　·　[题目与示例](QUESTIONS.md#130-检测循环依赖)
+**CT 660 · 3 次**　[305 · 岛屿数量 II](https://leetcode.cn/problems/number-of-islands-ii/)　·　困难　·　[题目与示例](QUESTIONS.md#660-岛屿数量-ii)
 
-- **最优解**　入度归零拓扑排序　[Java](../algo-library/src/main/resources/lessons/dependency-kahn.algo) · [C++](../algo-library/src/main/resources/cpp/dependency-kahn.cpp) · [Python](../algo-library/src/main/resources/python/dependency-kahn.py)
-  - 把入度为零的任务全部加入队列。完成一个任务就消去它发出的所有边，比较最后完成的任务数与总数。有向无环图的任一非空子图都存在入度为零的点。
-- 三色深度优先搜索　[Java](../algo-library/src/main/resources/lessons/dependency-colors.algo) · [C++](../algo-library/src/main/resources/cpp/dependency-colors.cpp) · [Python](../algo-library/src/main/resources/python/dependency-colors.py)
+- **最优解**　增量并查集　[Java](../algo-library/src/main/resources/lessons/ct660-union.algo) · [C++](../algo-library/src/main/resources/cpp/ct660-union.cpp) · [Python](../algo-library/src/main/resources/python/ct660-union.py)
+  - 每次填海只会产生一个新陆格，并使它相邻的岛合并。用并查集记录连通关系，只在两个不同根合并时减少岛数，能避免重复扫描整张地图。
+- 每步广搜重计　[Java](../algo-library/src/main/resources/lessons/ct660-recount.algo) · [C++](../algo-library/src/main/resources/cpp/ct660-recount.cpp) · [Python](../algo-library/src/main/resources/python/ct660-recount.py)
 
-**CT 161 · 35 次**　[210 · 课程表 II](https://leetcode.cn/problems/course-schedule-ii/)　·　中等　·　[题目与示例](QUESTIONS.md#161-课程表-ii)　·　[代码随想录](https://programmercarl.com/algo/other/0210-course-schedule-ii.html)
+**CT 787 · 2 次**　[面试题 17.07 · 婴儿名字](https://leetcode.cn/problems/baby-names-lcci/)　·　中等　·　[题目与示例](QUESTIONS.md#787-婴儿名字)
 
-- **最优解**　入度队列　[Java](../algo-library/src/main/resources/lessons/topological.algo) · [C++](../algo-library/src/main/resources/cpp/topological.cpp) · [Python](../algo-library/src/main/resources/python/topological.py)
-  - 逐次删除入度为零的课程并释放后继，每个顶点入队一次、每条依赖边访问一次。
-- 三色深搜与后序　[Java](../algo-library/src/main/resources/lessons/course-order-dfs.algo) · [C++](../algo-library/src/main/resources/cpp/course-order-dfs.cpp) · [Python](../algo-library/src/main/resources/python/course-order-dfs.py)
+- **最优解**　最小代表并查集　[Java](../algo-library/src/main/resources/lessons/ct787-union.algo) · [C++](../algo-library/src/main/resources/cpp/ct787-union.cpp) · [Python](../algo-library/src/main/resources/python/ct787-union.py)
+  - 每组同义名字形成一个连通块。把字典序较大的代表并入较小的代表，既能传递同义关系，也能在汇总人数时直接读到标准名字。
+- 沿边传播名字　[Java](../algo-library/src/main/resources/lessons/ct787-labels.algo) · [C++](../algo-library/src/main/resources/cpp/ct787-labels.cpp) · [Python](../algo-library/src/main/resources/python/ct787-labels.py)
 
-**CT 509 · 4 次**　[310 · 最小高度树](https://leetcode.cn/problems/minimum-height-trees/)　·　中等　·　[题目与示例](QUESTIONS.md#509-最小高度树)
+**CT 827 · 2 次**　[990 · 等式方程的可满足性](https://leetcode.cn/problems/satisfiability-of-equality-equations/)　·　中等　·　[题目与示例](QUESTIONS.md#827-等式方程的可满足性)
 
-- **最优解**　分层剥离所有叶子　[Java](../algo-library/src/main/resources/lessons/ct509-peel.algo) · [C++](../algo-library/src/main/resources/cpp/ct509-peel.cpp) · [Python](../algo-library/src/main/resources/python/ct509-peel.py)
-  - 每轮一起删去全部叶子，剩下的节点到最远叶子的距离同时减少一。维护度数和队列即可在线性时间内找到所有中心，无须逐个尝试根节点。
-- 两次广度优先搜索取直径中点　[Java](../algo-library/src/main/resources/lessons/ct509-diameter.algo) · [C++](../algo-library/src/main/resources/cpp/ct509-diameter.cpp) · [Python](../algo-library/src/main/resources/python/ct509-diameter.py)
+- **最优解**　等价类合并　[Java](../algo-library/src/main/resources/lessons/ct827-union.algo) · [C++](../algo-library/src/main/resources/cpp/ct827-union.cpp) · [Python](../algo-library/src/main/resources/python/ct827-union.py)
+  - 等式把所有变量划分成若干必须同值的组。先合并等式两端，再检查每条不等式是否落在同一组内，就能判定有无矛盾。
+- 逐条寻找等式链　[Java](../algo-library/src/main/resources/lessons/ct827-reach.algo) · [C++](../algo-library/src/main/resources/cpp/ct827-reach.cpp) · [Python](../algo-library/src/main/resources/python/ct827-reach.py)
 
-**CT 540 · 4 次**　[269 · 火星词典](https://leetcode.cn/problems/alien-dictionary/)　·　困难　·　[题目与示例](QUESTIONS.md#540-火星词典)
+**CT 943 · 1 次**　[1202 · 交换字符串中的元素](https://leetcode.cn/problems/smallest-string-with-swaps/)　·　中等　·　[题目与示例](QUESTIONS.md#943-交换字符串中的元素)
 
-- **最优解**　按字母序选择前驱齐全的节点　[Java](../algo-library/src/main/resources/lessons/ct540-order.algo) · [C++](../algo-library/src/main/resources/cpp/ct540-order.cpp) · [Python](../algo-library/src/main/resources/python/ct540-order.py)
-  - 相邻单词的首个不同字符确定先后关系。每轮选择前置条件都满足的最小字母，在较小的字母表上逐一检查开销很低，无须枚举全部字母子集。
-- 子集动态规划保留最小前缀　[Java](../algo-library/src/main/resources/lessons/ct540-subsets.algo) · [C++](../algo-library/src/main/resources/cpp/ct540-subsets.cpp) · [Python](../algo-library/src/main/resources/python/ct540-subsets.py)
+- **最优解**　并查集与字母频次　[Java](../algo-library/src/main/resources/lessons/ct943-dsu.algo) · [C++](../algo-library/src/main/resources/cpp/ct943-dsu.cpp) · [Python](../algo-library/src/main/resources/python/ct943-dsu.py)
+  - 允许的交换边连成一个分量后，分量内任意两点都能通过沿路径交换实现互换。先用并查集确定分组，再按下标递增填入组内剩余最小字符。
+- 遍历分量后分别排序　[Java](../algo-library/src/main/resources/lessons/ct943-graph.algo) · [C++](../algo-library/src/main/resources/cpp/ct943-graph.cpp) · [Python](../algo-library/src/main/resources/python/ct943-graph.py)
 
-**CT 805 · 2 次**　[1059 · 从始点到终点的所有路径](https://leetcode.cn/problems/all-paths-from-source-lead-to-destination/)　·　中等　·　[题目与示例](QUESTIONS.md#805-从始点到终点的所有路径)
+**CT 980 · 1 次**　[684 · 冗余连接](https://leetcode.cn/problems/redundant-connection/)　·　中等　·　[题目与示例](QUESTIONS.md#980-冗余连接)　·　[代码随想录](https://programmercarl.com/algo/other/0684-redundant-connection.html)
 
-- **最优解**　逆向消去安全出边　[Java](../algo-library/src/main/resources/lessons/ct805-reverse.algo) · [C++](../algo-library/src/main/resources/cpp/ct805-reverse.cpp) · [Python](../algo-library/src/main/resources/python/ct805-reverse.py)
-  - 从没有后继的目标点出发反向确认安全点，只有全部出边都已安全的前驱才能加入。可达环和错误的终点都无法通过这一检查。
-- 传递闭包排除坏路径　[Java](../algo-library/src/main/resources/lessons/ct805-closure.algo) · [C++](../algo-library/src/main/resources/cpp/ct805-closure.cpp) · [Python](../algo-library/src/main/resources/python/ct805-closure.py)
+- **最优解**　顺序合并端点　[Java](../algo-library/src/main/resources/lessons/ct980-union.algo) · [C++](../algo-library/src/main/resources/cpp/ct980-union.cpp) · [Python](../algo-library/src/main/resources/python/ct980-union.py)
+  - 在一棵树上多加一条边只会产生一个环。按原顺序合并端点，第一条连接已连通点的边必然是环中输入顺序最晚的边。
+- 剥离树枝定位环　[Java](../algo-library/src/main/resources/lessons/ct980-prune.algo) · [C++](../algo-library/src/main/resources/cpp/ct980-prune.cpp) · [Python](../algo-library/src/main/resources/python/ct980-prune.py)
 
 ## 计算几何
 
@@ -5284,40 +5364,6 @@
 - **最优解**　数位队列与树状数组　[Java](../algo-library/src/main/resources/lessons/ct785-fenwick.algo) · [C++](../algo-library/src/main/resources/cpp/ct785-fenwick.cpp) · [Python](../algo-library/src/main/resources/python/ct785-fenwick.py)
   - 每一位都应先选择可移到前端的最小数字。用树状数组统计某个位置之前仍未取走的数位，就能快速计算它需要的相邻交换次数。
 - 有限窗口冒泡　[Java](../algo-library/src/main/resources/lessons/ct785-bubble.algo) · [C++](../algo-library/src/main/resources/cpp/ct785-bubble.cpp) · [Python](../algo-library/src/main/resources/python/ct785-bubble.py)
-
-## 并查集
-
-[返回分类索引](#分类索引)
-
-**CT 472 · 5 次**　[399 · 除法求值](https://leetcode.cn/problems/evaluate-division/)　·　中等　·　[题目与示例](QUESTIONS.md#472-除法求值)
-
-- **最优解**　按大小合并的带权并查集　[Java](../algo-library/src/main/resources/lessons/equations-weighted-union.algo) · [C++](../algo-library/src/main/resources/cpp/equations-weighted-union.cpp) · [Python](../algo-library/src/main/resources/python/equations-weighted-union.py)
-  - 每个变量保存自己除以父节点的值。寻找根时沿路径累乘并压缩。合并两个根时，用已知等式和两侧相对根的比值确定新边权。查询同根的两个变量时让相对根的值相除。若 a/A 和 b/B 已知，且 a/b 为 v，那么 A/B 就等于 v 乘 b/B 再除以 a/A。
-- 双向带权图逐次广搜　[Java](../algo-library/src/main/resources/lessons/equations-graph-bfs.algo) · [C++](../algo-library/src/main/resources/cpp/equations-graph-bfs.cpp) · [Python](../algo-library/src/main/resources/python/equations-graph-bfs.py)
-
-**CT 660 · 3 次**　[305 · 岛屿数量 II](https://leetcode.cn/problems/number-of-islands-ii/)　·　困难　·　[题目与示例](QUESTIONS.md#660-岛屿数量-ii)
-
-- **最优解**　增量并查集　[Java](../algo-library/src/main/resources/lessons/ct660-union.algo) · [C++](../algo-library/src/main/resources/cpp/ct660-union.cpp) · [Python](../algo-library/src/main/resources/python/ct660-union.py)
-  - 每次填海只会产生一个新陆格，并使它相邻的岛合并。用并查集记录连通关系，只在两个不同根合并时减少岛数，能避免重复扫描整张地图。
-- 每步广搜重计　[Java](../algo-library/src/main/resources/lessons/ct660-recount.algo) · [C++](../algo-library/src/main/resources/cpp/ct660-recount.cpp) · [Python](../algo-library/src/main/resources/python/ct660-recount.py)
-
-**CT 787 · 2 次**　[面试题 17.07 · 婴儿名字](https://leetcode.cn/problems/baby-names-lcci/)　·　中等　·　[题目与示例](QUESTIONS.md#787-婴儿名字)
-
-- **最优解**　最小代表并查集　[Java](../algo-library/src/main/resources/lessons/ct787-union.algo) · [C++](../algo-library/src/main/resources/cpp/ct787-union.cpp) · [Python](../algo-library/src/main/resources/python/ct787-union.py)
-  - 每组同义名字形成一个连通块。把字典序较大的代表并入较小的代表，既能传递同义关系，也能在汇总人数时直接读到标准名字。
-- 沿边传播名字　[Java](../algo-library/src/main/resources/lessons/ct787-labels.algo) · [C++](../algo-library/src/main/resources/cpp/ct787-labels.cpp) · [Python](../algo-library/src/main/resources/python/ct787-labels.py)
-
-**CT 827 · 2 次**　[990 · 等式方程的可满足性](https://leetcode.cn/problems/satisfiability-of-equality-equations/)　·　中等　·　[题目与示例](QUESTIONS.md#827-等式方程的可满足性)
-
-- **最优解**　等价类合并　[Java](../algo-library/src/main/resources/lessons/ct827-union.algo) · [C++](../algo-library/src/main/resources/cpp/ct827-union.cpp) · [Python](../algo-library/src/main/resources/python/ct827-union.py)
-  - 等式把所有变量划分成若干必须同值的组。先合并等式两端，再检查每条不等式是否落在同一组内，就能判定有无矛盾。
-- 逐条寻找等式链　[Java](../algo-library/src/main/resources/lessons/ct827-reach.algo) · [C++](../algo-library/src/main/resources/cpp/ct827-reach.cpp) · [Python](../algo-library/src/main/resources/python/ct827-reach.py)
-
-**CT 943 · 1 次**　[1202 · 交换字符串中的元素](https://leetcode.cn/problems/smallest-string-with-swaps/)　·　中等　·　[题目与示例](QUESTIONS.md#943-交换字符串中的元素)
-
-- **最优解**　并查集与字母频次　[Java](../algo-library/src/main/resources/lessons/ct943-dsu.algo) · [C++](../algo-library/src/main/resources/cpp/ct943-dsu.cpp) · [Python](../algo-library/src/main/resources/python/ct943-dsu.py)
-  - 允许的交换边连成一个分量后，分量内任意两点都能通过沿路径交换实现互换。先用并查集确定分组，再按下标递增填入组内剩余最小字符。
-- 遍历分量后分别排序　[Java](../algo-library/src/main/resources/lessons/ct943-graph.algo) · [C++](../algo-library/src/main/resources/cpp/ct943-graph.cpp) · [Python](../algo-library/src/main/resources/python/ct943-graph.py)
 
 ## 并发
 
@@ -5748,6 +5794,28 @@
   - 进站只需记住每位旅客当前的起点和时刻，出站时就能把这一趟计入对应方向的总时间和次数。之后任何一次查询都能直接求平均。
 - 保留行程按需查询　[Java](../algo-library/src/main/resources/lessons/ct928-history.algo) · [C++](../algo-library/src/main/resources/cpp/ct928-history.cpp) · [Python](../algo-library/src/main/resources/python/ct928-history.py)
 
+## 数组扫描
+
+[返回分类索引](#分类索引)
+
+**CT 911 · 1 次**　[1431 · 拥有最多糖果的孩子](https://leetcode.cn/problems/kids-with-the-greatest-number-of-candies/)　·　简单　·　[题目与示例](QUESTIONS.md#911-拥有最多糖果的孩子)
+
+- **最优解**　共享最大值门槛　[Java](../algo-library/src/main/resources/lessons/ct911-max.algo) · [C++](../algo-library/src/main/resources/cpp/ct911-max.cpp) · [Python](../algo-library/src/main/resources/python/ct911-max.py)
+  - 在每种假设中只有一个孩子得到额外糖果。所有人都能复用原来的最大值作为门槛，因而只需一次求最大值和一次逐人判断。
+- 逐人排除反例　[Java](../algo-library/src/main/resources/lessons/ct911-compare.algo) · [C++](../algo-library/src/main/resources/cpp/ct911-compare.cpp) · [Python](../algo-library/src/main/resources/python/ct911-compare.py)
+
+**CT 941 · 1 次**　[944 · 删列造序](https://leetcode.cn/problems/delete-columns-to-make-sorted/)　·　简单　·　[题目与示例](QUESTIONS.md#941-删列造序)
+
+- **最优解**　逐列遇降即停　[Java](../algo-library/src/main/resources/lessons/ct941-vertical.algo) · [C++](../algo-library/src/main/resources/cpp/ct941-vertical.cpp) · [Python](../algo-library/src/main/resources/python/ct941-vertical.py)
+  - 每列能否保留只由这一列决定。逐列比较相邻行，一旦发现下降，该列必删且只计一次，剩余行无需再检查。
+- 按行标记失序列　[Java](../algo-library/src/main/resources/lessons/ct941-rows.algo) · [C++](../algo-library/src/main/resources/cpp/ct941-rows.cpp) · [Python](../algo-library/src/main/resources/python/ct941-rows.py)
+
+**CT 974 · 1 次**　[163 · 缺失的区间](https://leetcode.cn/problems/missing-ranges/)　·　中等　·　[题目与示例](QUESTIONS.md#974-缺失的区间)
+
+- **最优解**　追踪最小未处理值　[Java](../algo-library/src/main/resources/lessons/ct974-cursor.algo) · [C++](../algo-library/src/main/resources/cpp/ct974-cursor.cpp) · [Python](../algo-library/src/main/resources/python/ct974-cursor.py)
+  - 有序数组中的每个已知数都能封闭前面的缺口。维护尚未处理的最小值即可逐个输出所有极大缺失区间，时间与实际数值跨度无关。
+- 按已有中点分治　[Java](../algo-library/src/main/resources/lessons/ct974-split.algo) · [C++](../algo-library/src/main/resources/cpp/ct974-split.cpp) · [Python](../algo-library/src/main/resources/python/ct974-split.py)
+
 ## 前缀异或
 
 [返回分类索引](#分类索引)
@@ -6017,22 +6085,6 @@
 - **最优解**　逐值清点次数　[Java](../algo-library/src/main/resources/lessons/ct968-count.algo) · [C++](../algo-library/src/main/resources/cpp/ct968-count.cpp) · [Python](../algo-library/src/main/resources/python/ct968-count.py)
   - 合法取值刚好覆盖一到数组长度，每个数都能用作计数表下标。出现两次和从未出现的两个位置分别就是重复数和缺失数。
 - 异或分组还原　[Java](../algo-library/src/main/resources/lessons/ct968-xor.algo) · [C++](../algo-library/src/main/resources/cpp/ct968-xor.cpp) · [Python](../algo-library/src/main/resources/python/ct968-xor.py)
-
-## 数组扫描
-
-[返回分类索引](#分类索引)
-
-**CT 911 · 1 次**　[1431 · 拥有最多糖果的孩子](https://leetcode.cn/problems/kids-with-the-greatest-number-of-candies/)　·　简单　·　[题目与示例](QUESTIONS.md#911-拥有最多糖果的孩子)
-
-- **最优解**　共享最大值门槛　[Java](../algo-library/src/main/resources/lessons/ct911-max.algo) · [C++](../algo-library/src/main/resources/cpp/ct911-max.cpp) · [Python](../algo-library/src/main/resources/python/ct911-max.py)
-  - 在每种假设中只有一个孩子得到额外糖果。所有人都能复用原来的最大值作为门槛，因而只需一次求最大值和一次逐人判断。
-- 逐人排除反例　[Java](../algo-library/src/main/resources/lessons/ct911-compare.algo) · [C++](../algo-library/src/main/resources/cpp/ct911-compare.cpp) · [Python](../algo-library/src/main/resources/python/ct911-compare.py)
-
-**CT 941 · 1 次**　[944 · 删列造序](https://leetcode.cn/problems/delete-columns-to-make-sorted/)　·　简单　·　[题目与示例](QUESTIONS.md#941-删列造序)
-
-- **最优解**　逐列遇降即停　[Java](../algo-library/src/main/resources/lessons/ct941-vertical.algo) · [C++](../algo-library/src/main/resources/cpp/ct941-vertical.cpp) · [Python](../algo-library/src/main/resources/python/ct941-vertical.py)
-  - 每列能否保留只由这一列决定。逐列比较相邻行，一旦发现下降，该列必删且只计一次，剩余行无需再检查。
-- 按行标记失序列　[Java](../algo-library/src/main/resources/lessons/ct941-rows.algo) · [C++](../algo-library/src/main/resources/cpp/ct941-rows.cpp) · [Python](../algo-library/src/main/resources/python/ct941-rows.py)
 
 ## 优先队列
 
@@ -6513,3 +6565,23 @@
 - **最优解**　拼接后查找一次　[Java](../algo-library/src/main/resources/lessons/ct967-double.algo) · [C++](../algo-library/src/main/resources/cpp/ct967-double.cpp) · [Python](../algo-library/src/main/resources/python/ct967-double.py)
   - 若将一个字符串首尾相接，所有轮转都变成连续窗口。长度相等后只需要在双份原串上查找一次目标串。
 - 枚举切点循环核对　[Java](../algo-library/src/main/resources/lessons/ct967-offset.algo) · [C++](../algo-library/src/main/resources/cpp/ct967-offset.cpp) · [Python](../algo-library/src/main/resources/python/ct967-offset.py)
+
+## 数组与双指针
+
+[返回分类索引](#分类索引)
+
+**CT 973 · 1 次**　[1292 · 元素和小于等于阈值的正方形的最大边长](https://leetcode.cn/problems/maximum-side-length-of-a-square-with-sum-less-than-or-equal-to-threshold/)　·　中等　·　[题目与示例](QUESTIONS.md#973-元素和小于等于阈值的正方形的最大边长)
+
+- **最优解**　二维前缀和逐格扩边　[Java](../algo-library/src/main/resources/lessons/ct973-prefix.algo) · [C++](../algo-library/src/main/resources/cpp/ct973-prefix.cpp) · [Python](../algo-library/src/main/resources/python/ct973-prefix.py)
+  - 元素非负使得大正方形合格时其中的任意小正方形也合格。以每个格子为右下角，只用前缀和检查比当前纪录多一格的边长。
+- 二分边长与列和滑窗　[Java](../algo-library/src/main/resources/lessons/ct973-window.algo) · [C++](../algo-library/src/main/resources/cpp/ct973-window.cpp) · [Python](../algo-library/src/main/resources/python/ct973-window.py)
+
+## 组织层级
+
+[返回分类索引](#分类索引)
+
+**CT 975 · 1 次**　[690 · 员工的重要性](https://leetcode.cn/problems/employee-importance/)　·　简单　·　[题目与示例](QUESTIONS.md#975-员工的重要性)
+
+- **最优解**　按直属下属向下搜索　[Java](../algo-library/src/main/resources/lessons/ct975-queue.algo) · [C++](../algo-library/src/main/resources/cpp/ct975-queue.cpp) · [Python](../algo-library/src/main/resources/python/ct975-queue.py)
+  - 按上级建立直属下属列表，从指定员工开始向下搜索。每名员工最多有一位上级，访问到的每个成员都只需计入一次。
+- 逐人追溯上级　[Java](../algo-library/src/main/resources/lessons/ct975-ancestors.algo) · [C++](../algo-library/src/main/resources/cpp/ct975-ancestors.cpp) · [Python](../algo-library/src/main/resources/python/ct975-ancestors.py)

@@ -1,0 +1,64 @@
+name=重新排列日志文件 · 分类后按正文插入
+topics=字符串
+format=一行输入日志，分号分隔，日志内部单空格分词。输出重排后的日志列表。
+boundary=1 至 15 条日志，每条至多 64 个字符。标识由小写字母或数字组成，正文非空且词均为小写字母或均为数字。
+template=public String[] reorderLogFiles(String[] logs) {\n    int n = logs.length;\n    List<String> letters = new ArrayList<>();\n    List<String> digits = new ArrayList<>();\n    for (String line:logs) {\n        int p = line.indexOf(' ');\n        String body = line.substring(p+1);\n        if (body.charAt(0)<'a') {\n            digits.add(line);\n        } else {\n            int j = letters.size();\n            while (j>0) {\n                String prev = letters.get(j-1);\n                int cut = prev.indexOf(' ');\n                String old = prev.substring(cut+1);\n                if (old.compareTo(body)<0 || (old.equals(body) && prev.substring(0,cut).compareTo(line.substring(0,p))<=0)) {\n                    break;\n                }\n                j--;\n            }\n            letters.add(j,line);\n        }\n    }\n    letters.addAll(digits);\n    return letters.toArray(new String[0]);\n}
+lc=937
+difficulty=1
+slug=reorder-data-in-log-files
+scene=数字日志先放在独立队列里，读到新字母日志时只在已经有序的字母区中寻找它的位置。
+pre=有序列表插入新元素时，向前跨过所有比它大的项目即可。
+idea=把数字日志依次追加到末尾列表。字母日志从已排部分末尾向前，比较正文，正文相同再比较标识，找到位置后插入。
+proof=每次插入只跨越应排在新日志之后的旧日志，其他日志相对次序不变，故字母部分一直有序。数字部分仅做追加，拼接后满足两条规则。
+vars=letters 保存有序的字母日志，digits 依次保存数字日志，body 是待插入的正文，j 为当前插入位置。
+invariant=每处理完一条日志，两份列表均已按要求排好此前出现的对应类型日志。
+time=O(n²L)，最坏逐个向前比较已有日志，每次处理长度至多 L。
+space=O(nL)，保存分类列表与比较时使用的正文片段。
+mistakes=标识中可能出现数字，必须依据标识之后的首字符判断日志类型。
+pitch=将不需要排序的数字部分单独保存，字母部分用插入法随到随排，最后拼起来。
+case=d2 8 1;l3 art can;d1 3;l1 art can;l2 zoo => [l1 art can, l3 art can, l2 zoo, d2 8 1, d1 3]
+case=a 2;b 1 => [a 2, b 1]
+case=a z;b a => [b a, a z]
+case=a x => [a x]
+run=String[] a=in.line().split(";",-1); in.check(a.length<=15,"课堂至多 15 条日志。"); for(String x:a)in.check(x.length()<=64 && x.matches("[a-z0-9]+( [a-z]+( [a-z]+)*| [0-9]+( [0-9]+)*)"),"日志须含标识和同类正文，使用单个空格。"); return s.reorderLogFiles(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String[] reorderLogFiles(String[] logs) { // 按内容排序字母日志并保留数字日志顺序。
+        //< __view.begin("").lane("logs", ARRAY, logs).show().step(START, "记录日志总数。");
+        int n = logs.length; // 记录日志总数。
+        List<String> letters = new ArrayList<>(); // 单独维护字母日志的次序。
+        List<String> digits = new ArrayList<>(); // 数字日志只追加。
+        for (String line:logs) { // 按输入顺序处理。
+            int p = line.indexOf(' '); // 分开标识与正文。
+            //> __view.begin("").lane("line", STRING, line).scalar("p", p).show().quiz("当前标识含几个字符？", p, "分开标识与正文。").step(READ, "分开标识与正文。");
+            String body = line.substring(p+1); // 只读取正文部分。
+            //> __view.begin("").lane("body", STRING, body).show().step(READ, "只读取正文部分。");
+            //< __view.begin("").lane("body", STRING, body).show().step(COMPARE, "检查该条是否为数字日志。");
+            if (body.charAt(0)<'a') { // 检查该条是否为数字日志。
+                digits.add(line); // 按原序收集数字日志。
+                //> __view.begin("").lane("digits", ARRAY, digits).show().step(WRITE, "按原序收集数字日志。");
+            } else { // 为字母日志定位。
+                int j = letters.size(); // 先考虑末尾位置。
+                //> __view.begin("").scalar("j", j).lane("letters", ARRAY, letters).show().step(WRITE, "先考虑末尾位置。");
+                while (j>0) { // 只在存在前驱时比较。
+                    String prev = letters.get(j-1); // 读取前一条字母日志。
+                    //> __view.begin("").scalar("j", j).lane("prev", STRING, prev).show().step(READ, "读取前一条字母日志。");
+                    int cut = prev.indexOf(' '); // 定位已有日志的正文。
+                    String old = prev.substring(cut+1); // 取得用于比较的旧正文。
+                    //> __view.begin("").lane("old", STRING, old).lane("body", STRING, body).show().step(READ, "取得用于比较的旧正文。");
+                    //< __view.begin("").lane("prev", STRING, prev).lane("line", STRING, line).scalar("j", j).show().step(COMPARE, "前驱顺序正确时停止向左寻找。");
+                    if (old.compareTo(body)<0 || (old.equals(body) && prev.substring(0,cut).compareTo(line.substring(0,p))<=0)) { // 前驱顺序正确时停止向左寻找。
+                        break; // 当前位置恰好合法。
+                    }
+                    j--; // 继续向前检查。
+                    //> __view.begin("").scalar("j", j).lane("letters", ARRAY, letters).show().step(MOVE_POINTER, "继续向前检查。");
+                }
+                letters.add(j,line); // 在确定的位置插入该日志。
+                //> __view.begin("").scalar("j", j).lane("letters", ARRAY, letters, "j", j).show().step(INSERT, "在确定的位置插入该日志。");
+            }
+        }
+        letters.addAll(digits); // 在有序字母区后接数字日志。
+        //> __view.begin("").lane("letters", RESULT, letters).scalar("n", n).show().step(WRITE, "在有序字母区后接数字日志。");
+        //< __view.begin("").lane("letters", RESULT, letters).show().step(RETURN_FUNCTION, "输出分类后合并的结果。");
+        return letters.toArray(new String[0]); // 输出分类后合并的结果。
+    }

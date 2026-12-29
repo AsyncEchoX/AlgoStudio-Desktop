@@ -1,0 +1,65 @@
+name=员工的重要性 · 按直属下属向下搜索
+topics=图论,哈希表
+format=四行依次为员工编号、重要值、直接上级编号和查询员工号。前三行各项用空格分隔，同一列表示同一人。输出管理范围内的重要值总和。
+lc=690
+slug=employee-importance
+difficulty=1
+boundary=演示有 1 至 20 名员工，编号为 1 至 2000 的互异整数，重要值为负一百至一百。每人最多有一位直接上级，管理关系无环，零表示没有上级。目标员工必须存在。
+scene=从指定员工开始一层层找到他的下属，把每个人的重要值加入总数。
+pre=组织关系无环且每人至多有一个上级，从上级往下形成一棵或多棵树。
+idea=先按员工编号建立重要值映射，按上级编号建立下属表。把查询者入队，每次取一人加上本人重要值，再将他的直属下属入队。
+proof=从查询者出发每条向下路径都对应一位管理范围内成员。每人至多一个上级保证路径唯一，搜索恰好访问该员工和所有后代一次。
+vars=value 保存员工重要值，children 映射各上级的直属下属，q 为尚未处理的人员编号。
+invariant=队列和已出队人员都在查询者的管理范围内，且任何成员最多入队一次。
+time=期望 O(n)。哈希表建立和遍历所有下属都至多线性次操作。
+space=O(n)。为每个人保存一个重要值、至多一条父子关系及队列位置。
+mistakes=指定员工本人也要计入，即使其没有下属或者重要值为负数。
+pitch=我按上级分组建表，从查询员工开始广搜每层下属，出队时将其重要值计入。
+template=public int getImportance(int[] ids, int[] w, int[] boss, int target) {\n    int n = ids.length;\n    int ans = 0;\n    Map<Integer, Integer> value = new HashMap<>();\n    Map<Integer, List<Integer>> children = new HashMap<>();\n    for (int i = 0; i < n; ++i) {\n        value.put(ids[i], w[i]);\n        if (boss[i] != 0) {\n            children.computeIfAbsent(boss[i], t -> new ArrayList<>()).add(ids[i]);\n        }\n    }\n    Deque<Integer> q = new ArrayDeque<>();\n    q.addLast(target);\n    while (!q.isEmpty()) {\n        int u = q.removeFirst();\n        ans += value.get(u);\n        for (int v : children.getOrDefault(u, List.of())) {\n            q.addLast(v);\n        }\n    }\n    return ans;\n}
+case=1 2 3|5 3 3|0 1 1|1 => 11
+case=7|0|0|7 => 0
+case=5 1 8|8 -5 10|1 0 5|5 => 18
+case=1 9 10|-2 3 4|0 0 9|1 => -2
+case=9 3|6 4|0 9|3 => 4
+run=int[] ids=in.ints(); in.check(ids.length>=1 && ids.length<=20,"数据尺寸无效。"); for(int x:ids) in.range(x,1,2000); int[] w=in.ints(); in.check(w.length>=1 && w.length<=20,"数据尺寸无效。"); for(int x:w) in.range(x,-100,100); int[] boss=in.ints(); in.check(boss.length>=1 && boss.length<=20,"数据尺寸无效。"); for(int x:boss) in.range(x,0,2000); int target=in.range(in.num(),1,2000); in.check(w.length == ids.length && boss.length == ids.length,"员工各列长度不一致。"); Map<Integer,Integer> up=new HashMap<>();for(int i=0;i<ids.length;i++)up.put(ids[i],boss[i]); in.check(up.size()==ids.length&&up.containsKey(target),"员工编号或目标无效。"); for(int x:ids){int k=0;while(x!=0){in.check(up.containsKey(x)&&k++<ids.length,"上级无效或成环。");x=up.get(x);}}      return s.getImportance(ids,w,boss,target);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int getImportance(int[] ids, int[] w, int[] boss, int target) { // 先按员工编号建立重要值映射，按上级编号建立下属表。把查询者入队，每次取一人加上本人重要值，再将他的直属下属入队。
+        //< __view.begin("").lane("ids",ARRAY,ids).show().quiz("输入数组长度是多少？", ids.length, "按输入顺序逐个计数。").step(START, "从指定员工开始一层层找到他的下属，把每个人的重要值加入总数。");
+        int n = ids.length; // 读取元素个数。
+        //> __view.begin("").lane("ids",ARRAY,ids).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int ans = 0; // 初始化管理范围内的重要值总和。
+        //> __view.begin("").scalar("target",target).scalar("ans",ans).show().step(UPDATE_VARIABLE, "初始化管理范围内的重要值总和。");
+        Map<Integer, Integer> value = new HashMap<>(); // 按编号查找每个人的重要值。
+        //> __view.begin("").lane("value",HASH,value).show().step(UPDATE_VARIABLE, "按编号查找每个人的重要值。");
+        Map<Integer, List<Integer>> children = new HashMap<>(); // 记录每位主管的直属下属。
+        //> __view.begin("").lane("children",HASH,children).show().step(UPDATE_VARIABLE, "记录每位主管的直属下属。");
+        for (int i = 0; i < n; ++i) { // 读取员工登记表。
+        //> __view.begin("").lane("ids",ARRAY,ids,"i",i).show().step(ENTER_LOOP, "读取员工登记表。");
+            value.put(ids[i], w[i]); // 登记本人重要值。
+            //> __view.begin("").lane("value",HASH,value).show().step(UPDATE_VARIABLE, "登记本人重要值。");
+            //< __view.begin("").lane("boss",ARRAY,boss,"i",i).show().step(COMPARE, "此人是否有上级？");
+            if (boss[i] != 0) { // 此人是否有上级？
+                children.computeIfAbsent(boss[i], t -> new ArrayList<>()).add(ids[i]); // 将本人加入上级的直属名单。
+                //> __view.begin("").lane("children",HASH,children).show().step(UPDATE_VARIABLE, "将本人加入上级的直属名单。");
+            }
+        }
+        Deque<Integer> q = new ArrayDeque<>(); // 准备逐层访问管理范围。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "准备逐层访问管理范围。");
+        q.addLast(target); // 先放入目标员工本人。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "先放入目标员工本人。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int u = q.removeFirst(); // 读取一名需要计入的员工。
+            //> __view.begin("").scalar("u",u).show().step(DEQUEUE, "读取一名需要计入的员工。");
+            ans += value.get(u); // 累加这名员工的重要值。
+            //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "累加这名员工的重要值。");
+            for (int v : children.getOrDefault(u, List.of())) { // 查看直属下属。
+            //> __view.begin("").scalar("u",u).scalar("v",v).show().step(ENTER_LOOP, "查看直属下属。");
+                q.addLast(v); // 将下一层员工加入队尾。
+                //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "将下一层员工加入队尾。");
+            }
+        }
+        //< __view.begin("").scalar("ans",ans).show().step(RETURN_FUNCTION, "返回包含目标本人在内的管理范围总和。");
+        return ans; // 返回包含目标本人在内的管理范围总和。
+    }

@@ -1,0 +1,44 @@
+name=两地调度 · 按甲地名额递推
+topics=动态规划
+lc=1029
+slug=two-city-scheduling
+difficulty=1
+format=输入费用矩阵，每人两笔费用以空格分隔，不同人用分号分隔。输出两地人数相同时的最低总费用。
+scene=处理第三个人前，比较已经用去零个、一个和两个甲地名额的最低花费。
+pre=能给背包中的不可达状态设置足够大的代价，并理解为何需要倒序更新。
+idea=逐个处理人员，按已分配至甲地的人数保存最小费用。派去乙地保留人数，派去甲地使人数加一。
+proof=最后一个人的去向只有两种，去掉他后分别对应相同或少一名甲地人员的最优前缀，取小即可覆盖全部合法方案。
+vars=dp[j] 记录已处理人员中恰有 j 人去甲地的最低费用，half 限制表宽。
+invariant=每次从大到小处理名额时，当前项和左邻项仍然保留上一轮的值。
+time=O(n²)，n 个人各自更新的状态数至多为 n 除以二再加一。
+space=O(n)，按甲地名额保留一维费用表。
+boundary=没有人时仅零个名额可达，最终读取一半人数的状态就能保证乙地也恰好一半。
+mistakes=若由小到大更新会把当前人多次分派到甲地，零名额那一项也需要累计费用。
+pitch=我把甲地人数作为资源，把每人的去向拆成两种转移，处理完全部人后直接读取目标名额。
+template=public int twoCitySchedCost(int[][] costs) {\n    int n = costs.length;\n    int half = n / 2;\n    int[] dp = new int[half + 1];\n    for (int j = 1; j <= half; ++j) {\n        dp[j] = 1000000;\n    }\n    for (int i = 0; i < n; ++i) {\n        for (int j = Math.min(half, i + 1); j >= 1; --j) {\n            int toA = dp[j - 1] + costs[i][0];\n            int toB = dp[j] + costs[i][1];\n            dp[j] = Math.min(toA, toB);\n        }\n        dp[0] += costs[i][1];\n    }\n    return dp[half];\n}
+case=10 20;30 200;400 50;30 20 => 110
+case=8 8;3 3 => 11
+case=10 1;1 10 => 2
+run=int[][] a=in.grid(); in.range(a.length,1,32); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,1,1000);  in.check(a.length%2==0,"人数为偶数。"); return s.twoCitySchedCost(a);
+%%
+    public int twoCitySchedCost(int[][] costs) { // 按甲地名额递推。
+        int n = costs.length; // 记录总人数。
+        //> t.grid("两地费用",costs,0,0).var("n",n).step(START,"记录总人数。");
+        int half = n / 2; // 每地恰好分一半人。
+        int[] dp = new int[half + 1]; // 按甲地人数分配空间。
+        for (int j = 1; j <= half; ++j) { // 初始未处理任何人。
+            dp[j] = 1000000; // 正名额都不可达。
+        }
+        for (int i = 0; i < n; ++i) { // 依次决定每个人的去向。
+            for (int j = Math.min(half, i + 1); j >= 1; --j) { // 甲地名额倒序枚举。
+                int toA = dp[j - 1] + costs[i][0]; // 从少一个名额的状态派往甲地。
+                int toB = dp[j] + costs[i][1]; // 保持甲地人数，派往乙地。
+                //< t.quiz("派往甲地更便宜吗？",toA<toB,"比较两条完整前缀方案的总费用。").step(COMPARE,"保留两种去向中的较低费用。");
+                dp[j] = Math.min(toA, toB); // 保留两种去向中的较低费用。
+            }
+            dp[0] += costs[i][1]; // 零名额只能派往乙地。
+            //> t.row("按名额计费",dp).var("人数",i+1).step(WRITE,"零名额只能派往乙地。");
+        }
+        //< t.var("费用",dp[half]).step(RETURN_FUNCTION,"读取两地人数相等的最低费用。");
+        return dp[half]; // 读取两地人数相等的最低费用。
+    }

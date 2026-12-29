@@ -1,0 +1,55 @@
+name=N叉树的后序遍历 · 孩子完成后记录根
+topics=二叉树
+format=一行输入层序，根后按父节点顺序给出各组孩子，组首写 null，末尾空组可省略。输出后序列表。
+boundary=层序至多 48 项，空树写 []。连续两个 null 表示前一组没有孩子，相同节点值按各自位置输出。
+template=static class Node {\n    int val;\n    List<Node> children = new ArrayList<>();\n    Node(int val) { this.val = val; }\n}\npublic List<Integer> postorder(Node root) {\n    List<Integer> out = new ArrayList<>();\n    int size = visit(root,out);\n    return out;\n}\nprivate int visit(Node node,List<Integer> out) {\n    if (node==null) {\n        return 0;\n    }\n    int count = 1;\n    for (Node child:node.children) {\n        count += visit(child,out);\n    }\n    out.add(node.val);\n    return count;\n}
+lc=590
+difficulty=1
+slug=n-ary-tree-postorder-traversal
+scene=到达节点 3 时先不写入，等它的两个孩子分别写入后再回到 3。
+pre=N 叉树的孩子按数组顺序排列，每个孩子又是一棵有序子树。
+idea=进入非空节点后按从左到右的顺序递归孩子，当所有孩子都返回时再追加当前节点值。
+proof=叶子没有孩子，会立即写入自身。对子树假设孩子都已经生成正确后序，按原序连接它们后再接上根恰为当前子树的后序。
+vars=node 为当前节点，child 为要处理的孩子，out 是共享输出，count 记录实际访问数。
+invariant=每次返回时当前子树的后序结果恰好连续追加到输出末尾。
+time=O(n)，每个节点只访问一次，各条边各经过一次。
+space=O(h) 辅助空间，h 为树高。
+mistakes=若把写入动作提前到循环之前，会得到先序结果。孩子的先后顺序同样不能改变。
+pitch=我把每个节点的写入安排在递归退出前，天然保证孩子先于父亲出现。
+case=1 null 3 2 4 null 5 6 => [5, 6, 3, 2, 4, 1]
+case=[] => []
+case=5 => [5]
+case=1 null 2 3 null null 4 => [2, 4, 3, 1]
+run=String[] tokens=in.words(); in.check(tokens.length<=48,"层序输入至多 48 项。"); List<Solution.Node> originals=new ArrayList<>(); Solution.Node root=tokens.length==0 ? null : new Solution.Node(Integer.parseInt(tokens[0])); if (root!=null) originals.add(root); int p=1; for (int parent=0;p<tokens.length;parent++) {     in.check(parent<originals.size() && tokens[p++].equals("null"),"每组孩子前应有 null 和对应的父节点。");     while(p<tokens.length && !tokens[p].equals("null")) {         var next=new Solution.Node(Integer.parseInt(tokens[p++]));         originals.get(parent).children.add(next);         originals.add(next);     } } return s.postorder(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class Node { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        List<Node> children = new ArrayList<>(); // 有序保存孩子或邻接节点，不复制节点对象。
+        Node(int val) { this.val = val; } // 新建节点还没有连接。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public List<Integer> postorder(Node root) { // 按照孩子优先的后序遍历返回值列表。
+        //< __view.begin("").node("root", root).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(START, "从空结果开始。");
+        List<Integer> out = new ArrayList<>(); // 从空结果开始。
+        int size = visit(root,out); // 从根出发，记录写入总数。
+        //> __view.begin("").scalar("size", size).lane("out", RESULT, out).show().step(READ, "从根出发，记录写入总数。");
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回完整后序列表。");
+        return out; // 返回完整后序列表。
+    }
+    private int visit(Node node,List<Integer> out) { // 追加当前子树并返回写入个数。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(ENTER_FUNCTION, "空树没有可追加的节点。");
+        if (node==null) { // 空树没有可追加的节点。
+            //< __view.begin("").lane("out", RESULT, out).show().leave(0).step(RETURN_FUNCTION, "没有节点写入。");
+            return 0; // 没有节点写入。
+        }
+        int count = 1; // 先把当前根计入子树规模。
+        for (Node child:node.children) { // 按原来顺序遍历孩子。
+            count += visit(child,out); // 写完一棵孩子子树。
+            //> __view.begin("").node("child", child).scalar("count", count).lane("out", RESULT, out).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().step(READ, "写完一棵孩子子树。");
+        }
+        out.add(node.val); // 全部孩子处理完才能写根。
+        //> __view.begin("").node("node", node).lane("out", RESULT, out).adjacent(true, (Node __n) -> __n.val, q -> q.children).show().quiz("现在写入哪个节点值？", node.val, "全部孩子处理完才能写根。").step(WRITE, "全部孩子处理完才能写根。");
+        //< __view.begin("").scalar("count", count).show().leave(count).step(RETURN_FUNCTION, "向父层返回写入数量。");
+        return count; // 向父层返回写入数量。
+    }
