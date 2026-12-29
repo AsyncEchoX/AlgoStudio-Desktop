@@ -172,8 +172,12 @@ def exercise_catalog(names):
 
 def verify_handouts(library, exercises, ids):
     """Compare prompts, frequencies and the first runnable sample across the two packages."""
+    def resource(name):
+        # Match Catalog.read() when the Windows checkout stores CRLF resources.
+        return library.read(name).decode("utf-8").replace("\r\n", "\n")
+
     def rows(name, width):
-        fields = [s.split("\t") for s in library.read(name).decode("utf-8").splitlines() if s]
+        fields = [s.split("\t") for s in resource(name).splitlines() if s]
         check(all(len(row) == width and all(item.strip() for item in row) for row in fields), "Malformed " + name)
         return fields
 
@@ -211,7 +215,7 @@ def verify_handouts(library, exercises, ids):
         prefix = "AlgoStudio-Exercises/" + lesson + "/"
         handout = exercises.read(prefix + "README.md").decode("utf-8")
         check(all(s in handout for s in (labels[lesson], body, limits, note)), "Handout mismatch in " + lesson)
-        lesson_text = library.read(f"lessons/{lesson}.algo").decode("utf-8")
+        lesson_text = resource(f"lessons/{lesson}.algo")
         metadata = lesson_text.split("\n%%\n", 1)[0].splitlines()
         for field, title in (("scene", "练习目标"), ("pre", "先备知识"), ("idea", "解题思路"),
                              ("vars", "变量与不变量"), ("time", "复杂度"), ("boundary", "边界与误区"),
@@ -224,7 +228,7 @@ def verify_handouts(library, exercises, ids):
         check(handout.count("programmercarl.com") == int(bool(article)) and (not article or article in handout),
               "Tutorial mismatch in " + lesson)
         if lesson in ("exams-aggregate", "exams-correlated"):
-            sql = library.read(f"sql/{lesson}.sql").decode("utf-8").strip()
+            sql = resource(f"sql/{lesson}.sql").strip()
             check("~~~sql\n" + sql + "\n~~~" in handout, "SQL mismatch in " + lesson)
         linked += int(bool(article))
         for suffix in ("in", "out"):
