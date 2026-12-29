@@ -4,7 +4,7 @@ public:
         vector<long long> period = {a, b, c, 0, 0, 0, 0}; // @6
         for (int i = 3; i < 7; ++i) { // @7
             long long u = period[i - 3]; // @8
-            long v = period[i == 6 ? 2 : (i - 2) % 3]; // @9
+            long long v = period[i == 6 ? 2 : (i - 2) % 3]; // @9
             long long x = u; // @10
             long long y = v; // @11
             while (y != 0) { // @12
@@ -26,7 +26,7 @@ public:
         long long value = max(0, n - 4) * scale / upper; // @28
         long long count = 0; // @29
         for (int i = 0; i < 7; ++i) { // @30
-            long term = value / period[i]; // @31
+            long long term = value / period[i]; // @31
             if (i >= 3 && i < 6) { // @32
                 count -= term; // @33
             } else { // @34
@@ -34,9 +34,9 @@ public:
             }
         }
         while (count < n) { // @38
-            long x = (value / a + 1) * a; // @39
-            long y = (value / b + 1) * b; // @40
-            long z = (value / c + 1) * c; // @41
+            long long x = (value / a + 1) * a; // @39
+            long long y = (value / b + 1) * b; // @40
+            long long z = (value / c + 1) * c; // @41
             value = min(x, min(y, z)); // @42
             ++count; // @43
         }

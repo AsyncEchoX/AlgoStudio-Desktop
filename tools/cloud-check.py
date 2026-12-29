@@ -131,6 +131,11 @@ def courses(seen):
         samples += counts["case"]
         cpp = (RES / f"cpp/{lesson}.cpp").read_text(encoding="utf-8-sig")
         require(cpp.count("\n%%\n") == 1 and "// @" in cpp, lesson + " C++")
+        # Windows x64 uses LLP64. C++ long can silently narrow Java long calculations.
+        # Strip comments and literals before checking the solution and the exercise adapter.
+        code = re.sub(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', ' ', cpp, flags=re.S)
+        code = re.sub(r"\blong\s+(?:long|double)\b", " ", code)
+        require(not re.search(r"\blong\b", code), lesson + " C++: use long long or an explicit-width type")
         py = (RES / f"python/{lesson}.py").read_text(encoding="utf-8-sig")
         require(py.count("\n# %%\n") == 1 and "# @" in py, lesson + " Python")
         compile(py, lesson + ".py", "exec", dont_inherit=True)

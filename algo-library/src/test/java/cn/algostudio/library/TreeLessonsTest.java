@@ -8,6 +8,29 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class TreeLessonsTest {
+    @Test void repeatedTreeTracesKeepTheirNodeOrder() throws Exception {
+        // Each playback creates new node identities. Their allocation order must not change the board.
+        for (String id : List.of("ct875-stack", "ct886-parents", "ct887-set",
+                "ct888-merge", "ct888-votes", "ct1009-parents")) {
+            Lesson lesson = Catalog.get(id);
+            for (var example : lesson.examples()) {
+                Trace initial = lesson.algorithm().run(example.input());
+                for (int repeat = 0; repeat < 3; repeat++) {
+                    Trace replay = lesson.algorithm().run(example.input());
+                    assertEquals(initial.size(), replay.size(), id);
+                    for (int i = 0; i < initial.size(); i++) {
+                        Frame a = initial.at(i), b = replay.at(i);
+                        String point = id + " step " + (i + 1);
+                        assertEquals(a.line(), b.line(), point);
+                        assertEquals(a.board(), b.board(), point);
+                        assertEquals(a.vars(), b.vars(), point);
+                        assertEquals(a.stats(), b.stats(), point);
+                    }
+                }
+            }
+        }
+    }
+
     /** The reference uses complete-tree indices, independent of the lessons' node classes. */
     private static final class Sample {
         final SortedMap<Integer,Integer> keys = new TreeMap<>();

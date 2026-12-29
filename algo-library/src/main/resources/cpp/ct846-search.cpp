@@ -4,7 +4,7 @@ public:
         vector<long long> period = {a, b, c, 0, 0, 0, 0}; // @6
         for (int i = 3; i < 7; ++i) { // @7
             long long u = period[i - 3]; // @8
-            long v = period[i == 6 ? 2 : (i - 2) % 3]; // @9
+            long long v = period[i == 6 ? 2 : (i - 2) % 3]; // @9
             long long x = u; // @10
             long long y = v; // @11
             while (y != 0) { // @12
@@ -17,10 +17,10 @@ public:
         long long lo = 1; // @19
         long long hi = 1LL * n * min({a, b, c}); // @20
         while (lo < hi) { // @21
-            long value = (lo + hi) / 2; // @22
+            long long value = (lo + hi) / 2; // @22
             long long count = 0; // @23
             for (int i = 0; i < 7; ++i) { // @24
-                long term = value / period[i]; // @25
+                long long term = value / period[i]; // @25
                 if (i >= 3 && i < 6) { // @26
                     count -= term; // @27
                 } else { // @28

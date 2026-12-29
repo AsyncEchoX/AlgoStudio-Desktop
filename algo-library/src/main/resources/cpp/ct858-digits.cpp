@@ -7,7 +7,7 @@ public:
             weight = weight * 5 + 1; // @9
         }
         while (weight > 0) { // @11
-            long digit = target / weight; // @12
+            long long digit = target / weight; // @12
             if (digit >= 5) { // @13
                 return 0; // @14
             }

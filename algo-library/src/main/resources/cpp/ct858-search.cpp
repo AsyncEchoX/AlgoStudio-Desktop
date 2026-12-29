@@ -5,7 +5,7 @@ public:
         long long lo = 0; // @7
         long long hi = target; // @8
         while (lo <= hi) { // @9
-            long mid = (lo + hi) / 2; // @10
+            long long mid = (lo + hi) / 2; // @10
             long long q = mid; // @11
             long long zeros = 0; // @12
             while (q > 0) { // @13
