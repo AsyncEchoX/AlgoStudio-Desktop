@@ -1,0 +1,46 @@
+name=定长子串中元音的最大数目 · 滚动维护元音数
+topics=滑动窗口,字符串
+lc=1456
+slug=maximum-number-of-vowels-in-a-substring-of-given-length
+difficulty=2
+format=首行输入小写字母字符串，次行输入固定窗口长度，输出任一该长度子串中的最大元音数量。
+scene=把长度三的窗口从 abc 移到 bci，检查计数先增加哪一项再减少哪一项。
+pre=知道固定长度窗口的右端推进一位时，离开的下标与新下标恰好相差窗口长度。
+idea=逐个纳入新字符，若窗口已经超长就移除左端字符的贡献，窗口完整后用当前计数更新最大值。
+proof=加入和移出的字符恰是两个相邻等长窗口的差异，重复元音按各自位置独立计数。枚举所有完整窗口即可得到最大值。
+vars=count 表示当前窗口的元音数，i 是最新进入的位置，best 为已完成窗口中的最大计数。
+invariant=每次更新后 count 只包含截至 i 最后至多 k 个字符的元音贡献。
+time=O(n)，每个字符进入一次且至多离开一次，元音集合大小固定。
+space=O(1)，只需一个窗口计数器与五个固定元音。
+boundary=窗口长度为一时每次至多计一，等于原串长度时只在终点更新。
+mistakes=离开窗口的下标是 i 减 k，不能误删新窗口的首字符。
+pitch=我只保留当前窗口有几个元音，每次进一个出一个，计数与窗口同步更新，再对全部完整窗口取最大值。
+template=public int maxVowels(String s, int k) {\n    int n = s.length();\n    String vowels = "aeiou";\n    int best = 0;\n    int count = 0;\n    for (int i = 0; i < n; ++i) {\n        if (vowels.indexOf(s.charAt(i)) >= 0) {\n            ++count;\n        }\n        if (i >= k && vowels.indexOf(s.charAt(i - k)) >= 0) {\n            --count;\n        }\n        if (i + 1 >= k) {\n            best = Math.max(best, count);\n        }\n    }\n    return best;\n}
+case=abciiidef|3 => 3
+case=aeiou|2 => 2
+case=leetcode|3 => 2
+case=bcd|2 => 0
+run=String a=in.line(); in.check(a.matches("[a-z]{1,120}"),"请检查字符串长度和允许的字符。"); int b=in.range(in.num(),1,120); in.range(b,1,a.length()); return s.maxVowels(a, b);
+%%
+    public int maxVowels(String s, int k) { // 滚动维护元音数。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        String vowels = "aeiou"; // 列出五种元音。
+        int best = 0; // 最少可以没有元音。
+        int count = 0; // 初始窗口为空。
+        for (int i = 0; i < n; ++i) { // 向右纳入新字符。
+            //< t.quiz("进入窗口的是元音吗？",vowels.indexOf(s.charAt(i))>=0,"只检查五种小写元音。").step(COMPARE,"检查进入的字符。");
+            if (vowels.indexOf(s.charAt(i)) >= 0) { // 检查进入的字符。
+                ++count; // 新字符带来一次贡献。
+            }
+            if (i >= k && vowels.indexOf(s.charAt(i - k)) >= 0) { // 确认离开窗口的元音。
+                --count; // 去掉旧字符的贡献。
+            }
+            if (i + 1 >= k) { // 窗口已经完整。
+                best = Math.max(best, count); // 比较当前元音数。
+                //> t.row("原串",s).range(i+1-k,i+1).var("元音数",count).var("最佳",best).step(UPDATE_VARIABLE,"比较当前元音数。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

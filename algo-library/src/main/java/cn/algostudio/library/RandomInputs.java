@@ -3085,6 +3085,40 @@ public final class RandomInputs {
             case "ct1096-bound" -> lines("4 2 6 1 3 5 7",pick(1,7));
             case "ct1098-map" -> "/a="+pick(1,9)+" /a/b=2 /a /a/b /c";
             case "ct1099-prefix" -> lines("a ab c","abc "+word("abc",5));
+            default -> sample1101(id);
+        };
+    }
+
+    private String sample1101(String id) {
+        return switch (id) {
+            case "ct1101-parity" -> number(3,14);
+            case "ct1102-sides" -> lines(line(values(10,1,9)),pick(1,3));
+            case "ct1104-slide" -> lines(word("aeibcd",9),pick(1,6));
+            case "ct1109-end" -> {
+                int[][] a = new int[6][2];
+                for(int[] p:a){p[0]=pick(-5,8);p[1]=p[0]+pick(1,5);}
+                yield grid(a);
+            }
+            case "ct1103-paths" -> {
+                String[] words={"aab","aba","baa","bba","bab","abb","bbb"};
+                var chosen = new StringJoiner(" ");
+                for(String w:words)if(w.equals("bbb")||pick(0,3)>0)chosen.add(w);
+                yield lines("aaa","bbb",chosen.toString());
+            }
+            case "ct1106-states" -> {int d=pick(1,18);yield lines(pick(1,300),d,pick(d,100));}
+            case "ct1108-median" -> {
+                int[][] a=new int[pick(2,5)][pick(2,5)];
+                for(int i=0;i<a.length;i++)a[i]=values(a[i].length,0,1);
+                a[0][0]=1;yield grid(a);
+            }
+            case "ct1110-bfs" -> {
+                String a=word("abcd",7);
+                int[] order={0,1,2,3,4,5,6};shuffle(order);
+                var b=new StringBuilder();for(int i:order)b.append(a.charAt(i));
+                yield lines(a,b.toString());
+            }
+            case "ct1105-pair" -> lines(word("LRX",5),word("LRX",5));
+            case "ct1107-count" -> lines(word("xy",6),word("xy",6));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

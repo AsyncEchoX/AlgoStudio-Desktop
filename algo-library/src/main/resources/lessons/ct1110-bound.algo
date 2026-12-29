@@ -1,0 +1,79 @@
+name=相似度为 K 的字符串 · 下界剪枝深度搜索
+topics=图论,字符串
+format=两行分别输入原串和目标串，输出最少交换次数。
+lc=854
+slug=k-similar-strings
+difficulty=3
+boundary=演示长度为 1 至 8，字符仅为 a 至 f，两个串各字母出现次数必须相同。允许重复字母。若两串已经相同则返回零，最优交换方案不唯一时只返回次数。
+scene=已有一个可行交换次数时，用剩余错位数判断当前搜索分支还能不能更好。
+pre=交换一次最多修复两个错位，剩余错位数除以二向上取整就是额外交换次数下界。
+idea=显式栈深度优先枚举所有能修复首错位的交换。取长度减一为已知上界，若当前步数加下界已不能改进则剪枝，到达目标时更新上界。
+proof=区分相同字母的来源后，置换可以分环，环长减一就是该环所需交换数。最优匹配可使已对位置成单独环，交换首错位与其循环前驱可缩短该环一步。所有这种选择均被枚举。下界只排除不可能改进的分支。
+vars=stack 保存候选串，depth 保存对应交换次数，wrong 为错位数，best 为已有可行上界。
+invariant=栈中候选保留已修复的前缀，best 总是不小于真正最优次数。
+time=O(n² × n!)。每步至少固定一位，搜索节点至多为排列数量的常数倍，每节点最多复制 n 个串。
+space=O(n³) 上界。深度至多 n，每层至多留下 n 个兄弟状态，每个状态占 n 个字符。
+mistakes=下界向上取整，不能假定每次都修复两个位置。初值必须是一定可行的次数上界。
+pitch=我用深度优先搜索寻找更短方案，以错位数的一半向上取整做下界，及时跳过不可能改进的分支。
+template=public int kSimilarity(String s, String target) {\n    int n = s.length();\n    int best = n - 1;\n    Deque<String> stack = new ArrayDeque<>();\n    Deque<Integer> depth = new ArrayDeque<>();\n    stack.addLast(s);\n    depth.addLast(0);\n    while (!stack.isEmpty()) {\n        String cur = stack.removeLast();\n        int steps = depth.removeLast();\n        int wrong = 0;\n        int i = n;\n        for (int k = 0; k < n; ++k) {\n            if (cur.charAt(k) != target.charAt(k)) {\n                wrong += 1;\n                i = Math.min(i, k);\n            }\n        }\n        if (wrong == 0) {\n            best = Math.min(best, steps);\n        }\n        if (steps + (wrong + 1) / 2 < best) {\n            for (int j = i + 1; j < n; ++j) {\n                if (cur.charAt(j) == target.charAt(i) && cur.charAt(j) != target.charAt(j)) {\n                    char[] a = cur.toCharArray();\n                    a[i] = cur.charAt(j);\n                    a[j] = cur.charAt(i);\n                    String next = new String(a);\n                    stack.addLast(next);\n                    depth.addLast(steps + 1);\n                }\n            }\n        }\n    }\n    return best;\n}
+case=abc|cab => 2
+case=ab|ba => 1
+case=a|a => 0
+case=aabc|abca => 2
+case=abac|baca => 2
+run=String a=in.line(),b=in.line(); char[] x=a.toCharArray(),y=b.toCharArray();Arrays.sort(x);Arrays.sort(y);in.check(a.matches("[a-f]{1,8}")&&Arrays.equals(x,y),"两个字符串必须是合法变位词。"); return s.kSimilarity(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int kSimilarity(String s, String target) { // 显式栈深度优先枚举所有能修复首错位的交换。取长度减一为已知上界，若当前步数加下界已不能改进则剪枝，到达目标时更新上界。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入字符串长度是多少？", s.length(), "每个字符占一个位置。").step(START, "已有一个可行交换次数时，用剩余错位数判断当前搜索分支还能不能更好。");
+        int n = s.length(); // 读取原串长度。
+        //> __view.begin("").scalar("n",n).lane("s",STRING,s).show().quiz("原串共占几个编码单元？", n, "按输入编码单元计数。").step(UPDATE_VARIABLE, "读取原串长度。");
+        int best = n - 1; // 每次至少固定一位，最后一位自动正确。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "每次至少固定一位，最后一位自动正确。");
+        Deque<String> stack = new ArrayDeque<>(); // 保存待尝试的分支。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "保存待尝试的分支。");
+        Deque<Integer> depth = new ArrayDeque<>(); // 同步记录对应的交换步数。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "同步记录对应的交换步数。");
+        stack.addLast(s); // 根状态为原串。
+        //> __view.begin("").lane("stack",STACK,stack).show().step(UPDATE_VARIABLE, "根状态为原串。");
+        depth.addLast(0); // 进入搜索前没有交换。
+        //> __view.begin("").lane("depth",STACK,depth).show().step(UPDATE_VARIABLE, "进入搜索前没有交换。");
+        while (!stack.isEmpty()) { // 栈顶优先探索。
+        //> __view.begin("").scalar("best",best).show().step(ENTER_LOOP, "栈顶优先探索。");
+            String cur = stack.removeLast(); // 取出一个分支。
+            //> __view.begin("").lane("cur",STRING,cur).show().step(UPDATE_VARIABLE, "取出一个分支。");
+            int steps = depth.removeLast(); // 读取对应已用步数。
+            //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "读取对应已用步数。");
+            int wrong = 0; // 统计当前错位。
+            int i = n; // 暂时没有发现首错位。
+            for (int k = 0; k < n; ++k) { // 逐位检查。
+                if (cur.charAt(k) != target.charAt(k)) { // 这一位不同吗？
+                    wrong += 1; // 累计错位数量。
+                    i = Math.min(i, k); // 保留最早错位下标。
+                }
+            }
+            //< __view.begin("").scalar("wrong",wrong).show().step(COMPARE, "已经完全相同吗？");
+            if (wrong == 0) { // 已经完全相同吗？
+                best = Math.min(best, steps); // 记录可行解。
+                //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "记录可行解。");
+            }
+            //< __view.begin("").scalar("steps",steps).scalar("wrong",wrong).scalar("best",best).show().step(COMPARE, "乐观下界仍能改进答案吗？");
+            if (steps + (wrong + 1) / 2 < best) { // 乐观下界仍能改进答案吗？
+                for (int j = i + 1; j < n; ++j) { // 枚举首错位之后的供给位置。
+                    //< __view.begin("").lane("cur",STRING,cur,"i",i,"j",j).show().step(COMPARE, "该错位能提供首错位需要的字母吗？");
+                    if (cur.charAt(j) == target.charAt(i) && cur.charAt(j) != target.charAt(j)) { // 该错位能提供首错位需要的字母吗？
+                        char[] a = cur.toCharArray(); // 为当前分支复制字符。
+                        a[i] = cur.charAt(j); // 修复首个错位。
+                        a[j] = cur.charAt(i); // 完成两个位置的互换。
+                        String next = new String(a); // 得到下一状态。
+                        //> __view.begin("").lane("next",STRING,next).show().step(UPDATE_VARIABLE, "得到下一状态。");
+                        stack.addLast(next); // 记录可改进分支。
+                        //> __view.begin("").scalar("next",next).show().step(UPDATE_VARIABLE, "记录可改进分支。");
+                        depth.addLast(steps + 1); // 此分支多用一次交换。
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "搜索结束后上界即为最优值。");
+        return best; // 搜索结束后上界即为最优值。
+    }

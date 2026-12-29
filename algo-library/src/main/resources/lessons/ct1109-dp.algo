@@ -1,0 +1,45 @@
+name=最长数对链 · 按末数对求最长链
+topics=动态规划,基础算法
+lc=646
+slug=maximum-length-of-pair-chain
+difficulty=2
+format=输入一行数对，各对之间以分号分隔，每对两个数用空格分隔。输出能组成的最长严格数对链长度。
+scene=把三到四固定为最后一个数对，在它之前尝试哪些数对能够成为前驱。
+pre=理解任何合法数对链的左端必然严格递增，知道最长子序列可以按末位置建表。
+idea=按左端排序后，固定当前末数对，枚举所有更早且右端严格较小的前驱，用其链长加一更新。
+proof=合法前驱的左端小于其右端，右端又小于当前左端，所以排序后所有前驱必在前面。枚举末对和前驱就覆盖每一条合法链。
+vars=a 是按左端排序的数对，dp[i] 表示以第 i 对结尾的最长链，best 汇总各末对。
+invariant=计算当前位置之前，它能使用的每一个前驱都已确定自己的最优链长。
+time=O(n²)，排序后比较至多 n 乘 n 减一再除以二个前后组合。
+space=O(n)，保存数对副本和各末对的最优链长。
+boundary=单个数对本身是长度一的链，相同左端的数对不能互相连接。
+mistakes=允许重新排列数对，若直接套用输入顺序上的子序列递推会漏掉更长的链。
+pitch=我先按左端排出所有可接关系的先后次序，再固定末对寻找它能接上的最长前缀，最终对每个终点取最大值。
+template=public int findLongestChain(int[][] pairs) {\n    int n = pairs.length;\n    int[][] a = pairs.clone();\n    Arrays.sort(a, (x, y) -> Integer.compare(x[0], y[0]));\n    int[] dp = new int[n];\n    int best = 0;\n    for (int i = 0; i < n; ++i) {\n        dp[i] = 1;\n        for (int j = 0; j < i; ++j) {\n            if (a[j][1] < a[i][0]) {\n                dp[i] = Math.max(dp[i], dp[j] + 1);\n            }\n        }\n        best = Math.max(best, dp[i]);\n    }\n    return best;\n}
+case=1 2;2 3;3 4 => 2
+case=1 2;7 8;4 5 => 3
+case=-2 -1;-1 0 => 1
+case=1 2;1 2 => 1
+run=int[][] a=in.grid(); in.range(a.length,1,40); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,-1000,1000);  for(int[] row:a) in.check(row[0]<row[1],"数对必须严格递增。"); return s.findLongestChain(a);
+%%
+    public int findLongestChain(int[][] pairs) { // 按末数对求最长链。
+        int n = pairs.length; // 读取数对数量。
+        //> t.grid("数对",pairs,0,0).step(START,"读取数对数量。");
+        int[][] a = pairs.clone(); // 复制数对顺序。
+        Arrays.sort(a, (x, y) -> Integer.compare(x[0], y[0])); // 按左端递增排列。
+        int[] dp = new int[n]; // 保存以每个数对结尾的最长链。
+        int best = 0; // 尚未完成任何状态。
+        for (int i = 0; i < n; ++i) { // 固定最后一个数对。
+            dp[i] = 1; // 单独一对就构成合法链。
+            for (int j = 0; j < i; ++j) { // 尝试所有先前的数对。
+                //< t.quiz("可以把当前数对接在这个前驱后吗？",a[j][1]<a[i][0],"前驱右端必须比当前左端小。").step(COMPARE,"核对前后端点大小。");
+                if (a[j][1] < a[i][0]) { // 核对前后端点大小。
+                    dp[i] = Math.max(dp[i], dp[j] + 1); // 延长前驱末尾的最佳链。
+                }
+            }
+            best = Math.max(best, dp[i]); // 更新全局最长长度。
+            //> t.row("末对链长",dp).focus(i).var("最佳",best).step(UPDATE_DP,"更新全局最长长度。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

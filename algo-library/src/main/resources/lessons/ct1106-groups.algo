@@ -1,0 +1,57 @@
+name=可怜的小猪 · 按死亡数量分组计数
+topics=数学,动态规划
+format=三行依次输入桶数、饮用后死亡所需分钟数和总实验时间。输出最少需要的小猪数。
+lc=458
+slug=poor-pigs
+difficulty=3
+boundary=桶数为 1 至 1000，每轮耗时和总时间均为 1 至 100 分钟，总时间不少于一轮。只能利用完整轮次。只有一桶时无需安排小猪。
+scene=把全部观测记录按最终死亡的小猪数量分类，新加入一只会怎样改变每一类的数量？
+pre=新成员要么全程存活，要么在某一完整轮次死亡，两类互斥。
+idea=按死亡数量记录可区分状态数。增加一只时，倒序更新各档，原档保留存活情况，前一档乘轮数贡献死亡情况。求和达到桶数就停止。
+proof=按新增成员的状态分类不会重叠也不会遗漏。每桶指定一个不同的观测向量，让每只按向量指示的轮次取样或从不取样，即可实现全部区分。
+vars=ways 记录固定死亡数量下的向量数，pigs 是当前总只数，capacity 是所有类别的总容量。
+invariant=每轮后，ways 的每格都恰好统计了给定只数中对应死亡数量的全部向量。
+time=O(p² + 1)。每增加一只就更新所有可能的死亡档，p 是最小只数。
+space=O(p + 1)。本题至少一轮，千桶最多需要十只，表长固定为十一。
+mistakes=原地更新要倒序，否则会把新增成员计入多次。死亡数量相同但死亡时间不同也是不同状态。
+pitch=我把观察结果按死亡数分组，利用新增成员存活或在某轮死亡的选择倒推分组计数。
+template=public int poorPigs(int buckets, int die, int total) {\n    int rounds = total / die;\n    int pigs = 0;\n    int capacity = 1;\n    int[] ways = new int[11];\n    ways[0] = 1;\n    while (capacity < buckets) {\n        pigs += 1;\n        capacity = 1;\n        for (int step = 0; step < pigs; ++step) {\n            int k = pigs - step;\n            ways[k] += ways[k - 1] * rounds;\n            capacity += ways[k];\n        }\n    }\n    return pigs;\n}
+case=1000|15|60 => 5
+case=4|15|15 => 2
+case=4|15|30 => 2
+case=1|1|1 => 0
+case=9|10|29 => 2
+run=int b=in.range(in.num(),1,1000); int d=in.range(in.num(),1,100); int t=in.range(in.num(),d,100); return s.poorPigs(b,d,t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int poorPigs(int buckets, int die, int total) { // 按死亡数量记录可区分状态数。增加一只时，倒序更新各档，原档保留存活情况，前一档乘轮数贡献死亡情况。求和达到桶数就停止。
+        //< __view.begin("").scalar("buckets",buckets).show().quiz("输入的 buckets 是多少？", buckets, "读取对应的一行输入。").step(START, "把全部观测记录按最终死亡的小猪数量分类，新加入一只会怎样改变每一类的数量？");
+        int rounds = total / die; // 总时长只能安排整轮实验。
+        //> __view.begin("").scalar("total",total).scalar("die",die).scalar("rounds",rounds).show().quiz("rounds 的初值是多少？", rounds, "总时长只能安排整轮实验。").step(UPDATE_VARIABLE, "总时长只能安排整轮实验。");
+        int pigs = 0; // 尚未安排任何小猪。
+        //> __view.begin("").scalar("pigs",pigs).show().step(UPDATE_VARIABLE, "尚未安排任何小猪。");
+        int capacity = 1; // 零只也能确认唯一一桶。
+        //> __view.begin("").scalar("capacity",capacity).show().step(UPDATE_VARIABLE, "零只也能确认唯一一桶。");
+        int[] ways = new int[11]; // 一千桶即使只有一轮也只需十只。
+        //> __view.begin("").lane("ways",DP,ways).show().step(UPDATE_VARIABLE, "一千桶即使只有一轮也只需十只。");
+        ways[0] = 1; // 空观测向量只有一种。
+        //> __view.begin("").lane("ways",DP,ways).show().step(WRITE, "空观测向量只有一种。");
+        while (capacity < buckets) { // 可区分的桶数仍然不足吗？
+        //> __view.begin("").scalar("capacity",capacity).scalar("buckets",buckets).show().step(ENTER_LOOP, "可区分的桶数仍然不足吗？");
+            pigs += 1; // 增加一只小猪。
+            //> __view.begin("").scalar("pigs",pigs).show().step(UPDATE_VARIABLE, "增加一只小猪。");
+            capacity = 1; // 全部存活恰有一种可能。
+            //> __view.begin("").scalar("capacity",capacity).show().step(UPDATE_VARIABLE, "全部存活恰有一种可能。");
+            for (int step = 0; step < pigs; ++step) { // 从最多死亡数倒序更新。
+            //> __view.begin("").scalar("step",step).show().step(ENTER_LOOP, "从最多死亡数倒序更新。");
+                int k = pigs - step; // 当前档目标死亡数量。
+                //> __view.begin("").scalar("k",k).show().step(UPDATE_VARIABLE, "当前档目标死亡数量。");
+                ways[k] += ways[k - 1] * rounds; // 若新增者死亡，则可在任意完整轮次发生。
+                //> __view.begin("").lane("ways",DP,ways,"k",k).show().step(WRITE, "若新增者死亡，则可在任意完整轮次发生。");
+                capacity += ways[k]; // 加入这档观测结果的总数。
+                //> __view.begin("").scalar("capacity",capacity).show().step(UPDATE_VARIABLE, "加入这档观测结果的总数。");
+            }
+        }
+        //< __view.begin("").scalar("pigs",pigs).show().step(RETURN_FUNCTION, "返回首次满足容量要求的小猪数。");
+        return pigs; // 返回首次满足容量要求的小猪数。
+    }

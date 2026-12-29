@@ -1,0 +1,49 @@
+name=漂亮数组 · 下标低位优先排序
+topics=数学,技巧
+lc=932
+slug=beautiful-array
+difficulty=2
+format=输入正整数 n，输出一到 n 的任意漂亮排列。示例使用奇数组在前的构造顺序。
+scene=将一到四先减一，再把每个数写成两位二进制，从最低位开始比较这些位串。
+pre=理解二进制最低不同位，以及低若干位相同的数字在低位优先的排序中会连续出现。
+idea=对零到二的幂减一的每个排序编号反转固定位数得到候选值，过滤掉不小于 n 的候选，最后统一加一。
+proof=若左右两数首次不同在第 b 位，它们低 b 位相同，排在中间的数也必须同低 b 位。去掉相同低位并除以二的 b 次幂后，两端奇偶不同，不能以该中间数为平均值。
+vars=limit 为覆盖 n 的最小二次幂，width 表示二进制位数，x 是反转后的零基候选。
+invariant=按编号递增取反转值，已经输出的项正好是低位优先字典序中前若干个合法值。
+time=O(n log(n+1))，编号数小于两倍目标，每次反转至多对数位。
+space=O(1) 额外空间，另有 O(n) 结果数组。
+boundary=n 为一时位数为零，编号零仍会被映射为一。非二次幂时要过滤多余编号。
+mistakes=反转必须保留固定位数的前导零，不能按每个编号的实际长度处理。
+pitch=我按低位优先的顺序排好零基数值。任意两端以及其中间项共享相同的低位前缀，去掉它后用奇偶性排除等差关系。
+template=public int[] beautifulArray(int n) {\n    int limit = 1;\n    int width = 0;\n    while (limit < n) {\n        limit *= 2;\n        ++width;\n    }\n    int[] ans = new int[n];\n    int at = 0;\n    for (int i = 0; i < limit; ++i) {\n        int x = 0;\n        for (int b = 0; b < width; ++b) {\n            x = 2 * x + ((i >> b) & 1);\n        }\n        if (x < n) {\n            ans[at] = x + 1;\n            ++at;\n        }\n    }\n    return ans;\n}
+case=4 => [1, 3, 2, 4]
+case=5 => [1, 5, 3, 2, 4]
+case=1 => [1]
+case=3 => [1, 3, 2]
+run=int a=in.range(in.num(),1,100); return s.beautifulArray(a);
+%%
+    public int[] beautifulArray(int n) { // 下标低位优先排序。
+        int limit = 1; // 寻找覆盖全部编号的二次幂。
+        //> t.row("目标长度",new int[]{n}).step(START,"寻找覆盖全部编号的二次幂。");
+        int width = 0; // 记录统一的位数。
+        while (limit < n) { // 仍需一个更高位。
+            limit *= 2; // 将编号范围扩大一倍。
+            ++width; // 增加一位。
+        }
+        int[] ans = new int[n]; // 保存一基数值。
+        int at = 0; // 已保留的项数。
+        for (int i = 0; i < limit; ++i) { // 按反转键的大小顺序枚举。
+            int x = 0; // 准备反转固定位数。
+            for (int b = 0; b < width; ++b) { // 由低到高读取编号各位。
+                x = 2 * x + ((i >> b) & 1); // 把读出的位追加到反转值尾部。
+            }
+            //< t.quiz("反转值对应的数属于目标范围吗？",x<n,"零基编号必须小于目标长度。").step(COMPARE,"检查是否为有效的零基编号。");
+            if (x < n) { // 检查是否为有效的零基编号。
+                ans[at] = x + 1; // 恢复一基数值。
+                //> t.row("漂亮排列",ans).focus(at).var("反转编号",x).step(WRITE,"恢复一基数值。");
+                ++at; // 继续填下一项。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"返回结果。");
+        return ans; // 返回结果。
+    }

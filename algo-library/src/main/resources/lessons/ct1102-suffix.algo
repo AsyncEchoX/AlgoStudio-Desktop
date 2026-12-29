@@ -1,0 +1,67 @@
+name=三个无重叠子数组的最大和 · 按剩余窗口数倒推还原
+topics=动态规划
+lc=689
+slug=maximum-sum-of-3-non-overlapping-subarrays
+difficulty=3
+format=首行输入正整数数组，次行输入每段长度 k，输出总和最大的三个不重叠窗口的零基起点列表，同和取字典序最小。
+scene=如果还剩两个窗口要选，比较在当前下标取第一段与跳过它分别留下什么子问题。
+pre=知道一段被选中后下一段起点至少向后移动 k 位，理解后缀动态规划的依赖方向。
+idea=按还需选择的段数和可用后缀起点求最大和。还原时若从当前位置取一段能达到最优值，就立刻选它，否则跳过当前位置。
+proof=首个可用起点只有选或不选两种，取较大总和即可。并列时选择当前位置让首个不同下标最小，随后在剩余后缀中重复即可。
+vars=dp[c][i] 是从 i 开始还要选 c 段的最大和，pos 是还原时允许的最早起点。
+invariant=每个参与计算的后缀都放得下所需窗口，已确定的起点既能达到全局最优又是可行的最早选择。
+time=O(3n)，每一层从右向左扫描一次，还原时起点只前进。
+space=O(3n)，保留各个段数的后缀表与窗口和。
+boundary=恰好只够容纳剩余窗口时必须选当前位置，不应引用不够长的后缀。
+mistakes=还原时判断取窗能否达到最优值，不要求严格优于跳过，避免错过较小的首下标。
+pitch=我把问题拆成后缀上还要选几段，先解最大总和，再从左到右找能维持最优的最早起点。
+template=public int[] maxSumOfThreeSubarrays(int[] nums, int k) {\n    int n = nums.length;\n    int m = n - k + 1;\n    int[] sum = new int[m];\n    int value = 0;\n    for (int i = 0; i < n; ++i) {\n        value += nums[i];\n        if (i >= k) {\n            value -= nums[i - k];\n        }\n        if (i >= k - 1) {\n            sum[i - k + 1] = value;\n        }\n    }\n    int[][] dp = new int[4][n + 1];\n    for (int c = 1; c <= 3; ++c) {\n        int last = n - c * k;\n        for (int i = last; i >= 0; --i) {\n            dp[c][i] = sum[i] + dp[c - 1][i + k];\n            if (i < last) {\n                dp[c][i] = Math.max(dp[c][i], dp[c][i + 1]);\n            }\n        }\n    }\n    int[] ans = new int[3];\n    int pos = 0;\n    int c = 3;\n    while (c > 0) {\n        int take = sum[pos] + dp[c - 1][pos + k];\n        if (take == dp[c][pos]) {\n            ans[3 - c] = pos;\n            pos += k;\n            --c;\n        } else {\n            ++pos;\n        }\n    }\n    return ans;\n}
+case=1 2 1 2 6 7 5 1|2 => [0, 3, 5]
+case=1 1 1 1|1 => [0, 1, 2]
+case=1 2 3 4 5 6|2 => [0, 2, 4]
+run=int[] a=in.ints(); in.range(a.length,3,100); for(int z:a) in.range(z,1,65535); int b=in.range(in.num(),1,33); in.check(3*b<=a.length,"需要容纳三个窗口。"); return s.maxSumOfThreeSubarrays(a, b);
+%%
+    public int[] maxSumOfThreeSubarrays(int[] nums, int k) { // 按剩余窗口数倒推还原。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int m = n - k + 1; // 可能的窗口起点数。
+        int[] sum = new int[m]; // 按起点保存窗口和。
+        int value = 0; // 滚动维护长度为 k 的窗口。
+        for (int i = 0; i < n; ++i) { // 逐项扩展右端。
+            value += nums[i]; // 加入新元素。
+            if (i >= k) { // 超出固定长度。
+                value -= nums[i - k]; // 移除过期元素。
+            }
+            if (i >= k - 1) { // 刚好收满一个窗口。
+                sum[i - k + 1] = value; // 按起点存储总和。
+            }
+        }
+        int[][] dp = new int[4][n + 1]; // 选零段时收益为零。
+        for (int c = 1; c <= 3; ++c) { // 逐层增加所需窗口个数。
+            int last = n - c * k; // 最晚仍能放下所有窗口的起点。
+            for (int i = last; i >= 0; --i) { // 从右向左计算后缀。
+                dp[c][i] = sum[i] + dp[c - 1][i + k]; // 选择本窗口后跳过它的全部位置。
+                if (i < last) { // 还有空间时才允许跳过。
+                    dp[c][i] = Math.max(dp[c][i], dp[c][i + 1]); // 与跳过当前起点比较。
+                    //> t.row("后缀最优",dp[c]).focus(i).var("段数",c).step(UPDATE_DP,"与跳过当前起点比较。");
+                }
+            }
+        }
+        int[] ans = new int[3]; // 按顺序还原起点。
+        int pos = 0; // 从首项开始寻找。
+        int c = 3; // 还需选择三段。
+        while (c > 0) { // 直到三个起点全部确定。
+            int take = sum[pos] + dp[c - 1][pos + k]; // 计算选择当前起点的收益。
+            //< t.quiz("可以立即选这个起点吗？",take==dp[c][pos],"取窗达到最优值就选最早的当前位置。").step(COMPARE,"同样最优时优先当前起点。");
+            if (take == dp[c][pos]) { // 同样最优时优先当前起点。
+                ans[3 - c] = pos; // 保留当前窗口。
+                //> t.row("答案",ans).focus(3-c).step(WRITE,"保留当前窗口。");
+                pos += k; // 下一窗口不能重叠。
+                --c; // 少选一段。
+            } else { // 当前起点不可能最优。
+                ++pos; // 尝试下一个起点。
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"返回结果。");
+        return ans; // 返回结果。
+    }

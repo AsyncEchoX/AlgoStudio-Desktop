@@ -1,0 +1,42 @@
+name=最长数对链 · 最早结束优先
+topics=贪心,基础算法
+lc=646
+slug=maximum-length-of-pair-chain
+difficulty=2
+format=输入一行数对，各对之间以分号分隔，每对两个数用空格分隔。输出能组成的最长严格数对链长度。
+scene=先选一到五或一到二，比较哪一个选择后还能接入三到四。
+pre=理解区间调度的交换论证，能用最后一个右端点判断接续资格。
+idea=按右端从小到大排列所有数对，只要新左端严格大于已选最后右端就接入。
+proof=对任意最优链，可把首对换成所有候选中最早结束的数对，原来的第二对仍能相接。对其余可用数对反复应用就得到贪心链。
+vars=a 按右端排序，end 是已选末对右端，count 是已选数对个数。
+invariant=扫描中每次接入都是所有可接数对中结束最早者，当前前缀仍能扩展为最长链。
+time=O(n log n)，按结束位置排序占主导。
+space=O(n)，保存原输入的排序副本。
+boundary=所有数对相互重叠时仍能选一个，零以下的右端点同样可以成为首选。
+mistakes=前后端点相等时不符合严格小于要求，不能直接使用允许接触的区间规则。
+pitch=我先保证每次选择都尽量早结束，用交换论证说明不会损失后续机会，再按结束时间排序扫描即可。
+template=public int findLongestChain(int[][] pairs) {\n    int n = pairs.length;\n    int[][] a = pairs.clone();\n    Arrays.sort(a, (x, y) -> Integer.compare(x[1], y[1]));\n    int end = -1001;\n    int count = 0;\n    for (int i = 0; i < n; ++i) {\n        if (a[i][0] > end) {\n            end = a[i][1];\n            ++count;\n        }\n    }\n    return count;\n}
+case=1 2;2 3;3 4 => 2
+case=1 2;7 8;4 5 => 3
+case=-2 -1;-1 0 => 1
+case=1 2;1 2 => 1
+run=int[][] a=in.grid(); in.range(a.length,1,40); in.range(a[0].length,2,2); for(int[] row:a) for(int v:row) in.range(v,-1000,1000);  for(int[] row:a) in.check(row[0]<row[1],"数对必须严格递增。"); return s.findLongestChain(a);
+%%
+    public int findLongestChain(int[][] pairs) { // 最早结束优先。
+        int n = pairs.length; // 读取数对数量。
+        //> t.grid("数对",pairs,0,0).step(START,"读取数对数量。");
+        int[][] a = pairs.clone(); // 复制数对顺序。
+        Arrays.sort(a, (x, y) -> Integer.compare(x[1], y[1])); // 按右端从小到大排列。
+        int end = -1001; // 比所有合法左端更小。
+        int count = 0; // 初始没有选数对。
+        for (int i = 0; i < n; ++i) { // 逐个考察结束较早的数对。
+            //< t.grid("有序数对",a,i,0).quiz("当前数对可以接入吗？",a[i][0]>end,"左端必须严格大于上个右端。").step(COMPARE,"要求严格分离。");
+            if (a[i][0] > end) { // 要求严格分离。
+                end = a[i][1]; // 更新末对右端。
+                ++count; // 计入链长。
+                //> t.var("右端",end).var("链长",count).step(UPDATE_VARIABLE,"计入链长。");
+            }
+        }
+        //< t.var("数量",count).step(RETURN_FUNCTION,"返回最多能选的数对数。");
+        return count; // 返回最多能选的数对数。
+    }

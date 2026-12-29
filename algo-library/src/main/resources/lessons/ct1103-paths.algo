@@ -1,0 +1,124 @@
+name=单词接龙 II · 保存同层路径的广搜
+topics=图论,栈队列与堆
+format=三行依次输入起始词、目标词和空格分隔的词典，空词典写 []。输出按字典序排列的全部最短序列。
+lc=126
+slug=word-ladder-ii
+difficulty=3
+boundary=首尾是不同的小写单词，所有单词等长且长度为 1 至 6。词典包含 0 至 10 个互异小写单词，起始词可以不在词典中，目标词必须在词典中才能到达。原题允许任意顺序，演示按路径中字母的字典序输出。
+scene=两条等长路径第一次汇合在同一个词上时，怎样保留它们各自的来路？
+pre=相差一个字母的词相邻，一次变换就是一条等权边。
+idea=按字典序建图，用队列保存完整下标路径。首次到达记录距离，同层到达也可入队。目标首次出现后只处理这一层的答案。
+proof=广搜按长度递增。最短路径的每个前缀也最短，所以只跳过更长到达不会漏解。相同长度的不同前缀分别入队，邻居按字典序展开，所有目标序列按序出现。
+vars=edge 标记相邻词，dist 是首次到达所用步数，q 保存待扩展路径，limit 为已知最短长度。
+invariant=每条入队路径都是到其末词的最短前缀，出队步数不会下降。
+time=O(n²L + Pn)。词长 L，n 为不同词数，P 为入队路径数。逐对建图后每条路径扫描邻居并复制，P 可能呈指数增长。
+space=O(n² + Pn)。包含邻接矩阵、队列中的路径副本和输出。
+mistakes=不能在第一次入队后彻底封锁该词。同层到达仍有不同的最短前缀。
+pitch=我让每条最短前缀独立排队，只排除严格更长的到达，收齐目标层所有路径。
+template=public List<List<String>> findLadders(String begin, String end, String[] words) {\n    int n = begin.length();\n    List<List<String>> out = new ArrayList<>();\n    List<String> dict = new ArrayList<>(Arrays.asList(words));\n    if (!dict.contains(end)) {\n        return out;\n    }\n    if (!dict.contains(begin)) {\n        dict.add(begin);\n    }\n    Collections.sort(dict);\n    int size = dict.size();\n    int source = dict.indexOf(begin);\n    int target = dict.indexOf(end);\n    int[][] edge = new int[size][size];\n    for (int i = 0; i < size; ++i) {\n        for (int j = 0; j < size; ++j) {\n            int diff = 0;\n            for (int k = 0; k < n; ++k) {\n                if (dict.get(i).charAt(k) != dict.get(j).charAt(k)) {\n                    diff += 1;\n                }\n            }\n            if (diff == 1) {\n                edge[i][j] = 1;\n            }\n        }\n    }\n    int[] dist = new int[size];\n    for (int i = 0; i < size; ++i) {\n        dist[i] = size;\n    }\n    dist[source] = 0;\n    int limit = size;\n    Deque<List<Integer>> q = new ArrayDeque<>();\n    q.addLast(List.of(source));\n    while (!q.isEmpty()) {\n        List<Integer> path = q.removeFirst();\n        int u = path.get(path.size()-1);\n        int steps = path.size() - 1;\n        if (steps > limit) {\n            break;\n        }\n        if (u == target) {\n            limit = steps;\n            List<String> row = new ArrayList<>();\n            for (int v : path) {\n                row.add(dict.get(v));\n            }\n            out.add(row);\n        }\n        else {\n            for (int v = 0; v < size; ++v) {\n                if (steps < limit && edge[u][v] == 1 && steps + 1 <= dist[v]) {\n                    dist[v] = steps + 1;\n                    List<Integer> extended = new ArrayList<>(path);\n                    extended.add(v);\n                    q.addLast(extended);\n                }\n            }\n        }\n    }\n    return out;\n}
+case=hit|cog|hot dot dog lot log cog => [[hit, hot, dot, dog, cog], [hit, hot, lot, log, cog]]
+case=hit|cog|hot dot dog => []
+case=a|b|b c => [[a, b]]
+case=ab|ba|ab aa bb ba => [[ab, aa, ba], [ab, bb, ba]]
+case=aaa|bbb|bbb => []
+run=String a=in.line(),b=in.line();String[] ws=in.words(); in.check(a.matches("[a-z]{1,6}")&&b.matches("[a-z]{1,6}")&&a.length()==b.length()&&!a.equals(b)&&ws.length<=10&&new HashSet<>(Arrays.asList(ws)).size()==ws.length,"首尾词或词典无效。"); for(String w:ws)in.check(w.matches("[a-z]+")&&w.length()==a.length(),"单词格式有误。"); return s.findLadders(a,b,ws);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<List<String>> findLadders(String begin, String end, String[] words) { // 按字典序建图，用队列保存完整下标路径。首次到达记录距离，同层到达也可入队。目标首次出现后只处理这一层的答案。
+        //< __view.begin("").lane("begin",STRING,begin).lane("words",ARRAY,words).show().quiz("输入了几个单词？", words.length, "重复项也要计入。").step(START, "两条等长路径第一次汇合在同一个词上时，怎样保留它们各自的来路？");
+        int n = begin.length(); // 读取字符串长度。
+        //> __view.begin("").lane("begin",STRING,begin).scalar("n",n).show().quiz("字符串有多少个字符？", n, "每个字母占一个位置。").step(UPDATE_VARIABLE, "读取字符串长度。");
+        List<List<String>> out = new ArrayList<>(); // 按词序收集全部最短答案。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按词序收集全部最短答案。");
+        List<String> dict = new ArrayList<>(Arrays.asList(words)); // 使用局部词表建图。
+        //> __view.begin("").lane("dict",ARRAY,dict).show().step(UPDATE_VARIABLE, "使用局部词表建图。");
+        //< __view.begin("").scalar("end",end).show().step(COMPARE, "目标缺失时最后一步无法完成。");
+        if (!dict.contains(end)) { // 目标缺失时最后一步无法完成。
+            //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回空列表。");
+            return out; // 返回空列表。
+        }
+        //< __view.begin("").scalar("begin",begin).show().step(COMPARE, "是否需要登记额外的起点？");
+        if (!dict.contains(begin)) { // 是否需要登记额外的起点？
+            dict.add(begin); // 起点可以不在原词典中。
+            //> __view.begin("").lane("dict",ARRAY,dict).show().step(UPDATE_VARIABLE, "起点可以不在原词典中。");
+        }
+        Collections.sort(dict); // 统一按字典序确定邻居顺序。
+        //> __view.begin("").lane("dict",ARRAY,dict).show().step(UPDATE_VARIABLE, "统一按字典序确定邻居顺序。");
+        int size = dict.size(); // 图中不同词的数量。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "图中不同词的数量。");
+        int source = dict.indexOf(begin); // 查找起点。
+        //> __view.begin("").scalar("source",source).show().step(UPDATE_VARIABLE, "查找起点。");
+        int target = dict.indexOf(end); // 查找终点。
+        //> __view.begin("").scalar("target",target).show().step(UPDATE_VARIABLE, "查找终点。");
+        int[][] edge = new int[size][size]; // 建立词对关系矩阵。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "建立词对关系矩阵。");
+        for (int i = 0; i < size; ++i) { // 选取出发词。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "选取出发词。");
+            for (int j = 0; j < size; ++j) { // 比较另一单词。
+                int diff = 0; // 统计不相同的位置数。
+                for (int k = 0; k < n; ++k) { // 逐位比较。
+                    if (dict.get(i).charAt(k) != dict.get(j).charAt(k)) { // 两个位置不同吗？
+                        diff += 1; // 增加一处差异。
+                    }
+                }
+                //< __view.begin("").scalar("diff",diff).show().step(COMPARE, "是否只需改变一个字母？");
+                if (diff == 1) { // 是否只需改变一个字母？
+                    edge[i][j] = 1; // 建立直接变换关系。
+                    //> __view.begin("").grid("edge",edge,i,j).show().step(WRITE, "建立直接变换关系。");
+                }
+            }
+        }
+        int[] dist = new int[size]; // 准备保存首次到达步数。
+        //> __view.begin("").lane("dist",ARRAY,dist).show().step(UPDATE_VARIABLE, "准备保存首次到达步数。");
+        for (int i = 0; i < size; ++i) { // 暂时没有到达其它词。
+            dist[i] = size; // 用超过简单路径上界的值表示无穷。
+        }
+        dist[source] = 0; // 从起点到自身不需要变化。
+        //> __view.begin("").lane("dist",ARRAY,dist,"source",source).show().step(WRITE, "从起点到自身不需要变化。");
+        int limit = size; // 尚未找到最短目标路径。
+        //> __view.begin("").scalar("limit",limit).show().step(UPDATE_VARIABLE, "尚未找到最短目标路径。");
+        Deque<List<Integer>> q = new ArrayDeque<>(); // 按路径长度排队。
+        //> __view.begin("").scalar("source",source).show().step(UPDATE_VARIABLE, "按路径长度排队。");
+        q.addLast(List.of(source)); // 首条路径只含起点。
+        //> __view.begin("").scalar("source",source).show().step(UPDATE_VARIABLE, "首条路径只含起点。");
+        while (!q.isEmpty()) { // 队中还有候选前缀吗？
+        //> __view.begin("").scalar("target",target).show().step(ENTER_LOOP, "队中还有候选前缀吗？");
+            List<Integer> path = q.removeFirst(); // 取出最早入队的路径。
+            //> __view.begin("").lane("path",ARRAY,path).show().step(UPDATE_VARIABLE, "取出最早入队的路径。");
+            int u = path.get(path.size()-1); // 获取末尾单词。
+            //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "获取末尾单词。");
+            int steps = path.size() - 1; // 当前已变换几次。
+            //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "当前已变换几次。");
+            //< __view.begin("").scalar("steps",steps).scalar("limit",limit).show().step(COMPARE, "是否已越过最短解所在层？");
+            if (steps > limit) { // 是否已越过最短解所在层？
+                //< __view.begin("").scalar("steps",steps).show().step(EXIT_LOOP, "后续路径不再需要检查。");
+                break; // 后续路径不再需要检查。
+            }
+            //< __view.begin("").scalar("u",u).scalar("target",target).show().step(COMPARE, "已经到达目标词吗？");
+            if (u == target) { // 已经到达目标词吗？
+                limit = steps; // 锁定答案所在层。
+                //> __view.begin("").scalar("limit",limit).show().step(UPDATE_VARIABLE, "锁定答案所在层。");
+                List<String> row = new ArrayList<>(); // 准备还原词序。
+                //> __view.begin("").lane("path",ARRAY,path).show().step(UPDATE_VARIABLE, "准备还原词序。");
+                for (int v : path) { // 逐个读出路径下标。
+                    row.add(dict.get(v)); // 把下标替换为原单词。
+                }
+                out.add(row); // 保存一条完整最短路径。
+                //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "保存一条完整最短路径。");
+            }
+            else { // 未命中时考虑接入一个新词。
+                for (int v = 0; v < size; ++v) { // 按字典序检查后继词。
+                    if (steps < limit && edge[u][v] == 1 && steps + 1 <= dist[v]) { // 只扩展首次或同层到达的邻词。
+                        dist[v] = steps + 1; // 同一层可保留多个前驱。
+                        //> __view.begin("").lane("dist",ARRAY,dist,"v",v).show().step(WRITE, "同一层可保留多个前驱。");
+                        List<Integer> extended = new ArrayList<>(path); // 复制前缀以免不同分支互相覆盖。
+                        extended.add(v); // 接上新的末词。
+                        //> __view.begin("").lane("extended",ARRAY,extended).show().step(UPDATE_VARIABLE, "接上新的末词。");
+                        q.addLast(extended); // 放入下一层。
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回全部最短转换序列。");
+        return out; // 返回全部最短转换序列。
+    }

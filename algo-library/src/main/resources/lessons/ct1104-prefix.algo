@@ -1,0 +1,45 @@
+name=定长子串中元音的最大数目 · 用元音前缀和求差
+topics=字符串,数组与双指针
+lc=1456
+slug=maximum-number-of-vowels-in-a-substring-of-given-length
+difficulty=2
+format=首行输入小写字母字符串，次行输入固定窗口长度，输出任一该长度子串中的最大元音数量。
+scene=给字符串的每个间隙标上此前的元音数量，用两个间隙的数字求中间一段的元音数。
+pre=了解前缀计数的下标表示字符个数，取差可以查询任意半开区间。
+idea=把元音视为一，其余字符视为零，建长度多一的前缀表，枚举所有起点并对长度 k 的前缀差取最大值。
+proof=截至右边界的累计量包含左边界之前的所有元音，减去这部分后恰好只剩窗口内的元音。枚举起点不会漏掉任何窗口。
+vars=prefix[i] 为前 i 个字符中的元音数，l 是窗口左端，count 为本段前缀差。
+invariant=查表前每个前缀都已计算，扫描起点时 best 是此前查询过的所有区间的最大计数。
+time=O(n)，一次构造前缀表，一次枚举窗口。
+space=O(n)，保存所有前缀的元音数。
+boundary=首个窗口从空前缀开始，最后一个窗口右边界必须允许等于字符串长度。
+mistakes=前缀表按长度编号，右边界用左端加 k，不需要再减一。
+pitch=我把字符映射成零一贡献并做前缀计数，每个等长区间只需查两个位置做差，也方便继续查询其他窗口。
+template=public int maxVowels(String s, int k) {\n    int n = s.length();\n    String vowels = "aeiou";\n    int best = 0;\n    int[] prefix = new int[n + 1];\n    for (int i = 0; i < n; ++i) {\n        prefix[i + 1] = prefix[i];\n        if (vowels.indexOf(s.charAt(i)) >= 0) {\n            ++prefix[i + 1];\n        }\n    }\n    for (int l = 0; l <= n - k; ++l) {\n        int count = prefix[l + k] - prefix[l];\n        best = Math.max(best, count);\n    }\n    return best;\n}
+case=abciiidef|3 => 3
+case=aeiou|2 => 2
+case=leetcode|3 => 2
+case=bcd|2 => 0
+run=String a=in.line(); in.check(a.matches("[a-z]{1,120}"),"请检查字符串长度和允许的字符。"); int b=in.range(in.num(),1,120); in.range(b,1,a.length()); return s.maxVowels(a, b);
+%%
+    public int maxVowels(String s, int k) { // 用元音前缀和求差。
+        int n = s.length(); // 读取字符串长度。
+        //> t.row("原串",s).var("n",n).step(START,"读取字符串长度。");
+        String vowels = "aeiou"; // 列出五种元音。
+        int best = 0; // 最少可以没有元音。
+        int[] prefix = new int[n + 1]; // 空前缀计数为零。
+        for (int i = 0; i < n; ++i) { // 建立所有前缀。
+            prefix[i + 1] = prefix[i]; // 先继承已有计数。
+            if (vowels.indexOf(s.charAt(i)) >= 0) { // 遇到元音就增加贡献。
+                ++prefix[i + 1]; // 当前前缀多一个元音。
+            }
+        }
+        for (int l = 0; l <= n - k; ++l) { // 遍历可容纳完整窗口的起点。
+            int count = prefix[l + k] - prefix[l]; // 扣除窗口之前的计数。
+            //> t.row("元音前缀",prefix).focus(l,l+k).var("窗口计数",count).step(READ,"扣除窗口之前的计数。");
+            //< t.quiz("这个窗口全部是元音吗？",count==k,"元音数量与窗口长度相同才是全元音。").step(COMPARE,"保留最高计数。");
+            best = Math.max(best, count); // 保留最高计数。
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

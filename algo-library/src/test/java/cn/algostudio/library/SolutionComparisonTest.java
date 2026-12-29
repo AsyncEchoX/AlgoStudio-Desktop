@@ -314,6 +314,21 @@ class SolutionComparisonTest {
                     }
                     assertEquals(decoded.size(),new HashSet<>(decoded.values()).size(),label);
                 }
+            }else if(entry.rank()==1101){
+                int n=Integer.parseInt(input.strip());
+                for(String answer:List.of(a,b)){
+                    int[] p=ints(answer);
+                    assertEquals(n,p.length,label);
+                    int[] pos=new int[n+1];
+                    for(int i=0;i<n;i++){
+                        assertTrue(p[i]>=1 && p[i]<=n && pos[p[i]]==0,label);
+                        pos[p[i]]=i+1;
+                    }
+                    for(int i=0;i<n;i++) for(int j=i+2;j<n;j++){
+                        int sum=p[i]+p[j];
+                        if(sum%2==0) assertFalse(pos[sum/2]>i+1 && pos[sum/2]<j+1,label);
+                    }
+                }
             }else if(Set.of(161,180,347,359,445,461,487).contains(entry.rank())){
                 for(String result:List.of(a,b))verifyChoice(entry.rank(),input,result,label);
             }else if(UNORDERED.contains(entry.rank())){

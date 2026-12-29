@@ -95,4 +95,13 @@ class PracticeAnswersTest {
                 "[0,1,2,6,2]","[0,1,4,6,6]","[0,1,4,4,4]","[0,1,4,7,4]","[-1,1,4,6,4]","[0,1,6,4]");
         check(1090,"1\n[]\n0 0","[0,0]","[0, 0]","[0,1]","[0]");
     }
+
+    @Test void orderMayChangeBetweenPathsButNotWithinAPath() {
+        check(1103,"ab\nba\nab aa bb ba","[[ab,aa,ba],[ab,bb,ba]]","[[ab,bb,ba],[ab,aa,ba]]",
+                "[[ab,ba,aa],[ab,bb,ba]]","[[ab,aa,ba]]","[[ab,bb,ba],[ab,bb,ba]]");
+    }
+
+    @Test void forbidArithmeticProgressionsAcrossDistantPositions() {
+        check(1101,"4","[1,3,2,4]","[4,2,3,1]","[1,4,2,3]","[1,3,1,4]","[1,2,3,4]","[1,3,2,5]","[1,2]");
+    }
 }

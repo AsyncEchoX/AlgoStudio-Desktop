@@ -1,0 +1,71 @@
+name=三个无重叠子数组的最大和 · 固定中窗配合左右最优
+topics=动态规划,滑动窗口
+lc=689
+slug=maximum-sum-of-3-non-overlapping-subarrays
+difficulty=3
+format=首行输入正整数数组，次行输入每段长度 k，输出总和最大的三个不重叠窗口的零基起点列表，同和取字典序最小。
+scene=将长度二的中间窗口放到下标三，确认哪些左起点与右起点能和它共存。
+pre=熟悉定长窗口和、前缀最优下标与后缀最优下标的表示方式。
+idea=先计算窗口和与两侧最优起点。枚举中间起点时左右分别隔开 k 个位置，查表拼出当前最优三元组。
+proof=固定中窗后两侧可以独立取最大和，平局取最早起点。中窗递增时左侧最佳下标不会减小，所以同总和沿用先前方案即可保证字典序最小。
+vars=sum 为各起点的窗口和，left 和 right 分别保存前缀、后缀中最靠左的最大和起点。
+invariant=检查完每个中间位置后，ans 是已检查中窗能得到的最大和且字典序最小的三元组。
+time=O(n)，一次求和、两次预处理和一次中窗扫描。
+space=O(n)，按起点存储窗口和及左右最佳位置。
+boundary=长度恰为三倍 k 时只有一个中窗可选，边界要包括它。
+mistakes=右侧从后向前扫描时等和要更新，左侧从前向后扫描时等和应保留旧值。
+pitch=我先固定中间窗口把左右拆成独立问题，再查询各自最靠前的最大和窗口，用单调枚举顺序处理总和平局。
+template=public int[] maxSumOfThreeSubarrays(int[] nums, int k) {\n    int n = nums.length;\n    int m = n - k + 1;\n    int[] sum = new int[m];\n    int value = 0;\n    for (int i = 0; i < n; ++i) {\n        value += nums[i];\n        if (i >= k) {\n            value -= nums[i - k];\n        }\n        if (i >= k - 1) {\n            sum[i - k + 1] = value;\n        }\n    }\n    int[] left = new int[m];\n    int[] right = new int[m];\n    for (int i = 1; i < m; ++i) {\n        left[i] = left[i - 1];\n        if (sum[i] > sum[left[i]]) {\n            left[i] = i;\n        }\n    }\n    right[m - 1] = m - 1;\n    for (int i = m - 2; i >= 0; --i) {\n        right[i] = right[i + 1];\n        if (sum[i] >= sum[right[i]]) {\n            right[i] = i;\n        }\n    }\n    int[] ans = new int[3];\n    int best = -1;\n    for (int j = k; j < m - k; ++j) {\n        int a = left[j - k];\n        int b = right[j + k];\n        int score = sum[a] + sum[j] + sum[b];\n        if (score > best) {\n            best = score;\n            ans[0] = a;\n            ans[1] = j;\n            ans[2] = b;\n        }\n    }\n    return ans;\n}
+case=1 2 1 2 6 7 5 1|2 => [0, 3, 5]
+case=1 1 1 1|1 => [0, 1, 2]
+case=1 2 3 4 5 6|2 => [0, 2, 4]
+run=int[] a=in.ints(); in.range(a.length,3,100); for(int z:a) in.range(z,1,65535); int b=in.range(in.num(),1,33); in.check(3*b<=a.length,"需要容纳三个窗口。"); return s.maxSumOfThreeSubarrays(a, b);
+%%
+    public int[] maxSumOfThreeSubarrays(int[] nums, int k) { // 固定中窗配合左右最优。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int m = n - k + 1; // 可能的窗口起点数。
+        int[] sum = new int[m]; // 按起点保存窗口和。
+        int value = 0; // 滚动维护长度为 k 的窗口。
+        for (int i = 0; i < n; ++i) { // 逐项扩展右端。
+            value += nums[i]; // 加入新元素。
+            if (i >= k) { // 超出固定长度。
+                value -= nums[i - k]; // 移除过期元素。
+            }
+            if (i >= k - 1) { // 刚好收满一个窗口。
+                sum[i - k + 1] = value; // 按起点存储总和。
+            }
+        }
+        int[] left = new int[m]; // 前缀最佳起点。
+        int[] right = new int[m]; // 后缀最佳起点。
+        for (int i = 1; i < m; ++i) { // 从左向右填前缀。
+            left[i] = left[i - 1]; // 先保留较早的起点。
+            if (sum[i] > sum[left[i]]) { // 严格更大才换为较晚起点。
+                left[i] = i; // 刷新前缀最优。
+            }
+        }
+        right[m - 1] = m - 1; // 末端只能选择自身。
+        for (int i = m - 2; i >= 0; --i) { // 从右向左填后缀。
+            right[i] = right[i + 1]; // 先继承后缀结果。
+            if (sum[i] >= sum[right[i]]) { // 相等时当前下标更早。
+                right[i] = i; // 更新后缀最优。
+            }
+        }
+        int[] ans = new int[3]; // 存放三个起点。
+        int best = -1; // 任何合法方案都能刷新初值。
+        for (int j = k; j < m - k; ++j) { // 中间起点要给两侧各留一段。
+            int a = left[j - k]; // 选择不碰中窗的最佳左窗。
+            int b = right[j + k]; // 选择不碰中窗的最佳右窗。
+            int score = sum[a] + sum[j] + sum[b]; // 合计三段。
+            //< t.row("窗口和",sum).focus(a,j,b).quiz("当前三个窗口能刷新答案吗？",score>best,"只在总和严格变大时替换已有三元组。").step(COMPARE,"总和相同则保持先前答案。");
+            if (score > best) { // 总和相同则保持先前答案。
+                best = score; // 记下更高总和。
+                ans[0] = a; // 最左起点。
+                ans[1] = j; // 中间起点。
+                ans[2] = b; // 最右起点。
+                //> t.row("答案",ans).var("总和",best).step(WRITE,"最右起点。");
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"返回结果。");
+        return ans; // 返回结果。
+    }

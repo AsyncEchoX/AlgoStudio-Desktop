@@ -50,6 +50,8 @@ public final class PracticeAnswers {
                 case 1082 -> userGroups(numbers(input),entries(actual));
                 case 1088 -> sortedEntries(actual).equals(sortedEntries(expected));
                 case 1090 -> ticketMapping(input,vector(actual));
+                case 1101 -> beautiful(Integer.parseInt(input.strip()),vector(actual));
+                case 1103 -> sortedEntries(actual).equals(sortedEntries(expected));
                 default -> false;
             };
         } catch (IllegalArgumentException invalidAnswer) {
@@ -393,6 +395,23 @@ public final class PracticeAnswers {
             if (value<0 || value>=limit || excluded.contains(value)) return false;
             Integer prior=mapping.putIfAbsent(tickets[i],value);
             if (prior==null ? !values.add(value) : prior!=value) return false;
+        }
+        return true;
+    }
+
+    private static boolean beautiful(int n,int[] values) {
+        if (values.length!=n) return false;
+        int[] position=new int[n+1];
+        for (int i=0;i<n;i++) {
+            int v=values[i];
+            if (v<1 || v>n || position[v]!=0) return false;
+            position[v]=i+1;
+        }
+        for (int i=0;i<n;i++) for (int j=i+2;j<n;j++) {
+            int sum=values[i]+values[j];
+            if ((sum&1)!=0) continue;
+            int middle=position[sum/2]-1;
+            if (i<middle && middle<j) return false;
         }
         return true;
     }

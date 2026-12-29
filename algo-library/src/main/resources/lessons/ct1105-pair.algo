@@ -1,0 +1,63 @@
+name=在LR字符串中交换相邻字符 · 跳过空位逐项配对
+topics=数组与双指针
+format=两行分别输入起始串与目标串。输出 true 或 false。
+boundary=两串等长，课堂限制 1 至 40 个字符。只允许给出的两个方向，初始相同可零次完成。
+template=public boolean canTransform(String start,String end) {\n    int n=start.length();\n    int i=0;\n    int j=0;\n    while (i<n || j<n) {\n        while (i<n && start.charAt(i)=='X') {\n            i++;\n        }\n        while (j<n && end.charAt(j)=='X') {\n            j++;\n        }\n        if (i==n || j==n) {\n            return i==j;\n        }\n        char ch=start.charAt(i);\n        if (ch!=end.charAt(j) || (ch=='L' && i<j) || (ch=='R' && i>j)) {\n            return false;\n        }\n        i++;\n        j++;\n    }\n    return true;\n}
+lc=777
+difficulty=2
+slug=swap-adjacent-in-lr-string
+scene=把 X 看作空位，棋子只能朝自身方向滑动，而且不可能穿过另一枚棋子。
+pre=每次合法交换只改变某个棋子的下标，不改变所有棋子的相对次序。
+idea=两边分别跳过 X，按出现次序匹配棋子。L 不能移到更大的下标，R 不能移到更小的下标。
+proof=次序和方向限制都是必要的。若都满足，先从左到右把 L 向左放到目标位，前面的 R 只会在自己目标的左方，因而不会阻挡。再从右到左把 R 放到目标位，同理可行。
+vars=i 和 j 各指向起始串与目标串中下一个未匹配字符，n 是共同长度。
+invariant=已经配对的非空字符顺序一致且移动方向全部可行。
+time=O(n)，两个下标均只从左向右移动。
+space=O(1)，只有游标和当前字符，无需保存全部位置。
+mistakes=某侧跳过空位后提前结束时，必须确认另一侧也已没有棋子。
+pitch=按非空字符出现次序一一配对，再检查每个棋子的位移方向。
+case=RXXLRXRXL|XRLXXRRLX => true
+case=X|L => false
+case=XL|LX => true
+case=LR|RL => false
+case=LX|XL => false
+case=XX|XX => true
+run=String a=in.line(); in.check(a.matches("[LRX]{1,40}"),"请输入 1 至 40 个字符，字符集为 LRX。"); String b=in.line(); in.check(b.matches("[LRX]{1,40}"),"请输入 1 至 40 个字符，字符集为 LRX。"); in.check(a.length()==b.length(),"两行长度应相等。"); return s.canTransform(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canTransform(String start,String end) { // 判断单向移动是否足够完成转换。
+        //< __view.begin("").lane("start", STRING, start).lane("end", STRING, end).show().step(START, "两串具有相同长度。");
+        int n=start.length(); // 两串具有相同长度。
+        int i=0; // 从起始串开头读。
+        int j=0; // 目标串也从头读。
+        //> __view.begin("").scalar("i", i).scalar("j", j).scalar("n", n).show().quiz("每串有几个位置？", n, "目标串也从头读。").step(WRITE, "目标串也从头读。");
+        //< __view.begin("").scalar("i", i).scalar("j", j).scalar("n", n).show().step(COMPARE, "两侧还有待检查字符。");
+        while (i<n || j<n) { // 两侧还有待检查字符。
+            while (i<n && start.charAt(i)=='X') { // 略过起始串的空位。
+                i++; // 向后查找棋子。
+                //> __view.begin("").scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "向后查找棋子。");
+            }
+            while (j<n && end.charAt(j)=='X') { // 略过目标串的空位。
+                j++; // 向后查找棋子。
+                //> __view.begin("").scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "向后查找棋子。");
+            }
+            //< __view.begin("").scalar("i", i).scalar("j", j).scalar("n", n).show().step(COMPARE, "至少一侧没有剩余棋子。");
+            if (i==n || j==n) { // 至少一侧没有剩余棋子。
+                //< __view.begin("").scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "必须同时到达末尾。");
+                return i==j; // 必须同时到达末尾。
+            }
+            char ch=start.charAt(i); // 读取待配对棋子。
+            //> __view.begin("").lane("start", STRING, start, "i", i).lane("end", STRING, end, "j", j).scalar("ch", ch).show().step(READ, "读取待配对棋子。");
+            //< __view.begin("").scalar("ch", ch).scalar("i", i).scalar("j", j).show().step(COMPARE, "排除次序错误或逆向移动。");
+            if (ch!=end.charAt(j) || (ch=='L' && i<j) || (ch=='R' && i>j)) { // 排除次序错误或逆向移动。
+                //< __view.begin("").scalar("ch", ch).scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "当前配对不可能完成。");
+                return false; // 当前配对不可能完成。
+            }
+            i++; // 消费起始棋子。
+            //> __view.begin("").scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "消费起始棋子。");
+            j++; // 消费目标棋子。
+            //> __view.begin("").scalar("i", i).scalar("j", j).show().step(MOVE_POINTER, "消费目标棋子。");
+        }
+        //< __view.begin("").scalar("i", i).scalar("j", j).show().step(RETURN_FUNCTION, "全部非空项都按规则配对。");
+        return true; // 全部非空项都按规则配对。
+    }

@@ -1,0 +1,81 @@
+name=相似度为 K 的字符串 · 首错位分层搜索
+topics=图论,字符串
+format=两行分别输入原串和目标串，输出最少交换次数。
+lc=854
+slug=k-similar-strings
+difficulty=3
+boundary=演示长度为 1 至 8，字符仅为 a 至 f，两个串各字母出现次数必须相同。允许重复字母。若两串已经相同则返回零，最优交换方案不唯一时只返回次数。
+scene=首个错位需要字母 a，后面有多个 a 时，怎样确保不漏掉更好的交换？
+pre=将相同字母的来源与目标位置一一匹配后得到置换，长度为 k 的循环用 k 减一次交换即可消去。
+idea=从原串广搜，固定最左错位，与其后所有能提供目标字母的错位位置交换，使用集合去重，逐层推进。
+proof=把重复字母区分来源后，最优方案对应循环数最多的匹配，已对位置可独立成环。首个错位在其循环上有一个提供目标字符的前驱，与它交换可剥离一个位置并使该循环少一次交换。枚举覆盖这种前驱，广搜首次命中就是最短值。
+vars=q 保存待扩展串，seen 记录已发现状态，i 是首错位，steps 是当前层交换次数。
+invariant=每次开始新一层时，队列内状态的最少交换次数都等于当前层数。
+time=O(n² × n!)。每状态生成至多 n 个长度 n 的新串。状态数不超过全部排列数。
+space=O(n × n!)。队列和去重集合保存字符串状态。
+mistakes=只取第一个可交换位置可能错过更优排列。不要破坏已经正确匹配的位置。
+pitch=我以字符串为顶点，依次修正首个错位，枚举所有可提供正确字符的错位位置，逐层找到最短方案。
+template=public int kSimilarity(String s, String target) {\n    int n = s.length();\n    Deque<String> q = new ArrayDeque<>();\n    Set<String> seen = new HashSet<>();\n    seen.add(s);\n    q.addLast(s);\n    int steps = 0;\n    while (!q.isEmpty()) {\n        int size = q.size();\n        for (int k = 0; k < size; ++k) {\n            String cur = q.removeFirst();\n            if (cur.equals(target)) {\n                return steps;\n            }\n            int i = 0;\n            while (cur.charAt(i) == target.charAt(i)) {\n                i += 1;\n            }\n            for (int j = i + 1; j < n; ++j) {\n                if (cur.charAt(j) == target.charAt(i) && cur.charAt(j) != target.charAt(j)) {\n                    char[] a = cur.toCharArray();\n                    a[i] = cur.charAt(j);\n                    a[j] = cur.charAt(i);\n                    String next = new String(a);\n                    if (!seen.contains(next)) {\n                        seen.add(next);\n                        q.addLast(next);\n                    }\n                }\n            }\n        }\n        steps += 1;\n    }\n    return -1;\n}
+case=abc|cab => 2
+case=ab|ba => 1
+case=a|a => 0
+case=aabc|abca => 2
+case=abac|baca => 2
+run=String a=in.line(),b=in.line(); char[] x=a.toCharArray(),y=b.toCharArray();Arrays.sort(x);Arrays.sort(y);in.check(a.matches("[a-f]{1,8}")&&Arrays.equals(x,y),"两个字符串必须是合法变位词。"); return s.kSimilarity(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int kSimilarity(String s, String target) { // 从原串广搜，固定最左错位，与其后所有能提供目标字母的错位位置交换，使用集合去重，逐层推进。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入字符串长度是多少？", s.length(), "每个字符占一个位置。").step(START, "首个错位需要字母 a，后面有多个 a 时，怎样确保不漏掉更好的交换？");
+        int n = s.length(); // 读取原串长度。
+        //> __view.begin("").scalar("n",n).lane("s",STRING,s).show().quiz("原串共占几个编码单元？", n, "按输入编码单元计数。").step(UPDATE_VARIABLE, "读取原串长度。");
+        Deque<String> q = new ArrayDeque<>(); // 准备广搜队列。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "准备广搜队列。");
+        Set<String> seen = new HashSet<>(); // 记录已发现状态。
+        //> __view.begin("").scalar("n",n).show().step(UPDATE_VARIABLE, "记录已发现状态。");
+        seen.add(s); // 首先登记原串。
+        //> __view.begin("").lane("s",STRING,s).show().step(UPDATE_VARIABLE, "首先登记原串。");
+        q.addLast(s); // 步数为零时只有一个状态。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "步数为零时只有一个状态。");
+        int steps = 0; // 初始没有交换。
+        //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "初始没有交换。");
+        while (!q.isEmpty()) { // 按层搜索。
+        //> __view.begin("").scalar("steps",steps).show().step(ENTER_LOOP, "按层搜索。");
+            int size = q.size(); // 固定当前层的状态总数。
+            //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "固定当前层的状态总数。");
+            for (int k = 0; k < size; ++k) { // 新入队的状态留到下一层。
+                String cur = q.removeFirst(); // 取出当前字符串。
+                //> __view.begin("").lane("cur",STRING,cur).show().step(UPDATE_VARIABLE, "取出当前字符串。");
+                //< __view.begin("").scalar("cur",cur).scalar("target",target).show().step(COMPARE, "已经达到目标吗？");
+                if (cur.equals(target)) { // 已经达到目标吗？
+                    //< __view.begin("").scalar("steps",steps).show().step(RETURN_FUNCTION, "首次命中返回最少交换次数。");
+                    return steps; // 首次命中返回最少交换次数。
+                }
+                int i = 0; // 从最左位置开始。
+                //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "从最左位置开始。");
+                while (cur.charAt(i) == target.charAt(i)) { // 跳过已经正确的前缀。
+                    i += 1; // 右移寻找首个错位。
+                    //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "右移寻找首个错位。");
+                }
+                for (int j = i + 1; j < n; ++j) { // 枚举首错位之后的供给位置。
+                    //< __view.begin("").lane("cur",STRING,cur,"i",i,"j",j).show().step(COMPARE, "该错位能提供首错位需要的字母吗？");
+                    if (cur.charAt(j) == target.charAt(i) && cur.charAt(j) != target.charAt(j)) { // 该错位能提供首错位需要的字母吗？
+                        char[] a = cur.toCharArray(); // 为当前分支复制字符。
+                        a[i] = cur.charAt(j); // 修复首个错位。
+                        a[j] = cur.charAt(i); // 完成两个位置的互换。
+                        String next = new String(a); // 得到下一状态。
+                        //> __view.begin("").lane("next",STRING,next).show().step(UPDATE_VARIABLE, "得到下一状态。");
+                        //< __view.begin("").scalar("next",next).show().step(COMPARE, "首次到达这个状态吗？");
+                        if (!seen.contains(next)) { // 首次到达这个状态吗？
+                            seen.add(next); // 标记状态避免重复扩展。
+                            q.addLast(next); // 排队，下一层处理。
+                            //> __view.begin("").scalar("next",next).show().step(UPDATE_VARIABLE, "排队，下一层处理。");
+                        }
+                    }
+                }
+            }
+            steps += 1; // 本层全部扩展完成。
+            //> __view.begin("").scalar("steps",steps).show().step(UPDATE_VARIABLE, "本层全部扩展完成。");
+        }
+        //< __view.begin("").scalar("steps",steps).show().step(RETURN_FUNCTION, "合法输入总能转换。");
+        return -1; // 合法输入总能转换。
+    }

@@ -1,0 +1,59 @@
+name=在LR字符串中交换相邻字符 · 前缀流量与相对顺序
+topics=数组与双指针
+format=两行分别输入起始串与目标串。输出 true 或 false。
+boundary=两串等长，课堂限制 1 至 40 个字符。只允许给出的两个方向，初始相同可零次完成。
+template=public boolean canTransform(String start,String end) {\n    int n=start.length();\n    String a=start.replace("X","");\n    String b=end.replace("X","");\n    if (!a.equals(b)) {\n        return false;\n    }\n    int left=0;\n    int right=0;\n    for (int i=0;i<n;i++) {\n        char x=start.charAt(i);\n        char y=end.charAt(i);\n        left+=(y=='L'?1:0)-(x=='L'?1:0);\n        right+=(x=='R'?1:0)-(y=='R'?1:0);\n        if (left<0 || right<0) {\n            return false;\n        }\n    }\n    return true;\n}
+lc=777
+difficulty=2
+slug=swap-adjacent-in-lr-string
+scene=在任意两个格子之间划一道线。L 只能从右边进入左边，R 则只能离开左边。
+pre=一条边左侧的 L 数量只能增加，R 数量只能减少。
+idea=先去掉空位比较非空顺序，再同步扫描所有前缀，记录目标多出的 L 和起始多出的 R，任一为负就拒绝。
+proof=若第 k 个 L 的目标位置比起点靠右，则在起点前缀里目标的 L 数不够。R 反向同理。前缀约束保证逐个棋子都可定向移动，配合顺序相同，先从左到右安置 L，再由右向左安置 R 即可实现。
+vars=a、b 为去空位的两串，left 表示目标多出的 L 数，right 表示起始多出的 R 数，i 为前缀末位。
+invariant=每个已检查前缀都能满足两个方向的流量要求，并且非空棋子不存在交叉换位。
+time=O(n)，去空位和检查所有前缀各扫描线性次。
+space=O(n)，两份去空位字符串最多各保留 n 个字符。
+mistakes=只比前缀数量不够，仍需排除不同棋子互换相对位置的情况。
+pitch=先确保棋子次序相同，再检查每条边左侧的 L 只增、R 只减。
+case=RXXLRXRXL|XRLXXRRLX => true
+case=X|L => false
+case=XL|LX => true
+case=LR|RL => false
+case=LX|XL => false
+case=XX|XX => true
+run=String a=in.line(); in.check(a.matches("[LRX]{1,40}"),"请输入 1 至 40 个字符，字符集为 LRX。"); String b=in.line(); in.check(b.matches("[LRX]{1,40}"),"请输入 1 至 40 个字符，字符集为 LRX。"); in.check(a.length()==b.length(),"两行长度应相等。"); return s.canTransform(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean canTransform(String start,String end) { // 判断单向移动是否足够完成转换。
+        //< __view.begin("").lane("start", STRING, start).lane("end", STRING, end).show().step(START, "两串具有相同长度。");
+        int n=start.length(); // 两串具有相同长度。
+        String a=start.replace("X",""); // 提取起始串中的非空棋子。
+        //> __view.begin("").lane("a", STRING, a).show().step(WRITE, "提取起始串中的非空棋子。");
+        String b=end.replace("X",""); // 提取目标串中的非空棋子。
+        //> __view.begin("").lane("b", STRING, b).show().step(WRITE, "提取目标串中的非空棋子。");
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().quiz("起始串有几个非空棋子？", a.length(), "非空棋子必须保持原有次序。").step(COMPARE, "非空棋子必须保持原有次序。");
+        if (!a.equals(b)) { // 非空棋子必须保持原有次序。
+            //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().step(RETURN_FUNCTION, "棋子无法相互穿越。");
+            return false; // 棋子无法相互穿越。
+        }
+        int left=0; // 目标前缀多出的左行棋子数。
+        int right=0; // 起始前缀多出的右行棋子数。
+        for (int i=0;i<n;i++) { // 每读一个位置就检查一道边界。
+            char x=start.charAt(i); // 读取原字符。
+            //> __view.begin("").lane("start", STRING, start, "i", i).scalar("x", x).show().step(READ, "读取原字符。");
+            char y=end.charAt(i); // 读取目标字符。
+            //> __view.begin("").lane("end", STRING, end, "i", i).scalar("y", y).show().step(READ, "读取目标字符。");
+            left+=(y=='L'?1:0)-(x=='L'?1:0); // 左行棋子只可流入前缀。
+            //> __view.begin("").scalar("left", left).scalar("i", i).show().step(UPDATE_VARIABLE, "左行棋子只可流入前缀。");
+            right+=(x=='R'?1:0)-(y=='R'?1:0); // 右行棋子只可流出前缀。
+            //> __view.begin("").scalar("right", right).scalar("i", i).show().step(UPDATE_VARIABLE, "右行棋子只可流出前缀。");
+            //< __view.begin("").scalar("left", left).scalar("right", right).show().step(COMPARE, "负值意味着必须逆向行走。");
+            if (left<0 || right<0) { // 负值意味着必须逆向行走。
+                //< __view.begin("").scalar("i", i).show().step(RETURN_FUNCTION, "该边界不满足条件。");
+                return false; // 该边界不满足条件。
+            }
+        }
+        //< __view.begin("").scalar("left", left).scalar("right", right).show().step(RETURN_FUNCTION, "所有边界的流量都可实现。");
+        return true; // 所有边界的流量都可实现。
+    }

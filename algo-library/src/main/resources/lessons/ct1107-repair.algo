@@ -1,0 +1,75 @@
+name=交换字符使得字符串相同 · 寻找伙伴并实际交换
+topics=贪心
+format=两行分别输入两个等长的小写字符串。输出最少交换次数或 -1。
+boundary=每串由 1 至 40 个字符组成，只包含 x 和 y。已相同返回零，两个串的某种字符总频次为奇数时无解。
+template=public int minimumSwap(String a,String b) {\n    int n=a.length();\n    char[] top=a.toCharArray();\n    char[] bottom=b.toCharArray();\n    int moves=0;\n    for (int i=0;i<n;i++) {\n        if (top[i]!=bottom[i]) {\n            int mate=-1;\n            for (int j=i+1;j<n;j++) {\n                if (top[j]!=bottom[j]) {\n                    mate=j;\n                    if (top[j]==top[i]) {\n                        break;\n                    }\n                }\n            }\n            if (mate<0) {\n                return -1;\n            }\n            if (top[i]!=top[mate]) {\n                char tmp=top[i];\n                top[i]=bottom[i];\n                bottom[i]=tmp;\n                moves++;\n            }\n            char saved=top[i];\n            top[i]=bottom[mate];\n            bottom[mate]=saved;\n            moves++;\n        }\n    }\n    return moves;\n}
+lc=1247
+difficulty=2
+slug=minimum-swaps-to-make-strings-equal
+scene=从第一处错位出发，在后面寻找能够一次修复两列的同向伙伴。找不到时才调整方向。
+pre=交换同一列的两字符会翻转该列方向，交换同向错位的两列对角则同时消除两列。
+idea=每次找出当前错位后的同向伙伴。若没有同向伙伴就先与下一处反向错位配对，翻转当前列后再交叉交换。若没有任何伙伴则无解。
+proof=同向配对每次达到两列的修复上限。首次找不到同向伙伴时，这个方向只剩最后一项。总数为偶则另一方向也剩奇数项，必须多做一次翻转。配掉这一对后余下全为偶数个同向错位，所以算法最优。
+vars=top 和 bottom 是可写字符数组，i 为当前列，mate 是配对列，moves 是实际交换次数。
+invariant=每轮开始时 i 之前所有列已经相同，后续操作不会改变这些列。
+time=O(n²) 上界，每个待修复列向后寻找伙伴，找到即可停止。
+space=O(n)，两份可变字符缓冲区用于展示真实交换。
+mistakes=后方已有相等的列不能当伙伴。反向配对要先翻转同一列，避免交换相同字符。
+pitch=逐列找同向伙伴直接消除，找不到才用一次翻转统一方向，保留每一步真实交换。
+case=xy|yx => 2
+case=xx|yy => 1
+case=xx|xy => -1
+case=xy|xy => 0
+case=xxyy|yyxx => 2
+run=String a=in.line(); in.check(a.matches("[xy]{1,40}"),"请输入 1 至 40 个字符，字符集为 xy。"); String b=in.line(); in.check(b.matches("[xy]{1,40}"),"请输入 1 至 40 个字符，字符集为 xy。"); in.check(a.length()==b.length(),"两行长度应相等。"); return s.minimumSwap(a,b);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minimumSwap(String a,String b) { // 求最少跨串交换次数。
+        //< __view.begin("").lane("a", STRING, a).lane("b", STRING, b).show().step(START, "逐列比较两串。");
+        int n=a.length(); // 逐列比较两串。
+        char[] top=a.toCharArray(); // 准备上方可写字符。
+        //> __view.begin("").lane("top", ARRAY, top).show().step(WRITE, "准备上方可写字符。");
+        char[] bottom=b.toCharArray(); // 准备下方可写字符。
+        //> __view.begin("").lane("bottom", ARRAY, bottom).show().step(WRITE, "准备下方可写字符。");
+        int moves=0; // 尚未执行交换。
+        //> __view.begin("").scalar("moves", moves).scalar("n", n).show().quiz("起初执行过几次交换？", moves, "尚未执行交换。").step(WRITE, "尚未执行交换。");
+        for (int i=0;i<n;i++) { // 处理每列。
+            //< __view.begin("").lane("top", ARRAY, top, "i", i).lane("bottom", ARRAY, bottom, "i", i).show().step(COMPARE, "只修复仍有错位的列。");
+            if (top[i]!=bottom[i]) { // 只修复仍有错位的列。
+                int mate=-1; // 尚未找到任何伙伴。
+                for (int j=i+1;j<n;j++) { // 搜索后方的其他错位列。
+                    //< __view.begin("").lane("top", ARRAY, top, "j", j).lane("bottom", ARRAY, bottom, "j", j).show().step(COMPARE, "已修好的列不再碰触。");
+                    if (top[j]!=bottom[j]) { // 已修好的列不再碰触。
+                        mate=j; // 暂时记下可用伙伴。
+                        //> __view.begin("").scalar("mate", mate).scalar("i", i).show().step(WRITE, "暂时记下可用伙伴。");
+                        //< __view.begin("").lane("top", ARRAY, top, "j", j).scalar("i", i).show().step(COMPARE, "发现同向伙伴即可结束查找。");
+                        if (top[j]==top[i]) { // 发现同向伙伴即可结束查找。
+                            break; // 优先采用同向配对。
+                        }
+                    }
+                }
+                //< __view.begin("").scalar("mate", mate).show().step(COMPARE, "检查是否只剩单列。");
+                if (mate<0) { // 检查是否只剩单列。
+                    //< __view.begin("").scalar("i", i).show().step(RETURN_FUNCTION, "孤立错位无法消除。");
+                    return -1; // 孤立错位无法消除。
+                }
+                //< __view.begin("").scalar("i", i).scalar("mate", mate).lane("top", ARRAY, top).show().step(COMPARE, "当前方向与伙伴相反。");
+                if (top[i]!=top[mate]) { // 当前方向与伙伴相反。
+                    char tmp=top[i]; // 保存上方字符。
+                    top[i]=bottom[i]; // 翻转当前列的上方。
+                    bottom[i]=tmp; // 完成同列交换。
+                    //> __view.begin("").lane("top", ARRAY, top, "i", i).lane("bottom", ARRAY, bottom, "i", i).show().step(WRITE, "完成同列交换。");
+                    moves++; // 记录一次翻转。
+                    //> __view.begin("").scalar("moves", moves).show().step(UPDATE_VARIABLE, "记录一次翻转。");
+                }
+                char saved=top[i]; // 暂存对角一端。
+                top[i]=bottom[mate]; // 让当前列相等。
+                bottom[mate]=saved; // 伙伴列也随之相等。
+                //> __view.begin("").lane("top", ARRAY, top, "i", i).lane("bottom", ARRAY, bottom, "mate", mate).show().step(WRITE, "伙伴列也随之相等。");
+                moves++; // 记录一次交叉交换。
+                //> __view.begin("").scalar("moves", moves).show().step(UPDATE_VARIABLE, "记录一次交叉交换。");
+            }
+        }
+        //< __view.begin("").scalar("moves", moves).show().step(RETURN_FUNCTION, "全部列已经修复。");
+        return moves; // 全部列已经修复。
+    }
