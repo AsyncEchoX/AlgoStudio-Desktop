@@ -1,0 +1,42 @@
+name=计算各个位数不同的数字个数 · 按实际位数递推排列数
+topics=数学
+lc=357
+slug=count-numbers-with-unique-digits
+difficulty=2
+format=输入一行非负整数 n，输出小于十的 n 次方且各位互不相同的非负整数个数。
+scene=先写出一位正整数的选择数，再分别计算第二位、第三位还剩多少个未用过的数字。
+pre=首位不能选零，因此有九种选择。后续位可以使用零，但不得重复任何之前已经使用的数字。
+idea=先计入零，再按从一到 n 的长度递推正整数数量。每个合法前缀延长一位时，乘上剩余可用数字的个数。
+proof=任一正整数有唯一的实际长度和唯一的逐位表示。固定长度时每个不同前缀的剩余可选数量都相同，新数字的选择互不重叠，因此逐层相乘正好得到所有合法数。
+vars=width 表示当前位数，choices 表示新增位置可选的数字数，ways 是精确长度的方案数，total 累计各个长度与零。
+invariant=每轮结束后，ways 只统计 width 位正整数，total 则已经覆盖所有长度不超过 width 的合格非负整数。
+time=O(n)，对每种长度执行一次乘法与加法。
+space=O(1)，只需累计值与当前排列数。
+boundary=n 为零时只有零。第二位仍然有九种选择，因为零可以使用，只需排除首位。
+mistakes=固定补齐到 n 位再检查重复会使许多较短整数因补出的零受到错误排除。
+pitch=我把零单独计一次，然后按实际位数算正整数。首位九选一，从第二位起只需要排除用过的数字。
+template=public int countNumbersWithUniqueDigits(int n) {\n    int total = 1;\n    int ways = 1;\n    for (int width = 1; width <= n; ++width) {\n        int choices = 11 - width;\n        if (width == 1) {\n            choices = 9;\n        }\n        ways *= choices;\n        total += ways;\n    }\n    return total;\n}
+case=2 => 91
+case=0 => 1
+case=1 => 10
+case=3 => 739
+case=8 => 2345851
+run=int a=in.range(in.num(),0,8); return s.countNumbersWithUniqueDigits(a);
+%%
+    public int countNumbersWithUniqueDigits(int n) { // 按实际位数递推排列数。
+        int total = 1; // 单独计入数字零。
+        //> t.row("输入",new int[]{n}).var("n",n).var("total",total).step(START,"单独计入数字零。");
+        int ways = 1; // 从一个空前缀开始构造正整数。
+        for (int width = 1; width <= n; ++width) { // 逐位扩展已有正整数。
+            int choices = 11 - width; // 除去前面已使用的不同数字。
+            if (width == 1) { // 首位另有不能为零的限制。
+                choices = 9; // 只选一到九。
+            }
+            ways *= choices; // 每个旧前缀都有同样多的延长方式。
+            //> t.var("width",width).var("choices",choices).var("ways",ways).quiz("这一位有几个选项？",choices,"首位排除零，其余位置排除已经用过的数字。").step(UPDATE_VARIABLE,"每个旧前缀都有同样多的延长方式。");
+            total += ways; // 纳入这一实际长度的合法数。
+            //> t.var("total",total).step(UPDATE_VARIABLE,"纳入这一实际长度的合法数。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

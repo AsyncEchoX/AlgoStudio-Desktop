@@ -1,0 +1,43 @@
+name=汉明距离总和 · 按二进制位统计不同值对
+topics=技巧,数学
+lc=477
+slug=total-hamming-distance
+difficulty=2
+format=输入一行非负整数数组，输出所有无序下标对之间的汉明距离总和。
+scene=将四、十四、二的二进制表示按列对齐，检查每列中几个一和几个零会形成多少个不同位配对。
+pre=总距离可以看作每一位上发生差异的数对数量之和。非负整数不超过十亿，检查最低三十位就足够。
+idea=逐位扫描数组，计数该位为一的元素。让每个一与每个零配对，把两组数量的乘积加到答案中。
+proof=某列贡献一次差异必须恰好一端为一、另一端为零。按这两组取一个下标唯一确定一个无序对，不会重复。把全部列的贡献相加即得到总汉明距离。
+vars=bit 是正在处理的位号，ones 为该位取一的下标数，zeros 为取零的下标数，total 累加各列贡献。
+invariant=进入下一位前，当前位及更低位产生的所有不同下标对贡献都已恰好统计一次。
+time=O(30n)，固定检查三十个二进制位，每位访问全部数字。
+space=O(1)，只维护位号与当前列的两个计数。
+boundary=只有一个元素或所有数字相等时，每一列至少有一组为空，贡献都为零。
+mistakes=一组来自一、另一组来自零，已经天然区分了两端，不需要再除以二。
+pitch=我交换配对求和与按位计数的顺序。每一位只需统计多少个一，再乘上零的个数，就得到该位对所有数对的贡献。
+template=public int totalHammingDistance(int[] nums) {\n    int n = nums.length;\n    int total = 0;\n    for (int bit = 0; bit < 30; ++bit) {\n        int ones = 0;\n        for (int i = 0; i < n; ++i) {\n            ones += (nums[i] >> bit) & 1;\n        }\n        int zeros = n - ones;\n        total += ones * zeros;\n    }\n    return total;\n}
+case=4 14 2 => 6
+case=4 14 4 => 4
+case=0 0 0 => 0
+case=0 7 => 3
+case=9 => 0
+run=int[] a=in.ints(); in.range(a.length,1,48); for(int z:a) in.range(z,0,1000000000); return s.totalHammingDistance(a);
+%%
+    public int totalHammingDistance(int[] nums) { // 按二进制位统计不同值对。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int total = 0; // 初始化距离总和。
+        for (int bit = 0; bit < 30; ++bit) { // 输入上限只需要三十位。
+            int ones = 0; // 每一列重新统计。
+            for (int i = 0; i < n; ++i) { // 检查每个数的当前位。
+                ones += (nums[i] >> bit) & 1; // 右移后保留最低一位。
+                //> t.use("数组").focus(i).var("bit",bit).var("ones",ones).step(READ,"右移后保留最低一位。");
+            }
+            int zeros = n - ones; // 剩余元素该位为零。
+            //> t.var("zeros",zeros).step(UPDATE_VARIABLE,"剩余元素该位为零。");
+            total += ones * zeros; // 各从两组选择一个下标。
+            //> t.var("total",total).quiz("这一位贡献多少对差异？",ones*zeros,"每个一都能与每个零组成一对。").step(UPDATE_VARIABLE,"各从两组选择一个下标。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

@@ -1,0 +1,60 @@
+name=马戏团人塔 · 同高逆序与二分维护末尾体重
+topics=动态规划,基础算法
+lc=1708
+slug=circus-tower-lcci
+difficulty=2
+format=第一行输入身高数组，第二行输入对应体重数组，输出人塔可包含的最多人数。
+scene=给身高相等、体重不同的两名队员排队，比较先轻后重和先重后轻时，递增体重序列会不会把两人都选进去。
+pre=对于相同长度的严格递增序列，末尾体重越小，后面可接的队员越多。可以只为每种长度保留最小末尾体重。
+idea=按身高从矮到高、同高时体重从重到轻排序。逐个读取体重，二分首个不小于当前值的尾部位置并替换，若不存在则延长一层。
+proof=同高的体重按非递增排列，所以任何严格递增体重子序列的身高也必然严格递增。二分位置之前的尾部比当前体重小，能搭上当前队员，替换该位置不会损失后来继续扩展的机会。
+vars=order 是排序后的原下标，tails[i] 表示 i+1 人时最小的底层体重，size 是已知最大人数，lo、hi 限定二分范围。
+invariant=每次处理后，tails 的有效前缀严格递增，各位置均保存对应长度能达到的最轻底层，不必来自同一座塔。
+time=O(n log n)，先排序，再对每名队员进行一次二分。
+space=O(n)，存储排序下标与每个可能高度对应的最轻底层体重。
+boundary=同身高须让重者排前，相同体重则替换已有位置而不能延长。
+mistakes=若同高时按体重升序排列，两个不能上下叠放的队员也可能进入同一个严格递增体重序列。
+pitch=我先用同高逆序保证只需检查体重的严格递增关系，再用二分维护每种人数最轻的底层，最终的有效长度就是最大人数。
+template=public int bestSeqAtIndex(int[] height, int[] weight) {\n    int n = height.length;\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, (a, b) -> height[a] != height[b] ? Integer.compare(height[a], height[b]) : Integer.compare(weight[b], weight[a]));\n    int[] tails = new int[n];\n    int size = 0;\n    for (int p = 0; p < n; ++p) {\n        int i = order[p];\n        int lo = 0;\n        int hi = size;\n        while (lo < hi) {\n            int mid = (lo + hi) / 2;\n            if (tails[mid] < weight[i]) {\n                lo = mid + 1;\n            } else {\n                hi = mid;\n            }\n        }\n        tails[lo] = weight[i];\n        if (lo == size) {\n            ++size;\n        }\n    }\n    return size;\n}
+case=65 70 56 75 60 68|100 150 90 190 95 110 => 6
+case=1 1 2 3|1 2 2 3 => 3
+case=1 2 3|4 4 4 => 1
+case=4|1 => 1
+case=5 3 4|1 3 2 => 1
+run=int[] a=in.ints(); in.range(a.length,1,40); for(int z:a) in.range(z,1,1000000); int[] b=in.ints(); in.range(b.length,1,40); for(int z:b) in.range(z,1,1000000); in.check(a.length==b.length,"身高和体重必须等长。"); return s.bestSeqAtIndex(a, b);
+%%
+    public int bestSeqAtIndex(int[] height, int[] weight) { // 同高逆序与二分维护末尾体重。
+        int n = height.length; // 同一列的身高与体重对应同一个人。
+        //> t.row("身高",height).row("体重",weight).step(START,"同一列的身高与体重对应同一个人。");
+        Integer[] order = new Integer[n]; // 使用下标保证两个属性始终配对。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            order[i] = i; // 先按原始下标登记每名队员。
+        }
+        Arrays.sort(order, (a, b) -> height[a] != height[b] ? Integer.compare(height[a], height[b]) : Integer.compare(weight[b], weight[a])); // 按身高升序，同高按体重降序。
+        //> t.row("队员顺序",order).step(WRITE,"按身高升序，同高按体重降序。");
+        int[] tails = new int[n]; // 按人数减一存储最轻底层体重。
+        int size = 0; // 还没有选取任何队员。
+        for (int p = 0; p < n; ++p) { // 按排序结果处理。
+            int i = order[p]; // 找回当前队员原下标。
+            //> t.use("队员顺序").focus(p).use("身高").focus(i).use("体重").focus(i).step(READ,"找回当前队员原下标。");
+            int lo = 0; // 二分起点。
+            int hi = size; // 末尾之外表示可以再加一层。
+            while (lo < hi) { // 查找首个不小于当前体重的位置。
+                int mid = (lo + hi) / 2; // 取候选区间中点。
+                //< t.use("最轻底层").focus(mid).quiz("当前体重严格超过这个底层吗？",tails[mid]<weight[i],"相等不符合严格递增要求。").step(COMPARE,"当前队员更重，可以托住这一层。");
+                if (tails[mid] < weight[i]) { // 当前队员更重，可以托住这一层。
+                    lo = mid + 1; // 尝试更高的人塔。
+                } else { // 已有底层至少一样重。
+                    hi = mid; // 向左寻找最早可替换位置。
+                }
+            }
+            tails[lo] = weight[i]; // 更新当前人数下的最轻底层。
+            //> t.row("最轻底层",tails).focus(lo).step(UPDATE_DP,"更新当前人数下的最轻底层。");
+            if (lo == size) { // 原有所有长度都能延长。
+                ++size; // 最大人数增加一。
+                //> t.var("size",size).step(UPDATE_VARIABLE,"最大人数增加一。");
+            }
+        }
+        //< t.var("size",size).step(RETURN_FUNCTION,"有效末尾数量即最长严格递增链长度。");
+        return size; // 有效末尾数量即最长严格递增链长度。
+    }

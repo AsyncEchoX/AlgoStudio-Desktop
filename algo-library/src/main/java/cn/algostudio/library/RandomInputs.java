@@ -2016,6 +2016,39 @@ public final class RandomInputs {
             case "ct701-xor" -> line(values(2,-10,10));
             case "ct708-fold" -> line(values(length(),0,1));
             case "ct710-partition-list-tails" -> sample("partition-list-tails");
+            case "ct712-length" -> number(1,8);
+            case "ct714-columns" -> line(values(length(),0,63));
+            case "ct716-tails" -> {
+                int n=length();
+                yield lines(line(values(n,1,9)),line(values(n,1,9)));
+            }
+            case "ct715-longest" -> {
+                int[][] a = new int[pick(1, 7)][];
+                for (int i=0; i<a.length; ++i) a[i]=values(3,1,20);
+                yield grid(a);
+            }
+            case "ct718-zero" -> {
+                char[] a = "SBT......".toCharArray();
+                if(random.nextBoolean()) a[4]='#';
+                int[] p=shuffle(IntStream.range(0,9).toArray());
+                var result = new StringBuilder();
+                for(int i=0;i<p.length;++i) {
+                    if(i==3 || i==6) result.append(' ');
+                    result.append(a[p[i]]);
+                }
+                yield result.toString();
+            }
+            case "ct720-kruskal" -> {
+                int n=pick(2,6);
+                var edges=new StringJoiner(";");
+                for(int i=1;i<=n;i++) for(int j=i+1;j<=n;j++)
+                    if(i+1==j || random.nextBoolean()) edges.add(line(i,j,pick(0,18)));
+                yield lines(n,edges);
+            }
+            case "ct711-boundary" -> { int[] a=values(length(),0,9); Arrays.sort(a); yield line(a); }
+            case "ct713-recursive" -> "(let a "+pick(1,9)+" b (mult a "+pick(2,8)+") (add b (let a 2 (mult a a))))";
+            case "ct717-starts" -> { int v=pick(1,9); yield lines(line(v,2,3),line(1,v,4,2,1,2,1,3)); }
+            case "ct719-down" -> tree("invert");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

@@ -1,0 +1,57 @@
+name=马戏团人塔 · 以每名队员为底递推塔高
+topics=动态规划
+lc=1708
+slug=circus-tower-lcci
+difficulty=2
+format=第一行输入身高数组，第二行输入对应体重数组，输出人塔可包含的最多人数。
+scene=固定一名较高的队员作为底层，分别检查前面的队员中哪些既矮又轻，再比较他们已有的最佳塔高。
+pre=合法人塔从上到下身高严格递增。按身高排序后，某人能托起的所有队员一定都出现在他之前。
+idea=从矮到高处理队员，先把当前人单独当作一座塔，再遍历之前每名严格更矮且更轻的队员，尝试托起以该人为底的最优塔。
+proof=任意超过一人的塔在底层上方都有唯一的相邻队员。移除底层后剩余部分可由该队员对应的最佳方案代替，叠放条件不变。所有可行相邻队员被完整枚举，因此转移最优。
+vars=order 保存按身高排序的下标，dp[p] 表示排序后第 p 人在最底层时的最大总人数，i、j 为底层和紧邻上层的原下标。
+invariant=进入排序位置 p 时，更早各位置的最优塔高已经确定，只向满足严格双条件的更大底层转移。
+time=O(n²)，排序后逐个枚举所有可能的上下层组合。
+space=O(n)，额外保存排序下标与每名队员对应的最优人数。
+boundary=所有身高相同或所有体重相同时最多选择一人。每名队员独立成塔时高度均为一。
+mistakes=排序保证此前身高不大于当前身高，仍需检查是否严格更小，不能只比较体重。
+pitch=我以每个人作为最下面的人来计算最大人数。上一个底层必须又轻又矮，把它的最佳塔高加一便得到一个候选。
+template=public int bestSeqAtIndex(int[] height, int[] weight) {\n    int n = height.length;\n    Integer[] order = new Integer[n];\n    for (int i = 0; i < n; ++i) {\n        order[i] = i;\n    }\n    Arrays.sort(order, Comparator.comparingInt(i -> height[i]));\n    int[] dp = new int[n];\n    int best = 0;\n    for (int p = 0; p < n; ++p) {\n        int i = order[p];\n        dp[p] = 1;\n        for (int q = 0; q < p; ++q) {\n            int j = order[q];\n            boolean fits = height[j] < height[i] && weight[j] < weight[i];\n            if (fits) {\n                dp[p] = Math.max(dp[p], dp[q] + 1);\n            }\n        }\n        best = Math.max(best, dp[p]);\n    }\n    return best;\n}
+case=65 70 56 75 60 68|100 150 90 190 95 110 => 6
+case=1 1 2 3|1 2 2 3 => 3
+case=1 2 3|4 4 4 => 1
+case=4|1 => 1
+case=5 3 4|1 3 2 => 1
+run=int[] a=in.ints(); in.range(a.length,1,40); for(int z:a) in.range(z,1,1000000); int[] b=in.ints(); in.range(b.length,1,40); for(int z:b) in.range(z,1,1000000); in.check(a.length==b.length,"身高和体重必须等长。"); return s.bestSeqAtIndex(a, b);
+%%
+    public int bestSeqAtIndex(int[] height, int[] weight) { // 以每名队员为底递推塔高。
+        int n = height.length; // 同一列的身高与体重对应同一个人。
+        //> t.row("身高",height).row("体重",weight).step(START,"同一列的身高与体重对应同一个人。");
+        Integer[] order = new Integer[n]; // 使用下标保证两个属性始终配对。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            order[i] = i; // 先按原始下标登记每名队员。
+        }
+        Arrays.sort(order, Comparator.comparingInt(i -> height[i])); // 按身高递增处理，相同身高保持输入次序。
+        //> t.row("队员顺序",order).step(WRITE,"按身高递增处理，相同身高保持输入次序。");
+        int[] dp = new int[n]; // 按排序位置保存最大人数。
+        int best = 0; // 从空塔开始。
+        for (int p = 0; p < n; ++p) { // 枚举底层队员。
+            int i = order[p]; // 取得原下标。
+            //> t.use("队员顺序").focus(p).step(READ,"取得原下标。");
+            dp[p] = 1; // 单人可单独成塔。
+            //> t.row("最大人数",dp).focus(p).step(UPDATE_DP,"单人可单独成塔。");
+            for (int q = 0; q < p; ++q) { // 枚举紧邻上方的队员。
+                int j = order[q]; // 恢复候选上层的原下标。
+                //> t.use("身高").focus(j,i).use("体重").focus(j,i).step(READ,"恢复候选上层的原下标。");
+                boolean fits = height[j] < height[i] && weight[j] < weight[i]; // 身高与体重都必须严格更小。
+                //> t.quiz("上层队员可以由当前队员托起吗？",fits,"必须同时更矮且更轻。").step(COMPARE,"身高与体重都必须严格更小。");
+                if (fits) { // 当前人能够托起此前的整座塔。
+                    dp[p] = Math.max(dp[p], dp[q] + 1); // 比较新的可叠放人数。
+                    //> t.row("最大人数",dp).focus(p).deps(q).step(UPDATE_DP,"比较新的可叠放人数。");
+                }
+            }
+            best = Math.max(best, dp[p]); // 汇总每个底层的最优高度。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"汇总每个底层的最优高度。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

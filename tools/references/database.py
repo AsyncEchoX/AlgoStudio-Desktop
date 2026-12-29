@@ -26,4 +26,29 @@ def exams(db, query, data):
     return records(rows(db.execute(query), "student_id", "student_name", "subject_name", "attended_exams"))
 
 
-FIXTURES = {421: exams}
+def matrix(data):
+    if data == "[]":
+        return []
+    return [tuple(map(int, row.split())) for row in data.split(";")]
+
+
+def triangles(db, query, data):
+    # The trainer accepts repeated rows, too. Preserve their multiplicity.
+    from collections import Counter
+    db.execute("CREATE TABLE Triangle(x INTEGER, y INTEGER, z INTEGER)")
+    triples = matrix(data)
+    db.executemany("INSERT INTO Triangle VALUES(?, ?, ?)", triples)
+    result = rows(db.execute(query), "x", "y", "z", "triangle")
+    if Counter(row[:3] for row in result) != Counter(triples):
+        raise ValueError("The query must preserve each side triple")
+    values = {}
+    for x, y, z, answer in result:
+        if values.setdefault((x, y, z), answer) != answer:
+            raise ValueError("Repeated rows disagree")
+    return "[" + ", ".join(values[row] for row in triples) + "]"
+
+
+FIXTURES = {
+    421: exams,
+    715: triangles,
+}

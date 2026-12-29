@@ -1,0 +1,94 @@
+name=最低成本联通所有城市 · 排序选边与并查集
+topics=图论,进阶数据结构
+format=第一行输入城市数。第二行每条路按两个端点和费用输入，空格分列、分号分行。无道路写 []。输出最低费用或 -1。
+lc=1135
+slug=connecting-cities-with-minimum-cost
+difficulty=2
+boundary=城市数为 1 至 7，按 1 至 n 编号。备选道路至多 16 条，不能连接同一座城市，费用为 0 至 100000。允许同一对城市有不同报价。只有一座城市时无需费用。
+scene=从最便宜的路开始试修，遇到两端已经连通的路时，观察跳过它为何仍能保证最低费用。
+pre=非负费用下删去环上的冗余道路不会增加总价，因此只需寻找一棵最小生成树。
+idea=按价格稳定排序，对每条边查找两端的根。若根不同就按大小合并两个集合并累加费用。所有候选用完后检查剩余连通块数。
+proof=选中的边是当前一个连通块到外部的最便宜道路之一。若某棵包含此前选择的最优树没有这条边，加入它形成的环上必有另一条跨越同一分界的边，换掉后费用不增。由此可持续保留最优性。最终仍有多个集合则原图不连通。
+vars=parent 是并查集父指针，size 记录各根的集合大小，parts 表示连通块个数，cost 保存已修道路总价。
+invariant=每次合并后，已选道路没有环，集合个数等于城市数减已选边数。
+time=O(n + E log(E + 1) + E α(n))。排序 E 条道路，查询和按大小合并使用路径减半，α 是反阿克曼函数。
+space=O(n + E)。并查集占线性城市空间，排序和临时记录最多另占线性道路空间。
+mistakes=城市编号从一开始，需要额外保留一个位置。费用为零仍是有效道路，不能误判为缺边。
+pitch=我先按价格从低到高看道路，只买能够连起两块区域的边。最后集合数为一时总价最小，否则无解。
+template=public int minimumCost(int n, int[][] connections) {\n    int cost = 0;\n    int[] parent = new int[n + 1];\n    int[] size = new int[n + 1];\n    for (int i = 1; i < n + 1; ++i) {\n        parent[i] = i;\n        size[i] = 1;\n    }\n    int parts = n;\n    Arrays.sort(connections, Comparator.comparingInt(e -> e[2]));\n    for (int[] e : connections) {\n        int a = e[0];\n        while (parent[a] != a) {\n            parent[a] = parent[parent[a]];\n            a = parent[a];\n        }\n        int b = e[1];\n        while (parent[b] != b) {\n            parent[b] = parent[parent[b]];\n            b = parent[b];\n        }\n        if (a != b) {\n            if (size[a] < size[b]) {\n                int temp = a;\n                a = b;\n                b = temp;\n            }\n            parent[b] = a;\n            size[a] += size[b];\n            cost += e[2];\n            parts -= 1;\n        }\n    }\n    if (parts > 1) {\n        return -1;\n    }\n    return cost;\n}
+case=3|1 2 5;1 3 6;2 3 1 => 6
+case=4|1 2 3;3 4 4 => -1
+case=1|[] => 0
+case=2|1 2 0 => 0
+case=3|1 2 9;1 2 1;2 3 2;1 3 3 => 3
+run=int n=in.range(in.num(),1,7); int[][] a=in.grid(); in.check(a.length>=0 && a.length<=16 && (a.length==0 || a[0].length==3),"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,100000);  for(int[] e:a) in.check(e[0]>=1 && e[0]<=n && e[1]>=1 && e[1]<=n && e[0]!=e[1],"道路端点无效。"); return s.minimumCost(n,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minimumCost(int n, int[][] connections) { // 按价格稳定排序，对每条边查找两端的根。若根不同就按大小合并两个集合并累加费用。所有候选用完后检查剩余连通块数。
+        //< __view.begin("").scalar("n",n).lane("connections",ARRAY,connections).show().quiz("连成一棵树需要多少条道路？", n-1, "每条有效道路减少一个连通块。").step(START, "从最便宜的路开始试修，遇到两端已经连通的路时，观察跳过它为何仍能保证最低费用。");
+        int cost = 0; // 尚未购买任何道路。
+        //> __view.begin("").scalar("cost",cost).scalar("n",n).show().quiz("最初有几个独立城市？", n, "每座城市各自构成连通块。").step(UPDATE_VARIABLE, "尚未购买任何道路。");
+        int[] parent = new int[n + 1]; // 按城市编号分配父指针。
+        //> __view.begin("").lane("parent",ARRAY,parent).show().step(UPDATE_VARIABLE, "按城市编号分配父指针。");
+        int[] size = new int[n + 1]; // 为每个连通块记录大小。
+        //> __view.begin("").lane("size",ARRAY,size).show().step(UPDATE_VARIABLE, "为每个连通块记录大小。");
+        for (int i = 1; i < n + 1; ++i) { // 初始化一号到 n 号城市。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "初始化一号到 n 号城市。");
+            parent[i] = i; // 每座城市开始时都是自己的根。
+            //> __view.begin("").lane("parent",ARRAY,parent,"i",i).show().step(WRITE, "每座城市开始时都是自己的根。");
+            size[i] = 1; // 单点集合的大小为一。
+            //> __view.begin("").lane("size",ARRAY,size,"i",i).show().step(WRITE, "单点集合的大小为一。");
+        }
+        int parts = n; // 初始每座城市都是独立的。
+        //> __view.begin("").scalar("parts",parts).show().step(UPDATE_VARIABLE, "初始每座城市都是独立的。");
+        Arrays.sort(connections, Comparator.comparingInt(e -> e[2])); // 按费用从低到高稳定排序。
+        //> __view.begin("").lane("connections",ARRAY,connections).show().step(UPDATE_VARIABLE, "按费用从低到高稳定排序。");
+        for (int[] e : connections) { // 取下一条道路。
+        //> __view.begin("").lane("e",ARRAY,e).show().step(ENTER_LOOP, "取下一条道路。");
+            int a = e[0]; // 从一个端点出发寻找根。
+            //> __view.begin("").lane("parent",ARRAY,parent,"a",a).show().step(UPDATE_VARIABLE, "从一个端点出发寻找根。");
+            while (parent[a] != a) { // 父节点尚未指向自身。
+            //> __view.begin("").lane("parent",ARRAY,parent,"a",a).show().step(ENTER_LOOP, "父节点尚未指向自身。");
+                parent[a] = parent[parent[a]]; // 改指向祖父节点以缩短路径。
+                //> __view.begin("").lane("parent",ARRAY,parent,"a",a).show().step(WRITE, "改指向祖父节点以缩短路径。");
+                a = parent[a]; // 继续向根移动。
+                //> __view.begin("").lane("parent",ARRAY,parent,"a",a).show().step(UPDATE_VARIABLE, "继续向根移动。");
+            }
+            int b = e[1]; // 从一个端点出发寻找根。
+            //> __view.begin("").lane("parent",ARRAY,parent,"b",b).show().step(UPDATE_VARIABLE, "从一个端点出发寻找根。");
+            while (parent[b] != b) { // 父节点尚未指向自身。
+            //> __view.begin("").lane("parent",ARRAY,parent,"b",b).show().step(ENTER_LOOP, "父节点尚未指向自身。");
+                parent[b] = parent[parent[b]]; // 改指向祖父节点以缩短路径。
+                //> __view.begin("").lane("parent",ARRAY,parent,"b",b).show().step(WRITE, "改指向祖父节点以缩短路径。");
+                b = parent[b]; // 继续向根移动。
+                //> __view.begin("").lane("parent",ARRAY,parent,"b",b).show().step(UPDATE_VARIABLE, "继续向根移动。");
+            }
+            //< __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).show().step(COMPARE, "两个端点是否尚未连通？");
+            if (a != b) { // 两个端点是否尚未连通？
+                //< __view.begin("").lane("size",ARRAY,size,"a",a,"b",b).show().step(COMPARE, "让较大的集合担任新根。");
+                if (size[a] < size[b]) { // 让较大的集合担任新根。
+                    int temp = a; // 保留第一个根。
+                    //> __view.begin("").scalar("a",a).scalar("b",b).scalar("temp",temp).show().step(UPDATE_VARIABLE, "保留第一个根。");
+                    a = b; // 记录较大的根。
+                    //> __view.begin("").scalar("a",a).show().step(UPDATE_VARIABLE, "记录较大的根。");
+                    b = temp; // 记录较小的根。
+                    //> __view.begin("").scalar("b",b).show().step(UPDATE_VARIABLE, "记录较小的根。");
+                }
+                parent[b] = a; // 把较小集合接入较大集合。
+                //> __view.begin("").lane("parent",ARRAY,parent,"a",a,"b",b).show().step(WRITE, "把较小集合接入较大集合。");
+                size[a] += size[b]; // 更新合并后的规模。
+                //> __view.begin("").lane("size",ARRAY,size,"a",a,"b",b).show().step(WRITE, "更新合并后的规模。");
+                cost += e[2]; // 买下连接两块区域的道路。
+                //> __view.begin("").scalar("cost",cost).lane("e",ARRAY,e).show().step(UPDATE_VARIABLE, "买下连接两块区域的道路。");
+                parts -= 1; // 连通块总数减少一。
+                //> __view.begin("").scalar("parts",parts).show().step(UPDATE_VARIABLE, "连通块总数减少一。");
+            }
+        }
+        //< __view.begin("").scalar("parts",parts).show().step(COMPARE, "检查剩余独立区域。");
+        if (parts > 1) { // 检查剩余独立区域。
+            //< __view.begin("").scalar("parts",parts).show().step(RETURN_FUNCTION, "仍有无法连通的城市。");
+            return -1; // 仍有无法连通的城市。
+        }
+        //< __view.begin("").scalar("cost",cost).scalar("n",n).show().step(RETURN_FUNCTION, "全部城市连通，返回最低总费用。");
+        return cost; // 全部城市连通，返回最低总费用。
+    }

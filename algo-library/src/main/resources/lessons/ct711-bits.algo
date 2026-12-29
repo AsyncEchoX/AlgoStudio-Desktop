@@ -1,0 +1,49 @@
+name=H指数 II · 按二进制位构造答案
+topics=基础算法,数组与双指针
+format=一行输入有序引用次数，输出最大的 h。
+boundary=论文数量在 1 至 60 之间，引用次数在 0 至 1000 之间，可以重复且必须非递减。
+template=public int hIndex(int[] a) {\n    int n = a.length;\n    int step = 1;\n    while (step <= n/2) {\n        step *= 2;\n    }\n    int h = 0;\n    while (step > 0) {\n        int candidate = h+step;\n        if (candidate <= n && a[n-candidate] >= candidate) {\n            h = candidate;\n        }\n        step /= 2;\n    }\n    return h;\n}
+lc=275
+difficulty=2
+slug=h-index-ii
+scene=从不超过论文数的最高二次幂开始，尝试把这一位加入当前答案。
+pre=对 h 的可行性单调，若某个数量不行，更大的数量一定也不行。
+idea=从大到小尝试每个二进制位，若增加该位后数量未超界并且最少引用也够，就保留该位。
+proof=若某位可取，保留它比舍弃它再取所有低位都大。若不可取，带此位的更大数也不可行，故每次都能确定一位。
+vars=h 为已确定的可行值，step 表示正在试的位权，candidate 为试加后的门槛。
+invariant=每轮结束时 h 是能够仅用已处理高位表示的最大可行值。
+time=O(log n)。先倍增到最高位再逐位减半。
+space=O(1)。只保存数量、位权与候选值。
+mistakes=候选大于论文总数时不能访问对应下标，必须先检查范围。
+pitch=我从高位到低位构造 h，每次通过后缀最小值判断能不能保留这一位。
+case=0 1 3 5 6 => 3
+case=0 0 => 0
+case=3 3 3 => 3
+case=1 => 1
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=60,"需要 1 至 60 项。"); int prev=0; for(int x:a){ in.check(x>=prev && x<=1000,"引用数须在 0 至 1000 之间且非递减。"); prev=x; } return s.hIndex(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int hIndex(int[] a) { // 从有序数组求最大可行的引用门槛。
+        //< __view.begin("").lane("a", ARRAY, a).show().step(START, "读取论文总数。");
+        int n = a.length; // 读取论文总数。
+        int step = 1; // 从最低位权开始。
+        while (step <= n/2) { // 下一次翻倍仍未超过 n。
+            step *= 2; // 提高待试位权。
+            //> __view.begin("").scalar("step", step).scalar("n", n).show().step(WRITE, "提高待试位权。");
+        }
+        int h = 0; // 零一定可行。
+        //> __view.begin("").scalar("h", h).scalar("step", step).show().step(WRITE, "零一定可行。");
+        while (step > 0) { // 依次尝试每一位。
+            int candidate = h+step; // 试着加上当前位。
+            //> __view.begin("").scalar("candidate", candidate).scalar("h", h).scalar("step", step).show().quiz("本轮试多少篇？", candidate, "试着加上当前位。").step(WRITE, "试着加上当前位。");
+            //< __view.begin("").scalar("candidate", candidate).scalar("n", n).lane("a", ARRAY, a).show().step(COMPARE, "候选不越界且最低引用足够。");
+            if (candidate <= n && a[n-candidate] >= candidate) { // 候选不越界且最低引用足够。
+                h = candidate; // 保留可行的位。
+                //> __view.begin("").scalar("h", h).scalar("step", step).show().step(WRITE, "保留可行的位。");
+            }
+            step /= 2; // 转向下一低位。
+            //> __view.begin("").scalar("h", h).scalar("step", step).show().step(WRITE, "转向下一低位。");
+        }
+        //< __view.begin("").scalar("h", h).show().step(RETURN_FUNCTION, "全部位都已确定。");
+        return h; // 全部位都已确定。
+    }

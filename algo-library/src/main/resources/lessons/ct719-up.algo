@@ -1,0 +1,66 @@
+name=二叉树最长连续序列 · 后序合并起点长度
+topics=二叉树
+format=一行输入紧凑层序，空位写 null，空树写 []。输出最大节点数。
+boundary=紧凑层序至多 63 项，值在 −30000 至 30000 之间。空树长度为零，单节点为一。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic int longestConsecutive(TreeNode root) {\n    int[] best = {0};\n    visit(root,best);\n    return best[0];\n}\nprivate int visit(TreeNode node,int[] best) {\n    if (node == null) {\n        return 0;\n    }\n    int size = 1;\n    int left = visit(node.left,best);\n    if (node.left != null && node.left.val == node.val+1) {\n        size = Math.max(size,left+1);\n    }\n    int right = visit(node.right,best);\n    if (node.right != null && node.right.val == node.val+1) {\n        size = Math.max(size,right+1);\n    }\n    best[0] = Math.max(best[0],size);\n    return size;\n}
+lc=298
+difficulty=2
+slug=binary-tree-longest-consecutive-sequence
+scene=从叶子的一开始向上填数，判断每一位父节点能接上哪个孩子的连续路径。
+pre=路径只能向下，两个孩子不能同时位于同一条路径中。
+idea=后序取得左右子树从各自根出发的最长长度。满足递增一才接入当前节点，两侧取较长者并更新全局记录。
+proof=任一非单点连续路径从起点只能选一个有效孩子，之后的最优长度已由递归算出。因此所有起点中的最大值就是答案。
+vars=left 和 right 分别是从左右孩子出发的长度，size 是当前起点长度，best 保存全局最长值。
+invariant=返回的长度只对应当前起点，全局记录则覆盖已经算完的所有起点。
+time=O(n)。每条边只检查一次。
+space=O(h)。树高决定递归栈长度，额外记录仅一项。
+mistakes=不能把孩子内部的全局最长路径直接接到父节点上，必须从孩子本身开始。
+pitch=我从下向上求每个起点能走多远，只接上恰好递增一的孩子，并单独保留全局最大值。
+case=1 null 3 2 4 null null null 5 => 3
+case=2 null 3 2 null 1 => 2
+case=[] => 0
+case=1 => 1
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), -30000, 30000); return s.longestConsecutive(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int longestConsecutive(TreeNode root) { // 寻找最长向下连续路径。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "未处理节点时答案为零。");
+        int[] best = {0}; // 未处理节点时答案为零。
+        visit(root,best); // 汇总所有起点。
+        //> __view.begin("").lane("best", ARRAY, best).show().step(READ, "汇总所有起点。");
+        //< __view.begin("").lane("best", ARRAY, best).show().step(RETURN_FUNCTION, "交付全局结果。");
+        return best[0]; // 交付全局结果。
+    }
+    private int visit(TreeNode node,int[] best) { // 计算以当前点为起点的长度。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "检查空树。");
+        if (node == null) { // 检查空树。
+            //< __view.begin("").lane("best", ARRAY, best).show().leave(0).step(RETURN_FUNCTION, "空树没有路径。");
+            return 0; // 空树没有路径。
+        }
+        int size = 1; // 单点本身可以成段。
+        //> __view.begin("").node("node", node).scalar("size", size).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "单点本身可以成段。");
+        int left = visit(node.left,best); // 确定从左孩子出发的长度。
+        //> __view.begin("").scalar("left", left).scalar("size", size).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "确定从左孩子出发的长度。");
+        //< __view.begin("").node("node", node).scalar("left", left).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "检查能否接上左分支。");
+        if (node.left != null && node.left.val == node.val+1) { // 检查能否接上左分支。
+            size = Math.max(size,left+1); // 尝试延伸至左侧。
+            //> __view.begin("").scalar("size", size).scalar("left", left).show().step(WRITE, "尝试延伸至左侧。");
+        }
+        int right = visit(node.right,best); // 确定从右孩子出发的长度。
+        //> __view.begin("").scalar("right", right).scalar("size", size).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "确定从右孩子出发的长度。");
+        //< __view.begin("").node("node", node).scalar("right", right).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "检查能否接上右分支。");
+        if (node.right != null && node.right.val == node.val+1) { // 检查能否接上右分支。
+            size = Math.max(size,right+1); // 尝试延伸至右侧。
+            //> __view.begin("").scalar("size", size).scalar("right", right).show().step(WRITE, "尝试延伸至右侧。");
+        }
+        best[0] = Math.max(best[0],size); // 用当前起点更新全局。
+        //> __view.begin("").lane("best", ARRAY, best).scalar("size", size).show().quiz("当前起点能走几个节点？", size, "用当前起点更新全局。").step(WRITE, "用当前起点更新全局。");
+        //< __view.begin("").scalar("size", size).show().leave(size).step(RETURN_FUNCTION, "只交回当前起点长度。");
+        return size; // 只交回当前起点长度。
+    }

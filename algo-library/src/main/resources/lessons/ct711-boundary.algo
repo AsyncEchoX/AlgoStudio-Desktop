@@ -1,0 +1,44 @@
+name=H指数 II · 二分最早达标位置
+topics=基础算法,数组与双指针
+format=一行输入有序引用次数，输出最大的 h。
+boundary=论文数量在 1 至 60 之间，引用次数在 0 至 1000 之间，可以重复且必须非递减。
+template=public int hIndex(int[] a) {\n    int n = a.length;\n    int l = 0, r = n;\n    while (l < r) {\n        int m = (l+r)/2;\n        if (a[m] >= n-m) {\n            r = m;\n        } else {\n            l = m+1;\n        }\n    }\n    return n-l;\n}
+lc=275
+difficulty=2
+slug=h-index-ii
+scene=从数组左侧向右观察，比较当前位置的引用数与剩余论文数量的变化方向。
+pre=有序数组中任意后缀的首项最小，用它就能检查整个后缀。
+idea=二分查找满足引用数不小于后缀长度的最左位置，若不存在则取数组末尾之后的位置。
+proof=位置右移时引用数不减而后缀变短，因此可行位置连续。若某 h 可行，引用最多的 h 篇一定也可行，最长可行后缀的长度即答案。
+vars=l 与 r 限定未判定区间，m 是中点，n−m 表示候选后缀长度。
+invariant=l 之前位置全部失败，r 及之后的后缀都符合条件，空后缀视为可行。
+time=O(log n)。每次比较至少排除一半候选。
+space=O(1)。只保存几个下标。
+mistakes=所有引用均为零时，答案是零，搜索允许落到数组末端之后。
+pitch=我用有序后缀首项判断是否全体达标，再找最长可行后缀的起点。
+case=0 1 3 5 6 => 3
+case=0 0 => 0
+case=3 3 3 => 3
+case=1 => 1
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=60,"需要 1 至 60 项。"); int prev=0; for(int x:a){ in.check(x>=prev && x<=1000,"引用数须在 0 至 1000 之间且非递减。"); prev=x; } return s.hIndex(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int hIndex(int[] a) { // 从有序数组求最大可行的引用门槛。
+        //< __view.begin("").lane("a", ARRAY, a).show().step(START, "读取论文总数。");
+        int n = a.length; // 读取论文总数。
+        int l = 0, r = n; // 末尾保留空后缀。
+        while (l < r) { // 还存在未判定位置。
+            int m = (l+r)/2; // 检查中间后缀。
+            //> __view.begin("").lane("a", ARRAY, a, "m", m).scalar("l", l).scalar("r", r).scalar("m", m).show().quiz("此后缀有几篇论文？", n-m, "检查中间后缀。").step(WRITE, "检查中间后缀。");
+            //< __view.begin("").lane("a", ARRAY, a, "m", m).scalar("n", n).scalar("m", m).show().step(COMPARE, "整个后缀都达标。");
+            if (a[m] >= n-m) { // 整个后缀都达标。
+                r = m; // 尝试更长的后缀。
+                //> __view.begin("").scalar("l", l).scalar("r", r).show().step(MOVE_POINTER, "尝试更长的后缀。");
+            } else { // 当前及更长后缀均不可行。
+                l = m+1; // 排除左半段。
+                //> __view.begin("").scalar("l", l).scalar("r", r).show().step(MOVE_POINTER, "排除左半段。");
+            }
+        }
+        //< __view.begin("").scalar("l", l).scalar("n", n).show().step(RETURN_FUNCTION, "以最早位置确定最大长度。");
+        return n-l; // 以最早位置确定最大长度。
+    }

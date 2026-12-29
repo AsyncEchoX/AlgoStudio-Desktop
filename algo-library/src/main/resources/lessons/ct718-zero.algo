@@ -1,0 +1,136 @@
+name=推箱子 · 零一广搜
+topics=图论
+format=一行输入地图，地图各行用空格分隔，行内字符连续。输出最少推箱次数或 -1。
+lc=1263
+slug=minimum-moves-to-move-a-box-to-their-target-location
+difficulty=3
+boundary=地图宽高均为 1 至 4。S、B、T 分别表示玩家、箱子、目标，各有一个。# 是墙，点号为空地。普通行走不计次数，不能拉箱子，玩家可经过目标格。
+scene=让玩家先免费绕到箱子后面，再执行一次推动，观察两类动作在队列中的不同位置。
+pre=玩家和箱子的位置都决定下一步可行动作。普通移动代价为零，推动一次代价为一。
+idea=把两者位置组合成状态。普通走动若能改善距离就加入队首，推动后改善距离则加入队尾。首次取出箱子位于目标的状态即返回。
+proof=每条边都准确描述一个合法动作。处理当前最低推数时，免费移动仍属本层，推动只会进入下一层。双端入队保持较小推数优先，因此首次处理目标时不存在更少推动的路线。
+vars=box 与 player 是当前两个位置编号，dist 保存每种组合达到的最少推数加一，q 按推数安排检查顺序。
+invariant=每个有限距离都对应合法动作序列，当前层的免费扩展优先于代价更高的推动。
+time=O(V²)。V 是格数，至多 V² 个状态，每个只有四个方向，零一广搜按状态和边总数线性处理。
+space=O(V²)。距离表和双端队列保留联合位置，不计输入地图。
+mistakes=遇到箱子要再向前检查一格，推动后玩家占据原箱格。不能把玩家行走次数加到答案中。
+pitch=我把走路和推箱分别标成零和一的边，用双端队列优先查免费移动，第一次把箱子送到目标时推数最少。
+template=public int minPushBox(char[][] maze) {\n    int m = maze.length;\n    int n = maze[0].length;\n    int cells = m * n;\n    int[] delta = {-1, 0, 1, 0, -1};\n    int start = -1;\n    int initial = -1;\n    int target = -1;\n    for (int i = 0; i < m; ++i) {\n        for (int j = 0; j < n; ++j) {\n            if (maze[i][j] == 'S') {\n                start = i * n + j;\n            }\n            if (maze[i][j] == 'B') {\n                initial = i * n + j;\n            }\n            if (maze[i][j] == 'T') {\n                target = i * n + j;\n            }\n        }\n    }\n    Deque<Integer> q = new ArrayDeque<>();\n    int[] dist = new int[cells * cells];\n    int source = initial * cells + start;\n    dist[source] = 1;\n    q.addLast(source);\n    while (!q.isEmpty()) {\n        int id = q.removeFirst();\n        int box = id / cells;\n        int player = id % cells;\n        int steps = dist[id] - 1;\n        if (box == target) {\n            return steps;\n        }\n        int pos = player;\n        for (int d = 0; d < 4; ++d) {\n            int r = pos / n + delta[d];\n            int c = pos % n + delta[d + 1];\n            if (r >= 0 && r < m && c >= 0 && c < n && maze[r][c] != '#') {\n                int to = r * n + c;\n                if (to != box) {\n                    int child = box * cells + to;\n                    if (dist[child] == 0 || dist[child] > dist[id]) {\n                        dist[child] = dist[id];\n                        q.addFirst(child);\n                    }\n                }\n                else {\n                    int u = r + delta[d];\n                    int v = c + delta[d + 1];\n                    if (u >= 0 && u < m && v >= 0 && v < n && maze[u][v] != '#') {\n                        int child = (u * n + v) * cells + box;\n                        if (dist[child] == 0 || dist[child] > dist[id] + 1) {\n                            dist[child] = dist[id] + 1;\n                            q.addLast(child);\n                        }\n                    }\n                }\n            }\n        }\n    }\n    return -1;\n}
+case=..T SB. ... => 2
+case=SBT => 1
+case=BST => -1
+case=S#T .B. ... => 2
+case=S.BT => 1
+run=char[][] a=in.chars(); in.check(a.length >= 1 && a.length <= 4 && a[0].length <= 4,"地图尺寸无效。"); int[] counts=new int[128]; for(char[] row:a) for(char c:row) {in.check("SBT.#".indexOf(c)>=0,"地图字符无效。");counts[c]++;}    in.check(counts[83] == 1,"特殊位置必须各有一个。"); in.check(counts[66] == 1,"特殊位置必须各有一个。"); in.check(counts[84] == 1,"特殊位置必须各有一个。"); return s.minPushBox(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minPushBox(char[][] maze) { // 把两者位置组合成状态。普通走动若能改善距离就加入队首，推动后改善距离则加入队尾。首次取出箱子位于目标的状态即返回。
+        //< __view.begin("").grid("maze",maze).show().quiz("地图有几行？", maze.length, "按地图行数计数。").step(START, "让玩家先免费绕到箱子后面，再执行一次推动，观察两类动作在队列中的不同位置。");
+        int m = maze.length; // 读取地图高度。
+        //> __view.begin("").scalar("m",m).show().step(UPDATE_VARIABLE, "读取地图高度。");
+        int n = maze[0].length; // 读取地图宽度。
+        //> __view.begin("").scalar("m",m).scalar("n",n).show().quiz("地图有几列？", n, "每行的格数就是宽度。").step(UPDATE_VARIABLE, "读取地图宽度。");
+        int cells = m * n; // 将格子按行连续编号。
+        //> __view.begin("").scalar("m",m).scalar("n",n).scalar("cells",cells).show().step(UPDATE_VARIABLE, "将格子按行连续编号。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int start = -1; // 等待定位特殊格。
+        //> __view.begin("").scalar("start",start).show().step(UPDATE_VARIABLE, "等待定位特殊格。");
+        int initial = -1; // 等待定位特殊格。
+        //> __view.begin("").scalar("initial",initial).show().step(UPDATE_VARIABLE, "等待定位特殊格。");
+        int target = -1; // 等待定位特殊格。
+        //> __view.begin("").scalar("target",target).show().step(UPDATE_VARIABLE, "等待定位特殊格。");
+        for (int i = 0; i < m; ++i) { // 依次读取地图行。
+        //> __view.begin("").scalar("i",i).show().step(ENTER_LOOP, "依次读取地图行。");
+            for (int j = 0; j < n; ++j) { // 识别特殊格。
+            //> __view.begin("").grid("maze",maze,i,j).show().step(ENTER_LOOP, "识别特殊格。");
+                //< __view.begin("").grid("maze",maze,i,j).show().step(COMPARE, "检查标记 S。");
+                if (maze[i][j] == 'S') { // 检查标记 S。
+                    start = i * n + j; // 保存对应位置编号。
+                    //> __view.begin("").scalar("start",start).show().step(UPDATE_VARIABLE, "保存对应位置编号。");
+                }
+                //< __view.begin("").grid("maze",maze,i,j).show().step(COMPARE, "检查标记 B。");
+                if (maze[i][j] == 'B') { // 检查标记 B。
+                    initial = i * n + j; // 保存对应位置编号。
+                    //> __view.begin("").scalar("initial",initial).show().step(UPDATE_VARIABLE, "保存对应位置编号。");
+                }
+                //< __view.begin("").grid("maze",maze,i,j).show().step(COMPARE, "检查标记 T。");
+                if (maze[i][j] == 'T') { // 检查标记 T。
+                    target = i * n + j; // 保存对应位置编号。
+                    //> __view.begin("").scalar("target",target).show().step(UPDATE_VARIABLE, "保存对应位置编号。");
+                }
+            }
+        }
+        Deque<Integer> q = new ArrayDeque<>(); // 初始化状态队列。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "初始化状态队列。");
+        int[] dist = new int[cells * cells]; // 为箱子和玩家的联合位置分配距离表。
+        //> __view.begin("").scalar("cells",cells).show().step(UPDATE_VARIABLE, "为箱子和玩家的联合位置分配距离表。");
+        int source = initial * cells + start; // 箱子编号在高位，玩家在低位。
+        //> __view.begin("").scalar("source",source).scalar("start",start).scalar("initial",initial).show().step(UPDATE_VARIABLE, "箱子编号在高位，玩家在低位。");
+        dist[source] = 1; // 用一记录已经到达的零推起点。
+        //> __view.begin("").scalar("source",source).show().step(WRITE, "用一记录已经到达的零推起点。");
+        q.addLast(source); // 从初始组合出发。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "从初始组合出发。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int id = q.removeFirst(); // 取出当前推数最小的待查状态。
+            //> __view.begin("").scalar("id",id).lane("q",QUEUE,q).show().step(DEQUEUE, "取出当前推数最小的待查状态。");
+            int box = id / cells; // 还原箱子位置。
+            //> __view.begin("").scalar("id",id).scalar("box",box).show().step(UPDATE_VARIABLE, "还原箱子位置。");
+            int player = id % cells; // 还原玩家位置。
+            //> __view.begin("").scalar("box",box).scalar("player",player).show().step(UPDATE_VARIABLE, "还原玩家位置。");
+            int steps = dist[id] - 1; // 恢复当前推动次数。
+            //> __view.begin("").scalar("steps",steps).scalar("id",id).show().step(UPDATE_VARIABLE, "恢复当前推动次数。");
+            //< __view.begin("").scalar("box",box).scalar("target",target).scalar("steps",steps).show().step(COMPARE, "箱子是否进入目标格？");
+            if (box == target) { // 箱子是否进入目标格？
+                //< __view.begin("").scalar("box",box).scalar("steps",steps).show().step(RETURN_FUNCTION, "到达目标，返回最少推数。");
+                return steps; // 到达目标，返回最少推数。
+            }
+            int pos = player; // 从玩家位置尝试普通行走或推动。
+            //> __view.begin("").scalar("pos",pos).scalar("box",box).show().step(UPDATE_VARIABLE, "从玩家位置尝试普通行走或推动。");
+            for (int d = 0; d < 4; ++d) { // 检查四个移动方向。
+            //> __view.begin("").scalar("pos",pos).scalar("box",box).scalar("d",d).show().step(ENTER_LOOP, "检查四个移动方向。");
+                int r = pos / n + delta[d]; // 计算下一格的行号。
+                //> __view.begin("").scalar("pos",pos).scalar("box",box).scalar("r",r).show().step(UPDATE_VARIABLE, "计算下一格的行号。");
+                int c = pos % n + delta[d + 1]; // 计算下一格的列号。
+                //> __view.begin("").scalar("pos",pos).scalar("box",box).scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "计算下一格的列号。");
+                //< __view.begin("").scalar("r",r).scalar("c",c).show().step(COMPARE, "不能走出地图或进入墙壁。");
+                if (r >= 0 && r < m && c >= 0 && c < n && maze[r][c] != '#') { // 不能走出地图或进入墙壁。
+                    int to = r * n + c; // 把新位置转为编号。
+                    //> __view.begin("").grid("maze",maze,r,c).scalar("to",to).show().step(UPDATE_VARIABLE, "把新位置转为编号。");
+                    //< __view.begin("").scalar("to",to).scalar("box",box).show().step(COMPARE, "下一格若无箱子即可免费走入。");
+                    if (to != box) { // 下一格若无箱子即可免费走入。
+                        int child = box * cells + to; // 箱子不动，只更新玩家位置。
+                        //> __view.begin("").scalar("child",child).show().step(UPDATE_VARIABLE, "箱子不动，只更新玩家位置。");
+                        //< __view.begin("").scalar("child",child).scalar("steps",steps).show().step(COMPARE, "免费走动能否改善最少推数？");
+                        if (dist[child] == 0 || dist[child] > dist[id]) { // 免费走动能否改善最少推数？
+                            dist[child] = dist[id]; // 推数保持不变。
+                            //> __view.begin("").scalar("child",child).scalar("steps",steps).show().step(WRITE, "推数保持不变。");
+                            q.addFirst(child); // 免费移动优先放入队首。
+                            //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "免费移动优先放入队首。");
+                        }
+                    }
+                    else { // 前方是箱子，尝试推动。
+                        int u = r + delta[d]; // 计算箱子前方行号。
+                        //> __view.begin("").scalar("u",u).scalar("r",r).show().step(UPDATE_VARIABLE, "计算箱子前方行号。");
+                        int v = c + delta[d + 1]; // 计算箱子前方列号。
+                        //> __view.begin("").scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算箱子前方列号。");
+                        //< __view.begin("").scalar("u",u).scalar("v",v).show().step(COMPARE, "箱子前方必须在地图内且不是墙。");
+                        if (u >= 0 && u < m && v >= 0 && v < n && maze[u][v] != '#') { // 箱子前方必须在地图内且不是墙。
+                            int child = (u * n + v) * cells + box; // 新箱格在前方，玩家来到旧箱格。
+                            //> __view.begin("").scalar("child",child).scalar("box",box).show().step(UPDATE_VARIABLE, "新箱格在前方，玩家来到旧箱格。");
+                            //< __view.begin("").scalar("child",child).scalar("id",id).show().step(COMPARE, "检查新状态是否需要登记。");
+                            if (dist[child] == 0 || dist[child] > dist[id] + 1) { // 检查新状态是否需要登记。
+                                dist[child] = dist[id] + 1; // 推动一次，代价加一。
+                                //> __view.begin("").scalar("child",child).scalar("steps",steps).show().step(WRITE, "推动一次，代价加一。");
+                                q.addLast(child); // 将本次推动后的状态放入队尾。
+                                //> __view.begin("").lane("q",QUEUE,q).scalar("child",child).show().step(ENQUEUE, "将本次推动后的状态放入队尾。");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("target",target).show().step(RETURN_FUNCTION, "穷尽合法状态后仍无法到达。");
+        return -1; // 穷尽合法状态后仍无法到达。
+    }

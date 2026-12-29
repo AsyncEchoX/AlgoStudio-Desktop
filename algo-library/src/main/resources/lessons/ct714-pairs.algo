@@ -1,0 +1,44 @@
+name=汉明距离总和 · 逐对异或统计置位数
+topics=技巧
+lc=477
+slug=total-hamming-distance
+difficulty=2
+format=输入一行非负整数数组，输出所有无序下标对之间的汉明距离总和。
+scene=对 0100 和 1110 做异或，把结果中每个一对应回原数中不同的那一位。
+pre=按位异或只在两个对应位取值不同时产生一。二进制整数减一再与原数按位与会清除最低的一个一。
+idea=按下标从小到大枚举每个无序对。计算异或值后反复清除最低的一，每清除一次就增加一份距离。
+proof=异或结果中置位的个数恰好是这一对的汉明距离。每轮只消除一个差异，直到结果为零，所以累计次数就是该数对的完整贡献。
+vars=i、j 表示下标递增的一对数字，diff 记录尚未计数的不同位，total 累加已处理的差异数。
+invariant=每清除一个置位，未处理差异减少一个而累计值增加一。内层结束时当前数对全部差异已经计算。
+time=O(30n²)，枚举约一半的下标对，每一对至多消去三十个不同位。
+space=O(1)，每对仅使用一个异或结果作为临时存储。
+boundary=两数相等时异或值为零，不进入清除循环。单项输入也没有需要统计的无序对。
+mistakes=第二个下标要严格大于第一个，若同时比较两个方向就会把每对距离加两次。
+pitch=我让每对数字做异或，一个一就说明一位不同。用与自身减一做按位与的办法逐个消除置位，同时累计总距离。
+template=public int totalHammingDistance(int[] nums) {\n    int n = nums.length;\n    int total = 0;\n    for (int i = 0; i < n; ++i) {\n        for (int j = i + 1; j < n; ++j) {\n            int diff = nums[i] ^ nums[j];\n            while (diff != 0) {\n                diff &= diff - 1;\n                ++total;\n            }\n        }\n    }\n    return total;\n}
+case=4 14 2 => 6
+case=4 14 4 => 4
+case=0 0 0 => 0
+case=0 7 => 3
+case=9 => 0
+run=int[] a=in.ints(); in.range(a.length,1,48); for(int z:a) in.range(z,0,1000000000); return s.totalHammingDistance(a);
+%%
+    public int totalHammingDistance(int[] nums) { // 逐对异或统计置位数。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int total = 0; // 初始化距离总和。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            for (int j = i + 1; j < n; ++j) { // 只访问下标更大的搭档。
+                int diff = nums[i] ^ nums[j]; // 异或留下所有不同位。
+                //> t.use("数组").focus(i,j).var("差异位",Integer.toBinaryString(diff)).quiz("这对数字贡献多少距离？",Integer.bitCount(diff),"异或结果中的每个一对应一个不同位。").step(READ,"异或留下所有不同位。");
+                while (diff != 0) { // 仍有未处理的置位。
+                    diff &= diff - 1; // 清除最低的一个一。
+                    //> t.var("差异位",Integer.toBinaryString(diff)).step(WRITE,"清除最低的一个一。");
+                    ++total; // 计入一个位置的差异。
+                    //> t.var("total",total).step(UPDATE_VARIABLE,"计入一个位置的差异。");
+                }
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

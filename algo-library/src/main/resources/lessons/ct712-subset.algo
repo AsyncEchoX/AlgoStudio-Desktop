@@ -1,0 +1,51 @@
+name=计算各个位数不同的数字个数 · 按选中数字集合排除前导零
+topics=数学,技巧
+lc=357
+slug=count-numbers-with-unique-digits
+difficulty=2
+format=输入一行非负整数 n，输出小于十的 n 次方且各位互不相同的非负整数个数。
+scene=选取零、一、二三个数字列出全部排列，删除以零开头的两个，核对这个集合能产生几个三位正整数。
+pre=数字不重复时，一个正整数对应一个确定的数字集合和一个排列。含零的集合要排除首位取零的排列。
+idea=用十位二进制数枚举所有非空数字集合，跳过大小超过 n 的集合。大小为 d 时先取 d 的阶乘，含零则减去 d−1 的阶乘。
+proof=每个集合中数字两两不同，排列与写法一一对应。含零时首位固定为零的无效排列正好等于其余元素的全部排列。集合之间不会产生相同的整数。
+vars=fact 表示阶乘表，mask 第 i 位为一说明采用数字 i，size 为集合大小，ways 为去掉前导零后的排列数。
+invariant=枚举完一个集合后，total 累计了零以及此前所有有效集合能够写出的正整数，每个只计一次。
+time=O(2¹⁰+n)，预处理阶乘后检查十进制数字的所有子集，每个掩码只需常数次操作。
+space=O(n+1)，保存零至 n 的阶乘，数字选择用一个整数编码。
+boundary=只包含零的集合不生成正整数，零已单独统计。n 为零时不选择非空集合。
+mistakes=集合中有零时不能把整个集合排除，只需减去把零放在第一位的那部分排列。
+pitch=我把每个答案分解为一个数字集合及其排序。每个集合的阶乘减去以零开头的排列数，就得到它的有效贡献。
+template=public int countNumbersWithUniqueDigits(int n) {\n    int total = 1;\n    int[] fact = new int[n + 1];\n    fact[0] = 1;\n    for (int i = 1; i <= n; ++i) {\n        fact[i] = fact[i - 1] * i;\n    }\n    for (int mask = 1; mask < 1024; ++mask) {\n        int size = Integer.bitCount(mask);\n        if (size <= n) {\n            int ways = fact[size];\n            if ((mask & 1) != 0) {\n                ways -= fact[size - 1];\n            }\n            total += ways;\n        }\n    }\n    return total;\n}
+case=2 => 91
+case=0 => 1
+case=1 => 10
+case=3 => 739
+case=8 => 2345851
+run=int a=in.range(in.num(),0,8); return s.countNumbersWithUniqueDigits(a);
+%%
+    public int countNumbersWithUniqueDigits(int n) { // 按选中数字集合排除前导零。
+        int total = 1; // 单独计入数字零。
+        //> t.row("输入",new int[]{n}).var("n",n).var("total",total).step(START,"单独计入数字零。");
+        int[] fact = new int[n + 1]; // 按集合大小存储阶乘。
+        fact[0] = 1; // 零个数字有一种空排列。
+        for (int i = 1; i <= n; ++i) { // 逐个生成排列数。
+            fact[i] = fact[i - 1] * i; // 加入第 i 个数字可放在 i 个位置。
+            //> t.row("阶乘",fact).focus(i).deps(i-1).step(WRITE,"加入第 i 个数字可放在 i 个位置。");
+        }
+        for (int mask = 1; mask < 1024; ++mask) { // 十位二进制数代表不同数字的取舍。
+            int size = Integer.bitCount(mask); // 读取集合大小。
+            if (size <= n) { // 实际位数不得超过 n。
+                int ways = fact[size]; // 先考虑全部排列。
+                //> t.use("阶乘").focus(size).var("集合",Integer.toBinaryString(mask)).step(READ,"先考虑全部排列。");
+                //< t.quiz("需要排除以零开头的排列吗？",(mask&1)!=0,"集合选入数字零时才可能产生前导零。").step(COMPARE,"最低位表示集合是否包含零。");
+                if ((mask & 1) != 0) { // 最低位表示集合是否包含零。
+                    ways -= fact[size - 1]; // 首位固定为零时其余位自由排列。
+                    //> t.var("ways",ways).step(UPDATE_VARIABLE,"首位固定为零时其余位自由排列。");
+                }
+                total += ways; // 累加实际有效的排列。
+                //> t.var("total",total).step(UPDATE_VARIABLE,"累加实际有效的排列。");
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

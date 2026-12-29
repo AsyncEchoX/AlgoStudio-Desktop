@@ -1,0 +1,89 @@
+name=二叉树中的列表 · 前缀函数沿树匹配
+topics=二叉树,链表
+format=首行链表节点值，次行树的紧凑层序，空位写 null，空树写 []。输出 true 或 false。
+boundary=链表长度 1 至 30，树至多 63 个位置，节点值在 1 至 100 之间，允许重复。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\nstatic class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic boolean isSubPath(ListNode head,TreeNode root) {\n    List<Integer> a = new ArrayList<>();\n    while (head != null) {\n        a.add(head.val);\n        head = head.next;\n    }\n    int m = a.size();\n    int[] pi = new int[m];\n    for (int i = 1; i < m; i++) {\n        int j = pi[i-1];\n        while (j > 0 && !a.get(i).equals(a.get(j))) {\n            j = pi[j-1];\n        }\n        if (a.get(i).equals(a.get(j))) {\n            j++;\n        }\n        pi[i] = j;\n    }\n    boolean ok = visit(root,a,pi,0);\n    return ok;\n}\nprivate boolean visit(TreeNode node,List<Integer> a,int[] pi,int j) {\n    if (node == null) {\n        return false;\n    }\n    while (j > 0 && node.val != a.get(j)) {\n        j = pi[j-1];\n    }\n    if (node.val == a.get(j)) {\n        j++;\n    }\n    if (j == a.size()) {\n        return true;\n    }\n    boolean ok = visit(node.left,a,pi,j) || visit(node.right,a,pi,j);\n    return ok;\n}
+lc=1367
+difficulty=2
+slug=linked-list-in-binary-tree
+scene=沿着连续三个 1 走到 2，观察目标 1、1、2 在第三个 1 处怎样保留重叠匹配。
+pre=当前路径后缀若与目标前缀相同，就能在下一层继续尝试扩展。
+idea=预先计算目标的最长相等真前后缀长度。递归传递已配长度，失配时沿前缀表退回，命中整串就返回成功。
+proof=失配后仍可保留的部分必须同时是已配前缀的后缀和目标前缀。按长度递减试完这些候选就能保留最长可行长度，左右分支各自继承。
+vars=pi 记录前缀函数，j 为当前匹配长度，a 为链表值，node 是当前树节点。
+invariant=处理当前节点后，j 等于根到本节点路径的后缀与目标前缀匹配的最大长度。
+time=O(nm)。前缀表构造 O(m)，树上不同分支可能重复回退，最坏每个节点回退 m 次。
+space=O(h+m)。递归深度为树高 h，两份目标数组各长 m。
+mistakes=匹配状态应按值传给子树，一个分支的回退不能影响兄弟分支。
+pitch=我沿树传递前缀匹配长度，利用已知的重叠部分保留候选，避免从每个节点重新启动搜索。
+case=4 2 8|1 4 4 null 2 2 null 1 null 6 8 => true
+case=1 3|1 2 null 3 => false
+case=1 1 2|1 1 null 1 null 2 => true
+case=2|[] => false
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } in.check(headValues.length>=1 && headValues.length<=30,"链表长度为 1 至 30。"); for(int x:headValues) in.range(x,1,100); String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), 1, 100); return s.isSubPath(head,root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public boolean isSubPath(ListNode head,TreeNode root) { // 判断链表是否在树上连续向下出现。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "按顺序记录目标值。");
+        List<Integer> a = new ArrayList<>(); // 按顺序记录目标值。
+        while (head != null) { // 读取整个链表。
+            a.add(head.val); // 追加一个目标值。
+            //> __view.begin("").lane("a", ARRAY, a).show().quiz("已记录几个目标值？", a.size(), "追加一个目标值。").step(WRITE, "追加一个目标值。");
+            head = head.next; // 转向后继。
+        }
+        int m = a.size(); // 确定目标长度。
+        int[] pi = new int[m]; // 首项没有非空真前缀。
+        for (int i = 1; i < m; i++) { // 依次构造前缀表。
+            int j = pi[i-1]; // 继承前一项的最长重叠。
+            //> __view.begin("").lane("pi", ARRAY, pi).scalar("i", i).scalar("j", j).show().step(READ, "继承前一项的最长重叠。");
+            while (j > 0 && !a.get(i).equals(a.get(j))) { // 当前候选无法扩展。
+                j = pi[j-1]; // 退到更短的重叠。
+                //> __view.begin("").scalar("j", j).lane("pi", ARRAY, pi).show().step(MOVE_POINTER, "退到更短的重叠。");
+            }
+            if (a.get(i).equals(a.get(j))) { // 两端值相同。
+                j++; // 重叠长度增加一。
+            }
+            pi[i] = j; // 保存当前重叠长度。
+            //> __view.begin("").lane("pi", ARRAY, pi, "i", i).scalar("i", i).scalar("j", j).show().step(WRITE, "保存当前重叠长度。");
+        }
+        boolean ok = visit(root,a,pi,0); // 从根向下传递状态。
+        //> __view.begin("").scalar("ok", ok).lane("pi", ARRAY, pi).show().step(WRITE, "从根向下传递状态。");
+        //< __view.begin("").scalar("ok", ok).show().step(RETURN_FUNCTION, "交回匹配结果。");
+        return ok; // 交回匹配结果。
+    }
+    private boolean visit(TreeNode node,List<Integer> a,int[] pi,int j) { // 向下扩展匹配长度。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).scalar("j", j).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "空节点无法继续。");
+        if (node == null) { // 空节点无法继续。
+            //< __view.begin("").scalar("j", j).show().leave(false).step(RETURN_FUNCTION, "此分支没有命中。");
+            return false; // 此分支没有命中。
+        }
+        while (j > 0 && node.val != a.get(j)) { // 失配时保留可用后缀。
+            j = pi[j-1]; // 回退匹配长度。
+            //> __view.begin("").lane("pi", ARRAY, pi).scalar("j", j).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "回退匹配长度。");
+        }
+        //< __view.begin("").lane("a", ARRAY, a, "j", j).node("node", node).scalar("j", j).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "当前值可以延续匹配。");
+        if (node.val == a.get(j)) { // 当前值可以延续匹配。
+            j++; // 匹配长度增加一。
+            //> __view.begin("").scalar("j", j).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "匹配长度增加一。");
+        }
+        if (j == a.size()) { // 判断是否匹配完整。
+            //< __view.begin("").scalar("j", j).show().leave(true).step(RETURN_FUNCTION, "路径已经找到。");
+            return true; // 路径已经找到。
+        }
+        boolean ok = visit(node.left,a,pi,j) || visit(node.right,a,pi,j); // 两边分别继承当前状态。
+        //> __view.begin("").scalar("ok", ok).scalar("j", j).show().step(WRITE, "两边分别继承当前状态。");
+        //< __view.begin("").scalar("ok", ok).show().leave(ok).step(RETURN_FUNCTION, "报告是否找到目标。");
+        return ok; // 报告是否找到目标。
+    }

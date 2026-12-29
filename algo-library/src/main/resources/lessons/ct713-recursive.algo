@@ -1,0 +1,86 @@
+name=Lisp 语法解析 · 共享游标递归求值
+topics=字符串,递归与回溯
+format=一行输入表达式，各词用空格分隔，括号可贴邻词。输出表达式的整数值。
+boundary=长度 1 至 180。变量以小写字母开头，只含小写字母和数字，不能用关键字，引用前须已绑定。整数和中间结果均在有符号 32 位范围内。
+template=public int evaluate(String text) {\n    String[] tokens = text.replace("("," ( ").replace(")"," ) ").trim().split(" +");\n    int[] pos = {0};\n    Map<String,Integer> env = new HashMap<>();\n    int result = visit(tokens,pos,env);\n    return result;\n}\nprivate int visit(String[] tokens,int[] pos,Map<String,Integer> env) {\n    String t = tokens[pos[0]];\n    pos[0]++;\n    if (!t.equals("(")) {\n        int atom = Character.isLetter(t.charAt(0)) ? env.get(t) : Integer.parseInt(t);\n        return atom;\n    }\n    String op = tokens[pos[0]];\n    pos[0]++;\n    long value;\n    if (op.equals("let")) {\n        Map<String,Integer> local = new HashMap<>(env);\n        while (Character.isLetter(tokens[pos[0]].charAt(0)) && !tokens[pos[0]+1].equals(")")) {\n            String key = tokens[pos[0]];\n            pos[0]++;\n            int bound = visit(tokens,pos,local);\n            local.put(key,bound);\n        }\n        value = visit(tokens,pos,local);\n    } else {\n        long a = visit(tokens,pos,env);\n        long b = visit(tokens,pos,env);\n        value = op.equals("add") ? a+b : a*b;\n        if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) {\n            throw new IllegalArgumentException("数值越界");\n        }\n    }\n    pos[0]++;\n    return (int)value;\n}
+lc=736
+difficulty=3
+slug=parse-lisp-expression
+scene=在嵌套 let 中追踪同名变量 x，观察内层返回以后外层读取的是哪次绑定。
+pre=前缀操作的两个参数都是完整表达式，变量查找使用当前可见的最近绑定。
+idea=分词后共享一个读取位置。数字和变量直接返回，二元操作递归读两项，let 则复制环境并依次绑定，再计算最后一项。
+proof=每个原子消费一个词，复合式消费操作、完整子式和右括号。顺序更新局部环境让后续绑定能引用前面的值，返回时局部副本丢弃，不会污染外层。
+vars=tokens 为分词结果，pos 指向下一词，env 是当前环境，local 仅保存本层可见绑定。
+invariant=一次递归恰好消费一个完整表达式，返回后游标对准其后的第一个词。
+time=O(n²)。n 个字符只分词一次，嵌套 let 复制环境在最坏情况下累计二次开销，散列按平均计。
+space=O(n²)。最坏有线性层级，每层能保留线性大小的环境副本。
+mistakes=let 末尾可能是一个变量名，若其后紧跟右括号，它是返回项，不能读成绑定名。
+pitch=我让递归每次只负责吃完一个表达式，let 单独维护环境副本，自然处理同名变量的遮蔽。
+case=(let x 2 (mult x (let x 3 y 4 (add x y)))) => 14
+case=(let x 3 x 2 x) => 2
+case=(let a1 3 b2 (add a1 1) (mult a1 b2)) => 12
+case=(let x 2 (add (let x 3 x) x)) => 5
+case=(add -3 1) => -2
+case=-7 => -7
+run=String text=in.line(); in.check(text.length()<=180 && text.matches("[- a-z0-9()]+"),"仅支持 1 至 180 个表达式字符。"); var stack=new ArrayDeque<List<String>>(); stack.push(new ArrayList<>()); for(String t:text.replace("("," ( ").replace(")"," ) ").trim().split(" +")){ if(t.equals("(")){stack.push(new ArrayList<>());} else if(t.equals(")")){ in.check(stack.size()>1 && !stack.peek().isEmpty(),"括号不匹配或空表达式。"); var a=stack.pop(); String op=a.getFirst(); if(op.equals("let")){in.check(a.size()>=4 && a.size()%2==0,"let 需要绑定和返回式。"); for(int i=1;i+1<a.size();i+=2) in.check(a.get(i).matches("[a-z][a-z0-9]*"),"绑定名无效。");} else in.check((op.equals("add") || op.equals("mult")) && a.size()==3,"二元表达式无效。"); stack.peek().add("#"); } else { if(t.equals("add") || t.equals("mult") || t.equals("let")) in.check(stack.size()>1 && stack.peek().isEmpty(),"关键字不能作变量。"); else if(!t.matches("[a-z][a-z0-9]*")) Integer.parseInt(t); stack.peek().add(t); } } in.check(stack.size()==1 && stack.peek().size()==1,"需要一个完整表达式。"); return s.evaluate(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int evaluate(String text) { // 计算一个完整前缀表达式。
+        //< __view.begin("").lane("text", STRING, text).show().step(START, "将括号、操作符和原子分成独立词。");
+        String[] tokens = text.replace("("," ( ").replace(")"," ) ").trim().split(" +"); // 将括号、操作符和原子分成独立词。
+        int[] pos = {0}; // 共享下一词下标。
+        //> __view.begin("").lane("tokens", ARRAY, tokens).lane("pos", ARRAY, pos).show().step(WRITE, "共享下一词下标。");
+        Map<String,Integer> env = new HashMap<>(); // 最外层还没有变量。
+        int result = visit(tokens,pos,env); // 读取整个表达式。
+        //> __view.begin("").scalar("result", result).lane("pos", ARRAY, pos).show().step(WRITE, "读取整个表达式。");
+        //< __view.begin("").scalar("result", result).show().step(RETURN_FUNCTION, "返回最外层值。");
+        return result; // 返回最外层值。
+    }
+    private int visit(String[] tokens,int[] pos,Map<String,Integer> env) { // 解析下一个完整表达式。
+        //< t.enter("visit", ""); __view.begin("").lane("tokens", ARRAY, tokens).lane("pos", ARRAY, pos).show().step(ENTER_FUNCTION, "读取当前词。");
+        String t = tokens[pos[0]]; // 读取当前词。
+        pos[0]++; // 游标移到下一词。
+        //> __view.begin("").scalar("t", t).lane("pos", ARRAY, pos).show().quiz("下一词下标是多少？", pos[0], "游标移到下一词。").step(MOVE_POINTER, "游标移到下一词。");
+        //< __view.begin("").scalar("t", t).lane("env", HASH, env).show().step(COMPARE, "原子无需递归。");
+        if (!t.equals("(")) { // 原子无需递归。
+            int atom = Character.isLetter(t.charAt(0)) ? env.get(t) : Integer.parseInt(t); // 变量查表，数字直接转换。
+            //> __view.begin("").scalar("atom", atom).scalar("t", t).lane("env", HASH, env).show().step(READ, "变量查表，数字直接转换。");
+            //< __view.begin("").scalar("atom", atom).show().leave(atom).step(RETURN_FUNCTION, "返回原子值。");
+            return atom; // 返回原子值。
+        }
+        String op = tokens[pos[0]]; // 读取运算名。
+        //> __view.begin("").scalar("op", op).lane("pos", ARRAY, pos).show().step(READ, "读取运算名。");
+        pos[0]++; // 指向第一个参数。
+        //> __view.begin("").scalar("op", op).lane("pos", ARRAY, pos).show().step(MOVE_POINTER, "指向第一个参数。");
+        long value; // 保存最终值。
+        //< __view.begin("").scalar("op", op).lane("env", HASH, env).show().step(COMPARE, "进入局部作用域。");
+        if (op.equals("let")) { // 进入局部作用域。
+            Map<String,Integer> local = new HashMap<>(env); // 继承当前可见变量。
+            //> __view.begin("").lane("local", HASH, local).show().step(WRITE, "继承当前可见变量。");
+            while (Character.isLetter(tokens[pos[0]].charAt(0)) && !tokens[pos[0]+1].equals(")")) { // 变量名后还有表达式时继续绑定。
+                String key = tokens[pos[0]]; // 确定待绑定名字。
+                //> __view.begin("").scalar("key", key).lane("pos", ARRAY, pos).show().step(READ, "确定待绑定名字。");
+                pos[0]++; // 移动到赋值表达式。
+                int bound = visit(tokens,pos,local); // 用此前绑定计算右侧。
+                //> __view.begin("").scalar("key", key).scalar("bound", bound).show().step(READ, "用此前绑定计算右侧。");
+                local.put(key,bound); // 写入或遮蔽旧值。
+                //> __view.begin("").scalar("key", key).scalar("bound", bound).lane("local", HASH, local).show().step(WRITE, "写入或遮蔽旧值。");
+            }
+            value = visit(tokens,pos,local); // 计算最后一项。
+            //> __view.begin("").scalar("value", value).lane("local", HASH, local).show().step(WRITE, "计算最后一项。");
+        } else { // 二元操作依次求值。
+            long a = visit(tokens,pos,env); // 获取左参数。
+            //> __view.begin("").scalar("op", op).scalar("a", a).show().step(READ, "获取左参数。");
+            long b = visit(tokens,pos,env); // 获取右参数。
+            //> __view.begin("").scalar("op", op).scalar("a", a).scalar("b", b).show().step(READ, "获取右参数。");
+            value = op.equals("add") ? a+b : a*b; // 求和或乘积。
+            //> __view.begin("").scalar("op", op).scalar("a", a).scalar("b", b).scalar("value", value).show().step(WRITE, "求和或乘积。");
+            if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) { // 检查本次运算范围。
+                throw new IllegalArgumentException("数值越界"); // 拒绝超出范围的结果。
+            }
+        }
+        pos[0]++; // 消费本层右括号。
+        //> __view.begin("").lane("pos", ARRAY, pos).scalar("value", value).show().step(MOVE_POINTER, "消费本层右括号。");
+        //< __view.begin("").scalar("value", value).show().leave(value).step(RETURN_FUNCTION, "交回本层结果。");
+        return (int)value; // 交回本层结果。
+    }

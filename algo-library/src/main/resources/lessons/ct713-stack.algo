@@ -1,0 +1,86 @@
+name=Lisp 语法解析 · 显式栈逐词归约
+topics=字符串,递归与回溯
+format=一行输入表达式，各词用空格分隔，括号可贴邻词。输出表达式的整数值。
+boundary=长度 1 至 180。变量以小写字母开头，只含小写字母和数字，不能用关键字，引用前须已绑定。整数和中间结果均在有符号 32 位范围内。
+template=public int evaluate(String text) {\n    String[] tokens = text.replace("("," ( ").replace(")"," ) ").trim().split(" +");\n    int n = tokens.length;\n    String[] op = new String[n+1];\n    String[] key = new String[n+1];\n    long[] left = new long[n+1];\n    Deque<Map<String,Long>> env = new ArrayDeque<>();\n    env.push(new HashMap<>());\n    int d = 0;\n    long value = 0;\n    for (int i = 0; i < n; i++) {\n        String t = tokens[i];\n        if (t.equals("(")) {\n            d++;\n            op[d] = tokens[i+1];\n            key[d] = "";\n            env.push(new HashMap<>(env.peek()));\n        } else if (i > 0 && tokens[i-1].equals("(")) {\n            continue;\n        } else if (d > 0 && op[d].equals("let") && key[d].isEmpty() && Character.isLetter(t.charAt(0)) && !tokens[i+1].equals(")")) {\n            key[d] = t;\n        } else {\n            if (t.equals(")")) {\n                if (!op[d].equals("let")) {\n                    value = op[d].equals("add") ? left[d]+value : left[d]*value;\n                    if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) {\n                        throw new IllegalArgumentException("数值越界");\n                    }\n                }\n                env.pop();\n                d--;\n            } else {\n                value = Character.isLetter(t.charAt(0)) ? env.peek().get(t) : Integer.parseInt(t);\n            }\n            if (d > 0 && !key[d].isEmpty()) {\n                env.peek().put(key[d],value);\n                key[d] = "";\n            } else if (d > 0 && !op[d].equals("let") && !tokens[i+1].equals(")")) {\n                left[d] = value;\n            }\n        }\n    }\n    return (int)value;\n}
+lc=736
+difficulty=3
+slug=parse-lisp-expression
+scene=遇到每个右括号时，核实刚完成的子式将值交给哪个运算或哪个变量。
+pre=同一时刻只有最内层表达式在接收新词，外层状态可以暂存起来。
+idea=左括号建立新层并继承可见变量。二元操作保存左值，let 保存待绑定名。原子与右括号都能交付一个值，按当前层需要处理。
+proof=栈每层对应一个未闭合表达式。一个值完成后，若有待绑定名则更新局部环境，若是首个参数则留作左值。闭合时使用最后的值运算并弹层，故嵌套结果与单个数字作用相同。
+vars=d 是层号，op 记录运算，key 是待赋值的名字，left 是左参数，env 保存各层作用域，value 是最近结果。
+invariant=每读完一个词，栈中只有未闭合层，回到外层时保留进入内层前的变量。
+time=O(n²)。至多 n 个词，每次压栈复制可见变量，按平均散列代价计。
+space=O(n²)。深层嵌套会产生多份逐渐增长的变量表。
+mistakes=返回值也可能是单个变量，后面紧接右括号时不能把它当作新的绑定名。
+pitch=我把递归层拆成显式记录，遇到右括号就把这一层压缩成数值，让外层继续使用。
+case=(let x 2 (mult x (let x 3 y 4 (add x y)))) => 14
+case=(let x 3 x 2 x) => 2
+case=(let a1 3 b2 (add a1 1) (mult a1 b2)) => 12
+case=(let x 2 (add (let x 3 x) x)) => 5
+case=(add -3 1) => -2
+case=-7 => -7
+run=String text=in.line(); in.check(text.length()<=180 && text.matches("[- a-z0-9()]+"),"仅支持 1 至 180 个表达式字符。"); var stack=new ArrayDeque<List<String>>(); stack.push(new ArrayList<>()); for(String t:text.replace("("," ( ").replace(")"," ) ").trim().split(" +")){ if(t.equals("(")){stack.push(new ArrayList<>());} else if(t.equals(")")){ in.check(stack.size()>1 && !stack.peek().isEmpty(),"括号不匹配或空表达式。"); var a=stack.pop(); String op=a.getFirst(); if(op.equals("let")){in.check(a.size()>=4 && a.size()%2==0,"let 需要绑定和返回式。"); for(int i=1;i+1<a.size();i+=2) in.check(a.get(i).matches("[a-z][a-z0-9]*"),"绑定名无效。");} else in.check((op.equals("add") || op.equals("mult")) && a.size()==3,"二元表达式无效。"); stack.peek().add("#"); } else { if(t.equals("add") || t.equals("mult") || t.equals("let")) in.check(stack.size()>1 && stack.peek().isEmpty(),"关键字不能作变量。"); else if(!t.matches("[a-z][a-z0-9]*")) Integer.parseInt(t); stack.peek().add(t); } } in.check(stack.size()==1 && stack.peek().size()==1,"需要一个完整表达式。"); return s.evaluate(text);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int evaluate(String text) { // 计算一个完整前缀表达式。
+        //< __view.begin("").lane("text", STRING, text).show().step(START, "将括号、操作符和原子分成独立词。");
+        String[] tokens = text.replace("("," ( ").replace(")"," ) ").trim().split(" +"); // 将括号、操作符和原子分成独立词。
+        int n = tokens.length; // 每个左括号至多建立一层。
+        //> __view.begin("").lane("tokens", ARRAY, tokens).scalar("n", n).show().step(WRITE, "每个左括号至多建立一层。");
+        String[] op = new String[n+1]; // 各层运算名。
+        String[] key = new String[n+1]; // 各层等待赋值的变量。
+        long[] left = new long[n+1]; // 二元运算左侧值。
+        Deque<Map<String,Long>> env = new ArrayDeque<>(); // 准备作用域栈。
+        env.push(new HashMap<>()); // 最外层变量表为空。
+        int d = 0; // 尚未进入括号。
+        long value = 0; // 保存最近的表达式值。
+        for (int i = 0; i < n; i++) { // 遍历分词结果。
+            String t = tokens[i]; // 读取当前词。
+            //> __view.begin("").lane("tokens", ARRAY, tokens, "i", i).scalar("t", t).scalar("i", i).scalar("d", d).show().quiz("当前所在层号是多少？", d, "读取当前词。").step(READ, "读取当前词。");
+            //< __view.begin("").scalar("t", t).scalar("d", d).show().step(COMPARE, "建立新作用域。");
+            if (t.equals("(")) { // 建立新作用域。
+                d++; // 进入下一层。
+                //> __view.begin("").scalar("d", d).show().step(PUSH, "进入下一层。");
+                op[d] = tokens[i+1]; // 保存紧随其后的运算名。
+                //> __view.begin("").lane("op", STACK, op).scalar("d", d).show().step(WRITE, "保存紧随其后的运算名。");
+                key[d] = ""; // 尚未读到待绑定名。
+                env.push(new HashMap<>(env.peek())); // 继承父层变量。
+                //> __view.begin("").scalar("d", d).lane("op", STACK, op).show().step(PUSH, "继承父层变量。");
+            } else if (i > 0 && tokens[i-1].equals("(")) { // 运算名已登记。
+                continue; // 继续处理参数。
+            } else if (d > 0 && op[d].equals("let") && key[d].isEmpty() && Character.isLetter(t.charAt(0)) && !tokens[i+1].equals(")")) { // 下个表达式要赋给当前名字。
+                key[d] = t; // 等待绑定右侧结果。
+                //> __view.begin("").lane("key", STACK, key).scalar("d", d).scalar("t", t).show().step(WRITE, "等待绑定右侧结果。");
+            } else { // 原子或闭合子式均会产生一个值。
+                //< __view.begin("").scalar("t", t).scalar("d", d).scalar("value", value).show().step(COMPARE, "归约已完成的层。");
+                if (t.equals(")")) { // 归约已完成的层。
+                    if (!op[d].equals("let")) { // let 直接使用末项，其余运算合并参数。
+                        value = op[d].equals("add") ? left[d]+value : left[d]*value; // 将右参数和暂存左参数合并。
+                        //> __view.begin("").scalar("d", d).scalar("value", value).lane("left", ARRAY, left, "d", d).show().step(WRITE, "将右参数和暂存左参数合并。");
+                        if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) { // 检查本次运算范围。
+                            throw new IllegalArgumentException("数值越界"); // 拒绝超出范围的结果。
+                        }
+                    }
+                    env.pop(); // 丢弃本层变量。
+                    d--; // 把结果交给外层。
+                    //> __view.begin("").scalar("value", value).scalar("d", d).show().step(POP, "把结果交给外层。");
+                } else { // 原子直接求值。
+                    value = Character.isLetter(t.charAt(0)) ? env.peek().get(t) : Integer.parseInt(t); // 读取变量值或整数。
+                    //> __view.begin("").scalar("value", value).scalar("d", d).scalar("t", t).show().step(READ, "读取变量值或整数。");
+                }
+                if (d > 0 && !key[d].isEmpty()) { // 有等待中的绑定。
+                    env.peek().put(key[d],value); // 在当前层登记变量。
+                    //> __view.begin("").lane("key", STACK, key).scalar("value", value).scalar("d", d).show().step(WRITE, "在当前层登记变量。");
+                    key[d] = ""; // 清除待绑定名。
+                } else if (d > 0 && !op[d].equals("let") && !tokens[i+1].equals(")")) { // 二元运算仍有下一参数。
+                    left[d] = value; // 保存左侧值。
+                    //> __view.begin("").lane("left", ARRAY, left, "d", d).scalar("d", d).scalar("value", value).show().step(WRITE, "保存左侧值。");
+                }
+            }
+        }
+        //< __view.begin("").scalar("value", value).show().step(RETURN_FUNCTION, "交付最外层表达式值。");
+        return (int)value; // 交付最外层表达式值。
+    }
