@@ -34,8 +34,8 @@ def plan(subject, limit):
     if "[prior-gaps]" in subject:
         modes.append("prior-gaps")
     if "[recheck-gaps]" in subject:
-        if limit < 650:
-            raise ValueError("Earlier Windows replays require ranks 1-650")
+        if limit < 780:
+            raise ValueError("Earlier Windows replays require ranks 1-780")
         modes.extend(("recheck-java", "recheck-cpp", "recheck-python"))
     if "[desktop]" in subject:
         modes.extend(DESKTOP)
