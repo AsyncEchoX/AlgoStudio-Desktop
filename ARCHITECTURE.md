@@ -45,11 +45,12 @@
 
 ## 题目和解法
 
-[CodeTop](algo-library/src/main/java/cn/algostudio/library/CodeTop.java) 用一道题对应多条课例的方式建立索引。`codetop100.tsv`、`codetop101-300.tsv` 和 `codetop301-500.tsv` 依次拼接，每行包含排名、题号、难度、频度、原有课例 ID、首选课例 ID、课例题名、分类、新增标志、选择理由和 CodeTop 原题名。`solutions.tsv` 以排名关联每种方法的 ID 和名称。加载时校验排名连续、频度非增、题号唯一、首选顺序、同题链接一致、一个实现只属于一道题等约束。
+[CodeTop](algo-library/src/main/java/cn/algostudio/library/CodeTop.java) 用一道题对应多条课例的方式建立索引。[目录清单](tools/installer/catalog.properties)按顺序列出前 500 名的 3 份表和后续 66 份分段表。每行包含排名、题号、难度、频度、原有课例 ID、首选课例 ID、课例题名、分类、新增标志、选择理由和 CodeTop 原题名。`solutions.tsv` 以排名关联每种方法的 ID 和名称。加载时校验排名连续、频度非增、题号唯一、首选顺序、同题链接一致、一个实现只属于一道题等约束。
 
-- `forLesson` 只返回一道题的首选课例，用来构建排名、统计和分类。`forProblem` 对同一道题的所有解法都能找到相同的排名和出现次数。共享相似练习链接的其他课例不会获得前 500 名的标记。`top100`、`top300`、`top500` 取同一总榜的不同前缀，`atRank` 按 1 起算。
-- [CodeTopFrequency](algo-library/src/main/java/cn/algostudio/library/CodeTopFrequency.java) 为所有实现提供出现次数。先继承前 500 名索引，再加载扩展表。直接匹配、关联项、未收录项分开检索。用可选整数表示缺失，校验题号、同排名同频度、总榜顺序及全集覆盖。
-- [Question](algo-library/src/main/java/cn/algostudio/library/Question.java) 按实现 ID 读取题意、演示约束及首例解释，拼接当前语言的输入输出格式和实际样例。题目页与默写页共用 [QuestionPane](algo-desktop/src/main/java/cn/algostudio/desktop/QuestionPane.java)，练习包与本地索引复用同一手册。“复制题目”只取题面字段，无须读取用户草稿。 两个考试次数课例在阅读页提供独立 SQL 附录，不拼入题干和默写页。
+- `forLesson` 只返回一道题的首选课例，用来构建排名、统计和分类。`forProblem` 对同一道题的所有解法都能找到相同的排名和出现次数。仅关联练习的课例不会获得原题的排名。`all` 读取整个榜单，`top100`、`top300`、`top500` 取同一总榜的不同前缀，`atRank` 按 1 起算。
+- [CodeTopFrequency](algo-library/src/main/java/cn/algostudio/library/CodeTopFrequency.java) 为所有实现提供出现次数。先继承全榜索引，再加载扩展表。直接匹配、关联项、未收录项分开检索。用可选整数表示缺失，校验题号、同排名同频度、总榜顺序及全集覆盖。
+- [Question](algo-library/src/main/java/cn/algostudio/library/Question.java) 按实现 ID 读取题意、演示约束及首例解释，拼接当前语言的输入输出格式和实际样例。题目页与默写页共用 [QuestionPane](algo-desktop/src/main/java/cn/algostudio/desktop/QuestionPane.java)，练习包与本地索引复用同一手册。“复制题目”只取题面字段，无须读取用户草稿。数据库课例在阅读页提供独立 SQL 附录，不拼入题干和默写页。
+- [PracticeAnswers](algo-library/src/main/java/cn/algostudio/library/PracticeAnswers.java) 先比对标准输出，再按题目的约定验证合法的其他答案。例如拓扑排序逐条检查先后依赖，最大整除子集核对输入成员、相互整除和最优长度。数字比较根据题意使用精确数值或指定误差。其余题保留原有输出要求。
 - [Tutorial](algo-library/src/main/java/cn/algostudio/library/Tutorial.java) 在本地索引中按课例 ID 查找代码随想录文章。优先匹配当前方法，缺省时只允许来自同一道 CodeTop 题的首选课例。目标域名和协议固定，文章路径与页内标题经校验和编码后才交给浏览器。界面不预载网页。
 - [CourseTabs](algo-desktop/src/main/java/cn/algostudio/desktop/CourseTabs.java) 将标签栏与“全部关闭”按钮分开布局，保留 JavaFX 的原生滚动与溢出菜单。清空时保存所有课程，记录标签顺序、当前课例和空白页状态。恢复时重建各课例并选中原课程，避免让关闭的视图继续播放。
 - 侧栏把标签筛选与榜单名次分开。长分类滚出标题时，依据 JavaFX 列表固定行高和滚动位置定位当前分组，复用原有开合动作，收起后保持课例、输入和播放步号。

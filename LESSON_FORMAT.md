@@ -120,14 +120,14 @@ def solve(data, s):
 以 [反转链表 II](algo-library/src/main/resources/lessons/reverse-between.algo) 为例，区间头插、逐边反转、辅助栈各自有不同的课例 ID。它们共享题目链接、计数与排名，演示独立运行各自的算法。
 
 1. 为新方法编写对应的 `.algo`、`.cpp`、`.py`，匹配原题的输入输出约定。保留旧 ID，使既有记录可继续打开。每种方法都要说明关键变量、不变量、复杂度、边界和常见错误。若枚举版本承受不了大输入，在格式和校验中写明上限。
-2. 题目表按名次分为 [1 至 100](algo-library/src/main/resources/codetop100.tsv)、[101 至 300](algo-library/src/main/resources/codetop101-300.tsv)、[301 至 500](algo-library/src/main/resources/codetop301-500.tsv)， 与 [解法表](algo-library/src/main/resources/solutions.tsv) 使用 UTF-8、制表符分隔、无表头。前者每行依次为名次、CodeTop 题号、难度 1 至 3、出现次数、原课例 ID、首选 ID、题名、首选方法分类、新增标志 0 或 1、推荐理由、榜单原题名。题目改名时保留快照原名供搜索。后者每行是名次、课例 ID、方法名。每题第一项必须与首选 ID 一致。频度只存一次。
+2. 题目表按名次分段，依次为 [1 至 100](algo-library/src/main/resources/codetop100.tsv)、[101 至 300](algo-library/src/main/resources/codetop101-300.tsv)、[301 至 500](algo-library/src/main/resources/codetop301-500.tsv) 和[后续每十题一段的表格](docs/EXPANSION.md)。题目表与 [解法表](algo-library/src/main/resources/solutions.tsv) 使用 UTF-8、制表符分隔、无表头。前者每行依次为名次、CodeTop 题号、难度 1 至 3、出现次数、原课例 ID、首选 ID、题名、首选方法分类、新增标志 0 或 1、推荐理由、榜单原题名。题目改名时保留快照原名供搜索。后者每行是名次、课例 ID、方法名。每题第一项必须与首选 ID 一致。频度只存一次。
 3. 核对 [题单契约](algo-library/src/test/java/cn/algostudio/library/CodeTopTest.java) 和 [跨解法回归](algo-library/src/test/java/cn/algostudio/library/SolutionComparisonTest.java)。可合法乱序的结果只对无序层归一化，保留重复数和路径内部的次序。峰值按邻接关系判断，随机抽样按接受域计数。先检查切换解法能复用已运行输入，再检查切语言仍落在同一教学步。
 4. 若要更新榜单，同时更新 `CodeTop.DATE`、题目表和按名次关联的解法，复核同频排序、旧题号别名、相关练习链接、覆盖率和题目数。重建覆盖清单和练习包。用 `python -X utf8 -B tools/codetop-guide.py` 生成[按最优解分类的题单](docs/CODETOP.md)，加 `--check` 可只核对、不写文件。随解法总数调整打包自检、发行审计和连续播放的数量校验，执行 `tools/continuity.ps1 -CodeTop`。
 
 ## 题面与总榜频度
 
 - [题面表](algo-library/src/main/resources/questions.tsv) 采用 UTF-8，无表头，每个课例一行，按制表符分为 ID、中文题意、演示约束和第一组示例解释。不要把输入输出另抄一遍。它们取自当前课件的 `format` 和 `case`。同题解法可以共享题意，但要逐项核对输入上限、合法的答案顺序和首例内容。
-- [扩展频度表](algo-library/src/main/resources/codetop-extra.tsv) 只列不在前 500 解法表中的课例。依次为 ID、关系、CodeTop 题号、名次、出现次数、榜单题名。`DIRECT` 表示相同任务，`RELATED` 表示所列频度属于关联练习。`UNLISTED` 保留检索题号，末三列填 `-`。不要将缺失记录记成 0。同一题的多个解法可以共用榜单记录。
-- 核对补充题 4、5、6 时分别查手撕快排、归并和堆排序。并查集的边列表对应 323，关联练习 547 改用邻接矩阵。更新日期前检查所有引用的题号、名次与频度，包含同名旧题和链接变化。
+- [扩展频度表](algo-library/src/main/resources/codetop-extra.tsv) 只列不在全榜解法表中的课例。依次为 ID、关系、CodeTop 题号、名次、出现次数、榜单题名。`DIRECT` 表示相同任务，`RELATED` 表示所列频度属于关联练习。`UNLISTED` 保留检索题号，末三列填 `-`。不要将缺失记录记成 0。同一题的多个解法可以共用榜单记录。
+- 核对补充题 4、5、6 时分别查手撕快排、归并和堆排序。并查集的边列表对应 323，注意区分使用邻接矩阵的 547。更新日期前检查所有引用的题号、名次与频度，包含同名旧题和链接变化。
 - [代码随想录文章索引](algo-library/src/main/resources/tutorials.tsv) 每行依次是课例 ID、类型（`PROBLEM` 同题、`TOPIC` 知识点、`RELATED` 关联题）、短标题和相对官网的文章路径。共享讲解只需在首选解上登记，各解法可以单独覆盖。录入前先打开文章，核对实际题意和页内标题。只收录 `https://programmercarl.com` 的 `/algo/` 和 `/hot100/` 文章，路径不带查询参数，中文页内标题原样存放。更新 [TutorialTest](algo-library/src/test/java/cn/algostudio/library/TutorialTest.java) 及发行文件校验的覆盖数。
 - 完成 `:algo-library:courseRelease` 后运行 `python -X utf8 -B tools/question-guide.py`，从练习包重建[题目索引](docs/QUESTIONS.md)。加 `--check` 可以只检查。运行 [QuestionTest](algo-library/src/test/java/cn/algostudio/library/QuestionTest.java) 和 `tools/continuity.ps1 -RankSearch` 检查题面与标签。
