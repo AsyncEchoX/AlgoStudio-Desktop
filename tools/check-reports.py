@@ -153,7 +153,9 @@ def check_native():
 
 
 def step_view(samples):
+    """Check the actual highlighted lines and the shared variable panel for every language."""
     checked = set()
+    panels = {}
     for row in report("sample-steps"):
         item = key(row)
         name = row["language"]
@@ -161,9 +163,18 @@ def step_view(samples):
         require((item, name) not in checked, (item, name))
         require(lines == list(map(int, row["lines"].split(","))), (item, name, "highlight"))
         require(int(row["steps"]) == len(lines) and int(row["reopened_step"]) == len(lines)//2+1, item)
+        # Each nonempty frame has at least one row. Badges occur only when a visible
+        # variable differs from its value in the preceding frame. Python's None label
+        # changes the text of a void return, but not the layout or the number of rows.
+        counts = tuple(int(row[k]) for k in ("variables", "changes", "empty_frames"))
+        cells, changed, empty = counts
+        require(0 <= empty <= len(lines) and cells >= len(lines) - empty
+                and 0 <= changed <= cells and (empty < len(lines) or cells == 0),
+                (item, name, "variable panel totals"))
+        require(panels.setdefault(item, counts) == counts, (item, name, "variable panel mismatch"))
         checked.add((item, name))
     require(len(checked) == len(samples)*3, "sample-steps coverage")
-    print(len(checked), "complete UI samples")
+    print(len(checked), "complete UI samples,", sum(t[0] for t in panels.values()), "variable rows per language")
 
 
 def replay(samples, ranked, all_ids):
