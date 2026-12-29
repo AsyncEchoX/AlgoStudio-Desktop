@@ -1761,7 +1761,8 @@ public class StudioUiTest {
             if(app.sidebar.tree.getScene()==null)app.toggleSidebar();
             var sidebar=app.sidebar;
             sidebar.search.clear();
-            ((Button)sidebar.lookup("#browse-ct"+cap)).fire();
+            if(cap>CodeTop.TOP_500)filter("#course-mode","CodeTop 全榜");
+            else ((Button)sidebar.lookup("#browse-ct"+cap)).fire();
             layout(1440,900);
             assertEquals(cap,sidebar.tree.getItems().size());
             sidebar.search.setText("ct"+rank);
@@ -1784,9 +1785,10 @@ public class StudioUiTest {
         });
     }
     @Test @Order(305) void expandedRanksOpenAndKeepStateInAllLanguages()throws Exception{
-        for(int rank:List.of(300,301,339,494,500)){
+        for(int rank:List.of(300,301,339,494,500,501,703,772,1000,1100,1136,1151,1160)){
+            if(rank>CodeTop.LIMIT)continue;
             var entry=cn.algostudio.library.CodeTop.atRank(rank).orElseThrow();
-            openRank(rank,rank<=300?300:500);
+            openRank(rank,rank<=300?300:rank<=500?500:CodeTop.LIMIT);
             var example=entry.lesson().examples().getFirst();
             ui(()->app.current().runFromStart(example.input()));
             until(()->app.current().ready()&&!app.current().loading);
@@ -1834,8 +1836,19 @@ public class StudioUiTest {
         ui(()->filter("#course-mode","算法分类"));
     }
     @Test @Order(306) void sqlReferenceFollowsMethodAndStaysOutOfPracticePrompts()throws Exception{
-        openRank(421,500);
-        var entry=cn.algostudio.library.CodeTop.atRank(421).orElseThrow();
+        int queries=0;
+        for(var entry:CodeTop.all()){
+            if(Question.of(entry.lessonId()).companionSql().isEmpty())continue;
+            openRank(entry.rank(),entry.rank()<=500?500:CodeTop.LIMIT);
+            verifySqlMethods(entry);
+            queries+=entry.methods().size();
+        }
+        assertEquals(Catalog.all().stream().filter(l->Question.of(l.id()).companionSql().isPresent()).count(),queries);
+        assertTrue(queries>=2);
+        switchToSource(false);
+        ui(()->filter("#course-mode","算法分类"));
+    }
+    private void verifySqlMethods(CodeTop.Entry entry)throws Exception{
         var seen=new HashSet<String>();
         for(var method:entry.methods()){
             ui(()->app.current().switchMethod(method.id()));
@@ -1865,9 +1878,7 @@ public class StudioUiTest {
                 });
             }
         }
-        assertEquals(2,seen.size());
-        switchToSource(false);
-        ui(()->filter("#course-mode","算法分类"));
+        assertEquals(entry.methods().size(),seen.size());
     }
     @AfterAll void shutdown()throws Exception{
         if(app!=null)fx(()->{app.stop();return null;});
