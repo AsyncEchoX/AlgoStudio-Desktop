@@ -10,6 +10,8 @@ import cn.algostudio.library.Catalog;
 import cn.algostudio.library.CodeTop;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.SplitPane;
+import javafx.scene.layout.BorderPane;
 import cn.algostudio.library.CppCatalog;
 import cn.algostudio.renderer.VisualBoard;
 import javafx.animation.AnimationTimer;
@@ -254,6 +256,15 @@ public final class ContinuityAudit {
             s.watch.editor.setWrapText(true);
             s.transport.selectSpeed(speed); s.speed(speed); s.seek(0);
             root.setMinSize(0,0); root.setPrefSize(size[0],size[1]); root.resize(size[0],size[1]);layout();
+            if (allSteps) {
+                // A skipped lesson changes the preceding window size. Restore the application's
+                // default divider positions after resizing, before measuring a timed playback.
+                var learn=(SplitPane)((BorderPane)root).getCenter();
+                if (!learn.getDividers().isEmpty()) learn.setDividerPositions(.18);
+                layout();
+                s.resetLayout();
+                layout();
+            }
             return (CodeArea)s.watch.editor.lookup(".code-area");
         });
         Thread.sleep(275);
@@ -294,7 +305,9 @@ public final class ContinuityAudit {
                             if (visible(area,line)) {
                                 seen = true; observed++;
                                 maxLag = Math.max(maxLag,lag);
-                                if (area.getParagraphLinesCount(line-1)>1) wrapped++;
+                                int rows = area.getParagraphLinesCount(line-1);
+                                require(area.isWrapText() && rows>=1 && area.getWidth()>0, id+" invalid wrapped paragraph L"+line);
+                                if (rows>1) wrapped++;
                             } else lag++;
                         }
                         if (at>=goal && seen) {
@@ -837,12 +850,28 @@ public final class ContinuityAudit {
         throw new IllegalArgumentException("Unknown playback layout: "+theme+" "+size);
     }
 
-    private static void repeatGaps(Path source, Path target) throws Exception {
+    private static void compareReplay(String[] original, String[] observed) {
+        String id=original[1];
+        require(observed.length==18,id+" incomplete repeat");
+        // Wrapped rows reflect platform fonts and available text width, not the logical line sequence.
+        for (int column:new int[]{0,1,2,3,4,6,8,9,10,16,17}) {
+            require(observed[column].equals(original[column]),id+" different replay column "+column+
+                    " ("+original[column]+" vs "+observed[column]+")");
+        }
+        for (String[] run:List.of(original,observed)) {
+            int wrapped=Integer.parseInt(run[7]), events=Integer.parseInt(run[6]);
+            require(events>0 && wrapped>=0 && wrapped<=events,id+" invalid wrapped count");
+        }
+    }
+
+    private static void repeatGaps(Path source, Path target, boolean historical) throws Exception {
         var rows=Files.readAllLines(source);
         require(rows.size()>1 && rows.getFirst().equals(PLAYBACK_HEADER),"expected a complete playback report");
         var seen=new java.util.HashSet<String>();
         int repeated=0;
-        try (var writer=Files.newBufferedWriter(target)) {
+        try (var writer=Files.newBufferedWriter(target);
+             var confirmation=Files.newBufferedWriter(target.resolveSibling("wrap-verification.tsv"))) {
+            confirmation.write(PLAYBACK_HEADER+"\n");
             writer.write(PLAYBACK_HEADER+"\n");
             for (String row:rows.subList(1,rows.size())) {
                 String[] fields=row.split("\t",-1);
@@ -862,8 +891,17 @@ public final class ContinuityAudit {
                 }
                 String retry=check(lang,slot,id,true);
                 String[] observed=retry.split("\t",-1);
-                for (int column:new int[]{0,1,2,3,4,6,7,8,9,10,16,17}) {
-                    require(observed[column].equals(fields[column]),id+" different replay column "+column);
+                compareReplay(fields,observed);
+                if (!observed[7].equals(fields[7])) {
+                    // A saved report can come from another machine. Require two identical wrap counts
+                    // here, on the current machine. A drift within one local session is still an error.
+                    require(historical,id+" same-session wrap drift "+fields[7]+" vs "+observed[7]);
+                    String again=check(lang,slot,id,true);
+                    String[] verified=again.split("\t",-1);
+                    compareReplay(observed,verified);
+                    require(verified[7].equals(observed[7]),id+" unstable wrap "+observed[7]+" vs "+verified[7]);
+                    confirmation.write(again+"\n");confirmation.flush();
+                    System.out.println(lang.label()+" "+id+" wrapped "+fields[7]+" -> "+observed[7]+" confirmed");
                 }
                 writer.write(retry+"\n");writer.flush();
                 require(errors.isEmpty(),errors.toString());
@@ -894,7 +932,7 @@ public final class ContinuityAudit {
             });
             ready(null,Language.JAVA);
             if (args.length==3 && "--repeat-gaps".equals(args[1])) {
-                repeatGaps(Path.of(args[2]),target);
+                repeatGaps(Path.of(args[2]),target,true);
                 return;
             }
             if (args.length > 1 && "--study-speed".equals(args[1])) {
@@ -972,7 +1010,7 @@ public final class ContinuityAudit {
                 }
             }
             if (fullPlayback && Boolean.getBoolean("algostudio.audit.repeatGaps")) {
-                repeatGaps(target,target.resolveSibling("repeated-playback.tsv"));
+                repeatGaps(target,target.resolveSibling("repeated-playback.tsv"),false);
             }
         } finally {
             if (app!=null) fx(() -> {app.stop();return null;});

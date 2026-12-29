@@ -155,10 +155,12 @@ $report=[IO.Path]::GetFileNameWithoutExtension($arguments[0])
     Set-Content -LiteralPath "$test\graphics.tsv" -Encoding utf8
 $rows=Get-Content -Encoding UTF8 -LiteralPath $arguments[0]
 if($rows.Count -ne $expected){throw 'Missing UI test results.'}
-if ($RepeatGaps) {
-    $slow=@(Import-Csv -LiteralPath $arguments[0] -Encoding UTF8 -Delimiter "`t" | Where-Object { [int]$_.gaps_gt50_ms -gt 0 })
-    $repeated=@(Import-Csv -LiteralPath "$test\repeated-playback.tsv" -Encoding UTF8 -Delimiter "`t")
-    if ($repeated.Count -ne $slow.Count) { throw 'Missing playback repeats.' }
+if ($RepeatGaps -or $RepeatFrom) {
+    $primary=if ($RepeatFrom) { $RepeatFrom } else { $arguments[0] }
+    $options=@()
+    if ($RepeatFrom) { $options+='--historical' }
+    python -X utf8 -B "$PSScriptRoot\verify-replays.py" $primary "$test\repeated-playback.tsv" --confirm "$test\wrap-verification.tsv" @options
+    if ($LASTEXITCODE -ne 0) { throw 'Invalid playback repeat evidence.' }
 }
 if ($RankSearch) {
     $extra=Get-Content -Encoding UTF8 -LiteralPath "$test\extra-rank-ui.tsv"
