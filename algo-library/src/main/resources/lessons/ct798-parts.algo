@@ -1,0 +1,103 @@
+name=表示数值的字符串 · 分段扫描语法
+topics=字符串,基础算法
+format=一行输入待判断的文本，空串写 ""。输出 true 或 false。
+lc=138
+slug=biao-shi-shu-zhi-de-zi-fu-chuan-lcof
+difficulty=2
+boundary=演示长度为 0 至 50，只输入英文字母、数字、英文句点、正负号和普通空格。数值内部不能有空格，空串或纯空格均无效。
+scene=把输入分成尾数、可选的指数和两边空白，按语法规定的顺序逐段消耗。
+pre=尾数的小数点两侧可以有一侧为空，指数则必须是一段完整的有符号整数。
+idea=先尝试读符号及连续数字，若有小数点就继续读数字并合并两段长度。再尝试读指数部分，最后检查有无多余字符。
+proof=每一段只消费本段语法允许的字符。尾数数字总数和指数数字下限分别检查，最后指针恰好走到有效区间末尾时，整串恰由所有合法段组成。
+vars=i 是下一个待处理位置，right 是有效区间右端，digits 统计尾数中的数字总量。
+invariant=每个阶段结束时，i 之前的字符都已被该阶段及更早阶段解释，没有跳过内部字符。
+time=O(n)。每个阶段只会推进指针，整体扫描次数与长度成正比。
+space=O(1)。用下标和计数器原地识别各段。
+mistakes=小数点前可以没有数字，只有合并两侧后仍无数字才应拒绝尾数。
+pitch=我直接按语法先读尾数，再读可选指数，要求每段数字数量合法并且没有剩余字符。
+template=public boolean isNumber(String s) {\n    int n = s.length();\n    int i = 0;\n    int right = n;\n    while (i < right && s.charAt(i) == ' ') {\n        i += 1;\n    }\n    while (i < right && s.charAt(right - 1) == ' ') {\n        right -= 1;\n    }\n    if (i < right && (s.charAt(i) == '+' || s.charAt(i) == '-')) {\n        i += 1;\n    }\n    int start = i;\n    while (i < right && s.charAt(i) >= '0' && s.charAt(i) <= '9') {\n        i += 1;\n    }\n    int digits = i - start;\n    if (i < right && s.charAt(i) == '.') {\n        i += 1;\n        start = i;\n        while (i < right && s.charAt(i) >= '0' && s.charAt(i) <= '9') {\n            i += 1;\n        }\n        digits += i - start;\n    }\n    if (digits == 0) {\n        return false;\n    }\n    if (i < right && (s.charAt(i) == 'e' || s.charAt(i) == 'E')) {\n        i += 1;\n        if (i < right && (s.charAt(i) == '+' || s.charAt(i) == '-')) {\n            i += 1;\n        }\n        start = i;\n        while (i < right && s.charAt(i) >= '0' && s.charAt(i) <= '9') {\n            i += 1;\n        }\n        if (i == start) {\n            return false;\n        }\n    }\n    return i == right;\n}
+case=-1.5E+2 => true
+case=.8 => true
+case=3. => true
+case=1e => false
+case=1 2 => false
+case="" => false
+run=String t=in.line(); in.check(t.matches("[a-zA-Z0-9+. -]{0,50}"),"文本无效。"); return s.isNumber(t);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean isNumber(String s) { // 先尝试读符号及连续数字，若有小数点就继续读数字并合并两段长度。再尝试读指数部分，最后检查有无多余字符。
+        //< __view.begin("").lane("s",STRING,s).show().quiz("输入字符串长度是多少？", s.length(), "每个字符占一个位置。").step(START, "把输入分成尾数、可选的指数和两边空白，按语法规定的顺序逐段消耗。");
+        int n = s.length(); // 读取原串长度。
+        //> __view.begin("").scalar("n",n).lane("s",STRING,s).show().quiz("原串共占几个编码单元？", n, "按输入编码单元计数。").step(UPDATE_VARIABLE, "读取原串长度。");
+        int i = 0; // 从字符串开头开始处理。
+        //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "从字符串开头开始处理。");
+        int right = n; // 右侧边界起初位于串尾之后。
+        //> __view.begin("").scalar("right",right).show().step(UPDATE_VARIABLE, "右侧边界起初位于串尾之后。");
+        while (i < right && s.charAt(i) == ' ') { // 跳过前导空格。
+        //> __view.begin("").scalar("i",i).scalar("right",right).show().step(ENTER_LOOP, "跳过前导空格。");
+            i += 1; // 有效部分向右收缩一格。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "有效部分向右收缩一格。");
+        }
+        while (i < right && s.charAt(right - 1) == ' ') { // 去掉尾随空格。
+        //> __view.begin("").scalar("i",i).scalar("right",right).show().step(ENTER_LOOP, "去掉尾随空格。");
+            right -= 1; // 缩小右边界。
+            //> __view.begin("").scalar("right",right).show().step(UPDATE_VARIABLE, "缩小右边界。");
+        }
+        //< __view.begin("").scalar("i",i).scalar("right",right).show().step(COMPARE, "处理可选正负号。");
+        if (i < right && (s.charAt(i) == '+' || s.charAt(i) == '-')) { // 处理可选正负号。
+            i += 1; // 越过符号，接下来读数字。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "越过符号，接下来读数字。");
+        }
+        int start = i; // 标记尾数起始位置。
+        //> __view.begin("").scalar("start",start).show().step(UPDATE_VARIABLE, "标记尾数起始位置。");
+        while (i < right && s.charAt(i) >= '0' && s.charAt(i) <= '9') { // 消费连续的十进制数字。
+        //> __view.begin("").scalar("i",i).scalar("right",right).show().step(ENTER_LOOP, "消费连续的十进制数字。");
+            i += 1; // 移动至下一位。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "移动至下一位。");
+        }
+        int digits = i - start; // 记录整数部分的数字个数。
+        //> __view.begin("").scalar("digits",digits).show().step(UPDATE_VARIABLE, "记录整数部分的数字个数。");
+        //< __view.begin("").scalar("i",i).scalar("right",right).show().step(COMPARE, "检查是否有小数部分。");
+        if (i < right && s.charAt(i) == '.') { // 检查是否有小数部分。
+            i += 1; // 越过小数点。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "越过小数点。");
+            start = i; // 记录小数部分起始位置。
+            //> __view.begin("").scalar("start",start).show().step(UPDATE_VARIABLE, "记录小数部分起始位置。");
+            while (i < right && s.charAt(i) >= '0' && s.charAt(i) <= '9') { // 消费连续的十进制数字。
+            //> __view.begin("").scalar("i",i).scalar("right",right).show().step(ENTER_LOOP, "消费连续的十进制数字。");
+                i += 1; // 移动至下一位。
+                //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "移动至下一位。");
+            }
+            digits += i - start; // 两部分的数字数量相加。
+            //> __view.begin("").scalar("digits",digits).show().step(UPDATE_VARIABLE, "两部分的数字数量相加。");
+        }
+        //< __view.begin("").scalar("digits",digits).show().step(COMPARE, "两侧都没有数字则尾数不合法。");
+        if (digits == 0) { // 两侧都没有数字则尾数不合法。
+            //< __view.begin("").scalar("digits",digits).show().step(RETURN_FUNCTION, "至少需要一位尾数数字。");
+            return false; // 至少需要一位尾数数字。
+        }
+        //< __view.begin("").scalar("i",i).scalar("right",right).show().step(COMPARE, "判断是否还有可选指数。");
+        if (i < right && (s.charAt(i) == 'e' || s.charAt(i) == 'E')) { // 判断是否还有可选指数。
+            i += 1; // 越过指数标志。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "越过指数标志。");
+            //< __view.begin("").scalar("i",i).scalar("right",right).show().step(COMPARE, "处理可选正负号。");
+            if (i < right && (s.charAt(i) == '+' || s.charAt(i) == '-')) { // 处理可选正负号。
+                i += 1; // 越过符号，接下来读数字。
+                //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "越过符号，接下来读数字。");
+            }
+            start = i; // 记录指数数字的起始位置。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "记录指数数字的起始位置。");
+            while (i < right && s.charAt(i) >= '0' && s.charAt(i) <= '9') { // 消费连续的十进制数字。
+            //> __view.begin("").scalar("i",i).scalar("right",right).show().step(ENTER_LOOP, "消费连续的十进制数字。");
+                i += 1; // 移动至下一位。
+                //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "移动至下一位。");
+            }
+            //< __view.begin("").scalar("i",i).scalar("start",start).show().step(COMPARE, "指数标志后是否缺数字？");
+            if (i == start) { // 指数标志后是否缺数字？
+                //< __view.begin("").scalar("i",i).show().step(RETURN_FUNCTION, "指数部分必须是整数。");
+                return false; // 指数部分必须是整数。
+            }
+        }
+        //< __view.begin("").scalar("i",i).scalar("right",right).show().step(RETURN_FUNCTION, "确认没有未消费的字符。");
+        return i == right; // 确认没有未消费的字符。
+    }

@@ -1,0 +1,74 @@
+name=“马”在棋盘上的概率 · 正推路径计数
+topics=动态规划,数学
+format=分四行输入棋盘边长、跳跃步数、起点行号和起点列号。输出存活概率。
+lc=688
+slug=knight-probability-in-chessboard
+difficulty=2
+boundary=演示棋盘边长为 1 至 6，步数为 0 至 5。行列均从零编号，起点必须在棋盘上。
+scene=把跳出棋盘的路线也计入所有选择，观察能走完指定步数的路线占多少。
+pre=每条给定的方向序列概率相同，均为八的负步数次幂。
+idea=从起点的一条空路径开始，把每格路径数累加到所有合法落点。汇总终点计数，再除以全部方向序列数。
+proof=每条合法长路径唯一对应一条较短路径和一次合法跳跃。正向分发恰好产生每条合法路径一次。越界序列不再分发，仍由分母保留其概率。
+vars=ways 保存到达各格的合法路线数，next 是下一跳的计数，all 是全部方向序列数。
+invariant=每完成一跳，ways 的总和等于所有全程留在棋盘内的同长度路径数。
+time=O((k + 1)n²)。每步扫一遍棋盘，最后再汇总所有终点。
+space=O(n²)。两张路径计数表交替使用，步数上限下八的五次方可用整数表示。
+mistakes=同一落点可以来自多条路线，应当累加。最后除法要保留小数。
+pitch=我按落点合并相同长度的路径，数完所有合法路线后，再除以八的步数次幂。
+template=public double knightProbability(int n, int k, int row, int column) {\n    int cells = n * n;\n    int[] dr = {1, 1, -1, -1, 2, 2, -2, -2};\n    int[] dc = {2, -2, 2, -2, 1, -1, 1, -1};\n    int[] ways = new int[cells];\n    ways[row * n + column] = 1;\n    int all = 1;\n    for (int t = 0; t < k; ++t) {\n        int[] next = new int[cells];\n        for (int pos = 0; pos < cells; ++pos) {\n            int r = pos / n;\n            int c = pos % n;\n            for (int d = 0; d < 8; ++d) {\n                int a = r + dr[d];\n                int b = c + dc[d];\n                if (a >= 0 && a < n && b >= 0 && b < n) {\n                    next[a * n + b] += ways[pos];\n                }\n            }\n        }\n        ways = next;\n        all *= 8;\n    }\n    int valid = 0;\n    for (int i = 0; i < cells; ++i) {\n        valid += ways[i];\n    }\n    return (double) valid / all;\n}
+case=3|2|0|0 => 0.0625
+case=1|0|0|0 => 1.0
+case=2|1|0|1 => 0.0
+case=5|1|2|2 => 1.0
+case=4|1|1|1 => 0.5
+run=int n=in.range(in.num(),1,6); int k=in.range(in.num(),0,5); int row=in.range(in.num(),0,n-1); int column=in.range(in.num(),0,n-1); return s.knightProbability(n,k,row,column);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public double knightProbability(int n, int k, int row, int column) { // 从起点的一条空路径开始，把每格路径数累加到所有合法落点。汇总终点计数，再除以全部方向序列数。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "把跳出棋盘的路线也计入所有选择，观察能走完指定步数的路线占多少。");
+        int cells = n * n; // 计算需要分配的棋盘格数。
+        //> __view.begin("").scalar("n",n).scalar("cells",cells).scalar("k",k).scalar("row",row).scalar("column",column).show().quiz("cells 的初值是多少？", cells, "计算需要分配的棋盘格数。").step(UPDATE_VARIABLE, "计算需要分配的棋盘格数。");
+        int[] dr = {1, 1, -1, -1, 2, 2, -2, -2}; // 列出各方向的行偏移量。
+        //> __view.begin("").lane("dr",ARRAY,dr).show().step(UPDATE_VARIABLE, "列出各方向的行偏移量。");
+        int[] dc = {2, -2, 2, -2, 1, -1, 1, -1}; // 列出各方向的列偏移量。
+        //> __view.begin("").lane("dc",ARRAY,dc).show().step(UPDATE_VARIABLE, "列出各方向的列偏移量。");
+        int[] ways = new int[cells]; // 为每个落点保存路线数。
+        //> __view.begin("").lane("ways",DP,ways).show().step(UPDATE_VARIABLE, "为每个落点保存路线数。");
+        ways[row * n + column] = 1; // 起点有一条空路径。
+        //> __view.begin("").lane("ways",DP,ways).show().step(WRITE, "起点有一条空路径。");
+        int all = 1; // 零步只有一种方向序列。
+        //> __view.begin("").scalar("all",all).show().step(UPDATE_VARIABLE, "零步只有一种方向序列。");
+        for (int t = 0; t < k; ++t) { // 把有效步数增加一。
+        //> __view.begin("").scalar("t",t).scalar("k",k).show().step(ENTER_LOOP, "把有效步数增加一。");
+            int[] next = new int[cells]; // 下一跳的落点计数从零开始。
+            //> __view.begin("").lane("next",DP,next).show().step(UPDATE_VARIABLE, "下一跳的落点计数从零开始。");
+            for (int pos = 0; pos < cells; ++pos) { // 依次处理棋盘上的每个格子。
+            //> __view.begin("").scalar("pos",pos).show().step(ENTER_LOOP, "依次处理棋盘上的每个格子。");
+                int r = pos / n; // 解出行号。
+                //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "解出行号。");
+                int c = pos % n; // 解出列号。
+                //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "解出列号。");
+                for (int d = 0; d < 8; ++d) { // 依次尝试八个等概率方向。
+                    int a = r + dr[d]; // 计算新行号。
+                    int b = c + dc[d]; // 计算新列号。
+                    if (a >= 0 && a < n && b >= 0 && b < n) { // 跳出棋盘时贡献为零。
+                        next[a * n + b] += ways[pos]; // 将所有前缀延伸到合法落点。
+                        //> __view.begin("").lane("ways",DP,ways,"pos",pos).lane("next",DP,next).scalar("d",d).scalar("a",a).scalar("b",b).show().step(WRITE, "将所有前缀延伸到合法落点。");
+                    }
+                }
+            }
+            ways = next; // 以后只从新的落点继续跳。
+            //> __view.begin("").lane("ways",DP,ways).show().step(UPDATE_VARIABLE, "以后只从新的落点继续跳。");
+            all *= 8; // 全部序列各有八种延伸方式。
+            //> __view.begin("").scalar("all",all).show().step(UPDATE_VARIABLE, "全部序列各有八种延伸方式。");
+        }
+        int valid = 0; // 准备合计全部合法路径。
+        //> __view.begin("").scalar("valid",valid).show().step(UPDATE_VARIABLE, "准备合计全部合法路径。");
+        for (int i = 0; i < cells; ++i) { // 逐个汇总可能的终点。
+        //> __view.begin("").lane("ways",DP,ways,"i",i).show().step(ENTER_LOOP, "逐个汇总可能的终点。");
+            valid += ways[i]; // 加入当前终点对应的路径数。
+            //> __view.begin("").scalar("valid",valid).show().step(UPDATE_VARIABLE, "加入当前终点对应的路径数。");
+        }
+        //< __view.begin("").scalar("valid",valid).scalar("all",all).show().step(RETURN_FUNCTION, "合法方向序列占比就是所求概率。");
+        return (double) valid / all; // 合法方向序列占比就是所求概率。
+    }

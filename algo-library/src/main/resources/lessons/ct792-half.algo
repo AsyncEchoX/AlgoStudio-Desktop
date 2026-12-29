@@ -1,0 +1,42 @@
+name=第K个语法符号 · 逐层定位左右半行
+topics=数学,基础算法
+lc=779
+slug=k-th-symbol-in-grammar
+difficulty=2
+format=第一行输入行号 n，第二行输入列号 k，两者均从一计数，输出该位置的符号。
+scene=将第四行从中间分开，比较右半行的第一个字符与左半行第一个字符的关系。
+pre=替换规则保持取反关系，两串若逐位互补，分别展开后仍然逐位互补。
+idea=从目标行向上一行缩小。左半行直接沿用原列，右半行扣除半行长度并翻转一次结果，直至缩到第一行。
+proof=第二行由第一行和其反码组成。替换保持互补，所以这一结构对后续行归纳成立。把列映回上一行只需记录是否取反，到达根时合并所有翻转即可。
+vars=n 和 k 表示当前缩小后的行列，half 为一半行长，value 为已确定的翻转标记。
+invariant=原符号等于当前行列对应符号与 value 的异或值，每次折半都保持这一等式。
+time=O(n)，每轮向上减少一行。
+space=O(1)，只需维护行列和翻转标记，不生成任何整行。
+boundary=第一行无需折半。列号恰等于半长时仍处于左半行。
+mistakes=列号从一开始，所以右半行的判断必须严格大于半长。
+pitch=我利用每行前半复制上一行、后半是它的反码。每落到右半就记一次翻转并折回上行，最终由根符号还原。
+template=public int kthGrammar(int n, int k) {\n    int value = 0;\n    while (n > 1) {\n        int half = 1 << (n - 2);\n        if (k > half) {\n            k -= half;\n            value ^= 1;\n        }\n        --n;\n    }\n    return value;\n}
+case=4|5 => 1
+case=1|1 => 0
+case=2|2 => 1
+case=3|4 => 0
+case=30|536870912 => 1
+run=int a=in.range(in.num(),1,30); int b=in.range(in.num(),1,536870912); in.check(b<=(1<<(a-1)),"列号超过行长。"); return s.kthGrammar(a, b);
+%%
+    public int kthGrammar(int n, int k) { // 逐层定位左右半行。
+        int value = 0; // 根符号为零。
+        //> t.row("行与列",new int[]{n,k}).step(START,"根符号为零。");
+        while (n > 1) { // 逐层折回上一行。
+            int half = 1 << (n - 2); // 上一行的长度。
+            //> t.var("n",n).var("k",k).var("half",half).quiz("当前列位于右半行吗？",k>half,"一基列号超过半长才位于右半。").step(READ,"上一行的长度。");
+            if (k > half) { // 后半行需要取反。
+                k -= half; // 转换到对应的前半位置。
+                value ^= 1; // 记录一次翻转。
+                //> t.var("新列",k).var("value",value).step(UPDATE_VARIABLE,"记录一次翻转。");
+            }
+            --n; // 进入上一行。
+            //> t.var("n",n).step(UPDATE_VARIABLE,"进入上一行。");
+        }
+        //< t.var("value",value).step(RETURN_FUNCTION,"返回指定位置的符号。");
+        return value; // 返回指定位置的符号。
+    }

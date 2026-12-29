@@ -1,0 +1,93 @@
+name=并行课程 II · 满课优先广度搜索
+topics=动态规划,图论
+format=分三行输入课程数、先修关系列表和每学期容量。关系用空格分隔两个课号，多条关系用分号隔开，无关系写 []。输出最少学期数。
+lc=1494
+slug=parallel-courses-ii
+difficulty=3
+boundary=演示课程数为 1 至 6，每学期容量为 1 至课程总数。先修关系至多 18 条，重复关系只约束一次。额外允许循环依赖以展示无解情况。
+scene=把每学期当成一步，利用空位可以提前修课的性质缩小搜索范围。
+pre=课程只提供后续资格，不会让其他课程失去资格。
+idea=广度搜索已修集合。若可选课少于容量就全部选，否则只枚举恰好装满的一学期，第一次入队便记下最短学期数。
+proof=任一未满且仍有可选课的学期，都能把后续某门当前可修的课前移而不破坏约束。因此存在每学期尽量排满的最优解。广度搜索按学期递增，首次到达终态就是最优。
+vars=free 是当前可修集合，goal 是本期应修门数，q 保存待处理集合，dp 记录首次到达学期。
+invariant=队列按已用学期非递减排列，每个入队集合已有最短的可行课表。
+time=O(3ⁿ + n·2ⁿ + E) 上界。每个可达状态检查所有课程及可选子集，E 为关系数，位计数视为常数。
+space=O(2ⁿ + n)。每个已修集合至多入队一次。
+mistakes=尽量选满不意味着可以随意挑选前几门。需要枚举所有满足目标门数的组合。
+pitch=我先证明把可修课程提前不会推迟毕业，再按学期分层，只搜索排满可用名额的选课组合。
+template=public int minNumberOfSemesters(int n, int[][] relations, int k) {\n    int size = 1 << n;\n    int[] need = new int[n];\n    for (int[] p : relations) {\n        need[p[1] - 1] |= 1 << (p[0] - 1);\n    }\n    int[] dp = new int[size];\n    Arrays.fill(dp, n + 1);\n    dp[0] = 0;\n    Deque<Integer> q = new ArrayDeque<>();\n    q.addLast(0);\n    while (!q.isEmpty()) {\n        int state = q.removeFirst();\n        if (state == size - 1) {\n            return dp[state];\n        }\n        int free = 0;\n        for (int i = 0; i < n; ++i) {\n            if ((state & (1 << i)) == 0 && (state & need[i]) == need[i]) {\n                free |= 1 << i;\n            }\n        }\n        int goal = Math.min(k, Integer.bitCount(free));\n        int take = free;\n        while (take > 0) {\n            int count = Integer.bitCount(take);\n            if (count == goal) {\n                int dest = state | take;\n                if (dp[dest] > n) {\n                    dp[dest] = dp[state] + 1;\n                    q.addLast(dest);\n                }\n            }\n            take = (take - 1) & free;\n        }\n    }\n    return -1;\n}
+case=4|2 1;3 1;1 4|2 => 3
+case=5|[]|2 => 3
+case=3|1 3;1 3|3 => 2
+case=2|1 2;2 1|1 => -1
+case=1|[]|1 => 1
+run=int n=in.range(in.num(),1,6); int[][] e=in.grid(); in.check(e.length>=0 && e.length<=18 && (e.length==0 || e[0].length==2),"数据尺寸无效。"); for(int[] row:e) for(int x:row) in.range(x,1,n);  int k=in.range(in.num(),1,n); return s.minNumberOfSemesters(n,e,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minNumberOfSemesters(int n, int[][] relations, int k) { // 广度搜索已修集合。若可选课少于容量就全部选，否则只枚举恰好装满的一学期，第一次入队便记下最短学期数。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "把每学期当成一步，利用空位可以提前修课的性质缩小搜索范围。");
+        int size = 1 << n; // 计算所有已修课程集合的数量。
+        //> __view.begin("").scalar("n",n).scalar("k",k).scalar("size",size).show().quiz("size 的初值是多少？", size, "计算所有已修课程集合的数量。").step(UPDATE_VARIABLE, "计算所有已修课程集合的数量。");
+        int[] need = new int[n]; // 每门课各有一个先修集合。
+        //> __view.begin("").lane("need",ARRAY,need).show().step(UPDATE_VARIABLE, "每门课各有一个先修集合。");
+        for (int[] p : relations) { // 读取一条先修关系。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "读取一条先修关系。");
+            need[p[1] - 1] |= 1 << (p[0] - 1); // 把先修课的位并入后续课的条件。
+            //> __view.begin("").lane("need",ARRAY,need).show().step(WRITE, "把先修课的位并入后续课的条件。");
+        }
+        int[] dp = new int[size]; // 为每种已修集合保留学期数。
+        //> __view.begin("").lane("dp",DP,dp).show().step(UPDATE_VARIABLE, "为每种已修集合保留学期数。");
+        Arrays.fill(dp, n + 1); // 用不可能达到的学期数标记未知。
+        //> __view.begin("").lane("dp",DP,dp).show().step(UPDATE_VARIABLE, "用不可能达到的学期数标记未知。");
+        dp[0] = 0; // 尚未上课时已有空集合。
+        //> __view.begin("").lane("dp",DP,dp).show().step(WRITE, "尚未上课时已有空集合。");
+        Deque<Integer> q = new ArrayDeque<>(); // 用队列按学期组织集合。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "用队列按学期组织集合。");
+        q.addLast(0); // 从空课表开始搜索。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "从空课表开始搜索。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int state = q.removeFirst(); // 取出最早可到达的未处理集合。
+            //> __view.begin("").scalar("state",state).lane("q",QUEUE,q).show().step(DEQUEUE, "取出最早可到达的未处理集合。");
+            //< __view.begin("").scalar("state",state).show().step(COMPARE, "全部课程是否已修完？");
+            if (state == size - 1) { // 全部课程是否已修完？
+                //< __view.begin("").lane("dp",DP,dp,"state",state).show().step(RETURN_FUNCTION, "首次到达完整集合就是最少学期数。");
+                return dp[state]; // 首次到达完整集合就是最少学期数。
+            }
+            int free = 0; // 从空的备选列表开始。
+            //> __view.begin("").scalar("free",free).show().step(UPDATE_VARIABLE, "从空的备选列表开始。");
+            for (int i = 0; i < n; ++i) { // 检查每一门课程。
+            //> __view.begin("").lane("need",ARRAY,need,"i",i).show().step(ENTER_LOOP, "检查每一门课程。");
+                //< __view.begin("").scalar("state",state).scalar("i",i).show().step(COMPARE, "尚未修过且先修条件全部满足。");
+                if ((state & (1 << i)) == 0 && (state & need[i]) == need[i]) { // 尚未修过且先修条件全部满足。
+                    free |= 1 << i; // 加入本学期可选集合。
+                    //> __view.begin("").scalar("free",free).scalar("i",i).show().step(UPDATE_VARIABLE, "加入本学期可选集合。");
+                }
+            }
+            int goal = Math.min(k, Integer.bitCount(free)); // 本学期能修多少就修多少。
+            //> __view.begin("").scalar("goal",goal).scalar("free",free).show().step(UPDATE_VARIABLE, "本学期能修多少就修多少。");
+            int take = free; // 从最大的可选子集开始。
+            //> __view.begin("").scalar("take",take).show().step(UPDATE_VARIABLE, "从最大的可选子集开始。");
+            while (take > 0) { // 只尝试能带来进展的非空集合。
+            //> __view.begin("").scalar("take",take).show().step(ENTER_LOOP, "只尝试能带来进展的非空集合。");
+                int count = Integer.bitCount(take); // 统计本学期选课门数。
+                //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "统计本学期选课门数。");
+                //< __view.begin("").scalar("count",count).scalar("k",k).show().step(COMPARE, "检验本次选课是否符合门数要求。");
+                if (count == goal) { // 检验本次选课是否符合门数要求。
+                    int dest = state | take; // 合并学期结束时已修完的课程。
+                    //> __view.begin("").scalar("state",state).scalar("take",take).scalar("dest",dest).show().step(UPDATE_VARIABLE, "合并学期结束时已修完的课程。");
+                    //< __view.begin("").lane("dp",DP,dp,"dest",dest).show().step(COMPARE, "只保留首次到达的状态。");
+                    if (dp[dest] > n) { // 只保留首次到达的状态。
+                        dp[dest] = dp[state] + 1; // 比队首状态多用一学期。
+                        //> __view.begin("").lane("dp",DP,dp,"dest",dest).show().step(WRITE, "比队首状态多用一学期。");
+                        q.addLast(dest); // 安排下一层继续搜索。
+                        //> __view.begin("").lane("q",QUEUE,q).scalar("dest",dest).show().step(ENQUEUE, "安排下一层继续搜索。");
+                    }
+                }
+                take = (take - 1) & free; // 减一后只保留可选位，得到下一个子集。
+                //> __view.begin("").scalar("take",take).scalar("free",free).show().step(UPDATE_VARIABLE, "减一后只保留可选位，得到下一个子集。");
+            }
+        }
+        //< __view.begin("").lane("dp",DP,dp).show().step(RETURN_FUNCTION, "循环依赖使部分课程无法修完。");
+        return -1; // 循环依赖使部分课程无法修完。
+    }

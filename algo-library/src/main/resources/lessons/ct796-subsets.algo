@@ -1,0 +1,83 @@
+name=并行课程 II · 枚举可选子集
+topics=动态规划,图论
+format=分三行输入课程数、先修关系列表和每学期容量。关系用空格分隔两个课号，多条关系用分号隔开，无关系写 []。输出最少学期数。
+lc=1494
+slug=parallel-courses-ii
+difficulty=3
+boundary=演示课程数为 1 至 6，每学期容量为 1 至课程总数。先修关系至多 18 条，重复关系只约束一次。额外允许循环依赖以展示无解情况。
+scene=把选课日历压缩成已修课的集合，看看不同先后安排何时能合并。
+pre=同一已修集合的后续可选方案相同，只需保留已用学期最少的一种。
+idea=预先按课程生成先修掩码。按已修集合升序处理可达状态，枚举当前可选集合的所有非空子集，用满足容量的子集更新下一状态。
+proof=每条转移严格增加已修集合的数值，升序就是拓扑序。合法课表的每学期都对应一条转移，反过来每条转移都满足先修和容量限制，取最短距离即得最优解。
+vars=need 保存先修掩码，state 是已修集合，take 是本学期选课集合，dp 存最少学期数。
+invariant=处理 state 时，所有可能转入它的较小集合均已完成更新。
+time=O(3ⁿ + n·2ⁿ + E)。每门课可处于已修、本期选或未选三种状态，E 为关系数，位计数视为常数。
+space=O(2ⁿ + n)。用一张掩码距离表和一张先修表。
+mistakes=不能把本学期新修的课立刻当作先修条件。更新前要先固定整学期的可选集合。
+pitch=我把已修集合看作状态，每次枚举合法的一学期选课子集，按集合递增顺序求最少学期。
+template=public int minNumberOfSemesters(int n, int[][] relations, int k) {\n    int size = 1 << n;\n    int[] need = new int[n];\n    for (int[] p : relations) {\n        need[p[1] - 1] |= 1 << (p[0] - 1);\n    }\n    int[] dp = new int[size];\n    Arrays.fill(dp, n + 1);\n    dp[0] = 0;\n    for (int state = 0; state < size; ++state) {\n        if (dp[state] <= n) {\n            int free = 0;\n            for (int i = 0; i < n; ++i) {\n                if ((state & (1 << i)) == 0 && (state & need[i]) == need[i]) {\n                    free |= 1 << i;\n                }\n            }\n            int take = free;\n            while (take > 0) {\n                int count = Integer.bitCount(take);\n                if (count <= k) {\n                    int dest = state | take;\n                    dp[dest] = Math.min(dp[dest], dp[state] + 1);\n                }\n                take = (take - 1) & free;\n            }\n        }\n    }\n    if (dp[size - 1] <= n) {\n        return dp[size - 1];\n    }\n    return -1;\n}
+case=4|2 1;3 1;1 4|2 => 3
+case=5|[]|2 => 3
+case=3|1 3;1 3|3 => 2
+case=2|1 2;2 1|1 => -1
+case=1|[]|1 => 1
+run=int n=in.range(in.num(),1,6); int[][] e=in.grid(); in.check(e.length>=0 && e.length<=18 && (e.length==0 || e[0].length==2),"数据尺寸无效。"); for(int[] row:e) for(int x:row) in.range(x,1,n);  int k=in.range(in.num(),1,n); return s.minNumberOfSemesters(n,e,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minNumberOfSemesters(int n, int[][] relations, int k) { // 预先按课程生成先修掩码。按已修集合升序处理可达状态，枚举当前可选集合的所有非空子集，用满足容量的子集更新下一状态。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "把选课日历压缩成已修课的集合，看看不同先后安排何时能合并。");
+        int size = 1 << n; // 计算所有已修课程集合的数量。
+        //> __view.begin("").scalar("n",n).scalar("k",k).scalar("size",size).show().quiz("size 的初值是多少？", size, "计算所有已修课程集合的数量。").step(UPDATE_VARIABLE, "计算所有已修课程集合的数量。");
+        int[] need = new int[n]; // 每门课各有一个先修集合。
+        //> __view.begin("").lane("need",ARRAY,need).show().step(UPDATE_VARIABLE, "每门课各有一个先修集合。");
+        for (int[] p : relations) { // 读取一条先修关系。
+        //> __view.begin("").lane("p",ARRAY,p).show().step(ENTER_LOOP, "读取一条先修关系。");
+            need[p[1] - 1] |= 1 << (p[0] - 1); // 把先修课的位并入后续课的条件。
+            //> __view.begin("").lane("need",ARRAY,need).show().step(WRITE, "把先修课的位并入后续课的条件。");
+        }
+        int[] dp = new int[size]; // 为每种已修集合保留学期数。
+        //> __view.begin("").lane("dp",DP,dp).show().step(UPDATE_VARIABLE, "为每种已修集合保留学期数。");
+        Arrays.fill(dp, n + 1); // 用不可能达到的学期数标记未知。
+        //> __view.begin("").lane("dp",DP,dp).show().step(UPDATE_VARIABLE, "用不可能达到的学期数标记未知。");
+        dp[0] = 0; // 尚未上课时已有空集合。
+        //> __view.begin("").lane("dp",DP,dp).show().step(WRITE, "尚未上课时已有空集合。");
+        for (int state = 0; state < size; ++state) { // 按已修掩码递增扫描。
+        //> __view.begin("").lane("dp",DP,dp,"state",state).show().step(ENTER_LOOP, "按已修掩码递增扫描。");
+            //< __view.begin("").scalar("state",state).show().step(COMPARE, "只从可达的课表继续。");
+            if (dp[state] <= n) { // 只从可达的课表继续。
+                int free = 0; // 从空的备选列表开始。
+                //> __view.begin("").scalar("free",free).show().step(UPDATE_VARIABLE, "从空的备选列表开始。");
+                for (int i = 0; i < n; ++i) { // 检查每一门课程。
+                //> __view.begin("").lane("need",ARRAY,need,"i",i).show().step(ENTER_LOOP, "检查每一门课程。");
+                    //< __view.begin("").scalar("state",state).scalar("i",i).show().step(COMPARE, "尚未修过且先修条件全部满足。");
+                    if ((state & (1 << i)) == 0 && (state & need[i]) == need[i]) { // 尚未修过且先修条件全部满足。
+                        free |= 1 << i; // 加入本学期可选集合。
+                        //> __view.begin("").scalar("free",free).scalar("i",i).show().step(UPDATE_VARIABLE, "加入本学期可选集合。");
+                    }
+                }
+                int take = free; // 从最大的可选子集开始。
+                //> __view.begin("").scalar("take",take).show().step(UPDATE_VARIABLE, "从最大的可选子集开始。");
+                while (take > 0) { // 只尝试能带来进展的非空集合。
+                //> __view.begin("").scalar("take",take).show().step(ENTER_LOOP, "只尝试能带来进展的非空集合。");
+                    int count = Integer.bitCount(take); // 统计本学期选课门数。
+                    //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "统计本学期选课门数。");
+                    //< __view.begin("").scalar("count",count).scalar("k",k).show().step(COMPARE, "检验本次选课是否符合门数要求。");
+                    if (count <= k) { // 检验本次选课是否符合门数要求。
+                        int dest = state | take; // 合并学期结束时已修完的课程。
+                        //> __view.begin("").scalar("state",state).scalar("take",take).scalar("dest",dest).show().step(UPDATE_VARIABLE, "合并学期结束时已修完的课程。");
+                        dp[dest] = Math.min(dp[dest], dp[state] + 1); // 通过当前排课方案尝试改进最少学期数。
+                        //> __view.begin("").lane("dp",DP,dp,"state",state,"dest",dest).show().step(WRITE, "通过当前排课方案尝试改进最少学期数。");
+                    }
+                    take = (take - 1) & free; // 减一后只保留可选位，得到下一个子集。
+                    //> __view.begin("").scalar("take",take).scalar("free",free).show().step(UPDATE_VARIABLE, "减一后只保留可选位，得到下一个子集。");
+                }
+            }
+        }
+        //< __view.begin("").lane("dp",DP,dp).show().step(COMPARE, "检验完整集合是否可达。");
+        if (dp[size - 1] <= n) { // 检验完整集合是否可达。
+            //< __view.begin("").lane("dp",DP,dp).show().step(RETURN_FUNCTION, "读取所有课都修完的最小学期数。");
+            return dp[size - 1]; // 读取所有课都修完的最小学期数。
+        }
+        //< __view.begin("").lane("dp",DP,dp).show().step(RETURN_FUNCTION, "循环依赖使部分课程无法修完。");
+        return -1; // 循环依赖使部分课程无法修完。
+    }

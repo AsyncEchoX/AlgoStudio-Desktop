@@ -1,0 +1,48 @@
+name=密钥格式化 · 从右向左填满每组
+topics=字符串
+format=首行输入密钥，次行输入 k。输出重新分组的字符串，若全部为短横线则输出空串。
+boundary=输入长 1 至 80，仅由英文字母、数字、短横线组成。分组长度 k 为 1 至 40。
+template=public String licenseKeyFormatting(String s,int k) {\n    StringBuilder out = new StringBuilder();\n    int used = 0;\n    for (int i=s.length()-1;i>=0;i--) {\n        char c = s.charAt(i);\n        if (c!='-') {\n            if (used==k) {\n                out.append('-');\n                used = 0;\n            }\n            out.append(Character.toUpperCase(c));\n            used++;\n        }\n    }\n    return out.reverse().toString();\n}
+lc=482
+difficulty=1
+slug=license-key-formatting
+scene=从最右字符开始分组，观察第一组不足 k 时为何不必单独计算长度。
+pre=只有最左组允许较短，最右边的组应优先填满。
+idea=倒序扫描，跳过原短横线。已有一组填满且出现新字符时才追加短横线，最后反转。
+proof=从右数每 k 个有效字符必须属于同一组。各组边界按此规则确定，最终反转恢复字符顺序且不改变分组位置。
+vars=used 是当前组已填数，out 暂存逆序结果，c 是当前字符。
+invariant=已处理的有效字符在逆序缓冲中每满 k 个分一组，两端无多余短横线。
+time=O(n)。反向扫描和最后翻转各一次。
+space=O(n)。保存逆序输出缓冲。
+mistakes=若填满立即追加分隔符，恰好整除时开头会多出短横线。
+pitch=我从约束最严格的右端逆向填组，左端自然留下不足一组的部分。
+case=5F3Z-2e-9-w|4 => 5F3Z-2E9W
+case=2-5g-3-J|2 => 2-5G-3J
+case=---|3 => ""
+case=a--B|1 => A-B
+run=String a=in.line(); in.check(a.matches("[a-zA-Z0-9-]{1,80}"),"需要 1 至 80 个英文字母、数字或短横线。"); return s.licenseKeyFormatting(a,in.range(in.num(),1,40));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String licenseKeyFormatting(String s,int k) { // 按固定宽度重新分组。
+        //< __view.begin("").lane("s", STRING, s).scalar("k", k).show().step(START, "从空输出开始。");
+        StringBuilder out = new StringBuilder(); // 从空输出开始。
+        int used = 0; // 当前组还没有字符。
+        for (int i=s.length()-1;i>=0;i--) { // 倒序读取字符。
+            char c = s.charAt(i); // 取原字符。
+            //> __view.begin("").scalar("c", c).scalar("used", used).lane("s", STRING, s, "i", i).show().step(READ, "取原字符。");
+            if (c!='-') { // 忽略原有分隔符。
+                //< __view.begin("").scalar("used", used).scalar("k", k).show().quiz("当前组已有几个字符？", used, "上一组已经填满。").step(COMPARE, "上一组已经填满。");
+                if (used==k) { // 上一组已经填满。
+                    out.append('-'); // 写入分隔符。
+                    //> __view.begin("").lane("out", RESULT, out).show().step(WRITE, "写入分隔符。");
+                    used = 0; // 开始新组。
+                }
+                out.append(Character.toUpperCase(c)); // 追加大写字母或原数字。
+                //> __view.begin("").lane("out", RESULT, out).scalar("c", c).show().step(WRITE, "追加大写字母或原数字。");
+                used++; // 组长增加。
+                //> __view.begin("").scalar("used", used).scalar("k", k).show().step(WRITE, "组长增加。");
+            }
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回正序结果。");
+        return out.reverse().toString(); // 返回正序结果。
+    }

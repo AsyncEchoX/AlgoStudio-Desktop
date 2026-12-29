@@ -2210,6 +2210,27 @@ public final class RandomInputs {
             }
             case "ct783-dense" -> "+a +b +c min max +a -c +"+word("abcd",2)+" min max";
             case "ct788-runs" -> { int v=pick(0,5); yield line(v,v-1,v+1,v-1,v,v,v+1); }
+            case "ct791-two" -> lines(line(values(length(),-6,6)),pick(-4,8));
+            case "ct792-bits" -> {
+                int n=pick(3,10);
+                yield lines(n,pick(1,1<<(n-1)));
+            }
+            case "ct793-suffix" -> line(values(length(),-1,1));
+            case "ct799-delta" -> line(values(length(),-8,9));
+            case "ct795-survival" -> {
+                int n=pick(1,6);
+                yield lines(n,pick(0,5),pick(0,n-1),pick(0,n-1));
+            }
+            case "ct796-subsets" -> {
+                int n=pick(3,6);
+                int[][] e = new int[pick(1,7)][2];
+                for(int[] p:e) {p[0]=pick(1,n-1);p[1]=pick(p[0]+1,n);}
+                yield lines(n,grid(e),pick(1,n));
+            }
+            case "ct798-flags" -> (pick(0,1)==0?"+":"-")+number(1,99)+"."+number(1,99)+(pick(0,1)==1?"e":"E-3");
+            case "ct794-post" -> lines("1 2 3 4 5 6 7",line(distinct(2,1,7)));
+            case "ct797-reverse" -> lines(word("abc1--XY",length()),pick(1,4));
+            case "ct800-suffix" -> line(values(length(),0,1));
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

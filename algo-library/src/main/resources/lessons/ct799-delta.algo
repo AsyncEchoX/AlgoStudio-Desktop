@@ -1,0 +1,45 @@
+name=旋转函数 · 按移出元素递推
+topics=数学,数组与双指针
+lc=396
+slug=rotate-function
+difficulty=2
+format=输入一行整数数组，输出所有循环右移方案的最大加权和。
+scene=先算四、三、二、六的原始加权和，再把六转到最前，观察哪一项的权重变化最特别。
+pre=下标加一相当于让每个数额外贡献一次，所有额外贡献相加就是数组总和。
+idea=预先算出总和与零次旋转值。每右移一格，加上总和，再减去原末项的 n 倍，随时更新最大值。
+proof=未回绕项的权重都增加一，末项的权重从 n−1 回到零，统一加一后再扣除 n 恰好修正。第 k 次回绕的是原下标 n−k 处，依次检查所有旋转。
+vars=sum 为数组总和，score 为当前加权和，k 是旋转次数，best 记录最大值。
+invariant=处理完第 k 次右移后，score 与直接计算该旋转一致，best 覆盖零次至 k 次旋转。
+time=O(n)，初始化和枚举旋转各扫描一次。
+space=O(1)，只记录两种和与最大值。
+boundary=只有一个数时它的权重始终是零。全负数组的最大加权和也可能为负。
+mistakes=不能把最佳值初始化为零，应该使用零次旋转的真实加权和。
+pitch=我先算原数组的加权和。每转一步，把所有数的贡献都加一次，再扣回末项多算的 n 倍，就能常数时间更新。
+template=public int maxRotateFunction(int[] nums) {\n    int n = nums.length;\n    int sum = 0;\n    int score = 0;\n    for (int i = 0; i < n; ++i) {\n        sum += nums[i];\n        score += nums[i] * i;\n    }\n    int best = score;\n    for (int k = 1; k < n; ++k) {\n        int last = nums[n - k];\n        score += sum - n * last;\n        best = Math.max(best, score);\n    }\n    return best;\n}
+case=4 3 2 6 => 26
+case=100 => 0
+case=-1 -2 => -1
+case=0 0 0 => 0
+run=int[] a=in.ints(); in.range(a.length,1,48); for(int z:a) in.range(z,-100,100); return s.maxRotateFunction(a);
+%%
+    public int maxRotateFunction(int[] nums) { // 按移出元素递推。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int sum = 0; // 准备计算未加权总和。
+        int score = 0; // 准备计算原始加权和。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            sum += nums[i]; // 累计各项。
+            score += nums[i] * i; // 原下标就是初始权重。
+            //> t.focus(i).var("sum",sum).var("score",score).step(UPDATE_VARIABLE,"原下标就是初始权重。");
+        }
+        int best = score; // 零次旋转也是候选。
+        for (int k = 1; k < n; ++k) { // 每轮再向右转一格。
+            int last = nums[n - k]; // 定位即将回绕的原数组元素。
+            //> t.focus(n-k).var("k",k).quiz("这一轮回到首位的数是多少？",last,"第 k 次右移时，原下标 n 减 k 的元素回到首位。").step(READ,"定位即将回绕的原数组元素。");
+            score += sum - n * last; // 统一增加权重并修正回绕项。
+            best = Math.max(best, score); // 记录最大加权和。
+            //> t.var("score",score).var("best",best).step(UPDATE_VARIABLE,"记录最大加权和。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

@@ -1,0 +1,63 @@
+name=“马”在棋盘上的概率 · 逆推各格存活率
+topics=动态规划,数学
+format=分四行输入棋盘边长、跳跃步数、起点行号和起点列号。输出存活概率。
+lc=688
+slug=knight-probability-in-chessboard
+difficulty=2
+boundary=演示棋盘边长为 1 至 6，步数为 0 至 5。行列均从零编号，起点必须在棋盘上。
+scene=先问还剩零步时马能否留在棋盘上，再把问题倒推到起点。
+pre=下一步走向哪一格由八个等可能方向决定。
+idea=用一张表记录从每格再走指定步数的存活概率。初值全为一，下一层取所有合法邻居上一层概率之和除以八。
+proof=按第一跳方向划分事件，八个方向完备且互斥。越界的条件概率是零，合法方向的条件概率已由上一层给出。全概率公式逐步推出目标值。
+vars=prob 是剩余步数固定时的各格存活率，next 保存多走一步的概率，r 和 c 标出当前起点。
+invariant=处理完第 t 层后，每一格都给出从该处再走 t 步不出界的概率。
+time=O((k + 1)n²)。每一层遍历边长为 n 的棋盘，每格至多检查八次。
+space=O(n²)。同时保留两层概率，处理完即替换旧层。
+mistakes=分母始终是八。改用合法跳法数会把越界失败的概率抹掉。
+pitch=我从零步必然存活开始，按第一跳方向对后续存活率取平均，最后读取起点。
+template=public double knightProbability(int n, int k, int row, int column) {\n    int cells = n * n;\n    int[] dr = {1, 1, -1, -1, 2, 2, -2, -2};\n    int[] dc = {2, -2, 2, -2, 1, -1, 1, -1};\n    double[] prob = new double[cells];\n    Arrays.fill(prob, 1.0);\n    for (int t = 0; t < k; ++t) {\n        double[] next = new double[cells];\n        for (int pos = 0; pos < cells; ++pos) {\n            int r = pos / n;\n            int c = pos % n;\n            for (int d = 0; d < 8; ++d) {\n                int a = r + dr[d];\n                int b = c + dc[d];\n                if (a >= 0 && a < n && b >= 0 && b < n) {\n                    next[pos] += prob[a * n + b] / 8.0;\n                }\n            }\n        }\n        prob = next;\n    }\n    return prob[row * n + column];\n}
+case=3|2|0|0 => 0.0625
+case=1|0|0|0 => 1.0
+case=2|1|0|1 => 0.0
+case=5|1|2|2 => 1.0
+case=4|1|1|1 => 0.5
+run=int n=in.range(in.num(),1,6); int k=in.range(in.num(),0,5); int row=in.range(in.num(),0,n-1); int column=in.range(in.num(),0,n-1); return s.knightProbability(n,k,row,column);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public double knightProbability(int n, int k, int row, int column) { // 用一张表记录从每格再走指定步数的存活概率。初值全为一，下一层取所有合法邻居上一层概率之和除以八。
+        //< __view.begin("").scalar("n",n).show().quiz("输入的 n 是多少？", n, "读取对应的一行输入。").step(START, "先问还剩零步时马能否留在棋盘上，再把问题倒推到起点。");
+        int cells = n * n; // 计算需要分配的棋盘格数。
+        //> __view.begin("").scalar("n",n).scalar("cells",cells).scalar("k",k).scalar("row",row).scalar("column",column).show().quiz("cells 的初值是多少？", cells, "计算需要分配的棋盘格数。").step(UPDATE_VARIABLE, "计算需要分配的棋盘格数。");
+        int[] dr = {1, 1, -1, -1, 2, 2, -2, -2}; // 列出各方向的行偏移量。
+        //> __view.begin("").lane("dr",ARRAY,dr).show().step(UPDATE_VARIABLE, "列出各方向的行偏移量。");
+        int[] dc = {2, -2, 2, -2, 1, -1, 1, -1}; // 列出各方向的列偏移量。
+        //> __view.begin("").lane("dc",ARRAY,dc).show().step(UPDATE_VARIABLE, "列出各方向的列偏移量。");
+        double[] prob = new double[cells]; // 使用行优先编号保存概率。
+        //> __view.begin("").lane("prob",DP,prob).show().step(UPDATE_VARIABLE, "使用行优先编号保存概率。");
+        Arrays.fill(prob, 1.0); // 不再跳跃时各格都必然存活。
+        //> __view.begin("").lane("prob",DP,prob).show().step(UPDATE_VARIABLE, "不再跳跃时各格都必然存活。");
+        for (int t = 0; t < k; ++t) { // 把有效步数增加一。
+        //> __view.begin("").scalar("t",t).scalar("k",k).show().step(ENTER_LOOP, "把有效步数增加一。");
+            double[] next = new double[cells]; // 另开一层以免覆盖旧概率。
+            //> __view.begin("").lane("next",DP,next).show().step(UPDATE_VARIABLE, "另开一层以免覆盖旧概率。");
+            for (int pos = 0; pos < cells; ++pos) { // 依次处理棋盘上的每个格子。
+            //> __view.begin("").scalar("pos",pos).show().step(ENTER_LOOP, "依次处理棋盘上的每个格子。");
+                int r = pos / n; // 解出行号。
+                //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "解出行号。");
+                int c = pos % n; // 解出列号。
+                //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "解出列号。");
+                for (int d = 0; d < 8; ++d) { // 依次尝试八个等概率方向。
+                    int a = r + dr[d]; // 计算新行号。
+                    int b = c + dc[d]; // 计算新列号。
+                    if (a >= 0 && a < n && b >= 0 && b < n) { // 跳出棋盘时贡献为零。
+                        next[pos] += prob[a * n + b] / 8.0; // 当前方向贡献邻格存活率的八分之一。
+                        //> __view.begin("").lane("next",DP,next,"pos",pos).scalar("d",d).scalar("a",a).scalar("b",b).show().step(UPDATE_VARIABLE, "当前方向贡献邻格存活率的八分之一。");
+                    }
+                }
+            }
+            prob = next; // 新概率表作为下一轮依据。
+            //> __view.begin("").lane("prob",DP,prob).show().step(UPDATE_VARIABLE, "新概率表作为下一轮依据。");
+        }
+        //< __view.begin("").lane("prob",DP,prob).scalar("row",row).scalar("column",column).show().step(RETURN_FUNCTION, "读取题目指定起点的最终存活率。");
+        return prob[row * n + column]; // 读取题目指定起点的最终存活率。
+    }

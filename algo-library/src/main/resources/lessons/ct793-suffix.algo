@@ -1,0 +1,42 @@
+name=等差数列划分 · 按右端点滚动递推
+topics=动态规划,数组与双指针
+lc=413
+slug=arithmetic-slices
+difficulty=2
+format=输入一行整数数组，输出连续等差片段的个数。
+scene=在一、二、三后面加上四，看看原来以三结尾的片段如何延长，以及还能新建哪个片段。
+pre=固定右端点时，长度超过三的等差片段去掉尾项后仍是合法等差片段。
+idea=从第三项开始检查最近两次差值。相同则将上次计数加一作为本次计数，否则归零，再累加到总数。
+proof=末两差值相同时，前一个位置的每个合法片段都能延长。除它们以外只有最后三项这一种新起点。差值不等时没有任何合法后缀，各端点计数互不重复。
+vars=i 是右端点，ending 为恰在 i 结束的片段数，total 为所有已处理位置的总数。
+invariant=每轮完成后，ending 只统计当前结尾，total 已完整覆盖截至当前位置的前缀。
+time=O(n)，每个右端点仅比较两次相邻差。
+space=O(1)，滚动保存上一步的计数。
+boundary=一项和两项都不足以形成片段。常数数组的差为零，同样可以延长。
+mistakes=差值改变时要把后缀数清零，否则会把跨越变化点的子数组算入结果。
+pitch=我把答案按终点分开。末尾三个数等差时，上一轮的每个片段都能接过来，另外补上新出现的三项片段。
+template=public int numberOfArithmeticSlices(int[] nums) {\n    int n = nums.length;\n    int total = 0;\n    int ending = 0;\n    for (int i = 2; i < n; ++i) {\n        if (nums[i] - nums[i - 1] == nums[i - 1] - nums[i - 2]) {\n            ++ending;\n        } else {\n            ending = 0;\n        }\n        total += ending;\n    }\n    return total;\n}
+case=1 2 3 4 => 3
+case=1 => 0
+case=5 5 5 => 1
+case=4 2 0 1 2 => 2
+run=int[] a=in.ints(); in.range(a.length,1,64); for(int z:a) in.range(z,-1000,1000); return s.numberOfArithmeticSlices(a);
+%%
+    public int numberOfArithmeticSlices(int[] nums) { // 按右端点滚动递推。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int total = 0; // 尚未记录等差片段。
+        int ending = 0; // 前两项不能形成合法后缀。
+        for (int i = 2; i < n; ++i) { // 加入新的末项。
+            //< t.range(i-2,i+1).var("i",i).quiz("能延长原有后缀吗？",nums[i]-nums[i-1]==nums[i-1]-nums[i-2],"最近的两个差值必须相同。").step(COMPARE,"判断末尾三项是否等差。");
+            if (nums[i] - nums[i - 1] == nums[i - 1] - nums[i - 2]) { // 判断末尾三项是否等差。
+                ++ending; // 延长旧片段并补入新三项片段。
+            } else { // 最近的差值改变。
+                ending = 0; // 没有合法后缀。
+            }
+            total += ending; // 按终点累加贡献。
+            //> t.var("ending",ending).var("total",total).step(UPDATE_VARIABLE,"按终点累加贡献。");
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }
