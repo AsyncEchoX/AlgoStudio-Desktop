@@ -329,6 +329,7 @@ public final class CppCatalog {
         String boundary(){
             String text=numericTypes(base.boundary());
             return switch(TeachingSource.of(base.id())){
+                case "ct958-ordered","ct958-prefix" -> "演示矩阵行列各为 1 至 6，每格取值为负一百至一百，K 在负十万到十万之间。若没有符合条件的非空矩形，函数返回 nullopt，ACM 程序输出 null。";
                 case "decode-string" -> text+" ACM 入口按 UTF-16 编码单元判断字母。单独调用默认版本时，iswalpha 的分类还受当前区域设置影响。";
                 case "inorder","preorder","postorder" -> text.replace("按引用区分节点","按地址区分节点");
                 case "merge-intervals" -> "空集合返回 []。端点相等也有交集，完全包含时右界不变。比较器直接用 a[0] < b[0]，避免两个极端整数相减溢出。";

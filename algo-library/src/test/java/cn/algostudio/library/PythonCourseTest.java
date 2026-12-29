@@ -15,6 +15,11 @@ class PythonCourseTest {
         assertTrue(PythonCatalog.get("kth-largest-heap").variables().contains("high[0]"));
         assertTrue(PythonCatalog.get("reverse").boundary().contains("None"));
         assertTrue(PythonCatalog.get("inorder").format().contains("null"));
+        for (var id : List.of("ct958-ordered","ct958-prefix")) {
+            assertTrue(PythonCatalog.get(id).boundary().contains("返回 None，ACM 程序输出 null"));
+            assertTrue(CppCatalog.get(id).boundary().contains("返回 nullopt，ACM 程序输出 null"));
+            assertTrue(Catalog.get(id).examples().stream().anyMatch(ex -> ex.expected().equals("null")));
+        }
         for (var base : Catalog.all()) {
             var py = PythonCatalog.get(base.id());
             String words = String.join("\n",py.prerequisite(),py.principle(),py.variables(),py.invariant(),

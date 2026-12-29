@@ -41,7 +41,9 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 ~~~bash
 ./gradlew --no-daemon --no-parallel --max-workers=2 :algo-library:test \
   --tests '*CodeTopTest' --tests '*DenseTraceTest' --tests '*QuestionTest' \
-  --tests '*TutorialTest' --tests '*SolutionComparisonTest'
+  --tests '*TutorialTest' --tests '*SolutionComparisonTest' \
+  --tests '*PythonCourseTest.descriptionsMatchPythonSemanticsAndKeepLiteralInputTokens' \
+  --tests '*TreeLessonsTest.repeatedTreeTracesKeepTheirNodeOrder' --tests '*PracticeAnswersTest'
 ~~~
 
 [工作流](../.github/workflows/windows.yml)的 Linux 作业执行以上检查，Windows 作业运行完整构建脚本和安装包审查。手动执行普通构建时保留 `release_artifact` 空白。查看与当前提交 SHA 相同的运行，核对每项作业状态。操作系统、依赖、原生可执行文件或调试器变化时，重做对应运行测试。下载构建产物后先用同一产物内的 `SHA256SUMS.txt` 核对，再做 Windows 交互验收。发布附件的手动入口仅供后续明确批准的正式发版使用。
