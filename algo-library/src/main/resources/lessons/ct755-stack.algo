@@ -1,0 +1,67 @@
+name=扁平化多级双向链表 · 栈保存待接回的后继
+topics=链表,栈队列与堆
+format=一行分号分隔若干项，每项为节点值和父节点下标。下标从零起，顶层父下标写 −1，同父节点按输入顺序相连。输出扁平化后的值列表。
+boundary=最多 30 项，父下标必须小于当前下标。值为有符号 32 位整数，空链写 []。
+template=static class ListNode {\n    int val;\n    ListNode next, prev, child;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode flatten(ListNode head) {\n    if (head == null) {\n        return null;\n    }\n    Deque<ListNode> stack = new ArrayDeque<>();\n    ListNode cur = head;\n    while (cur != null) {\n        if (cur.child != null) {\n            if (cur.next != null) {\n                stack.push(cur.next);\n            }\n            cur.next = cur.child;\n            cur.child = null;\n        } else if (cur.next == null && !stack.isEmpty()) {\n            cur.next = stack.pop();\n        }\n        if (cur.next != null) {\n            cur.next.prev = cur;\n        }\n        cur = cur.next;\n    }\n    return head;\n}
+lc=430
+difficulty=2
+slug=flatten-a-multilevel-doubly-linked-list
+scene=遇到 2 的子链时先记住 3，再遇到 4 的子链时记住 5，检查接回的先后顺序。
+pre=子链必须全部处理完才回到父层，越晚挂起的后继应越早接回。
+idea=若有子链，先把非空后继压栈，子链头接到当前位置并清空子指针。若走到链尾则恢复最近的待处理后继。
+proof=每次都优先进入最内层尚未访问的子链。后进先出保证子链结束时回到正确父层，重连时同步设置两个方向，因此每个原节点恰好出现一次。
+vars=cur 指向当前节点，stack 保存暂时断开的后继，head 始终为原链首。
+invariant=当前节点之前的扁平前缀双向一致且没有子指针，栈中后继按嵌套顺序等待恢复。
+time=O(n)。每个节点访问一次，原后继至多入栈出栈一次。
+space=O(h)。每层至多保存一个后继，h 是嵌套深度。
+mistakes=覆盖后继前先保存它，子链头的前驱和恢复后继的前驱都要修正。
+pitch=我先沿子指针深入，把需要回来的地方放到栈里。每当到达链尾就接回最近的后继。
+case=1 -1;2 -1;3 -1;4 1;5 1;6 3 => [1, 2, 4, 6, 5, 3]
+case=[] => []
+case=7 -1 => [7]
+case=1 -1;2 -1;3 0;4 2;5 1 => [1, 3, 4, 2, 5]
+run=int[][] a=in.grid(); in.check(a.length<=30,"至多 30 个节点。"); List<Solution.ListNode> nodes=new ArrayList<>(); Solution.ListNode[] tails=new Solution.ListNode[a.length+1]; for(int i=0;i<a.length;i++){ int[] v=a[i]; in.check(v.length==2 && v[1]>=-1 && v[1]<i,"每项为数值和先前父节点下标，顶层用 -1。"); var x=new Solution.ListNode(v[0]); nodes.add(x); int group=v[1]+1; x.prev=tails[group]; if(x.prev!=null) x.prev.next=x; else if(group>0) nodes.get(group-1).child=x; tails[group]=x; } var cur=s.flatten(nodes.isEmpty()?null:nodes.getFirst()); Solution.ListNode prev=null; List<Integer> out=new ArrayList<>(); while(cur!=null){in.check(nodes.remove(cur) && cur.prev==prev && cur.child==null,"原节点、前驱或子链未正确修复。"); out.add(cur.val); prev=cur; cur=cur.next;} in.check(nodes.isEmpty(),"丢失原节点。"); return out;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next, prev, child; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    //> private final List<ListNode> __nodes = new ArrayList<>();
+    //> private void __draw(Object... positions) { var vs=new ArrayList<Vertex>(); var arcs=new ArrayList<Edge>(); var marks=new LinkedHashMap<String,Integer>(); for(int i=0;i<positions.length;i+=2) if(positions[i+1]!=null) marks.put((String)positions[i],__nodes.indexOf(positions[i+1])); for(int i=0;i<__nodes.size();i++){var x=__nodes.get(i);vs.add(new Vertex(i,Integer.toString(x.val),marks.containsValue(i)?ACTIVE:NORMAL)); if(x.next!=null)arcs.add(new Edge(i,__nodes.indexOf(x.next),"next",true,NORMAL)); if(x.child!=null)arcs.add(new Edge(i,__nodes.indexOf(x.child),"child",true,FOCUS)); if(x.prev!=null)arcs.add(new Edge(i,__nodes.indexOf(x.prev),"prev",true,FOCUS));} if(!vs.isEmpty())t.network(new Network("双向链表",LIST,vs,arcs,marks)); }
+    public ListNode flatten(ListNode head) { // 将多级链表展开成单层。
+        //< if(head!=null)__nodes.add(head); for(int __k=0;__k<__nodes.size();__k++){ var __it=__nodes.get(__k); if(__it.next!=null)__nodes.add(__it.next); if(__it.child!=null)__nodes.add(__it.child); }  __draw("head", head); __view.begin("").node("head", head).show().step(START, "先判断空链。");
+        if (head == null) { // 先判断空链。
+            //< __draw("head", head); __view.begin("").node("head", head).show().step(RETURN_FUNCTION, "空链直接返回。");
+            return null; // 空链直接返回。
+        }
+        Deque<ListNode> stack = new ArrayDeque<>(); // 记录待恢复后继。
+        ListNode cur = head; // 从顶层链首出发。
+        //> __draw("cur", cur); __view.begin("").node("cur", cur).show().step(WRITE, "从顶层链首出发。");
+        while (cur != null) { // 逐个确定下一个节点。
+            //< __draw("cur", cur); __view.begin("").node("cur", cur).lane("stack", STACK, stack).show().quiz("当前节点值是多少？", cur.val, "优先进入子链。").step(COMPARE, "优先进入子链。");
+            if (cur.child != null) { // 优先进入子链。
+                if (cur.next != null) { // 暂存原后继。
+                    stack.push(cur.next); // 等待子链结束。
+                    //> __draw("cur", cur); __view.begin("").lane("stack", STACK, stack).node("cur", cur).show().step(PUSH, "等待子链结束。");
+                }
+                cur.next = cur.child; // 把子链头接到当前节点。
+                //> __draw("cur", cur); __view.begin("").node("cur", cur).show().step(UPDATE_EDGE, "把子链头接到当前节点。");
+                cur.child = null; // 清空子指针。
+                //> __draw("cur", cur); __view.begin("").node("cur", cur).show().step(UPDATE_EDGE, "清空子指针。");
+            } else if (cur.next == null && !stack.isEmpty()) { // 走到链尾时恢复父层。
+                cur.next = stack.pop(); // 接回最近保存的后继。
+                //> __draw("cur", cur); __view.begin("").node("cur", cur).lane("stack", STACK, stack).show().step(POP, "接回最近保存的后继。");
+            }
+            if (cur.next != null) { // 修复实际后继的前驱。
+                cur.next.prev = cur; // 保证反向链接一致。
+                //> __draw("cur", cur); __view.begin("").node("cur", cur).show().step(UPDATE_EDGE, "保证反向链接一致。");
+            }
+            cur = cur.next; // 沿展开后的方向继续。
+            //> __draw("cur", cur); __view.begin("").node("cur", cur).show().step(MOVE_POINTER, "沿展开后的方向继续。");
+        }
+        //< __draw("head", head); __view.begin("").node("head", head).show().step(RETURN_FUNCTION, "头节点不变，整条链已扁平化。");
+        return head; // 头节点不变，整条链已扁平化。
+    }

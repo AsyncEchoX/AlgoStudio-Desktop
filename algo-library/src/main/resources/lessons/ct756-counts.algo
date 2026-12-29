@@ -1,0 +1,65 @@
+name=统计参与通信的服务器 · 行列计数
+topics=哈希表
+format=输入一行零一矩阵，用空格分列、分号分行。输出服务器总数。
+lc=1267
+slug=count-servers-that-communicate
+difficulty=2
+boundary=矩阵宽高均为 1 至 7，元素为零或一。孤立服务器不能与自己通信，同时有同行和同列伙伴的服务器也只计一次。
+scene=分别计算同一台服务器所在的行列数量，观察它同时有两种伙伴时怎样避免重复计数。
+pre=行列数量中包含设备自身，因此必须严格大于一才有同伴。
+idea=第一遍统计每行每列的设备数，第二遍仅在设备所在行或列数量大于一时累加。
+proof=一台设备有同伴等价于它所在行或列至少有两台。合并两个条件后每台只判断一次，故没有遗漏或重复。
+vars=row、col 分别保存行列计数，total 记录可通信设备总数。
+invariant=第一轮结束后各行列计数准确，第二轮已经处理过的每台设备最多计入一次。
+time=O(mn)。两遍遍历都只对每格执行固定操作。
+space=O(m + n)。保存行计数和列计数各一张表。
+mistakes=只要任意一个方向有伙伴就可以，不能要求两个方向同时满足。
+pitch=我先统计每行每列有多少台服务器，再逐台检查任一计数是否超过一。
+template=public int countServers(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int total = 0;\n    int[] row = new int[m];\n    int[] col = new int[n];\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            row[r] += grid[r][c];\n            col[c] += grid[r][c];\n        }\n    }\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (grid[r][c] == 1) {\n                if (row[r] > 1 || col[c] > 1) {\n                    total += 1;\n                }\n            }\n        }\n    }\n    return total;\n}
+case=1 0;1 1 => 3
+case=1 0;0 1 => 0
+case=1 => 0
+case=1 0 1 => 2
+case=0 0;0 0 => 0
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 7 && a[0].length <= 7, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 0, 1);  return s.countServers(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int countServers(int[][] grid) { // 第一遍统计每行每列的设备数，第二遍仅在设备所在行或列数量大于一时累加。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "分别计算同一台服务器所在的行列数量，观察它同时有两种伙伴时怎样避免重复计数。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int total = 0; // 准备计数。
+        //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "准备计数。");
+        int[] row = new int[m]; // 每行一项。
+        //> __view.begin("").lane("row",ARRAY,row).show().step(UPDATE_VARIABLE, "每行一项。");
+        int[] col = new int[n]; // 每列一项。
+        //> __view.begin("").lane("col",ARRAY,col).show().step(UPDATE_VARIABLE, "每列一项。");
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("grid",grid,r,c).show().step(ENTER_LOOP, "读取本行下一格。");
+                row[r] += grid[r][c]; // 统计这一行的设备。
+                //> __view.begin("").lane("row",ARRAY,row,"r",r).show().step(WRITE, "统计这一行的设备。");
+                col[c] += grid[r][c]; // 同步更新列计数。
+                //> __view.begin("").lane("col",ARRAY,col,"c",c).show().step(WRITE, "同步更新列计数。");
+            }
+        }
+        for (int r = 0; r < m; ++r) { // 依次处理各行。
+        //> __view.begin("").scalar("r",r).scalar("m",m).scalar("n",n).show().step(ENTER_LOOP, "依次处理各行。");
+            for (int c = 0; c < n; ++c) { // 读取本行下一格。
+            //> __view.begin("").grid("grid",grid,r,c).show().step(ENTER_LOOP, "读取本行下一格。");
+                //< __view.begin("").grid("grid",grid,r,c).show().step(COMPARE, "仅判断实际存在的服务器。");
+                if (grid[r][c] == 1) { // 仅判断实际存在的服务器。
+                    //< __view.begin("").lane("row",ARRAY,row,"r",r).lane("col",ARRAY,col,"c",c).show().step(COMPARE, "是否至少一个方向有同伴？");
+                    if (row[r] > 1 || col[c] > 1) { // 是否至少一个方向有同伴？
+                        total += 1; // 当前设备只登记一次。
+                        //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "当前设备只登记一次。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "返回参与通信的服务器数量。");
+        return total; // 返回参与通信的服务器数量。
+    }

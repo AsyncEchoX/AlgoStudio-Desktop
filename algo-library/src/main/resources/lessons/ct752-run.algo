@@ -1,0 +1,54 @@
+name=连续出现的数字 · 连续段计数
+topics=数组与双指针
+format=一行输入空格分隔的日志数字，空表写 []。输出去重后的升序数字列表。
+lc=180
+slug=consecutive-numbers
+difficulty=2
+boundary=日志有 0 至 40 项，元素为三十二位有符号整数。记录按从一开始的连续编号输入，不需要另外写出编号。空表或不足三项时返回空列表。
+scene=把相同数字连续写四次，观察计数到三时登记一次为何已经足够。
+pre=连续段只在相邻两项不同的时候重新开始。
+idea=逐行扫描，延续同值段或从一重新计数。长度恰为三时登记当前数字，最后把去重结果升序返回。
+proof=每行处理后计数就是以该行结束的同值后缀长度。一个数字被登记当且仅当存在长度达到三的段，集合消除不同段造成的重复。
+vars=run 为同值后缀长度，hits 保存已达到三次连续记录的不同数字，i 是当前行下标。
+invariant=读完任一前缀后，hits 精确包含该前缀中出现过连续三次的所有不同值。
+time=O(n log(n + 1)) 上界。扫描中维护有序集合，或先用哈希集合登记再排序，哈希操作按平均常数计。
+space=O(n)。不同命中数字数至多为日志长度，包含返回列表。
+mistakes=与上一行不同要重置为一。只累计总次数会误把分散记录也计入。
+pitch=我只维护当前这一段有多长，恰好达到三时登记一次，最后把满足条件的不同值按序返回。
+template=public List<Integer> consecutiveNumbers(int[] logs) {\n    int n = logs.length;\n    Set<Integer> hits = new TreeSet<>();\n    int run = 0;\n    for (int i = 0; i < n; ++i) {\n        if (i > 0 && logs[i] == logs[i - 1]) {\n            run += 1;\n        }\n        else {\n            run = 1;\n        }\n        if (run == 3) {\n            hits.add(logs[i]);\n        }\n    }\n    return new ArrayList<>(hits);\n}
+case=1 1 1 2 1 2 2 => [1]
+case=[] => []
+case=1 1 => []
+case=3 3 3 3 1 1 1 3 3 3 => [1, 3]
+case=0 0 0 -1 -1 -1 => [-1, 0]
+run=int[] a=in.ints(); in.check(a.length>=0 && a.length<=40,"数组长度无效。"); return s.consecutiveNumbers(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> consecutiveNumbers(int[] logs) { // 逐行扫描，延续同值段或从一重新计数。长度恰为三时登记当前数字，最后把去重结果升序返回。
+        //< __view.begin("").lane("logs",ARRAY,logs).show().quiz("输入数组长度是多少？", logs.length, "按输入顺序逐个计数。").step(START, "把相同数字连续写四次，观察计数到三时登记一次为何已经足够。");
+        int n = logs.length; // 读取元素个数。
+        //> __view.begin("").lane("logs",ARRAY,logs).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        Set<Integer> hits = new TreeSet<>(); // 集合保存不同命中值。
+        //> __view.begin("").lane("hits",HASH,hits).show().step(UPDATE_VARIABLE, "集合保存不同命中值。");
+        int run = 0; // 空前缀长度为零。
+        //> __view.begin("").scalar("run",run).show().step(UPDATE_VARIABLE, "空前缀长度为零。");
+        for (int i = 0; i < n; ++i) { // 读取下一条日志。
+        //> __view.begin("").lane("logs",ARRAY,logs,"i",i).show().step(ENTER_LOOP, "读取下一条日志。");
+            //< __view.begin("").lane("logs",ARRAY,logs,"i",i).show().step(COMPARE, "是否延续上一段？");
+            if (i > 0 && logs[i] == logs[i - 1]) { // 是否延续上一段？
+                run += 1; // 当前段延长一项。
+                //> __view.begin("").scalar("run",run).show().step(UPDATE_VARIABLE, "当前段延长一项。");
+            }
+            else { // 新的同值段开始。
+                run = 1; // 当前记录是本段首项。
+                //> __view.begin("").scalar("run",run).show().step(UPDATE_VARIABLE, "当前记录是本段首项。");
+            }
+            //< __view.begin("").scalar("run",run).show().step(COMPARE, "首次达到三项吗？");
+            if (run == 3) { // 首次达到三项吗？
+                hits.add(logs[i]); // 登记命中。
+                //> __view.begin("").lane("hits",HASH,hits).show().step(UPDATE_VARIABLE, "登记命中。");
+            }
+        }
+        //< __view.begin("").lane("hits",HASH,hits).show().step(RETURN_FUNCTION, "返回不同命中值的升序列表。");
+        return new ArrayList<>(hits); // 返回不同命中值的升序列表。
+    }

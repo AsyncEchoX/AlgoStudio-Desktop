@@ -1,0 +1,57 @@
+name=两个字符串的最小ASCII删除和 · 最大化保留子序列的字符权重
+topics=动态规划,字符串
+lc=712
+slug=minimum-ascii-delete-sum-for-two-strings
+difficulty=2
+format=分两行输入两个小写字符串，输出使它们相同的最小 ASCII 删除代价总和。
+scene=在 az 和 za 中只能共同保留 a 或 z，算出各自能在两串中省下多少删除费用。
+pre=两串最终能保留下来的是公共子序列。每保留一个字符，原本两边的删除费用都可以省去。
+idea=累计两个字符串的编码总和，再用一维滚动数组求公共子序列的最大编码和。最后从总和中减去两份保留权重。
+proof=每个公共子序列都对应一种只删除其余字符的方案。总删除费等于固定总权重减两倍保留权重，所以应最大化后者。相同末字符能加入最优匹配，不同则只保留两种缩短方案中权重更大的一个。
+vars=sum 是两串总权重，dp[j] 表示对应前缀间可保留的最大单份权重，diag 与 old 临时保存左上和上方值。
+invariant=更新第 j 列前，左侧已是本轮权重，当前位置仍是上轮值，diag 仍对应上轮前一列。
+time=O(mn)，按前缀对计算最大保留权重，总权重只另需两次线性扫描。
+space=O(n)，存储第二串对应的一行权重值。
+boundary=无共同字符时保留权重为零。若有多个同样长的公共子序列，权重可能各不相同。
+mistakes=只求公共子序列的最大长度不够。应直接累计保留字母对应的编码值。
+pitch=我先假设所有字符都会删除，再找一条最值钱的公共子序列。它在两边都能保留，就能省下两倍的编码和。
+template=public int minimumDeleteSum(String s1, String s2) {\n    int m = s1.length();\n    int n = s2.length();\n    int sum = 0;\n    for (int i = 0; i < m; ++i) {\n        sum += s1.charAt(i);\n    }\n    for (int j = 0; j < n; ++j) {\n        sum += s2.charAt(j);\n    }\n    int[] dp = new int[n + 1];\n    for (int i = 1; i <= m; ++i) {\n        int diag = 0;\n        for (int j = 1; j <= n; ++j) {\n            int old = dp[j];\n            if (s1.charAt(i - 1) == s2.charAt(j - 1)) {\n                dp[j] = diag + s1.charAt(i - 1);\n            } else {\n                dp[j] = Math.max(old, dp[j - 1]);\n            }\n            diag = old;\n        }\n    }\n    return sum - 2 * dp[n];\n}
+case=sea|eat => 231
+case=delete|leet => 403
+case=a|a => 0
+case=a|z => 219
+case=az|za => 194
+run=String a=in.line(); in.check(a.matches("[a-z]{1,24}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,24}"),"请检查字符串长度和允许的字符。"); return s.minimumDeleteSum(a, b);
+%%
+    public int minimumDeleteSum(String s1, String s2) { // 最大化保留子序列的字符权重。
+        int m = s1.length(); // 读取第一串。
+        //> t.row("第一串",s1).row("第二串",s2).step(START,"读取第一串。");
+        int n = s2.length(); // 记录第二串长度。
+        int sum = 0; // 统计两串所有字符的总费用。
+        for (int i = 0; i < m; ++i) { // 扫描第一串。
+            sum += s1.charAt(i); // 加入第一串每个字符。
+            //> t.use("第一串").focus(i).var("sum",sum).step(READ,"加入第一串每个字符。");
+        }
+        for (int j = 0; j < n; ++j) { // 扫描第二串。
+            sum += s2.charAt(j); // 加入第二串每个字符。
+            //> t.use("第二串").focus(j).var("sum",sum).step(READ,"加入第二串每个字符。");
+        }
+        int[] dp = new int[n + 1]; // 空前缀可保留权重为零。
+        for (int i = 1; i <= m; ++i) { // 枚举第一串前缀。
+            int diag = 0; // 空串界限对应左上值为零。
+            for (int j = 1; j <= n; ++j) { // 更新第二串对应各列。
+                int old = dp[j]; // 先备份上方旧值。
+                //< t.use("第一串").focus(i-1).use("第二串").focus(j-1).quiz("这两个末字符相同吗？",s1.charAt(i-1)==s2.charAt(j-1),"字符相等时可让它们同时出现在最终结果中。").step(COMPARE,"两个末字符可以共同保留。");
+                if (s1.charAt(i - 1) == s2.charAt(j - 1)) { // 两个末字符可以共同保留。
+                    dp[j] = diag + s1.charAt(i - 1); // 将相同字符的单份权重加入公共序列。
+                    //> t.row("保留权重",dp).focus(j).var("diag",diag).step(UPDATE_DP,"将相同字符的单份权重加入公共序列。");
+                } else { // 至少一边的末字符不能参与。
+                    dp[j] = Math.max(old, dp[j - 1]); // 比较跳过两边末字符的不同结果。
+                    //> t.row("保留权重",dp).focus(j).deps(j-1).step(UPDATE_DP,"比较跳过两边末字符的不同结果。");
+                }
+                diag = old; // 备份值成为下一列的左上状态。
+            }
+        }
+        //< t.var("单份权重",dp[n]).step(RETURN_FUNCTION,"从总费用中扣去两份保留权重。");
+        return sum - 2 * dp[n]; // 从总费用中扣去两份保留权重。
+    }

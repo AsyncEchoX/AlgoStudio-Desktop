@@ -1,0 +1,114 @@
+name=黄金矿工 · 显式栈回溯
+topics=递归与回溯,图论
+format=一行输入网格，行内空格分列，行间分号分隔。输出最大黄金总量。
+lc=1219
+slug=path-with-maximum-gold
+difficulty=2
+boundary=宽高各为 1 至 5，每格含 0 至 100 单位黄金，正数格至多七个。对角相邻不能通行，不能跨过空格，全部是零时结果为零。
+scene=从岔路口分别走向几个方向，退回后再选另一条路线，观察同一金矿如何在不同试走中重用。
+pre=路径中的金矿不能重复，但另一条路线可以再次选用它。
+idea=枚举起点，每层记住下一位待试金矿，只进入相邻且未占用的位置。找不到下一步就退栈并恢复路径总量。
+proof=每次压栈仅延长合法路径，退栈后原路标记和总量恢复。每层依次尝试所有未用邻居，任意合法路径都能从对应起点按相同选择生成，每次到达的总量都参与比较。
+vars=pos 和 gold 记录矿格位置及价值，path 存路线，used 标明路线成员，cursor 记录下一候选。
+invariant=每轮开始时 total 等于路径的黄金之和，used 只标记路径内的矿格。
+time=O(mn + PV)。V 是金矿数，P 是所有合法路线数。扫描地图后每个前缀至多检查 V 个候选，最坏为指数级搜索。
+space=O(mn)。编号表按格数分配，路径栈和其他标记只用 O(V)。
+mistakes=退栈必须同时归还金矿和总量，否则相邻分支会错误继承上一条路线的占用情况。
+pitch=我把每一格都试作起点，只走未经过的金矿，进入时加黄金，退回时减掉并恢复标记。
+template=public int getMaximumGold(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[] pos = new int[m * n];\n    int[] gold = new int[m * n];\n    int k = 0;\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (grid[r][c] > 0) {\n                pos[k] = r * n + c;\n                gold[k] = grid[r][c];\n                k += 1;\n            }\n        }\n    }\n    int best = 0;\n    int[] path = new int[k];\n    int[] cursor = new int[k];\n    int[] used = new int[k];\n    for (int first = 0; first < k; ++first) {\n        int d = 0;\n        path[0] = first;\n        used[first] = 1;\n        cursor[0] = 0;\n        int total = gold[first];\n        while (d >= 0) {\n            int u = path[d];\n            best = Math.max(best, total);\n            if (cursor[d] == k) {\n                used[u] = 0;\n                total -= gold[u];\n                d -= 1;\n            }\n            else {\n                int v = cursor[d];\n                cursor[d] += 1;\n                int gap = Math.abs(pos[u] / n - pos[v] / n) + Math.abs(pos[u] % n - pos[v] % n);\n                if (gap == 1 && used[v] == 0) {\n                    d += 1;\n                    path[d] = v;\n                    used[v] = 1;\n                    cursor[d] = 0;\n                    total += gold[v];\n                }\n            }\n        }\n    }\n    return best;\n}
+case=0 6 0;5 8 7;0 9 0 => 24
+case=0 => 0
+case=1 0;0 2 => 2
+case=2 3 4 5 => 14
+case=1 2;3 4 => 10
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=5,"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,100);  in.check(a[0].length<=5 && Arrays.stream(a).flatMapToInt(Arrays::stream).filter(x->x>0).count()<=7,"网格过大。"); return s.getMaximumGold(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int getMaximumGold(int[][] grid) { // 枚举起点，每层记住下一位待试金矿，只进入相邻且未占用的位置。找不到下一步就退栈并恢复路径总量。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "从岔路口分别走向几个方向，退回后再选另一条路线，观察同一金矿如何在不同试走中重用。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[] pos = new int[m * n]; // 保存金矿位置。
+        //> __view.begin("").lane("pos",ARRAY,pos).show().step(UPDATE_VARIABLE, "保存金矿位置。");
+        int[] gold = new int[m * n]; // 保存对应价值。
+        //> __view.begin("").lane("gold",ARRAY,gold).show().step(UPDATE_VARIABLE, "保存对应价值。");
+        int k = 0; // 当前矿格数量为零。
+        //> __view.begin("").scalar("k",k).show().step(UPDATE_VARIABLE, "当前矿格数量为零。");
+        for (int r = 0; r < m; ++r) { // 逐行扫描。
+        //> __view.begin("").scalar("r",r).show().step(ENTER_LOOP, "逐行扫描。");
+            for (int c = 0; c < n; ++c) { // 读取本格。
+            //> __view.begin("").grid("grid",grid,r,c).show().step(ENTER_LOOP, "读取本格。");
+                //< __view.begin("").grid("grid",grid,r,c).show().step(COMPARE, "只为正值格分配编号。");
+                if (grid[r][c] > 0) { // 只为正值格分配编号。
+                    pos[k] = r * n + c; // 记录地图编号。
+                    //> __view.begin("").lane("pos",ARRAY,pos,"k",k).show().step(WRITE, "记录地图编号。");
+                    gold[k] = grid[r][c]; // 记录对应价值。
+                    //> __view.begin("").lane("gold",ARRAY,gold,"k",k).show().step(WRITE, "记录对应价值。");
+                    k += 1; // 准备下一编号。
+                    //> __view.begin("").scalar("k",k).show().step(UPDATE_VARIABLE, "准备下一编号。");
+                }
+            }
+        }
+        int best = 0; // 没有金矿时得分为零。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "没有金矿时得分为零。");
+        int[] path = new int[k]; // 记录当前路线。
+        //> __view.begin("").lane("path",ARRAY,path).show().step(UPDATE_VARIABLE, "记录当前路线。");
+        int[] cursor = new int[k]; // 每层单独记录试走进度。
+        //> __view.begin("").lane("cursor",ARRAY,cursor).show().step(UPDATE_VARIABLE, "每层单独记录试走进度。");
+        int[] used = new int[k]; // 标记已采用的矿格。
+        //> __view.begin("").lane("used",ARRAY,used).show().step(UPDATE_VARIABLE, "标记已采用的矿格。");
+        for (int first = 0; first < k; ++first) { // 尝试每个起点。
+        //> __view.begin("").lane("gold",ARRAY,gold,"first",first).show().step(ENTER_LOOP, "尝试每个起点。");
+            int d = 0; // 从首层开始。
+            //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "从首层开始。");
+            path[0] = first; // 写入起点。
+            //> __view.begin("").lane("path",ARRAY,path).show().step(WRITE, "写入起点。");
+            used[first] = 1; // 标记起点。
+            //> __view.begin("").lane("used",ARRAY,used,"first",first).show().step(WRITE, "标记起点。");
+            cursor[0] = 0; // 从首个候选开始。
+            //> __view.begin("").lane("cursor",ARRAY,cursor).show().step(WRITE, "从首个候选开始。");
+            int total = gold[first]; // 取起点价值。
+            //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "取起点价值。");
+            while (d >= 0) { // 路线非空时继续尝试。
+            //> __view.begin("").lane("path",ARRAY,path,"d",d).scalar("total",total).show().step(ENTER_LOOP, "路线非空时继续尝试。");
+                int u = path[d]; // 当前路线末点。
+                //> __view.begin("").scalar("u",u).scalar("d",d).show().step(UPDATE_VARIABLE, "当前路线末点。");
+                best = Math.max(best, total); // 当前路线也可以就此结束。
+                //> __view.begin("").scalar("best",best).scalar("total",total).show().step(UPDATE_VARIABLE, "当前路线也可以就此结束。");
+                //< __view.begin("").lane("cursor",ARRAY,cursor,"d",d).show().step(COMPARE, "是否已试完本层？");
+                if (cursor[d] == k) { // 是否已试完本层？
+                    used[u] = 0; // 撤销占用。
+                    //> __view.begin("").lane("used",ARRAY,used,"u",u).show().step(WRITE, "撤销占用。");
+                    total -= gold[u]; // 扣回本格价值。
+                    //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "扣回本格价值。");
+                    d -= 1; // 回到上一层。
+                    //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "回到上一层。");
+                }
+                else { // 还存在未试的矿格。
+                    int v = cursor[d]; // 读取候选编号。
+                    //> __view.begin("").scalar("v",v).show().step(UPDATE_VARIABLE, "读取候选编号。");
+                    cursor[d] += 1; // 为回到本层保存进度。
+                    //> __view.begin("").lane("cursor",ARRAY,cursor,"d",d).show().step(WRITE, "为回到本层保存进度。");
+                    int gap = Math.abs(pos[u] / n - pos[v] / n) + Math.abs(pos[u] % n - pos[v] % n); // 计算曼哈顿距离。
+                    //> __view.begin("").lane("pos",ARRAY,pos,"u",u,"v",v).scalar("gap",gap).show().step(UPDATE_VARIABLE, "计算曼哈顿距离。");
+                    //< __view.begin("").scalar("gap",gap).scalar("u",u).scalar("v",v).show().step(COMPARE, "仅进入相邻且未采过的金矿。");
+                    if (gap == 1 && used[v] == 0) { // 仅进入相邻且未采过的金矿。
+                        d += 1; // 深入下一层。
+                        //> __view.begin("").scalar("d",d).show().step(UPDATE_VARIABLE, "深入下一层。");
+                        path[d] = v; // 追加候选。
+                        //> __view.begin("").lane("path",ARRAY,path,"d",d).show().step(WRITE, "追加候选。");
+                        used[v] = 1; // 标记占用。
+                        //> __view.begin("").lane("used",ARRAY,used,"v",v).show().step(WRITE, "标记占用。");
+                        cursor[d] = 0; // 重置该层进度。
+                        //> __view.begin("").lane("cursor",ARRAY,cursor,"d",d).show().step(WRITE, "重置该层进度。");
+                        total += gold[v]; // 计入新格价值。
+                        //> __view.begin("").scalar("total",total).show().step(UPDATE_VARIABLE, "计入新格价值。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回最大黄金总量。");
+        return best; // 返回最大黄金总量。
+    }

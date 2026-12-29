@@ -1,0 +1,101 @@
+name=黄金矿工 · 集合状态合并
+topics=递归与回溯,图论
+format=一行输入网格，行内空格分列，行间分号分隔。输出最大黄金总量。
+lc=1219
+slug=path-with-maximum-gold
+difficulty=2
+boundary=宽高各为 1 至 5，每格含 0 至 100 单位黄金，正数格至多七个。对角相邻不能通行，不能跨过空格，全部是零时结果为零。
+scene=让两条经过相同矿格的不同路线汇合到同一终点，比较它们以后还能做哪些相同选择。
+pre=已访问集合与末点都相同时，已得黄金相同，后续可达的未访问点也相同。
+idea=用位掩码表示已采集合。把各单点状态加入队列，每次添加相邻矿格，只在集合和终点组合首次出现时登记并展开。
+proof=单点状态覆盖所有起点。任意更长路线都能拆成短一格的合法前缀加最后一步。相同集合及末点具有相同得分与后续选择，只展开一次不会错过最优路线。
+vars=pos 和 gold 记录位置与价值，mask 是已采集合，id 合并掩码与末点，value 保存已采总量。
+invariant=队中状态都对应合法路径，value 为零表示未发现，正值恰好是集合内金矿总量。
+time=O(mn + V² · 2^V)。V 为金矿数。每种集合至多有 V 个终点，转移时枚举 V 个候选。
+space=O(mn + V · 2^V)。保存地图索引、状态总量表和待展开队列。
+mistakes=仅保留到某末点的最大值会丢弃一些有潜力的剩余金矿。
+pitch=我用已采矿格集合和当前末点标记路线，相同状态只保留一份，逐步扩大集合并更新最大得分。
+template=public int getMaximumGold(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int[] pos = new int[m * n];\n    int[] gold = new int[m * n];\n    int k = 0;\n    for (int r = 0; r < m; ++r) {\n        for (int c = 0; c < n; ++c) {\n            if (grid[r][c] > 0) {\n                pos[k] = r * n + c;\n                gold[k] = grid[r][c];\n                k += 1;\n            }\n        }\n    }\n    int best = 0;\n    int size = k * (1 << k);\n    int[] value = new int[size];\n    Deque<Integer> q = new ArrayDeque<>();\n    for (int i = 0; i < k; ++i) {\n        int seed = (1 << i) * k + i;\n        value[seed] = gold[i];\n        q.addLast(seed);\n    }\n    while (!q.isEmpty()) {\n        int id = q.removeFirst();\n        int u = id % k;\n        int mask = id / k;\n        best = Math.max(best, value[id]);\n        for (int v = 0; v < k; ++v) {\n            int gap = Math.abs(pos[u] / n - pos[v] / n) + Math.abs(pos[u] % n - pos[v] % n);\n            if (gap == 1 && (mask & (1 << v)) == 0) {\n                int child = (mask | (1 << v)) * k + v;\n                if (value[child] == 0) {\n                    value[child] = value[id] + gold[v];\n                    q.addLast(child);\n                }\n            }\n        }\n    }\n    return best;\n}
+case=0 6 0;5 8 7;0 9 0 => 24
+case=0 => 0
+case=1 0;0 2 => 2
+case=2 3 4 5 => 14
+case=1 2;3 4 => 10
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=5,"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,0,100);  in.check(a[0].length<=5 && Arrays.stream(a).flatMapToInt(Arrays::stream).filter(x->x>0).count()<=7,"网格过大。"); return s.getMaximumGold(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int getMaximumGold(int[][] grid) { // 用位掩码表示已采集合。把各单点状态加入队列，每次添加相邻矿格，只在集合和终点组合首次出现时登记并展开。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "让两条经过相同矿格的不同路线汇合到同一终点，比较它们以后还能做哪些相同选择。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int[] pos = new int[m * n]; // 保存金矿位置。
+        //> __view.begin("").lane("pos",ARRAY,pos).show().step(UPDATE_VARIABLE, "保存金矿位置。");
+        int[] gold = new int[m * n]; // 保存对应价值。
+        //> __view.begin("").lane("gold",ARRAY,gold).show().step(UPDATE_VARIABLE, "保存对应价值。");
+        int k = 0; // 当前矿格数量为零。
+        //> __view.begin("").scalar("k",k).show().step(UPDATE_VARIABLE, "当前矿格数量为零。");
+        for (int r = 0; r < m; ++r) { // 逐行扫描。
+        //> __view.begin("").scalar("r",r).show().step(ENTER_LOOP, "逐行扫描。");
+            for (int c = 0; c < n; ++c) { // 读取本格。
+            //> __view.begin("").grid("grid",grid,r,c).show().step(ENTER_LOOP, "读取本格。");
+                //< __view.begin("").grid("grid",grid,r,c).show().step(COMPARE, "只为正值格分配编号。");
+                if (grid[r][c] > 0) { // 只为正值格分配编号。
+                    pos[k] = r * n + c; // 记录地图编号。
+                    //> __view.begin("").lane("pos",ARRAY,pos,"k",k).show().step(WRITE, "记录地图编号。");
+                    gold[k] = grid[r][c]; // 记录对应价值。
+                    //> __view.begin("").lane("gold",ARRAY,gold,"k",k).show().step(WRITE, "记录对应价值。");
+                    k += 1; // 准备下一编号。
+                    //> __view.begin("").scalar("k",k).show().step(UPDATE_VARIABLE, "准备下一编号。");
+                }
+            }
+        }
+        int best = 0; // 没有金矿时得分为零。
+        //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "没有金矿时得分为零。");
+        int size = k * (1 << k); // 每种集合都可以配上一个末点。
+        //> __view.begin("").scalar("k",k).scalar("size",size).show().step(UPDATE_VARIABLE, "每种集合都可以配上一个末点。");
+        int[] value = new int[size]; // 零表示未发现的状态。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "零表示未发现的状态。");
+        Deque<Integer> q = new ArrayDeque<>(); // 队列保存待展开状态。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "队列保存待展开状态。");
+        for (int i = 0; i < k; ++i) { // 依次加入所有起点。
+        //> __view.begin("").lane("gold",ARRAY,gold,"i",i).show().step(ENTER_LOOP, "依次加入所有起点。");
+            int seed = (1 << i) * k + i; // 编码单元素集合和起点。
+            //> __view.begin("").scalar("seed",seed).show().step(UPDATE_VARIABLE, "编码单元素集合和起点。");
+            value[seed] = gold[i]; // 当前只有本格黄金。
+            //> __view.begin("").scalar("seed",seed).scalar("i",i).show().step(WRITE, "当前只有本格黄金。");
+            q.addLast(seed); // 加入队尾。
+            //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "加入队尾。");
+        }
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int id = q.removeFirst(); // 取出待展开的状态。
+            //> __view.begin("").scalar("id",id).show().step(DEQUEUE, "取出待展开的状态。");
+            int u = id % k; // 还原路线末点。
+            //> __view.begin("").scalar("u",u).show().step(UPDATE_VARIABLE, "还原路线末点。");
+            int mask = id / k; // 还原已用集合。
+            //> __view.begin("").scalar("mask",mask).show().step(UPDATE_VARIABLE, "还原已用集合。");
+            best = Math.max(best, value[id]); // 当前路线可在此结束。
+            //> __view.begin("").scalar("best",best).show().step(UPDATE_VARIABLE, "当前路线可在此结束。");
+            for (int v = 0; v < k; ++v) { // 尝试下一个金矿。
+            //> __view.begin("").scalar("v",v).show().step(ENTER_LOOP, "尝试下一个金矿。");
+                int gap = Math.abs(pos[u] / n - pos[v] / n) + Math.abs(pos[u] % n - pos[v] % n); // 计算曼哈顿距离。
+                //> __view.begin("").lane("pos",ARRAY,pos,"u",u,"v",v).scalar("gap",gap).show().step(UPDATE_VARIABLE, "计算曼哈顿距离。");
+                //< __view.begin("").scalar("gap",gap).scalar("u",u).scalar("v",v).show().step(COMPARE, "仅进入相邻且未采过的金矿。");
+                if (gap == 1 && (mask & (1 << v)) == 0) { // 仅进入相邻且未采过的金矿。
+                    int child = (mask | (1 << v)) * k + v; // 组合新集合与末点。
+                    //> __view.begin("").scalar("child",child).show().step(UPDATE_VARIABLE, "组合新集合与末点。");
+                    //< __view.begin("").scalar("child",child).show().step(COMPARE, "是否为新状态？");
+                    if (value[child] == 0) { // 是否为新状态？
+                        value[child] = value[id] + gold[v]; // 扩大集合的总价值。
+                        //> __view.begin("").scalar("id",id).scalar("child",child).show().step(WRITE, "扩大集合的总价值。");
+                        q.addLast(child); // 仅对首次发现的状态入队。
+                        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "仅对首次发现的状态入队。");
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("best",best).show().step(RETURN_FUNCTION, "返回最大黄金总量。");
+        return best; // 返回最大黄金总量。
+    }

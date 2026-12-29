@@ -83,9 +83,16 @@ def second_salary(db, query, data):
     return nullable_scalar(db.execute(query), "SecondHighestSalary")
 
 
+def consecutive(db, query, data):
+    db.execute("CREATE TABLE Logs(id INTEGER PRIMARY KEY, num INTEGER)")
+    db.executemany("INSERT INTO Logs VALUES(?,?)", enumerate(map(int, values(data)), 1))
+    return records(rows(db.execute(query), "ConsecutiveNums"))
+
+
 FIXTURES = {
     421: exams,
     715: triangles,
     739: highest,
     749: second_salary,
+    752: consecutive,
 }

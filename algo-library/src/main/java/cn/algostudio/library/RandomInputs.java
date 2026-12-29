@@ -2111,6 +2111,39 @@ public final class RandomInputs {
             case "ct749-top" -> line(values(length(),0,6));
             case "ct742-two" -> line(values(length(),1,30));
             case "ct750-set" -> line(values(2*pick(2,6),-2,3));
+            default -> sample751(id);
+        };
+    }
+
+    private String sample751(String id) {
+        return switch (id) {
+            case "ct751-sort" -> line(values(length(),0,5));
+            case "ct754-delete" -> lines(word("abcxyz",length()),word("abcxyz",length()));
+            case "ct757-search" -> {
+                int n=length();
+                yield lines(line(values(n,1,18)),pick(0,n-1));
+            }
+            case "ct752-run" -> {
+                int[] a=values(length(),-2,2);
+                int i=pick(0,a.length-3);
+                a[i+1]=a[i+2]=a[i];
+                yield line(a);
+            }
+            case "ct753-path" -> {
+                int[][] a=new int[3][3];
+                for(int i:distinct(pick(3,7),0,8)) a[i/3][i%3]=pick(1,20);
+                yield grid(a);
+            }
+            case "ct756-counts" -> {
+                int m=pick(2,6), n=pick(2,6);
+                int[][] a=new int[m][];
+                for(int i=0;i<m;i++) a[i]=values(n,0,1);
+                yield grid(a);
+            }
+            case "ct755-stack" -> "1 -1;2 -1;3 -1;4 "+pick(0,2)+";5 3;6 3";
+            case "ct758-scan" -> number(3,9);
+            case "ct759-bits" -> word("abcdefghijk",length());
+            case "ct760-flip" -> "a "+word("abc",length())+" z";
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

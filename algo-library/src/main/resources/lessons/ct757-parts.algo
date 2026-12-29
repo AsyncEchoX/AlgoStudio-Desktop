@@ -1,0 +1,52 @@
+name=分享巧克力 · 按段数和末段起点动态规划
+topics=动态规划
+lc=1231
+slug=divide-chocolate
+difficulty=3
+format=第一行输入各块甜度，第二行输入朋友人数 k，输出自己可获得的最大保底甜度。
+scene=固定最后一段的开始位置，比较末段甜度与前面各段能保证的最低甜度，观察较小的一方怎样限制整体。
+pre=合并两个分配方案时，整体最小甜度是两部分最小甜度中的较小者。前缀和可以直接给出任一末段总量。
+idea=建立按分段数与使用块数索引的表。分一段时就是整个前缀甜度。增加一段时枚举最后一刀，把每种划分的最低甜度取最大。
+proof=任何分段都能按最后一刀唯一拆成前缀分配和末段。固定末段后，前缀采用最优方案不会使整体最小值下降，因此枚举切点即可得到全局最优。
+vars=dp[g][i] 表示前 i 块分成 g 段时最大的保底值，j 为末段前已使用块数，prefix 用于快速计算末段甜度。
+invariant=求第 g 层时前一层的所有合法前缀已计算。j 至少是 g−1 且小于 i，使所有分段非空。
+time=O((k+1)n²)，每个分段数与前缀长度组合最多枚举 n 个末段起点。
+space=O((k+1)n)，保存全部分段状态与甜度前缀和。
+boundary=没有朋友时只需初始的一段状态。若所有人都只分一块，每层的最短可行前缀长度就是当前人数。
+mistakes=同一种切法里用较小值代表所得最低甜度，在不同切法之间要选较大的最低甜度，顺序不能反过来。
+pitch=我枚举最后一刀的位置，先用前面几段和最后一段的较小值衡量这个方案，再比较所有切法中哪个保证得最多。
+template=public int maximizeSweetness(int[] sweetness, int k) {\n    int n = sweetness.length;\n    int groups = k + 1;\n    int[] prefix = new int[n + 1];\n    int[][] dp = new int[groups + 1][n + 1];\n    for (int i = 1; i <= n; ++i) {\n        prefix[i] = prefix[i - 1] + sweetness[i - 1];\n        dp[1][i] = prefix[i];\n    }\n    for (int g = 2; g <= groups; ++g) {\n        for (int i = g; i <= n; ++i) {\n            for (int j = g - 1; j < i; ++j) {\n                int last = prefix[i] - prefix[j];\n                int value = Math.min(dp[g - 1][j], last);\n                dp[g][i] = Math.max(dp[g][i], value);\n            }\n        }\n    }\n    return dp[groups][n];\n}
+case=1 2 3 4 5 6 7 8 9|5 => 6
+case=5 6 7 8 9 1 2 3 4|8 => 1
+case=1 2 2 1 2 2 1 2 2|2 => 5
+case=4 7|0 => 11
+run=int[] a=in.ints(); in.range(a.length,1,16); for(int z:a) in.range(z,1,100000); int b=in.range(in.num(),0,15); in.range(b,0,a.length-1); return s.maximizeSweetness(a, b);
+%%
+    public int maximizeSweetness(int[] sweetness, int k) { // 按段数和末段起点动态规划。
+        int n = sweetness.length; // 读取全部巧克力的甜度。
+        //> t.row("甜度",sweetness).var("k",k).step(START,"读取全部巧克力的甜度。");
+        int groups = k + 1; // 朋友与自己各需要一段。
+        //> t.var("groups",groups).step(UPDATE_VARIABLE,"朋友与自己各需要一段。");
+        int[] prefix = new int[n + 1]; // 保存连续区间甜度的查询依据。
+        int[][] dp = new int[groups + 1][n + 1]; // 按人数与使用块数建表。
+        for (int i = 1; i <= n; ++i) { // 初始化只分给一人时的情况。
+            prefix[i] = prefix[i - 1] + sweetness[i - 1]; // 累加前 i 块甜度。
+            //> t.row("前缀和",prefix).focus(i).step(WRITE,"累加前 i 块甜度。");
+            dp[1][i] = prefix[i]; // 不切分时得到全部前缀甜度。
+            //> t.grid("保底甜度",dp,1,i).quiz("只分一份时保底值是多少？",prefix[i],"前缀中的所有块都归同一个人。").step(UPDATE_DP,"不切分时得到全部前缀甜度。");
+        }
+        for (int g = 2; g <= groups; ++g) { // 多分出一份。
+            for (int i = g; i <= n; ++i) { // 至少每人分一块。
+                for (int j = g - 1; j < i; ++j) { // 枚举最后一刀。
+                    int last = prefix[i] - prefix[j]; // 查询末段的甜度。
+                    //> t.use("甜度").range(j,i).var("last",last).step(SELECT_RANGE,"查询末段的甜度。");
+                    int value = Math.min(dp[g - 1][j], last); // 保底值由更小的部分决定。
+                    //> t.var("value",value).step(COMPARE,"保底值由更小的部分决定。");
+                    dp[g][i] = Math.max(dp[g][i], value); // 所有切法中选择最大的保底值。
+                    //> t.grid("保底甜度",dp,g,i,(g-1)*(n+1)+j).step(UPDATE_DP,"所有切法中选择最大的保底值。");
+                }
+            }
+        }
+        //< t.grid("保底甜度",dp,groups,n).step(RETURN_FUNCTION,"用完所有块并满足总份数。");
+        return dp[groups][n]; // 用完所有块并满足总份数。
+    }

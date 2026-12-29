@@ -1,0 +1,58 @@
+name=翻转字符串里的单词 II · 末词逐个移到前端
+topics=字符串,数组与双指针
+format=一行输入原句，程序按字符数组处理，输出修改后拼成的句子。
+boundary=原句长 1 至 80，每个单词只含英文字母或数字。单词之间一个半角空格，首尾不能有空格。
+template=public void reverseWords(char[] a) {\n    int n = a.length;\n    int start = 0;\n    while (start<n) {\n        int p = n-1;\n        while (p>start && a[p-1]!=' ') {\n            p--;\n        }\n        if (p==start) {\n            break;\n        }\n        for (int i=p; i<=n; i++) {\n            int j = Math.min(i,n-1);\n            char c = a[j];\n            while (j>start) {\n                a[j] = a[j-1];\n                j--;\n            }\n            a[start] = c;\n            start++;\n        }\n    }\n    return;\n}
+lc=186
+difficulty=2
+slug=reverse-words-in-a-string-ii
+scene=先把最后一个词移到句首，再在未固定的部分重复选末词，核对空格怎样跟着移动。
+pre=末词前方恰好有一个空格，把末词和这个空格一起移到前面即可确定一个词的位置。
+idea=从后向前找到末词，以逐字符插入把单词移至未处理区间头部，再将原来位于它之前的空格移到该词之后。
+proof=单字符插入使其余字符保持相对顺序。按从左到右顺序插入末词的每个字符可保留词内顺序，最后补入空格使剩下的区间仍然合法。
+vars=start 为未确定区间起点，p 为末词起点，i 是待移动字符下标，j 指向当前空位。
+invariant=每一轮开始时 start 左侧为已经逆序就位的完整单词与分隔空格。
+time=O(n²)。每个字符至多被选中移动一次，每次插入最多平移 n 个字符。
+space=O(1)。只暂存正在插入的字符及下标。
+mistakes=分隔空格应在末词全部字母移完之后再插入，不能与词首一同提前。
+pitch=我从右侧逐个取词，用原地插入保证内部次序，每轮固定一个单词和一个空格。
+case=the sky is blue => blue is sky the
+case=one => one
+case=A1 b2 => b2 A1
+case=long a cc => cc a long
+run=String x=in.line(); in.check(x.length()<=80 && x.matches("[a-zA-Z0-9]+( [a-zA-Z0-9]+)*"),"需要空格分隔的单词，最多 80 字符。"); char[] a=x.toCharArray(); s.reverseWords(a); return new String(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public void reverseWords(char[] a) { // 在原数组上调整单词次序。
+        //< __view.begin("").lane("a", ARRAY, a).show().step(START, "以字符个数为界。");
+        int n = a.length; // 以字符个数为界。
+        int start = 0; // 还没有已就位的单词。
+        while (start<n) { // 处理剩余部分。
+            int p = n-1; // 向左寻找末词。
+            while (p>start && a[p-1]!=' ') { // 还没有遇到词界。
+                p--; // 向左移动。
+                //> __view.begin("").lane("a", ARRAY, a, "p", p).scalar("p", p).show().step(MOVE_POINTER, "向左移动。");
+            }
+            //< __view.begin("").scalar("p", p).scalar("start", start).show().quiz("末词起点是多少？", p, "只剩最后一个词。").step(COMPARE, "只剩最后一个词。");
+            if (p==start) { // 只剩最后一个词。
+                break; // 不必再移动。
+            }
+            for (int i=p; i<=n; i++) { // 先移动末词，再移动空格。
+                int j = Math.min(i,n-1); // 最后一步取已移到末尾的空格。
+                //> __view.begin("").lane("a", ARRAY, a, "j", j).scalar("j", j).scalar("start", start).show().step(WRITE, "最后一步取已移到末尾的空格。");
+                char c = a[j]; // 暂存待插入字符。
+                //> __view.begin("").scalar("c", c).scalar("j", j).show().step(READ, "暂存待插入字符。");
+                while (j>start) { // 其余字符依次右移。
+                    a[j] = a[j-1]; // 腾出插入位置。
+                    //> __view.begin("").lane("a", ARRAY, a, "j", j).scalar("j", j).show().step(WRITE, "腾出插入位置。");
+                    j--; // 空位左移。
+                }
+                a[start] = c; // 写入已确定的字符。
+                //> __view.begin("").lane("a", ARRAY, a, "start", start).scalar("c", c).show().step(WRITE, "写入已确定的字符。");
+                start++; // 前缀增加一位。
+                //> __view.begin("").scalar("start", start).show().step(MOVE_POINTER, "前缀增加一位。");
+            }
+        }
+        //< __view.begin("").lane("a", RESULT, a).show().step(RETURN_FUNCTION, "结果已经写回原数组。");
+        return; // 结果已经写回原数组。
+    }

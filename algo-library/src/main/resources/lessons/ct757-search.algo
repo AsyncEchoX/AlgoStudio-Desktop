@@ -1,0 +1,62 @@
+name=分享巧克力 · 二分甜度下限与最早切分
+topics=基础算法,贪心
+lc=1231
+slug=divide-chocolate
+difficulty=3
+format=第一行输入各块甜度，第二行输入朋友人数 k，输出自己可获得的最大保底甜度。
+scene=把保底要求从六提高到七，每次刚刚够甜就切开，比较能分给的人数有何变化。
+pre=要求每段至少达到一个固定值时，尽早结束当前段能给其余段留下最长的后缀。甜度均为正，额外的块可以并入已有段。
+idea=先用总和除以人数确定上界。二分尝试一个最低甜度，从左到右累加并在达标时切出一段，若段数足够就提高下限。
+proof=任何可行方案的第一段都不可能比贪心第一段更早结束。对后缀重复同样论证，贪心能切出的达标段数最多。多余段和尾块可以合并而不降低甜度，可行性随下限增大单调不增。
+vars=low、high 限定保底甜度，mid 是尝试值，sum 保存当前未切段的甜度，count 记录已经达标的段数。
+invariant=每轮二分前 low 一定可行，真实最优值在闭区间内。每次扫描结束时 count 等于此下限能切出的最大段数。
+time=O(n log(S+1))，S 是总甜度，每轮二分只需扫描 n 块。
+space=O(1)，额外只保存界限、当前段总和和计数。
+boundary=k 为零时整条归自己。k 等于 n−1 时每人一块，答案就是最小单块甜度。
+mistakes=检查时允许切出超过所需数量的段，因为相邻段可以合并。向上取中点可防止边界停滞。
+pitch=我猜一个最低甜度，能切就尽早切，看能否满足所有人。可行就提高要求，不可行就降低，最终得到最大能保证的甜度。
+template=public int maximizeSweetness(int[] sweetness, int k) {\n    int n = sweetness.length;\n    int groups = k + 1;\n    int all = 0;\n    for (int i = 0; i < n; ++i) {\n        all += sweetness[i];\n    }\n    int low = 0;\n    int high = all / groups;\n    while (low < high) {\n        int mid = (low + high + 1) / 2;\n        int count = 0;\n        int sum = 0;\n        for (int i = 0; i < n; ++i) {\n            sum += sweetness[i];\n            if (sum >= mid) {\n                ++count;\n                sum = 0;\n            }\n        }\n        if (count >= groups) {\n            low = mid;\n        } else {\n            high = mid - 1;\n        }\n    }\n    return low;\n}
+case=1 2 3 4 5 6 7 8 9|5 => 6
+case=5 6 7 8 9 1 2 3 4|8 => 1
+case=1 2 2 1 2 2 1 2 2|2 => 5
+case=4 7|0 => 11
+run=int[] a=in.ints(); in.range(a.length,1,16); for(int z:a) in.range(z,1,100000); int b=in.range(in.num(),0,15); in.range(b,0,a.length-1); return s.maximizeSweetness(a, b);
+%%
+    public int maximizeSweetness(int[] sweetness, int k) { // 二分甜度下限与最早切分。
+        int n = sweetness.length; // 读取全部巧克力的甜度。
+        //> t.row("甜度",sweetness).var("k",k).step(START,"读取全部巧克力的甜度。");
+        int groups = k + 1; // 朋友与自己各需要一段。
+        //> t.var("groups",groups).step(UPDATE_VARIABLE,"朋友与自己各需要一段。");
+        int all = 0; // 计算总甜度。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            all += sweetness[i]; // 计入每一块。
+        }
+        int low = 0; // 零是必然能满足的下限。
+        int high = all / groups; // 最小值至多为平均值向下取整。
+        //> t.var("high",high).step(UPDATE_VARIABLE,"最小值至多为平均值向下取整。");
+        while (low < high) { // 寻找最大可行下限。
+            int mid = (low + high + 1) / 2; // 尝试向上取整的中点。
+            //> t.var("mid",mid).step(READ,"尝试向上取整的中点。");
+            int count = 0; // 重新统计达标段数。
+            int sum = 0; // 当前段从空开始。
+            for (int i = 0; i < n; ++i) { // 从左端顺序尝试。
+                sum += sweetness[i]; // 追加一块。
+                //> t.use("甜度").focus(i).var("sum",sum).step(READ,"追加一块。");
+                //< t.quiz("这一段可以切出来了吗？",sum>=mid,"本段甜度不能低于当前要求。").step(COMPARE,"达到下限就结束当前段。");
+                if (sum >= mid) { // 达到下限就结束当前段。
+                    ++count; // 多得到一个合格段。
+                    //> t.var("count",count).step(UPDATE_VARIABLE,"多得到一个合格段。");
+                    sum = 0; // 从下一块重新累计。
+                }
+            }
+            if (count >= groups) { // 当前下限可行。
+                low = mid; // 尝试保证更多甜度。
+                //> t.var("low",low).step(MOVE_POINTER,"尝试保证更多甜度。");
+            } else { // 不能满足所有人。
+                high = mid - 1; // 排除过高要求。
+                //> t.var("high",high).step(MOVE_POINTER,"排除过高要求。");
+            }
+        }
+        //< t.var("low",low).step(RETURN_FUNCTION,"读取最终可保证的甜度。");
+        return low; // 读取最终可保证的甜度。
+    }

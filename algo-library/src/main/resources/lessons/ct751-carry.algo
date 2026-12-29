@@ -1,0 +1,48 @@
+name=使数组唯一的最小增量 · 按值累计并转移多余频次
+topics=基础算法,贪心
+lc=945
+slug=minimum-increment-to-make-array-unique
+difficulty=2
+format=输入一行非负整数数组，输出令所有数字互异的最少加一操作数。
+scene=把四个零放到编号为零的格子，每格至多留一个，再观察其余三个数字经过多少次向右移动。
+pre=每次加一可以看成把一个数从当前数值格转移到右边紧邻格，代价为一。
+idea=按值统计频次，从小到大处理每个格子，保留一个出现，其余全部转移到相邻的大值，并将转移的个数累加到答案。
+proof=超过容量的每一项都必须离开本格。保留一项能使被迫右移的数量最少，且之后更大的值不能向左回来占位。因此各格最少需要的移动次数可以直接相加。
+vars=freq[v] 是到达当前值 v 的项数，extra 为必须右移的数量，total 是已经发生的单位移动次数。
+invariant=处理完 v 后，所有不超过它的值至多出现一次，且它们不再被后续移动改变。
+time=O(U+n)，U 是输入最大允许值，统计与扫描扩展数值范围各一遍。
+space=O(U+n)，额外预留 n 个位置容纳末尾的重复项。
+boundary=所有项都等于一百时，最后一个可能被推到一百加 n 减一，表格必须留够空间。
+mistakes=右邻格可能已经有数字，转移应在原频次上累加，不能覆盖。
+pitch=我按数值统计每个位置来了几个数。每个位置只留一个，剩下的向右推一格，推了几个就加几次费用。
+template=public int minIncrementForUnique(int[] nums) {\n    int n = nums.length;\n    int size = 100 + n;\n    int[] freq = new int[size];\n    int total = 0;\n    for (int i = 0; i < n; ++i) {\n        ++freq[nums[i]];\n    }\n    for (int v = 0; v < size - 1; ++v) {\n        if (freq[v] > 1) {\n            int extra = freq[v] - 1;\n            freq[v] = 1;\n            freq[v + 1] += extra;\n            total += extra;\n        }\n    }\n    return total;\n}
+case=3 2 1 2 1 7 => 6
+case=1 2 2 => 1
+case=1 3 5 => 0
+case=0 0 0 0 => 6
+run=int[] a=in.ints(); in.range(a.length,1,48); for(int z:a) in.range(z,0,100); return s.minIncrementForUnique(a);
+%%
+    public int minIncrementForUnique(int[] nums) { // 按值累计并转移多余频次。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int size = 100 + n; // 预留最大原值继续向右移动的空间。
+        int[] freq = new int[size]; // 记录每个整数有多少个副本。
+        int total = 0; // 初始操作数为零。
+        for (int i = 0; i < n; ++i) { // 从左向右扫描。
+            ++freq[nums[i]]; // 登记原始频数。
+            //> t.use("数组").focus(i).row("频数",freq).focus(nums[i]).step(WRITE,"登记原始频数。");
+        }
+        for (int v = 0; v < size - 1; ++v) { // 从最小值依次处理冲突。
+            //< t.use("频数").focus(v).quiz("这一格有多余副本吗？",freq[v]>1,"频数超过一才有冲突。").step(COMPARE,"一格至多保留一个元素。");
+            if (freq[v] > 1) { // 一格至多保留一个元素。
+                int extra = freq[v] - 1; // 计算必须增加一的数量。
+                freq[v] = 1; // 只留一个元素。
+                freq[v + 1] += extra; // 其余项移至紧邻的大值。
+                //> t.row("频数",freq).focus(v,v+1).step(WRITE,"其余项移至紧邻的大值。");
+                total += extra; // 每移动一项计一次操作。
+                //> t.var("total",total).step(UPDATE_VARIABLE,"每移动一项计一次操作。");
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

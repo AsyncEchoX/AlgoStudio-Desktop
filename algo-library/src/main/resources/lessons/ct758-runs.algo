@@ -1,0 +1,61 @@
+name=外观数列 · 直接合并相邻描述片段
+topics=字符串
+format=输入一个整数 n，输出该项的数字字符串。
+boundary=演示 n 从 1 至 12，第一项无需变换。不相邻的相同数字必须分段描述。
+template=public String countAndSay(int n) {\n    List<Character> digits = new ArrayList<>(List.of('1'));\n    List<Integer> counts = new ArrayList<>(List.of(1));\n    for (int t=1; t<n; t++) {\n        List<Character> next = new ArrayList<>();\n        List<Integer> sizes = new ArrayList<>();\n        for (int i=0; i<counts.size(); i++) {\n            String part = counts.get(i).toString()+digits.get(i);\n            for (char c : part.toCharArray()) {\n                int last = next.size()-1;\n                if (last>=0 && next.get(last)==c) {\n                    sizes.set(last,sizes.get(last)+1);\n                } else {\n                    next.add(c);\n                    sizes.add(1);\n                }\n            }\n        }\n        digits = next;\n        counts = sizes;\n    }\n    StringBuilder out = new StringBuilder();\n    for (int i=0; i<counts.size(); i++) {\n        out.append(String.valueOf(digits.get(i)).repeat(counts.get(i)));\n    }\n    return out.toString();\n}
+lc=38
+difficulty=1
+slug=count-and-say
+scene=把 21 分成两个长度一的段，它们的描述片段是 12 和 11，观察拼接边界何时要合并。
+pre=也可用一组数字和对应重复次数表示一串，不保留完全展开的中间字符串。
+idea=每项存成连续段。依次生成旧段的描述片段，将字符直接并入新段表，相邻同值就增加末段次数，最后一次再展开。
+proof=按顺序接收每段描述的每个字符，若它与末段同值就属于同一段，否则必须另起一段。因此即使两片段交界相同也能正确合并。
+vars=digits 和 counts 记录段值和段长，next 与 sizes 收集下一项，part 是一个旧段的描述。
+invariant=每读完一个描述字符，新段表展开后都等于目前已经生成的完整前缀。
+time=O(T)。各轮逐字符处理输出，T 为各项总长度。
+space=O(M)。使用两组段表与最终结果，M 为各项最大长度。
+mistakes=来自不同旧段的片段也可能有相同边界字符，不能在片段开始时无条件新开一段。
+pitch=我把中间结果保留为连续段，前一项的描述可以直接合并成后一项的段表。
+case=4 => 1211
+case=1 => 1
+case=5 => 111221
+case=6 => 312211
+run=return s.countAndSay(in.range(in.num(),1,12));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String countAndSay(int n) { // 生成外观数列指定项。
+        //< __view.begin("").scalar("n", n).show().step(START, "首项只有一个数字。");
+        List<Character> digits = new ArrayList<>(List.of('1')); // 首项只有一个数字。
+        List<Integer> counts = new ArrayList<>(List.of(1)); // 首段长度一。
+        //> __view.begin("").lane("counts", ARRAY, counts).lane("digits", ARRAY, digits).show().step(WRITE, "首段长度一。");
+        for (int t=1; t<n; t++) { // 逐轮构建新段表。
+            List<Character> next = new ArrayList<>(); // 新段数字。
+            List<Integer> sizes = new ArrayList<>(); // 新段长度。
+            for (int i=0; i<counts.size(); i++) { // 读取旧段。
+                String part = counts.get(i).toString()+digits.get(i); // 生成这一段的描述。
+                //> __view.begin("").scalar("part", part).scalar("i", i).lane("counts", ARRAY, counts, "i", i).show().quiz("旧段的长度是多少？", counts.get(i), "生成这一段的描述。").step(WRITE, "生成这一段的描述。");
+                for (char c : part.toCharArray()) { // 逐字并入新段。
+                    int last = next.size()-1; // 确定末段编号。
+                    //< __view.begin("").lane("next", ARRAY, next).scalar("c", c).show().step(COMPARE, "能否与末段合并。");
+                    if (last>=0 && next.get(last)==c) { // 能否与末段合并。
+                        sizes.set(last,sizes.get(last)+1); // 延长末段。
+                        //> __view.begin("").lane("sizes", ARRAY, sizes, "last", last).show().step(WRITE, "延长末段。");
+                    } else { // 出现不同数字。
+                        next.add(c); // 建立新段。
+                        sizes.add(1); // 新段初始只有一位。
+                        //> __view.begin("").lane("sizes", ARRAY, sizes).lane("next", ARRAY, next).show().step(WRITE, "新段初始只有一位。");
+                    }
+                }
+            }
+            digits = next; // 切换到新一项。
+            counts = sizes; // 同步切换段长。
+            //> __view.begin("").lane("digits", ARRAY, digits).lane("counts", ARRAY, counts).show().step(WRITE, "同步切换段长。");
+        }
+        StringBuilder out = new StringBuilder(); // 最后展开目标项。
+        for (int i=0; i<counts.size(); i++) { // 按段顺序恢复。
+            out.append(String.valueOf(digits.get(i)).repeat(counts.get(i))); // 按长度重复该数字。
+            //> __view.begin("").lane("out", RESULT, out).scalar("i", i).show().step(WRITE, "按长度重复该数字。");
+        }
+        //< __view.begin("").lane("out", RESULT, out).show().step(RETURN_FUNCTION, "返回展开结果。");
+        return out.toString(); // 返回展开结果。
+    }

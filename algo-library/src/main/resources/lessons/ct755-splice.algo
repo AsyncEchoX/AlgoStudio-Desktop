@@ -1,0 +1,69 @@
+name=扁平化多级双向链表 · 原地拼接子链尾部
+topics=链表,栈队列与堆
+format=一行分号分隔若干项，每项为节点值和父节点下标。下标从零起，顶层父下标写 −1，同父节点按输入顺序相连。输出扁平化后的值列表。
+boundary=最多 30 项，父下标必须小于当前下标。值为有符号 32 位整数，空链写 []。
+template=static class ListNode {\n    int val;\n    ListNode next, prev, child;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode flatten(ListNode head) {\n    if (head == null) {\n        return null;\n    }\n    ListNode cur = head;\n    while (cur != null) {\n        if (cur.child != null) {\n            ListNode tail = cur.child;\n            while (tail.next != null) {\n                tail = tail.next;\n            }\n            tail.next = cur.next;\n            if (tail.next != null) {\n                tail.next.prev = tail;\n            }\n            cur.next = cur.child;\n            cur.next.prev = cur;\n            cur.child = null;\n        }\n        cur = cur.next;\n    }\n    return head;\n}
+lc=430
+difficulty=2
+slug=flatten-a-multilevel-doubly-linked-list
+scene=找到 4、5 这一层的尾节点，把原来的后继先接到 5 后面，再继续检查 4 的子链。
+pre=每个非顶层链表只会被它唯一的父节点引入一次。
+idea=遇到子链先沿同层找到尾部，把尾部接回父节点的原后继，父节点改接子链头。继续沿新的后继逐点检查。
+proof=本次拼接使直接孩子先于原后继出现。继续向前时会依次展开各孩子的子链，每次保持后继在最后，因此嵌套顺序正确。
+vars=cur 是正在处理的节点，tail 是尚未展开的直接子链尾，head 是链首。
+invariant=每次前移之前，已走过的节点都没有子链，整个新顺序的前驱与后继保持一致。
+time=O(n)。各条原始子链只在首次接入时寻找尾部一次，合计扫描至多 n 个节点。
+space=O(1)。无需显式栈或递归帧。
+mistakes=只沿同一层寻找尾部，不必先递归展开，否则可能反复扫描已展开的长链。
+pitch=我把未展开的子链整体插到当前点后方，再沿新链继续走。每条子链只找一次尾部。
+case=1 -1;2 -1;3 -1;4 1;5 1;6 3 => [1, 2, 4, 6, 5, 3]
+case=[] => []
+case=7 -1 => [7]
+case=1 -1;2 -1;3 0;4 2;5 1 => [1, 3, 4, 2, 5]
+run=int[][] a=in.grid(); in.check(a.length<=30,"至多 30 个节点。"); List<Solution.ListNode> nodes=new ArrayList<>(); Solution.ListNode[] tails=new Solution.ListNode[a.length+1]; for(int i=0;i<a.length;i++){ int[] v=a[i]; in.check(v.length==2 && v[1]>=-1 && v[1]<i,"每项为数值和先前父节点下标，顶层用 -1。"); var x=new Solution.ListNode(v[0]); nodes.add(x); int group=v[1]+1; x.prev=tails[group]; if(x.prev!=null) x.prev.next=x; else if(group>0) nodes.get(group-1).child=x; tails[group]=x; } var cur=s.flatten(nodes.isEmpty()?null:nodes.getFirst()); Solution.ListNode prev=null; List<Integer> out=new ArrayList<>(); while(cur!=null){in.check(nodes.remove(cur) && cur.prev==prev && cur.child==null,"原节点、前驱或子链未正确修复。"); out.add(cur.val); prev=cur; cur=cur.next;} in.check(nodes.isEmpty(),"丢失原节点。"); return out;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next, prev, child; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    //> private final List<ListNode> __nodes = new ArrayList<>();
+    //> private void __draw(Object... positions) { var vs=new ArrayList<Vertex>(); var arcs=new ArrayList<Edge>(); var marks=new LinkedHashMap<String,Integer>(); for(int i=0;i<positions.length;i+=2) if(positions[i+1]!=null) marks.put((String)positions[i],__nodes.indexOf(positions[i+1])); for(int i=0;i<__nodes.size();i++){var x=__nodes.get(i);vs.add(new Vertex(i,Integer.toString(x.val),marks.containsValue(i)?ACTIVE:NORMAL)); if(x.next!=null)arcs.add(new Edge(i,__nodes.indexOf(x.next),"next",true,NORMAL)); if(x.child!=null)arcs.add(new Edge(i,__nodes.indexOf(x.child),"child",true,FOCUS)); if(x.prev!=null)arcs.add(new Edge(i,__nodes.indexOf(x.prev),"prev",true,FOCUS));} if(!vs.isEmpty())t.network(new Network("双向链表",LIST,vs,arcs,marks)); }
+    public ListNode flatten(ListNode head) { // 将多级链表展开成单层。
+        //< if(head!=null)__nodes.add(head); for(int __k=0;__k<__nodes.size();__k++){ var __it=__nodes.get(__k); if(__it.next!=null)__nodes.add(__it.next); if(__it.child!=null)__nodes.add(__it.child); }  __draw("head", head); __view.begin("").node("head", head).show().step(START, "先判断空链。");
+        if (head == null) { // 先判断空链。
+            //< __draw("head", head); __view.begin("").node("head", head).show().step(RETURN_FUNCTION, "空链直接返回。");
+            return null; // 空链直接返回。
+        }
+        ListNode cur = head; // 从顶层开始。
+        //> __draw("cur", cur); __view.begin("").node("cur", cur).show().step(WRITE, "从顶层开始。");
+        while (cur != null) { // 检查所有节点。
+            //< __draw("cur", cur); __view.begin("").node("cur", cur).show().quiz("当前节点值是多少？", cur.val, "需要拼接子链。").step(COMPARE, "需要拼接子链。");
+            if (cur.child != null) { // 需要拼接子链。
+                ListNode tail = cur.child; // 从子链头找尾节点。
+                //> __draw("tail", tail, "cur", cur); __view.begin("").node("tail", tail).node("cur", cur).show().step(WRITE, "从子链头找尾节点。");
+                while (tail.next != null) { // 仅沿同层走。
+                    tail = tail.next; // 推进尾指针。
+                    //> __draw("tail", tail); __view.begin("").node("tail", tail).show().step(MOVE_POINTER, "推进尾指针。");
+                }
+                tail.next = cur.next; // 尾部接回原后继。
+                //> __draw("cur", cur, "tail", tail); __view.begin("").node("cur", cur).node("tail", tail).show().step(UPDATE_EDGE, "尾部接回原后继。");
+                if (tail.next != null) { // 若有后继则修复前驱。
+                    tail.next.prev = tail; // 反向指回尾部。
+                    //> __draw("tail", tail); __view.begin("").node("tail", tail).show().step(UPDATE_EDGE, "反向指回尾部。");
+                }
+                cur.next = cur.child; // 接入子链头。
+                //> __draw("cur", cur); __view.begin("").node("cur", cur).show().step(UPDATE_EDGE, "接入子链头。");
+                cur.next.prev = cur; // 子链头指回当前点。
+                //> __draw("cur", cur); __view.begin("").node("cur", cur).show().step(UPDATE_EDGE, "子链头指回当前点。");
+                cur.child = null; // 清空原子指针。
+                //> __draw("cur", cur); __view.begin("").node("cur", cur).show().step(UPDATE_EDGE, "清空原子指针。");
+            }
+            cur = cur.next; // 沿新链继续展开。
+            //> __draw("cur", cur); __view.begin("").node("cur", cur).show().step(MOVE_POINTER, "沿新链继续展开。");
+        }
+        //< __draw("head", head); __view.begin("").node("head", head).show().step(RETURN_FUNCTION, "头节点不变，整条链已扁平化。");
+        return head; // 头节点不变，整条链已扁平化。
+    }

@@ -1,0 +1,55 @@
+name=两个字符串的最小ASCII删除和 · 按末字符更新删除费用
+topics=动态规划,字符串
+lc=712
+slug=minimum-ascii-delete-sum-for-two-strings
+difficulty=2
+format=分两行输入两个小写字符串，输出使它们相同的最小 ASCII 删除代价总和。
+scene=比较 az 与 za 的最后两个字符，计算删掉 a 或 z 各自要付多少费用，观察同样的删除次数为何有不同答案。
+pre=如果其中一串为空，另一串只能全部删光，总代价就是所有字符编码之和。
+idea=先填好与空串对应的边界，再逐对计算前缀。相同末字符直接继承两个前缀各缩短一位的代价，否则比较删第一串或第二串末字符的总费用。
+proof=末字符不同就至少有一个不能保留。相同则可以把已有的对应匹配移到两个末尾，若都删掉还可改为共同保留并降低代价。因此各转移都包含最优方案。
+vars=dp[i][j] 是两串分别取前 i 和 j 个字符时的最低总费用，a、b 是各自删除末字符的候选费用。
+invariant=按行填表时，上方、左方和左上方均代表更短前缀的已知最优费用。
+time=O(mn)，两个字符串每对末位置比较一次。
+space=O(mn)，保留完整前缀费用表及空串边界。
+boundary=输入完全相同则代价为零。完全无公共字符时两边必须全部删除。
+mistakes=删除的代价取决于具体字符，直接使用删除次数或固定费用会忽略不同字母的价值。
+pitch=我把最小删除费用写在两串的前缀表中，末字符相等就保留，不同时分别算删哪一边更省钱。
+template=public int minimumDeleteSum(String s1, String s2) {\n    int m = s1.length();\n    int n = s2.length();\n    int[][] dp = new int[m + 1][n + 1];\n    for (int i = 1; i <= m; ++i) {\n        dp[i][0] = dp[i - 1][0] + s1.charAt(i - 1);\n    }\n    for (int j = 1; j <= n; ++j) {\n        dp[0][j] = dp[0][j - 1] + s2.charAt(j - 1);\n    }\n    for (int i = 1; i <= m; ++i) {\n        for (int j = 1; j <= n; ++j) {\n            if (s1.charAt(i - 1) == s2.charAt(j - 1)) {\n                dp[i][j] = dp[i - 1][j - 1];\n            } else {\n                int a = dp[i - 1][j] + s1.charAt(i - 1);\n                int b = dp[i][j - 1] + s2.charAt(j - 1);\n                dp[i][j] = Math.min(a, b);\n            }\n        }\n    }\n    return dp[m][n];\n}
+case=sea|eat => 231
+case=delete|leet => 403
+case=a|a => 0
+case=a|z => 219
+case=az|za => 194
+run=String a=in.line(); in.check(a.matches("[a-z]{1,24}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,24}"),"请检查字符串长度和允许的字符。"); return s.minimumDeleteSum(a, b);
+%%
+    public int minimumDeleteSum(String s1, String s2) { // 按末字符更新删除费用。
+        int m = s1.length(); // 读取第一串。
+        //> t.row("第一串",s1).row("第二串",s2).step(START,"读取第一串。");
+        int n = s2.length(); // 记录第二串长度。
+        int[][] dp = new int[m + 1][n + 1]; // 零行零列对应空串。
+        for (int i = 1; i <= m; ++i) { // 初始化第一串单独删除的费用。
+            dp[i][0] = dp[i - 1][0] + s1.charAt(i - 1); // 累计第一串前缀编码。
+            //> t.grid("费用",dp,i,0).step(UPDATE_DP,"累计第一串前缀编码。");
+        }
+        for (int j = 1; j <= n; ++j) { // 初始化第二串单独删除的费用。
+            dp[0][j] = dp[0][j - 1] + s2.charAt(j - 1); // 累计第二串前缀编码。
+            //> t.grid("费用",dp,0,j).step(UPDATE_DP,"累计第二串前缀编码。");
+        }
+        for (int i = 1; i <= m; ++i) { // 扩展第一串前缀。
+            for (int j = 1; j <= n; ++j) { // 扩展第二串前缀。
+                //< t.use("第一串").focus(i-1).use("第二串").focus(j-1).quiz("这两个末字符相同吗？",s1.charAt(i-1)==s2.charAt(j-1),"字符相等时可让它们同时出现在最终结果中。").step(COMPARE,"两个末字符可以共同保留。");
+                if (s1.charAt(i - 1) == s2.charAt(j - 1)) { // 两个末字符可以共同保留。
+                    dp[i][j] = dp[i - 1][j - 1]; // 相同末字符不需要付费。
+                    //> t.grid("费用",dp,i,j,(i-1)*(n+1)+j-1).step(UPDATE_DP,"相同末字符不需要付费。");
+                } else { // 至少需要删去一项。
+                    int a = dp[i - 1][j] + s1.charAt(i - 1); // 删除第一串末项。
+                    int b = dp[i][j - 1] + s2.charAt(j - 1); // 删除第二串末项。
+                    dp[i][j] = Math.min(a, b); // 保留更小支出。
+                    //> t.grid("费用",dp,i,j,(i-1)*(n+1)+j,i*(n+1)+j-1).var("a",a).var("b",b).step(UPDATE_DP,"保留更小支出。");
+                }
+            }
+        }
+        //< t.var("答案",dp[m][n]).step(RETURN_FUNCTION,"读取两串完整前缀对应的费用。");
+        return dp[m][n]; // 读取两串完整前缀对应的费用。
+    }
