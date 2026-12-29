@@ -1837,6 +1837,10 @@ public class StudioUiTest {
                         assertEquals(3,a.pointers().get("p"));
                         assertEquals(List.of("2","2","2","1"),a.values().subList(0,4));
                     }
+                    if(rank==1160){
+                        // First child in the binary tree. Its stable local number precedes the value.
+                        assertEquals("#1 · 3",s.player.frame().vars().get("cur"));
+                    }
                     if(rank==1149){
                         var bars=(Button)s.lookup("#chart-toggle");
                         assertTrue(bars.isVisible());

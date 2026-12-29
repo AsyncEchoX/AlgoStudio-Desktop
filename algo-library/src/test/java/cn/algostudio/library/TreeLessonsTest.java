@@ -11,7 +11,8 @@ final class TreeLessonsTest {
     @Test void repeatedTreeTracesKeepTheirNodeOrder() throws Exception {
         // Each playback creates new node identities. Their allocation order must not change the board.
         for (String id : List.of("ct875-stack", "ct886-parents", "ct887-set",
-                "ct888-merge", "ct888-votes", "ct1009-parents")) {
+                "ct888-merge", "ct888-votes", "ct1009-parents",
+                "ct1160-levels", "ct1160-recursive")) {
             Lesson lesson = Catalog.get(id);
             for (var example : lesson.examples()) {
                 Trace initial = lesson.algorithm().run(example.input());
