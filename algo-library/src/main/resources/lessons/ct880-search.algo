@@ -1,0 +1,63 @@
+name=小张刷题计划 · 二分时间与按天贪心
+topics=贪心,基础算法
+lc=12
+slug=xiao-zhang-shua-ti-ji-hua
+difficulty=2
+format=第一行输入按顺序排列的用时数组，第二行输入天数，输出自己单日最大用时的最小值。
+scene=把每日自己耗时上限固定为二，按顺序加入一、二、三、三，每次把目前最难的一题交出去，数一数要几天。
+pre=一段连续题目的最小自用时间等于总和减去最大值。添加题目不会让这段自用时间变小。
+idea=二分每天最大用时。检查候选上限时，尽量把下一题放在今天，若扣掉最大题目后超支就换天。所需天数不超过限制时尝试更小上限。
+proof=固定上限，每天安排最长可行前缀不会劣于更短安排，把后面几天的前部题目移到今天只会减少后续负担。逐日应用便得到最少所需天数。增加上限不会破坏可行性，故可二分首次可行时间。
+vars=lo 与 hi 是用时边界，mid 是试探上限，days 为已用天数，sum 和 peak 为今天题目的总和与最长用时。
+invariant=检查某个上限时，之前每一天都已装入最长可行题段，当前日净用时不超过该上限。
+time=O(n log(S+1))，S 为所有用时之和，每次检查只扫描一遍。
+space=O(1)，不保存具体切分，仅维护天数与当前日的统计量。
+boundary=上限为零时每个非空日仍能安排一题。天数不小于题数时可以请人完成全部题。
+mistakes=遇到更耗时的题要重新决定当天请人完成哪道，不能把第一道被帮助的题永久固定。
+pitch=我二分每天自己最多做多久。在每次检查里，始终让别人做当天最慢的一题，能放下就继续放，放不下才开新的一天。
+template=public int minTime(int[] time, int m) {\n    int n = time.length;\n    if (m >= n) {\n        return 0;\n    }\n    int lo = 0;\n    int hi = 0;\n    for (int x : time) {\n        hi += x;\n    }\n    while (lo < hi) {\n        int mid = (lo + hi) / 2;\n        int days = 1;\n        int sum = 0;\n        int peak = 0;\n        for (int i = 0; i < n; ++i) {\n            sum += time[i];\n            peak = Math.max(peak, time[i]);\n            if (sum - peak > mid) {\n                ++days;\n                sum = time[i];\n                peak = time[i];\n            }\n        }\n        if (days <= m) {\n            hi = mid;\n        } else {\n            lo = mid + 1;\n        }\n    }\n    return lo;\n}
+case=1 2 3 3|2 => 3
+case=999 999 999|4 => 0
+case=1 2 3|1 => 3
+case=6 5 4 3 2 1|2 => 6
+run=int[] a=in.ints(); in.range(a.length,1,32); for(int z:a) in.range(z,1,10000); int b=in.range(in.num(),1,1000); return s.minTime(a, b);
+%%
+    public int minTime(int[] time, int m) { // 二分时间与按天贪心。
+        int n = time.length; // 所有题目必须按原序完成。
+        //> t.row("题目用时",time).var("可用天数",m).step(START,"所有题目必须按原序完成。");
+        if (m >= n) { // 每天至多安排一题即可。
+            //< t.step(RETURN_FUNCTION,"每道题都可以得到帮助。");
+            return 0; // 每道题都可以得到帮助。
+        }
+        int lo = 0; // 每天自用时间非负。
+        int hi = 0; // 先准备一个必定可行的上界。
+        for (int x : time) { // 所有用时之和一定足够。
+            hi += x; // 累计总用时。
+        }
+        while (lo < hi) { // 寻找最小可行上限。
+            int mid = (lo + hi) / 2; // 试探当前每日上限。
+            int days = 1; // 从第一天开始。
+            int sum = 0; // 当前日还没有题。
+            int peak = 0; // 本日最长耗时。
+            for (int i = 0; i < n; ++i) { // 依序尝试加入题目。
+                sum += time[i]; // 暂时加入今天。
+                peak = Math.max(peak, time[i]); // 最耗时的一题交给帮助者。
+                //< t.focus(i).var("日上限",mid).var("总和",sum).var("帮助",peak).quiz("当前题要改到明天吗？",sum-peak>mid,"扣除最慢一题后仍超过上限才要换天。").step(COMPARE,"检查是否必须换天。");
+                if (sum - peak > mid) { // 检查是否必须换天。
+                    ++days; // 新开一天。
+                    sum = time[i]; // 当前题成为当天首题。
+                    peak = time[i]; // 首题可以免费完成。
+                    //> t.var("days",days).step(UPDATE_VARIABLE,"首题可以免费完成。");
+                }
+            }
+            if (days <= m) { // 天数足够。
+                hi = mid; // 尝试更小的时间上限。
+                //> t.var("hi",hi).step(UPDATE_VARIABLE,"尝试更小的时间上限。");
+            } else { // 需要太多天。
+                lo = mid + 1; // 增大时间上限。
+                //> t.var("lo",lo).step(UPDATE_VARIABLE,"增大时间上限。");
+            }
+        }
+        //< t.var("最小上限",lo).step(RETURN_FUNCTION,"找到最小可行上限。");
+        return lo; // 找到最小可行上限。
+    }

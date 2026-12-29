@@ -1,0 +1,78 @@
+name=我能赢吗 · 从终局反向传播胜负
+topics=图论,栈队列与堆
+lc=464
+slug=can-i-win
+difficulty=2
+format=首行输入最大可选数，次行输入目标和，先手能保证获胜时输出 true，否则输出 false。
+scene=找出所有已经达到目标的局面，把最后加入的一个数撤去，观察哪些前一局面可以立即获胜。
+pre=胜负可以沿对局图的边反向传播。某个失败后继足以证明能赢，而所有后继都能赢才能证明会输。
+idea=先把达标局面标记为轮到行动者必败并入队。每弹出一个已知局面，撤去其中各数找到前驱。后继败则标前驱胜，后继胜则减少前驱尚未排除的选择数。
+proof=目标可达时对局必在有限步内结束，反向边每次删除一个数字，没有环。一个前驱只在已找到获胜走法，或所有走法均被证明会输时定性，且只入队一次。由终局逐层传播最终会确定空集。
+vars=sum 记录各集合分数，status 以负一、零、一表示败、未定、胜，left 表示未被证明会输的选择数，queue 保存待传播状态。
+invariant=队列里每个局面都已确定胜负，尚未确定的前驱只扣掉已经弹出的必胜后继。
+time=O(n·2^n)，每个集合最多进队一次，每次至多尝试撤销 n 个数字。
+space=O(2^n)，集合表和传播队列都不超过全部掩码数量。
+boundary=若总和都不足以达到目标就没有终局，需提前返回。已经达标的前驱也属于终局，不应再次处理。
+mistakes=遇到一个对手必胜的后继只说明一种取法无效，不能立刻断言当前玩家必败。
+pitch=我先把已经结束的局面放进队列。反过来撤销最后一个数，如果对手会输就找到了制胜走法，否则要等所有选择都被否定才判负。
+template=public boolean canIWin(int maxChoosableInteger, int desiredTotal) {\n    int n = maxChoosableInteger;\n    if (desiredTotal <= n) {\n        return true;\n    }\n    if (n * (n + 1) / 2 < desiredTotal) {\n        return false;\n    }\n    int size = 1 << n;\n    int[] sum = new int[size];\n    int[] status = new int[size];\n    int[] left = new int[size];\n    Deque<Integer> queue = new ArrayDeque<>();\n    for (int mask = 0; mask < size; ++mask) {\n        if (mask > 0) {\n            int j = Integer.numberOfTrailingZeros(mask);\n            sum[mask] = sum[mask & (mask - 1)] + j + 1;\n        }\n        left[mask] = n - Integer.bitCount(mask);\n        if (sum[mask] >= desiredTotal) {\n            status[mask] = -1;\n            queue.addLast(mask);\n        }\n    }\n    while (!queue.isEmpty() && status[0] == 0) {\n        int mask = queue.removeFirst();\n        for (int j = 0; j < n; ++j) {\n            int prev = mask & ~(1 << j);\n            if (prev != mask && status[prev] == 0) {\n                if (status[mask] < 0) {\n                    status[prev] = 1;\n                } else {\n                    --left[prev];\n                    if (left[prev] == 0) {\n                        status[prev] = -1;\n                    }\n                }\n                if (status[prev] != 0) {\n                    queue.addLast(prev);\n                }\n            }\n        }\n    }\n    return status[0] == 1;\n}
+case=4|5 => false
+case=10|11 => false
+case=5|6 => false
+case=3|0 => true
+case=3|4 => false
+case=3|5 => true
+case=4|11 => false
+run=int a=in.range(in.num(),1,12); int b=in.range(in.num(),0,300); return s.canIWin(a, b);
+%%
+    public boolean canIWin(int maxChoosableInteger, int desiredTotal) { // 从终局反向传播胜负。
+        int n = maxChoosableInteger; // 每个可选数对应一个二进制位。
+        //> t.row("最大数与目标",new int[]{n,desiredTotal}).step(START,"每个可选数对应一个二进制位。");
+        if (desiredTotal <= n) { // 先手能直接达到目标。
+            //< t.step(RETURN_FUNCTION,"目标已满足或一步即可获胜。");
+            return true; // 目标已满足或一步即可获胜。
+        }
+        if (n * (n + 1) / 2 < desiredTotal) { // 所有数字相加仍不足。
+            //< t.step(RETURN_FUNCTION,"先手不可能获胜。");
+            return false; // 先手不可能获胜。
+        }
+        int size = 1 << n; // 共有二的 n 次幂种已选集合。
+        int[] sum = new int[size]; // 保存每个集合的分数。
+        int[] status = new int[size]; // 零表示胜负尚未确定。
+        int[] left = new int[size]; // 记录没有被排除的选择数。
+        Deque<Integer> queue = new ArrayDeque<>(); // 准备从终局反推。
+        for (int mask = 0; mask < size; ++mask) { // 先登记分数和合法后继数量。
+            if (mask > 0) { // 复用去掉最低位的集合。
+                int j = Integer.numberOfTrailingZeros(mask); // 最低置位对应的数字编号。
+                sum[mask] = sum[mask & (mask - 1)] + j + 1; // 把该数字加回。
+            }
+            left[mask] = n - Integer.bitCount(mask); // 可选数字数等于未置位数。
+            if (sum[mask] >= desiredTotal) { // 当前局面已结束。
+                status[mask] = -1; // 刚刚行动者获胜，下一位败。
+                queue.addLast(mask); // 登记终局。
+            }
+        }
+        while (!queue.isEmpty() && status[0] == 0) { // 初始局面尚未确定就继续。
+            int mask = queue.removeFirst(); // 取出已知胜负的局面。
+            //> t.var("已选位",mask).var("分数",sum[mask]).var("胜负",status[mask]).quiz("这个后继能直接证明未定前驱必胜吗？",status[mask]<0,"只要能把对手送进必败局面，前驱就必胜。").step(READ,"取出已知胜负的局面。");
+            for (int j = 0; j < n; ++j) { // 尝试撤销每个已选数。
+                int prev = mask & ~(1 << j); // 清除此数对应的位。
+                if (prev != mask && status[prev] == 0) { // 只处理真实存在且胜负未定的前驱。
+                    if (status[mask] < 0) { // 对手在后继局面会输。
+                        status[prev] = 1; // 前驱找到获胜选择。
+                    } else { // 这种取法会让对手赢。
+                        --left[prev]; // 排除一个坏选择。
+                        if (left[prev] == 0) { // 所有选择均已被排除。
+                            status[prev] = -1; // 前驱无法获胜。
+                        }
+                    }
+                    if (status[prev] != 0) { // 发现新确定的局面。
+                        queue.addLast(prev); // 加入反向传播队列。
+                        //> t.var("撤去",j+1).var("前驱",prev).var("前驱胜负",status[prev]).step(UPDATE_DP,"加入反向传播队列。");
+                    }
+                }
+            }
+        }
+        //< t.var("先手胜",status[0]==1).step(RETURN_FUNCTION,"读取初始局面的胜负。");
+        return status[0] == 1; // 读取初始局面的胜负。
+    }

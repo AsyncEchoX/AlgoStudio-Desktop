@@ -1,0 +1,48 @@
+name=你可以获得的最大硬币数目 · 按面值降序分组
+topics=数组与双指针
+format=一行输入各堆硬币数量，输出能获得的最大总数。
+boundary=课堂包含 3 至 30 堆，堆数为三的倍数，每堆 1 至 10000 枚，允许相等。
+template=public int maxCoins(int[] piles) {\n    int n = piles.length/3;\n    int ans = 0;\n    Map<Integer,Integer> freq = new TreeMap<>(Comparator.reverseOrder());\n    for (int v:piles) {\n        freq.merge(v,1,Integer::sum);\n    }\n    int seen = 0;\n    for (int v:freq.keySet()) {\n        int take = Math.min(freq.get(v),2*n-seen);\n        int mine = (seen+take)/2-seen/2;\n        ans += mine*v;\n        seen += take;\n    }\n    return ans;\n}
+lc=1561
+difficulty=2
+slug=maximum-number-of-coins-you-can-get
+scene=从最大堆向下报数，第一堆让给第一人，第二堆计入自己，遇到重复值时一起处理。
+pre=按硬币数量分组计数，可以一次取得连续的多个降序排名。
+idea=对不同数量降序遍历，只取前 2n 堆。对每组计算其中位于偶数名次的堆数，并把它们的硬币加到答案。
+proof=自己第 k 大的收获最多是第 2k 大堆，因为还需付出 k 堆更大的。每两个排名相邻的大堆搭配一堆余下小堆，就恰好得到所有偶数排名。
+vars=freq 为各数量的频次，seen 为已处理的大堆数，take 是当前组可用长度，mine 是本组偶数名次个数。
+invariant=每处理完一组，ans 等于前 seen 堆中所有偶数名次的数量总和。
+time=O(n log(d+1))，d 是不同堆大小的数量，按键有序处理。
+space=O(d)，频次表只保留不同的堆大小。
+mistakes=重复值组跨过第 2n 名时要截断，第三人的小堆不能再计入。
+pitch=把相同数量合并，按偶数排名的前缀个数差计算本组能拿多少堆。
+case=2 4 1 2 7 8 => 9
+case=2 4 5 => 4
+case=1 1 1 1 1 1 => 2
+case=9 8 7 6 5 4 3 2 1 => 18
+run=int[] a=in.ints(); in.check(a.length>=3 && a.length<=30,"数量应为 3 至 30 项。"); for(int x:a) in.range(x,1,10000); in.check(a.length%3==0,"长度须为三的倍数。"); return s.maxCoins(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxCoins(int[] piles) { // 使每轮第二大堆的总和最大。
+        //< __view.begin("").lane("piles", ARRAY, piles).show().step(START, "确定总轮数。");
+        int n = piles.length/3; // 确定总轮数。
+        int ans = 0; // 准备累计个人所得。
+        Map<Integer,Integer> freq = new TreeMap<>(Comparator.reverseOrder()); // 按数量降序处理各组。
+        for (int v:piles) { // 统计每种面值。
+            freq.merge(v,1,Integer::sum); // 把一堆计入对应组。
+            //> __view.begin("").scalar("v", v).lane("freq", HASH, freq).show().step(WRITE, "把一堆计入对应组。");
+        }
+        int seen = 0; // 尚未分配大堆。
+        for (int v:freq.keySet()) { // 先分配较大的堆。
+            int take = Math.min(freq.get(v),2*n-seen); // 只使用排名前二倍轮数的堆。
+            //> __view.begin("").scalar("seen", seen).scalar("n", n).scalar("take", take).scalar("v", v).show().quiz("从本组取几堆参与分配？", take, "只使用排名前二倍轮数的堆。").step(WRITE, "只使用排名前二倍轮数的堆。");
+            int mine = (seen+take)/2-seen/2; // 计算新增的偶数名次。
+            //> __view.begin("").scalar("seen", seen).scalar("take", take).scalar("mine", mine).show().step(WRITE, "计算新增的偶数名次。");
+            ans += mine*v; // 记录本组的收益。
+            //> __view.begin("").scalar("ans", ans).scalar("mine", mine).scalar("v", v).show().step(UPDATE_VARIABLE, "记录本组的收益。");
+            seen += take; // 推进已分配大堆数。
+            //> __view.begin("").scalar("seen", seen).scalar("n", n).show().step(UPDATE_VARIABLE, "推进已分配大堆数。");
+        }
+        //< __view.begin("").scalar("ans", ans).show().step(RETURN_FUNCTION, "汇总所有偶数排名的硬币。");
+        return ans; // 汇总所有偶数排名的硬币。
+    }

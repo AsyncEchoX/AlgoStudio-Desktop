@@ -1,0 +1,72 @@
+name=根据二叉树创建字符串 · 递归追加括号
+topics=二叉树,字符串
+format=一行输入紧凑层序，缺失位置写 null。输出紧凑的括号表示。
+boundary=至多 63 个层序位置，值在 −1000 至 1000。空树 [] 扩展输出空串。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic String tree2str(TreeNode root) {\n    StringBuilder out = new StringBuilder();\n    if (root==null) {\n        return "";\n    }\n    int size = visit(root,out);\n    return out.toString();\n}\nprivate int visit(TreeNode node,StringBuilder out) {\n    int size = 1;\n    out.append(node.val);\n    if (node.left!=null || node.right!=null) {\n        out.append("(");\n        if (node.left!=null) {\n            size += visit(node.left,out);\n        }\n        out.append(")");\n    }\n    if (node.right!=null) {\n        out.append("(");\n        size += visit(node.right,out);\n        out.append(")");\n    }\n    return size;\n}
+lc=606
+difficulty=1
+slug=construct-string-from-binary-tree
+scene=先写下节点 2 的值，发现只有右孩子时，思考为何必须先写一对空括号。
+pre=先序先输出根，随后完整输出左子树，再输出右子树。
+idea=递归写入节点值。只要存在任一孩子就写左括号组，左孩子缺失时组内留空。仅在右孩子存在时再写右括号组。
+proof=每组括号明确界定一棵子树。一个括号组必为左侧，两个组依次表示左右，叶子没有组。因此每个节点的结构都可唯一还原。
+vars=out 为共享输出缓冲区，node 是当前节点，size 统计已编码的节点数。
+invariant=每次递归结束时，新增片段完整描述当前子树且所有括号成对闭合。
+time=O(n)，每个节点写入一个定长范围内的整数和常数个括号。
+space=O(h) 递归栈，另需 O(n) 输出缓冲区。
+mistakes=叶子不需要任何括号，只有左孩子也不需要在末尾追加空右组。
+pitch=我用递归天然的进入和退出时机写括号，只为空缺的左侧保留必要占位。
+case=1 2 3 null 4 => 1(2()(4))(3)
+case=1 2 3 4 => 1(2(4))(3)
+case=-1 null -2 => -1()(-2)
+case=5 => 5
+case=[] => ""
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), -1000, 1000); return s.tree2str(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public String tree2str(TreeNode root) { // 生成可唯一还原二叉树的括号串。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "顺序追加输出片段。");
+        StringBuilder out = new StringBuilder(); // 顺序追加输出片段。
+        if (root==null) { // 检查是否有可编码的根。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "空树没有任何字符。");
+            return ""; // 空树没有任何字符。
+        }
+        int size = visit(root,out); // 从根开始写入完整子树。
+        //> __view.begin("").scalar("size", size).lane("out", STRING, out).show().step(READ, "从根开始写入完整子树。");
+        //< __view.begin("").lane("out", STRING, out).scalar("size", size).show().step(RETURN_FUNCTION, "交付先序表示。");
+        return out.toString(); // 交付先序表示。
+    }
+    private int visit(TreeNode node,StringBuilder out) { // 写入子树并统计节点个数。
+        //< t.enter("visit", ""); __view.begin("").node("node", node).lane("out", STRING, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(ENTER_FUNCTION, "根本身贡献一个节点。");
+        int size = 1; // 根本身贡献一个节点。
+        out.append(node.val); // 先输出当前节点的值。
+        //> __view.begin("").node("node", node).lane("out", STRING, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("刚写入哪个节点值？", node.val, "先输出当前节点的值。").step(WRITE, "先输出当前节点的值。");
+        //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "非叶子才有左括号组。");
+        if (node.left!=null || node.right!=null) { // 非叶子才有左括号组。
+            out.append("("); // 开始左子树。
+            //> __view.begin("").lane("out", STRING, out).show().step(WRITE, "开始左子树。");
+            if (node.left!=null) { // 没有左孩子时组内留空。
+                size += visit(node.left,out); // 写入左侧子树。
+                //> __view.begin("").scalar("size", size).lane("out", STRING, out).show().step(READ, "写入左侧子树。");
+            }
+            out.append(")"); // 结束左子树。
+            //> __view.begin("").lane("out", STRING, out).show().step(WRITE, "结束左子树。");
+        }
+        //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "只为实际存在的右孩子写括号。");
+        if (node.right!=null) { // 只为实际存在的右孩子写括号。
+            out.append("("); // 开始右子树。
+            //> __view.begin("").lane("out", STRING, out).show().step(WRITE, "开始右子树。");
+            size += visit(node.right,out); // 写入右侧子树。
+            //> __view.begin("").scalar("size", size).lane("out", STRING, out).show().step(READ, "写入右侧子树。");
+            out.append(")"); // 结束右子树。
+            //> __view.begin("").lane("out", STRING, out).show().step(WRITE, "结束右子树。");
+        }
+        //< __view.begin("").scalar("size", size).lane("out", STRING, out).show().leave(size).step(RETURN_FUNCTION, "向父层报告已写节点数。");
+        return size; // 向父层报告已写节点数。
+    }

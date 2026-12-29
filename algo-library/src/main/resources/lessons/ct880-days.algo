@@ -1,0 +1,55 @@
+name=小张刷题计划 · 按天分段求最小峰值
+topics=动态规划
+lc=12
+slug=xiao-zhang-shua-ti-ji-hua
+difficulty=2
+format=第一行输入按顺序排列的用时数组，第二行输入天数，输出自己单日最大用时的最小值。
+scene=假定今天是最后一天，先把最后一题放到今天，再向前逐题延长，比较之前几天和今天哪一侧更忙。
+pre=固定最后一天负责的题目后，前面只剩更短前缀的同类安排问题。两部分合并时取较大的日耗时。
+idea=按可用天数逐轮求各前缀的最佳峰值。从某个终点倒着枚举末日第一题，一边累计区间总和与最大值，一边尝试合并之前天数的最优前缀。
+proof=末日题段连续且一定以当前最后一题收尾。枚举全部非空末段，之前安排越优，合并后的峰值不会更差。允许空闲日不影响结果，因为拆分任意非空段不会提高峰值，天数不超过题数时总能用满。
+vars=prev 与 cur 存分成相应天数的前缀最优峰值，j 是末段起点，sum 与 peak 给出末日自用时间。
+invariant=处理完第 d 轮，所有可分成 d 个非空连续段的前缀都已有最小峰值，其他状态保持不可行标记。
+time=O(mn²)，每一天枚举前缀终点及末日切点，倒序扩展时常数时间更新末日耗时。
+space=O(n)，只需前一轮与当前轮两个前缀表。
+boundary=零天只允许空前缀。只有一题的末段可以全部外包，末日自用时间为零。
+mistakes=合并前后两部分时要比较最大日耗时，不能把两部分相加成总用时。
+pitch=我先确定最后一天从哪道题开始做，再把今天的实际耗时与以前几天的最优峰值取大。枚举所有切点选最小，逐天计算即可。
+template=public int minTime(int[] time, int m) {\n    int n = time.length;\n    if (m >= n) {\n        return 0;\n    }\n    int inf = 1000000000;\n    int[] prev = new int[n + 1];\n    Arrays.fill(prev, inf);\n    prev[0] = 0;\n    for (int d = 1; d <= m; ++d) {\n        int[] cur = new int[n + 1];\n        Arrays.fill(cur, inf);\n        for (int i = d; i <= n; ++i) {\n            int sum = 0;\n            int peak = 0;\n            for (int j = i - 1; j >= d - 1; --j) {\n                sum += time[j];\n                peak = Math.max(peak, time[j]);\n                int cost = Math.max(prev[j], sum - peak);\n                cur[i] = Math.min(cur[i], cost);\n            }\n        }\n        prev = cur;\n    }\n    return prev[n];\n}
+case=1 2 3 3|2 => 3
+case=999 999 999|4 => 0
+case=1 2 3|1 => 3
+case=6 5 4 3 2 1|2 => 6
+run=int[] a=in.ints(); in.range(a.length,1,32); for(int z:a) in.range(z,1,10000); int b=in.range(in.num(),1,1000); return s.minTime(a, b);
+%%
+    public int minTime(int[] time, int m) { // 按天分段求最小峰值。
+        int n = time.length; // 所有题目必须按原序完成。
+        //> t.row("题目用时",time).var("可用天数",m).step(START,"所有题目必须按原序完成。");
+        if (m >= n) { // 每天至多安排一题即可。
+            //< t.step(RETURN_FUNCTION,"每道题都可以得到帮助。");
+            return 0; // 每道题都可以得到帮助。
+        }
+        int inf = 1000000000; // 超过全部合法总用时的标记。
+        int[] prev = new int[n + 1]; // 记录前一天数下的前缀最优。
+        Arrays.fill(prev, inf); // 零天无法完成非空前缀。
+        prev[0] = 0; // 空前缀无需任何时间。
+        for (int d = 1; d <= m; ++d) { // 逐步增加安排天数。
+            int[] cur = new int[n + 1]; // 本轮独立更新前缀。
+            Arrays.fill(cur, inf); // 初始尚无可行切分。
+            for (int i = d; i <= n; ++i) { // 前缀至少含 d 道题。
+                int sum = 0; // 末段总用时。
+                int peak = 0; // 末段最大单题耗时。
+                for (int j = i - 1; j >= d - 1; --j) { // 为前面各天至少留一道题。
+                    sum += time[j]; // 向左放入新题。
+                    peak = Math.max(peak, time[j]); // 更新可交给帮助者的用时。
+                    int cost = Math.max(prev[j], sum - peak); // 合并两部分的最高日用时。
+                    //> t.use("题目用时").range(j,i).var("总和",sum).var("最长题",peak).var("天数",d).quiz("最后一天自己需要做多久？",sum-peak,"扣掉该段中耗时最多的一题。").step(READ,"合并两部分的最高日用时。");
+                    cur[i] = Math.min(cur[i], cost); // 保留所有切分中的最低峰值。
+                }
+            }
+            prev = cur; // 换到下一天数。
+            //> t.row("前缀最优",prev).var("已用天数",d).step(UPDATE_DP,"换到下一天数。");
+        }
+        //< t.focus(n).step(RETURN_FUNCTION,"全部题目安排完毕。");
+        return prev[n]; // 全部题目安排完毕。
+    }

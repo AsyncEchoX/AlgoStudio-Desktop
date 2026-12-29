@@ -2433,6 +2433,24 @@ public final class RandomInputs {
             case "ct864-jump" -> { int[] a=values(length(),-3,9); Arrays.sort(a); yield line(a); }
             case "ct867-match" -> lines("abbc","a".repeat(pick(1,3))+"b".repeat(pick(1,4))+"c");
             case "ct869-freq" -> line(values(length(),1,4));
+            case "ct876-interval" -> word("abc",pick(1,4)).repeat(pick(2,5))+word("ab",pick(1,3));
+            case "ct877-dp" -> {
+                int n=pick(2,9);
+                yield lines(n,n+pick(0,8),pick(0,n-1));
+            }
+            case "ct878-mask" -> lines(pick(4,8),pick(5,20));
+            case "ct880-search" -> lines(line(values(length(),1,15)),pick(1,5));
+            case "ct871-queue" -> lines(line(values(5,0,1)),line(values(5,1,45)),"0 2;2 1;1 4","0 1;0 2;2 4","0 3");
+            case "ct874-queue" -> {
+                int n=pick(2,6);
+                int[][] a=new int[n][n];
+                for(int i=0;i<n;i++)a[i]=values(n,1,2);
+                yield lines(grid(a),pick(0,n-1),pick(0,n-1),pick(3,8));
+            }
+            case "ct879-prefix" -> grid(new int[][]{{0,pick(1,80)},{pick(1,120),pick(100,500)},{pick(125,255),pick(1,80)}});
+            case "ct872-sort" -> line(values(3*pick(1,5),1,20));
+            case "ct873-middle" -> "1 null 3 null 5 null "+pick(6,10);
+            case "ct875-recursive" -> tree("invert");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

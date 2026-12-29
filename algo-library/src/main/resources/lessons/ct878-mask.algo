@@ -1,0 +1,62 @@
+name=我能赢吗 · 倒序枚举已选集合
+topics=动态规划,技巧
+lc=464
+slug=can-i-win
+difficulty=2
+format=首行输入最大可选数，次行输入目标和，先手能保证获胜时输出 true，否则输出 false。
+scene=当一和三已经被取走时，分别从两种选取顺序出发，比较现在的总和与后续可选数字。
+pre=玩家轮次交替，轮到走的一方只要有一步能进入对方的必败状态，当前状态就是必胜。
+idea=按掩码倒序枚举已选集合。若累计和已经达标，轮到行动的一方已经输。否则检查每个未用数，是否可以留给下一位一个必败局面。
+proof=加入新数总使集合编码增大，倒序保证所有后继已确定。总和足够大时完整对局一定有人获胜，所以当前玩家没有获胜选择时，对手必能获胜。由终局逐一倒推到空集即可。
+vars=mask 为已取集合，sum 为对应累计和，win 取一表示轮到当前玩家能赢，bit 表示考虑的数字位置。
+invariant=处理某掩码时，所有严格包含它的集合已经有正确胜负，当前状态只读取这些已知结果。
+time=O(n·2^n)，每个集合计算总和并枚举至多 n 个可选数。
+space=O(2^n)，每个集合只保存一个胜负标记。
+boundary=目标不大于最大可选数时先手直接赢。总和不足要提前返回，否则会把无赢家误算成后手输。
+mistakes=终局的胜者是刚走完的一方，因此从下一位玩家视角应把已经达标的状态设为败。
+pitch=我用一个整数表示取过哪些数。新取一个数会得到更大的掩码，所以倒序计算就能随时知道对手有没有必败局面。
+template=public boolean canIWin(int maxChoosableInteger, int desiredTotal) {\n    int n = maxChoosableInteger;\n    if (desiredTotal <= n) {\n        return true;\n    }\n    if (n * (n + 1) / 2 < desiredTotal) {\n        return false;\n    }\n    int size = 1 << n;\n    int[] win = new int[size];\n    for (int mask = size - 1; mask >= 0; --mask) {\n        int sum = 0;\n        for (int j = 0; j < n; ++j) {\n            if ((mask & (1 << j)) != 0) {\n                sum += j + 1;\n            }\n        }\n        if (sum < desiredTotal) {\n            for (int j = 0; j < n; ++j) {\n                int bit = 1 << j;\n                if ((mask & bit) == 0 && win[mask | bit] == 0) {\n                    win[mask] = 1;\n                    break;\n                }\n            }\n        }\n    }\n    return win[0] == 1;\n}
+case=4|5 => false
+case=10|11 => false
+case=5|6 => false
+case=3|0 => true
+case=3|4 => false
+case=3|5 => true
+case=4|11 => false
+run=int a=in.range(in.num(),1,12); int b=in.range(in.num(),0,300); return s.canIWin(a, b);
+%%
+    public boolean canIWin(int maxChoosableInteger, int desiredTotal) { // 倒序枚举已选集合。
+        int n = maxChoosableInteger; // 每个可选数对应一个二进制位。
+        //> t.row("最大数与目标",new int[]{n,desiredTotal}).step(START,"每个可选数对应一个二进制位。");
+        if (desiredTotal <= n) { // 先手能直接达到目标。
+            //< t.step(RETURN_FUNCTION,"目标已满足或一步即可获胜。");
+            return true; // 目标已满足或一步即可获胜。
+        }
+        if (n * (n + 1) / 2 < desiredTotal) { // 所有数字相加仍不足。
+            //< t.step(RETURN_FUNCTION,"先手不可能获胜。");
+            return false; // 先手不可能获胜。
+        }
+        int size = 1 << n; // 共有二的 n 次幂种已选集合。
+        int[] win = new int[size]; // 默认当前玩家无法保证胜利。
+        for (int mask = size - 1; mask >= 0; --mask) { // 先算已选数字较多的后继。
+            int sum = 0; // 累计这个集合的已选分数。
+            for (int j = 0; j < n; ++j) { // 逐位查看取过的数。
+                if ((mask & (1 << j)) != 0) { // 已选取编号 j 对应的数。
+                    sum += j + 1; // 可选数字从一开始。
+                }
+            }
+            //< t.var("已选位",mask).var("分数",sum).quiz("此时还轮得到当前玩家行动吗？",sum<desiredTotal,"若分数已经达标，上一个玩家已赢。").step(COMPARE,"未达到终局才可继续。");
+            if (sum < desiredTotal) { // 未达到终局才可继续。
+                for (int j = 0; j < n; ++j) { // 寻找能让对方输的合法取法。
+                    int bit = 1 << j; // 定位当前数字。
+                    if ((mask & bit) == 0 && win[mask | bit] == 0) { // 未选数字能进入对方必败局面。
+                        win[mask] = 1; // 当前玩家可以保证获胜。
+                        //> t.var("取数",j+1).var("必胜位集",mask).step(UPDATE_DP,"当前玩家可以保证获胜。");
+                        break; // 一个获胜选择已经足够。
+                    }
+                }
+            }
+        }
+        //< t.var("先手胜",win[0]==1).step(RETURN_FUNCTION,"初始空集轮到先手。");
+        return win[0] == 1; // 初始空集轮到先手。
+    }

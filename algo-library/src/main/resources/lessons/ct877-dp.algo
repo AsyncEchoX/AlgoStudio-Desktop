@@ -1,0 +1,44 @@
+name=播放列表的数量 · 已用歌曲数滚动递推
+topics=动态规划,数学
+lc=920
+slug=number-of-music-playlists
+difficulty=3
+format=分别输入歌曲数、播放长度和最小间隔，每项一行，输出合法列表数量对 1000000007 取余的结果。
+scene=已经听了三首不同的歌且间隔为一，分别数一数下一首能选几首旧歌、几首尚未出现的新歌。
+pre=间隔限制使最近 k 首互不相同。已用歌曲为 j 首时，可重复用的旧歌数为 j 减 k 与零的较大者。
+idea=从空列表开始，按长度逐级增加。倒序枚举新列表已用种数，分别累加从少一种的状态加入新歌，以及从同种数状态追加旧歌的方案。
+proof=末尾歌曲首次出现与重复出现是互斥的两种情况。去掉末尾后，第一类有 n−j+1 种新歌选择，第二类有最多 j−k 首可复用的旧歌。每个合法列表都能唯一归入其中一类。
+vars=ways[j] 记录恰用 j 首不同歌曲的列表数，fresh 与 old 分别为末尾选新歌和旧歌的贡献，size 是当前长度。
+invariant=每轮结束后，ways 精确记录当前长度下满足局部间隔要求的各类方案，最后取已用全部 n 首的状态。
+time=O(goal·n)，每次增长长度至多更新 n 个状态。
+space=O(n)，一维表倒序更新，无需记录实际播放顺序。
+boundary=间隔为零时旧歌全部可选。长度等于种数时必须全部选新歌，计数为排列数。
+mistakes=限制的是最近 k 首，不能把所有出现过的歌永久禁用。非空列表的零种歌曲状态也要清空。
+pitch=我按列表长度和听过几首歌来计数，每次把选新歌和选旧歌的方案合并。最近的歌互不重复，因此能直接算出可复用歌数。
+template=public int numMusicPlaylists(int n, int goal, int k) {\n    int mod = 1000000007;\n    long[] ways = new long[n + 1];\n    ways[0] = 1;\n    for (int size = 1; size <= goal; ++size) {\n        int top = Math.min(size, n);\n        for (int j = top; j >= 1; --j) {\n            long fresh = ways[j - 1] * (n - j + 1);\n            long old = ways[j] * Math.max(0, j - k);\n            ways[j] = (fresh + old) % mod;\n        }\n        ways[0] = 0;\n    }\n    return (int) ways[n];\n}
+case=2|3|1 => 2
+case=3|3|1 => 6
+case=2|3|0 => 6
+case=1|4|0 => 1
+case=3|4|1 => 18
+run=int a=in.range(in.num(),1,100); int b=in.range(in.num(),1,100); int c=in.range(in.num(),0,99); in.check(a<=b && c<a,"请核对播放长度和最小间隔。"); return s.numMusicPlaylists(a, b, c);
+%%
+    public int numMusicPlaylists(int n, int goal, int k) { // 已用歌曲数滚动递推。
+        int mod = 1000000007; // 计算方案数时及时取余。
+        //> t.row("歌曲、长度、间隔",new int[]{n,goal,k}).step(START,"计算方案数时及时取余。");
+        long[] ways = new long[n + 1]; // 按不同歌曲数保存方案。
+        ways[0] = 1; // 空列表恰有一种方案。
+        //> t.row("方案数",ways).focus(0).step(WRITE,"空列表恰有一种方案。");
+        for (int size = 1; size <= goal; ++size) { // 每次多播放一首。
+            int top = Math.min(size, n); // 不同歌曲数不超过当前长度。
+            for (int j = top; j >= 1; --j) { // 倒序保证仍能读取上一轮的较小下标。
+                long fresh = ways[j - 1] * (n - j + 1); // 从少一种歌的列表中新增一首。
+                long old = ways[j] * Math.max(0, j - k); // 从原有歌曲中排除最近禁用的部分。
+                ways[j] = (fresh + old) % mod; // 合并末尾的两种来源。
+            }
+            ways[0] = 0; // 非空列表至少用一首歌。
+            //> t.row("方案数",ways).focus(top).var("当前长度",size).quiz("长度达到歌曲总数了吗？",size>=n,"只有长度至少等于总歌曲数才可能全部听到。").step(UPDATE_DP,"非空列表至少用一首歌。");
+        }
+        //< t.focus(n).step(RETURN_FUNCTION,"取已覆盖所有歌曲的方案数。");
+        return (int) ways[n]; // 取已覆盖所有歌曲的方案数。
+    }

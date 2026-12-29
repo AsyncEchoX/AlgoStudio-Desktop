@@ -1,0 +1,53 @@
+name=播放列表的数量 · 容斥排除缺席歌曲
+topics=数学,技巧
+lc=920
+slug=number-of-music-playlists
+difficulty=3
+format=分别输入歌曲数、播放长度和最小间隔，每项一行，输出合法列表数量对 1000000007 取余的结果。
+scene=先允许若干歌曲缺席，只要求播放间隔。若恰好少听一首，想想这份列表在不同的可选曲库里会出现几次。
+pre=容斥原理允许先忽略必须全选的条件，再通过交替加减抵消缺少歌曲的方案。可用歌曲集合由组合数计数。
+idea=先构造从 n 首中选任意种数的组合数。枚举可用歌曲数，逐个位置乘以可选数量，再根据被排除的歌曲数奇偶决定加或减。
+proof=可用歌曲集合一定时，每个位置需要排除前面至多 k 首互异的歌，不要求全部用到。若某列表实际漏掉 d 首，它在容斥中的总权重是三角形第 d 行组合数的交替和。仅当 d 为零时权重为一，其余全抵消。
+vars=choose 存选择可用曲库的个数，used 是允许使用的歌曲数，ways 为这些曲库下的方案总数，total 为容斥和。
+invariant=每处理完一种曲库大小，total 已包含对应所有集合对容斥结果的带符号贡献。
+time=O(n²+n·goal)，先构造组合数，再为每种曲库大小扫描所有位置。
+space=O(n)，只保存一行组合数和若干模值。
+boundary=可用歌曲不超过 k 时迟早没有歌可选，乘积为零。间隔为零时每次均有完整曲库可选。
+mistakes=符号看被排除的歌曲数量，做减法时先补上模数，确保余数非负。
+pitch=我先只施加间隔约束，算出任意大小曲库能生成多少列表。再用容斥抵消所有漏歌的列表，剩下的就是完整覆盖方案。
+template=public int numMusicPlaylists(int n, int goal, int k) {\n    int mod = 1000000007;\n    long[] choose = new long[n + 1];\n    choose[0] = 1;\n    for (int i = 1; i <= n; ++i) {\n        for (int j = i; j >= 1; --j) {\n            choose[j] = (choose[j] + choose[j - 1]) % mod;\n        }\n    }\n    long total = 0;\n    for (int used = 1; used <= n; ++used) {\n        long ways = choose[used];\n        for (int i = 0; i < goal; ++i) {\n            int available = Math.max(0, used - Math.min(i, k));\n            ways = ways * available % mod;\n        }\n        if ((n - used) % 2 == 0) {\n            total = (total + ways) % mod;\n        } else {\n            total = (total + mod - ways) % mod;\n        }\n    }\n    return (int) total;\n}
+case=2|3|1 => 2
+case=3|3|1 => 6
+case=2|3|0 => 6
+case=1|4|0 => 1
+case=3|4|1 => 18
+run=int a=in.range(in.num(),1,100); int b=in.range(in.num(),1,100); int c=in.range(in.num(),0,99); in.check(a<=b && c<a,"请核对播放长度和最小间隔。"); return s.numMusicPlaylists(a, b, c);
+%%
+    public int numMusicPlaylists(int n, int goal, int k) { // 容斥排除缺席歌曲。
+        int mod = 1000000007; // 计算方案数时及时取余。
+        //> t.row("歌曲、长度、间隔",new int[]{n,goal,k}).step(START,"计算方案数时及时取余。");
+        long[] choose = new long[n + 1]; // 组合数滚动表。
+        choose[0] = 1; // 从空集取零项有一种。
+        for (int i = 1; i <= n; ++i) { // 逐首加入可选曲库。
+            for (int j = i; j >= 1; --j) { // 从大到小更新选择数量。
+                choose[j] = (choose[j] + choose[j - 1]) % mod; // 合并包含与不包含当前歌的选择。
+            }
+        }
+        long total = 0; // 准备累加容斥结果。
+        //> t.row("曲库组合数",choose).step(WRITE,"准备累加容斥结果。");
+        for (int used = 1; used <= n; ++used) { // 正长度列表无法使用空曲库。
+            long ways = choose[used]; // 先选择可用歌曲的集合。
+            for (int i = 0; i < goal; ++i) { // 依次尝试所有播放位置。
+                int available = Math.max(0, used - Math.min(i, k)); // 排除必须避开的最近歌曲。
+                ways = ways * available % mod; // 对每个可行前缀都有相同选择数。
+            }
+            //< t.focus(used).var("曲库大小",used).var("ways",ways).quiz("这部分计数应相加吗？",((n-used)&1)==0,"排除偶数首时相加，奇数首时相减。").step(COMPARE,"按缺席数量决定容斥符号。");
+            if ((n - used) % 2 == 0) { // 按缺席数量决定容斥符号。
+                total = (total + ways) % mod; // 偶数个缺席条件取正。
+            } else { // 奇数个缺席条件取负。
+                total = (total + mod - ways) % mod; // 补上模数避免负余数。
+            }
+        }
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回容斥后的合法列表数。");
+        return (int) total; // 返回容斥后的合法列表数。
+    }

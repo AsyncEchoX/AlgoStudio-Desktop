@@ -1,0 +1,73 @@
+name=根据二叉树创建字符串 · 显式栈区分进入与退出
+topics=二叉树,字符串
+format=一行输入紧凑层序，缺失位置写 null。输出紧凑的括号表示。
+boundary=至多 63 个层序位置，值在 −1000 至 1000。空树 [] 扩展输出空串。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic String tree2str(TreeNode root) {\n    StringBuilder out = new StringBuilder();\n    if (root==null) {\n        return "";\n    }\n    Deque<TreeNode> stack = new ArrayDeque<>();\n    Set<TreeNode> seen = new HashSet<>();\n    stack.push(root);\n    while (!stack.isEmpty()) {\n        TreeNode node = stack.peek();\n        if (seen.contains(node)) {\n            stack.pop();\n            out.append(")");\n        } else {\n            seen.add(node);\n            out.append("(").append(node.val);\n            if (node.right!=null) {\n                if (node.left==null) {\n                    out.append("()");\n                }\n                stack.push(node.right);\n            }\n            if (node.left!=null) {\n                stack.push(node.left);\n            }\n        }\n    }\n    return out.substring(1,out.length()-1);\n}
+lc=606
+difficulty=1
+slug=construct-string-from-binary-tree
+scene=把每个节点都当作一个完整的括号组，最后仅移除根最外面的一层括号。
+pre=栈内的退出动作放在孩子下方，就会等两侧都处理后再执行。
+idea=第一次看到栈顶时写左括号和值，标记节点，必要时补空左组，先右后左压入孩子。再次看到它就写右括号并出栈。
+proof=栈保证左孩子先于右孩子完成，父节点的退出晚于所有孩子。进入退出形成完整括号组，移除根外层后恰好得到题设格式。
+vars=stack 保存待进入或退出的节点，seen 记录已进入的节点身份，out 保存已写片段。
+invariant=栈中已标记的节点恰为已写左括号但尚未闭合的祖先。
+time=O(n) 平均时间，使用集合进行常数平均时间的身份判断。
+space=O(n)，集合保留访问标志，栈与输出缓冲区也至多线性大小。
+mistakes=按值标记会混淆有相同数字的不同节点。右孩子应较早入栈才能较晚处理。
+pitch=把每个节点拆成进入和退出两个动作，利用栈控制括号闭合顺序。
+case=1 2 3 null 4 => 1(2()(4))(3)
+case=1 2 3 4 => 1(2(4))(3)
+case=-1 null -2 => -1()(-2)
+case=5 => 5
+case=[] => ""
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); for (String token : rootTokens) if (!token.equals("null")) in.range(Integer.parseInt(token), -1000, 1000); return s.tree2str(root);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public String tree2str(TreeNode root) { // 生成可唯一还原二叉树的括号串。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "顺序追加输出片段。");
+        StringBuilder out = new StringBuilder(); // 顺序追加输出片段。
+        if (root==null) { // 检查是否有可编码的根。
+            //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "空树没有任何字符。");
+            return ""; // 空树没有任何字符。
+        }
+        Deque<TreeNode> stack = new ArrayDeque<>(); // 准备模拟递归。
+        Set<TreeNode> seen = new HashSet<>(); // 按节点身份识别第二次出现。
+        stack.push(root); // 根首先等待进入。
+        //> __view.begin("").lane("stack", STACK, stack).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "根首先等待进入。");
+        while (!stack.isEmpty()) { // 直到所有节点都已退出。
+            TreeNode node = stack.peek(); // 查看当前要处理的节点。
+            //> __view.begin("").lane("stack", STACK, stack).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("当前栈顶的值是多少？", node.val, "查看当前要处理的节点。").step(READ, "查看当前要处理的节点。");
+            //< __view.begin("").node("node", node).lane("out", STRING, out).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(COMPARE, "检查是否已写开头。");
+            if (seen.contains(node)) { // 检查是否已写开头。
+                stack.pop(); // 孩子均完成，可以退出。
+                //> __view.begin("").lane("stack", STACK, stack).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "孩子均完成，可以退出。");
+                out.append(")"); // 闭合当前节点的括号。
+                //> __view.begin("").lane("out", STRING, out).show().step(WRITE, "闭合当前节点的括号。");
+            } else { // 首次进入节点。
+                seen.add(node); // 记住这个节点已经开始编码。
+                out.append("(").append(node.val); // 写入组开头和节点值。
+                //> __view.begin("").lane("out", STRING, out).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "写入组开头和节点值。");
+                if (node.right!=null) { // 右孩子要稍后处理。
+                    if (node.left==null) { // 只有右子树时需要占位。
+                        out.append("()"); // 留下空左子树的标记。
+                        //> __view.begin("").lane("out", STRING, out).show().step(WRITE, "留下空左子树的标记。");
+                    }
+                    stack.push(node.right); // 先压入右子树。
+                    //> __view.begin("").lane("stack", STACK, stack).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "先压入右子树。");
+                }
+                if (node.left!=null) { // 检查是否还有左子树。
+                    stack.push(node.left); // 左子树后入先出。
+                    //> __view.begin("").lane("stack", STACK, stack).node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "左子树后入先出。");
+                }
+            }
+        }
+        //< __view.begin("").lane("out", STRING, out).show().step(RETURN_FUNCTION, "只去掉根的最外层括号。");
+        return out.substring(1,out.length()-1); // 只去掉根的最外层括号。
+    }

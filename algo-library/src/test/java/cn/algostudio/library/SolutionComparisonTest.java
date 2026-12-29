@@ -228,6 +228,52 @@ class SolutionComparisonTest {
                     vals.add(point);
                 }
                 assertArrayEquals(vals.getFirst(),vals.getLast(),1e-6,label);
+            }else if(entry.rank()==876){
+                String word=input.strip();
+                int n=word.length();
+                int[][] lengths=new int[n+1][n+1];
+                for(int width=1;width<=n;width++){
+                    for(int i=0;i+width<=n;i++){
+                        int end=i+width, best=width;
+                        String raw=word.substring(i,end);
+                        for(int j=i+1;j<end;j++){
+                            best=Math.min(best,lengths[i][j]+lengths[j][end]);
+                            int unit=j-i, k=width/unit;
+                            if(k>1 && raw.equals(word.substring(i,j).repeat(k)))
+                                best=Math.min(best,2+Integer.toString(k).length()+lengths[i][j]);
+                        }
+                        lengths[i][end]=best;
+                    }
+                }
+                for(String answer:List.of(a,b)){
+                    assertEquals(lengths[0][n],answer.length(),label);
+                    if(answer.length()==n)assertEquals(word,answer,label);
+                    var outside=new ArrayDeque<String>();
+                    var copies=new ArrayDeque<Integer>();
+                    String expanded="";
+                    for(int p=0;p<answer.length();){
+                        char c=answer.charAt(p++);
+                        if(c>='a' && c<='z')expanded+=c;
+                        else if(c==']'){
+                            assertFalse(copies.isEmpty() || expanded.isEmpty(),label);
+                            expanded=outside.pop()+expanded.repeat(copies.pop());
+                        }else{
+                            assertTrue(c>='1' && c<='9',label);
+                            int repeat=c-'0';
+                            while(p<answer.length() && Character.isDigit(answer.charAt(p))){
+                                repeat=10*repeat+answer.charAt(p++)-'0';
+                                assertTrue(repeat<=n,label);
+                            }
+                            assertTrue(repeat>=2 && repeat<=n && p<answer.length() && answer.charAt(p++)=='[',label);
+                            copies.push(repeat);
+                            outside.push(expanded);
+                            expanded="";
+                        }
+                        assertTrue(expanded.length()<=n,label);
+                    }
+                    assertTrue(copies.isEmpty(),label);
+                    assertEquals(word,expanded,label);
+                }
             }else if(Set.of(161,180,347,359,445,461,487).contains(entry.rank())){
                 for(String result:List.of(a,b))verifyChoice(entry.rank(),input,result,label);
             }else if(UNORDERED.contains(entry.rank())){

@@ -1,0 +1,64 @@
+name=编码最短长度的字符串 · 区间拼接与重复压缩
+topics=动态规划,字符串
+lc=471
+slug=encode-string-with-shortest-length
+difficulty=3
+format=输入一行非空小写字符串，输出任一最短合法编码，不变短时输出原串。
+scene=把 ab 重复六次，比较在中间切开分别编码与直接记录六次重复两种长度。
+pre=编码可以从外层拆成若干连续部分，也可以由一个重复括号整体构成。重复块内部还能继续编码。
+idea=从短到长枚举原串区间。先保留原文，再检查每个切点两侧最短编码的拼接，最后尝试每个能整除区间长度的真周期。
+proof=若最优编码外层有多个部分，可在任意相邻部分间切开，两侧都能换成最短编码。若只有一个重复结构，重复块长度必为真因子且各块相同。两种检查覆盖所有能缩短的方案，所依赖区间均更短。
+vars=dp[l][r] 保存半开区间的最短编码，width 为当前长度，period 为候选重复块长度，best 为局部最优字符串。
+invariant=计算一个区间时，所有严格更短区间均已保存合法最短编码，当前候选始终可以解码回本区间。
+time=O(n⁴) 上界，共有平方个区间，每段至多线性个切点与周期，每次比较或拼接可能处理线性个字符。
+space=O(n³) 上界，平方个表项各保存最多 n 个字符，包含字符串内容及结果。
+boundary=长度四以内不可能缩短。重复次数超过九时要按实际位数计算编码长度。
+mistakes=不能仅因发现重复就覆盖原解，数字和方括号也占字符，且分段压缩可能更好。
+pitch=我按区间长度从短往长做动态规划。每段先试所有拼接，再试所有真正覆盖整段的重复写法，每次只保留更短的编码。
+template=public String encode(String s) {\n    int n = s.length();\n    String[][] dp = new String[n + 1][n + 1];\n    for (int width = 1; width <= n; ++width) {\n        for (int l = 0; l <= n - width; ++l) {\n            int r = l + width;\n            String best = s.substring(l, r);\n            for (int mid = l + 1; mid < r; ++mid) {\n                String joined = dp[l][mid] + dp[mid][r];\n                if (joined.length() < best.length()) {\n                    best = joined;\n                }\n            }\n            for (int period = 1; period <= width / 2; ++period) {\n                if (width % period == 0) {\n                    int j = l + period;\n                    while (j < r && s.charAt(j) == s.charAt(j - period)) {\n                        ++j;\n                    }\n                    if (j == r) {\n                        int count = width / period;\n                        String repeated = count + "[" + dp[l][l + period] + "]";\n                        if (repeated.length() < best.length()) {\n                            best = repeated;\n                        }\n                    }\n                }\n            }\n            dp[l][r] = best;\n        }\n    }\n    return dp[0][n];\n}
+case=aaaaa => 5[a]
+case=aaa => aaa
+case=aaaaaaaaa => 9[a]
+case=abababababab => 6[ab]
+case=abbbabbbcabbbabbbc => 2[2[abbb]c]
+run=String a=in.line(); in.check(a.matches("[a-z]{1,32}"),"请检查字符串长度和允许的字符。"); return s.encode(a);
+%%
+    public String encode(String s) { // 区间拼接与重复压缩。
+        int n = s.length(); // 编码的区间使用左闭右开下标。
+        //> t.row("原串",s).var("n",n).step(START,"编码的区间使用左闭右开下标。");
+        String[][] dp = new String[n + 1][n + 1]; // 为每个原串区间保留编码。
+        for (int width = 1; width <= n; ++width) { // 先完成短子串。
+            for (int l = 0; l <= n - width; ++l) { // 枚举区间起点。
+                int r = l + width; // 计算右开端点。
+                String best = s.substring(l, r); // 直接写原文总是可行。
+                //> t.range(l,r).var("原文",best).quiz("原文是否长于最短的重复标签？",width>4,"重复编码至少占四个字符，原文超过四个字符才有缩短空间。").step(READ,"直接写原文总是可行。");
+                for (int mid = l + 1; mid < r; ++mid) { // 尝试分成两个非空部分。
+                    String joined = dp[l][mid] + dp[mid][r]; // 拼接两侧最短编码。
+                    if (joined.length() < best.length()) { // 检查拼接能否改进。
+                        best = joined; // 保留分段编码。
+                        //> t.var("切点",mid).var("当前编码",best).step(UPDATE_DP,"保留分段编码。");
+                    }
+                }
+                for (int period = 1; period <= width / 2; ++period) { // 至少重复两次才有意义。
+                    if (width % period == 0) { // 重复块必须恰好铺满区间。
+                        int j = l + period; // 从第二块起逐个比较。
+                        while (j < r && s.charAt(j) == s.charAt(j - period)) { // 检查与前一块的对应字符。
+                            ++j; // 当前字符满足周期关系。
+                        }
+                        if (j == r) { // 整个区间确实由相同块组成。
+                            int count = width / period; // 计算重复次数。
+                            String repeated = count + "[" + dp[l][l + period] + "]"; // 内部使用重复块的最短编码。
+                            if (repeated.length() < best.length()) { // 只在净长度改善时采用。
+                                best = repeated; // 选中整段压缩。
+                                //> t.var("块长",period).var("次数",count).var("当前编码",best).step(UPDATE_DP,"选中整段压缩。");
+                            }
+                        }
+                    }
+                }
+                dp[l][r] = best; // 保存当前区间的最短写法。
+                //> t.var("最短编码",best).var("长度",best.length()).step(WRITE,"保存当前区间的最短写法。");
+            }
+        }
+        //< t.range(0,n).var("答案",dp[0][n]).step(RETURN_FUNCTION,"返回完整区间的最短编码。");
+        return dp[0][n]; // 返回完整区间的最短编码。
+    }

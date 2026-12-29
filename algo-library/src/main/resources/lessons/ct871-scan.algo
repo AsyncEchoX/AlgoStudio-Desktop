@@ -1,0 +1,77 @@
+name=你能从盒子里获得的最大糖果数 · 反复扫描可开盒子
+topics=图论,基础算法
+format=五行依次为零一开锁状态、一一对应的糖果数、钥匙关系、包含关系、初始盒号。关系写为来源盒号和目标盒号，关系间分号分隔。开锁记一，列表用空格隔开，空表写 []。输出糖果总数。
+lc=1298
+slug=maximum-candies-you-can-get-from-boxes
+difficulty=3
+boundary=演示有 1 至 10 个盒子，编号从零起。每盒糖果为 1 至 1000 颗。钥匙关系最多 24 条，包含关系最多 10 条，每盒至多被一个其他盒子包含。初始可为空，同一盒子的糖果只能取一次。
+scene=每轮从最小编号检查到最大编号，再回来查看刚拿到的钥匙能否打开前面的盒子。
+pre=打开盒子只有收益，不会使后续可行的操作失效。
+idea=按编号扫描手中未打开的盒子。满足解锁条件就收集糖果并更新两类资源，重复整轮直到没有新盒被打开。
+proof=每轮有变化就至少多开一个盒子，最多 n 个有效轮次。停止时所有剩余盒子都缺某个条件，而进一步获得资源必须先开新盒，因此总数已最大。
+vars=have 表示实际持有，unlocked 表示可以开锁，used 记录已取走糖果的盒子，changed 判断本轮进展。
+invariant=每轮结束时，已打开盒子的全部物品都已登记，ans 是这些盒子的糖果总数。
+time=O(n² + n(K+B))。每轮扫描 n 个状态，至多 n 次开盒，每次扫描 K 条钥匙关系和 B 条包含关系。
+space=O(n)。三张状态表按盒号索引，无需保存访问路径。
+mistakes=不能只扫描一次，新获得的钥匙可能属于已检查过的低编号盒子。
+pitch=我重复打开当前能开的所有盒子，用一整轮没有新增来判定可达资源都已取得。
+template=public int maxCandies(int[] status, int[] candies, int[][] keys, int[][] boxes, int[] initial) {\n    int n = status.length;\n    int[] have = new int[n];\n    int[] unlocked = status.clone();\n    int[] used = new int[n];\n    int ans = 0;\n    for (int x : initial) {\n        have[x] = 1;\n    }\n    boolean changed = true;\n    while (changed) {\n        changed = false;\n        for (int u = 0; u < n; ++u) {\n            if (have[u] == 1 && unlocked[u] == 1 && used[u] == 0) {\n                used[u] = 1;\n                changed = true;\n                ans += candies[u];\n                for (int[] p : keys) {\n                    if (p[0] == u) {\n                        unlocked[p[1]] = 1;\n                    }\n                }\n                for (int[] p : boxes) {\n                    if (p[0] == u) {\n                        have[p[1]] = 1;\n                    }\n                }\n            }\n        }\n    }\n    return ans;\n}
+case=1 0 1 0|7 5 4 100|2 1|0 1;0 2;1 3|0 => 16
+case=1 0|5 8|0 1|[]|0 => 5
+case=1 0|5 8|0 1|0 1|0 => 13
+case=0 0|5 8|1 0;0 1|[]|0 1 => 0
+case=1|3|[]|[]|[] => 0
+run=int[] s0=in.ints(); in.check(s0.length>=1 && s0.length<=10,"数据尺寸无效。"); for(int x:s0) in.range(x,0,1); int[] c=in.ints(); in.check(c.length>=1 && c.length<=10,"数据尺寸无效。"); for(int x:c) in.range(x,1,1000); int[][] k=in.grid(); in.check(k.length>=0 && k.length<=24 && (k.length==0 || k[0].length==2),"数据尺寸无效。"); for(int[] row:k) for(int x:row) in.range(x,0,9);  int[][] b=in.grid(); in.check(b.length>=0 && b.length<=10 && (b.length==0 || b[0].length==2),"数据尺寸无效。"); for(int[] row:b) for(int x:row) in.range(x,0,9);  int[] start=in.ints(); in.check(start.length>=0 && start.length<=10,"数据尺寸无效。"); for(int x:start) in.range(x,0,9); in.check(s0.length == c.length,"状态与糖果数不匹配。"); int n=c.length;int[] cnt=new int[n]; for(int x:start)in.range(x,0,n-1); for(int[][] g:new int[][][]{k,b})for(int[] p:g)for(int x:p)in.range(x,0,n-1); for(int[] p:b)in.check(p[0]!=p[1] && ++cnt[p[1]]==1,"包含关系无效。"); return s.maxCandies(s0,c,k,b,start);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int maxCandies(int[] status, int[] candies, int[][] keys, int[][] boxes, int[] initial) { // 按编号扫描手中未打开的盒子。满足解锁条件就收集糖果并更新两类资源，重复整轮直到没有新盒被打开。
+        //< __view.begin("").lane("status",ARRAY,status).show().quiz("输入数组长度是多少？", status.length, "按输入顺序逐个计数。").step(START, "每轮从最小编号检查到最大编号，再回来查看刚拿到的钥匙能否打开前面的盒子。");
+        int n = status.length; // 读取元素个数。
+        //> __view.begin("").lane("status",ARRAY,status).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int[] have = new int[n]; // 标记实际持有的盒子。
+        //> __view.begin("").lane("have",ARRAY,have).show().step(UPDATE_VARIABLE, "标记实际持有的盒子。");
+        int[] unlocked = status.clone(); // 复制初始开锁状态。
+        //> __view.begin("").lane("unlocked",ARRAY,unlocked).show().step(UPDATE_VARIABLE, "复制初始开锁状态。");
+        int[] used = new int[n]; // 防止重复处理同一盒子。
+        //> __view.begin("").lane("used",ARRAY,used).show().step(UPDATE_VARIABLE, "防止重复处理同一盒子。");
+        int ans = 0; // 尚未获得糖果。
+        //> __view.begin("").scalar("ans",ans).show().step(UPDATE_VARIABLE, "尚未获得糖果。");
+        for (int x : initial) { // 枚举初始持有的盒子。
+        //> __view.begin("").scalar("x",x).show().step(ENTER_LOOP, "枚举初始持有的盒子。");
+            have[x] = 1; // 记录这个盒子已经到手。
+            //> __view.begin("").lane("have",ARRAY,have,"x",x).show().step(WRITE, "记录这个盒子已经到手。");
+        }
+        boolean changed = true; // 开始第一轮扫描。
+        //> __view.begin("").scalar("changed",changed).show().step(UPDATE_VARIABLE, "开始第一轮扫描。");
+        while (changed) { // 只要上一轮还取得新资源就继续。
+        //> __view.begin("").scalar("changed",changed).show().step(ENTER_LOOP, "只要上一轮还取得新资源就继续。");
+            changed = false; // 本轮暂时没有打开新盒。
+            //> __view.begin("").scalar("changed",changed).show().step(UPDATE_VARIABLE, "本轮暂时没有打开新盒。");
+            for (int u = 0; u < n; ++u) { // 从小到大检查所有编号。
+            //> __view.begin("").scalar("u",u).show().step(ENTER_LOOP, "从小到大检查所有编号。");
+                //< __view.begin("").scalar("u",u).show().step(COMPARE, "持有且解锁且没有领取过糖果。");
+                if (have[u] == 1 && unlocked[u] == 1 && used[u] == 0) { // 持有且解锁且没有领取过糖果。
+                    used[u] = 1; // 标记该盒已经打开。
+                    //> __view.begin("").lane("used",ARRAY,used,"u",u).show().step(WRITE, "标记该盒已经打开。");
+                    changed = true; // 本轮有新进展。
+                    //> __view.begin("").scalar("changed",changed).show().step(UPDATE_VARIABLE, "本轮有新进展。");
+                    ans += candies[u]; // 收下盒中的全部糖果。
+                    //> __view.begin("").lane("candies",ARRAY,candies,"u",u).scalar("ans",ans).show().step(UPDATE_VARIABLE, "收下盒中的全部糖果。");
+                    for (int[] p : keys) { // 检查每条钥匙关系。
+                        if (p[0] == u) { // 钥匙是否存放在当前盒内？
+                            unlocked[p[1]] = 1; // 解锁钥匙对应的目标盒。
+                            //> __view.begin("").lane("unlocked",ARRAY,unlocked).lane("p",ARRAY,p).show().step(WRITE, "解锁钥匙对应的目标盒。");
+                        }
+                    }
+                    for (int[] p : boxes) { // 查看各盒的包含关系。
+                        if (p[0] == u) { // 当前盒是否装着这个目标盒？
+                            have[p[1]] = 1; // 把发现的新盒加入持有集合。
+                            //> __view.begin("").lane("have",ARRAY,have).lane("p",ARRAY,p).show().step(WRITE, "把发现的新盒加入持有集合。");
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").scalar("ans",ans).lane("used",ARRAY,used).show().step(RETURN_FUNCTION, "所有能取得的糖果都已经收齐。");
+        return ans; // 所有能取得的糖果都已经收齐。
+    }

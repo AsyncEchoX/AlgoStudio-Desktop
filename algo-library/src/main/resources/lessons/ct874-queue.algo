@@ -1,0 +1,103 @@
+name=边框着色 · 广搜记录边框
+topics=图论,数组与双指针
+format=第一行输入矩阵，行内空格、行间分号。随后三行依次输入起点行、列和新颜色。输出着色后的矩阵。
+lc=1034
+slug=coloring-a-border
+difficulty=2
+boundary=演示矩阵的行列数各为 1 至 6，颜色取 1 至 1000。行列坐标从零开始，允许新颜色与原颜色相同。
+scene=从指定格向外扩展，数清每个同色格子周围有几个同色邻居。
+pre=连通块内相邻的同色格必属于同一块，同色邻居不足四个就意味着处在边框。
+idea=对起点的同色邻居做广搜。每次统计同色邻格数并标记不足四个的位置，搜索完成后统一着色。
+proof=广搜恰好找到能通过同色路径连接起点的全部格子。四个方向中少一个同色邻居就意味着越界或异色，正是边框条件。统一改色保留了原有邻接关系。
+vars=seen 标记入队格，q 保存编号，count 统计当前格的同色邻居，border 是最终改色标记。
+invariant=所有已出队格子属于目标连通块，且它们的边框判断基于未改动的原图。
+time=O(mn)。每个格子至多扩展一次，最终统一写回。
+space=O(mn)。队列和状态表都以格子总数为上限。
+mistakes=不能遇到边框就原地改色，否则后面处理内部格时会把它的邻居误判为异色。
+pitch=我只从指定块展开，统计四邻并暂存边框，最后统一替换颜色。
+template=public int[][] colorBorder(int[][] grid, int row, int col, int color) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int size = m * n;\n    int start = row * n + col;\n    int[] delta = {-1, 0, 1, 0, -1};\n    int[] seen = new int[size];\n    int[] border = new int[size];\n    seen[start] = 1;\n    Deque<Integer> q = new ArrayDeque<>();\n    q.addLast(start);\n    while (!q.isEmpty()) {\n        int id = q.removeFirst();\n        int r = id / n;\n        int c = id % n;\n        int count = 0;\n        for (int d = 0; d < 4; ++d) {\n            int u = r + delta[d];\n            int v = c + delta[d + 1];\n            if (u >= 0 && u < m && v >= 0 && v < n) {\n                if (grid[u][v] == grid[r][c]) {\n                    count += 1;\n                    int next = u * n + v;\n                    if (seen[next] == 0) {\n                        seen[next] = 1;\n                        q.addLast(next);\n                    }\n                }\n            }\n        }\n        if (count < 4) {\n            border[id] = 1;\n        }\n    }\n    for (int id = 0; id < size; ++id) {\n        if (border[id] == 1) {\n            int r = id / n;\n            int c = id % n;\n            grid[r][c] = color;\n        }\n    }\n    return grid;\n}
+case=1 1 1;1 1 1;1 1 1|1|1|2 => [[2, 2, 2], [2, 1, 2], [2, 2, 2]]
+case=1 2;2 1|0|0|3 => [[3, 2], [2, 1]]
+case=5|0|0|7 => [[7]]
+case=1 1 2 1|0|0|2 => [[2, 2, 2, 1]]
+case=2 2;2 2|0|1|2 => [[2, 2], [2, 2]]
+run=int[][] a=in.grid(); in.check(a.length>=1 && a.length<=6,"数据尺寸无效。"); for(int[] row:a) for(int x:row) in.range(x,1,1000);  int r=in.range(in.num(),0,5); int c=in.range(in.num(),0,5); int color=in.range(in.num(),1,1000); in.check(a[0].length <= 6 && r < a.length && c < a[0].length,"矩阵尺寸或起点不合法。"); return s.colorBorder(a,r,c,color);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[][] colorBorder(int[][] grid, int row, int col, int color) { // 对起点的同色邻居做广搜。每次统计同色邻格数并标记不足四个的位置，搜索完成后统一着色。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "从指定格向外扩展，数清每个同色格子周围有几个同色邻居。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int size = m * n; // 按行给所有格子编号。
+        //> __view.begin("").scalar("size",size).show().step(UPDATE_VARIABLE, "按行给所有格子编号。");
+        int start = row * n + col; // 定位指定起点。
+        //> __view.begin("").scalar("start",start).scalar("color",color).show().step(UPDATE_VARIABLE, "定位指定起点。");
+        int[] delta = {-1, 0, 1, 0, -1}; // 按上、右、下、左依次尝试四个方向。
+        //> __view.begin("").lane("delta",ARRAY,delta).show().step(UPDATE_VARIABLE, "按上、右、下、左依次尝试四个方向。");
+        int[] seen = new int[size]; // 记录已经发现的格子。
+        //> __view.begin("").lane("seen",ARRAY,seen).show().step(UPDATE_VARIABLE, "记录已经发现的格子。");
+        int[] border = new int[size]; // 暂存所有需要改色的位置。
+        //> __view.begin("").lane("border",ARRAY,border).show().step(UPDATE_VARIABLE, "暂存所有需要改色的位置。");
+        seen[start] = 1; // 标记起点。
+        //> __view.begin("").lane("seen",ARRAY,seen,"start",start).show().step(WRITE, "标记起点。");
+        Deque<Integer> q = new ArrayDeque<>(); // 按层发现同色连通区域。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "按层发现同色连通区域。");
+        q.addLast(start); // 起点首先入队。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "起点首先入队。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int id = q.removeFirst(); // 处理队首格子。
+            //> __view.begin("").scalar("id",id).show().step(DEQUEUE, "处理队首格子。");
+            int r = id / n; // 读取当前行。
+            //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "读取当前行。");
+            int c = id % n; // 读取当前列。
+            //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "读取当前列。");
+            int count = 0; // 重置当前格同色邻居数。
+            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "重置当前格同色邻居数。");
+            for (int d = 0; d < 4; ++d) { // 尝试下一方向。
+            //> __view.begin("").scalar("r",r).scalar("c",c).scalar("d",d).show().step(ENTER_LOOP, "尝试下一方向。");
+                int u = r + delta[d]; // 计算相邻行号。
+                //> __view.begin("").scalar("r",r).scalar("c",c).scalar("d",d).scalar("u",u).show().step(UPDATE_VARIABLE, "计算相邻行号。");
+                int v = c + delta[d + 1]; // 计算相邻列号。
+                //> __view.begin("").scalar("r",r).scalar("c",c).scalar("d",d).scalar("u",u).scalar("v",v).show().step(UPDATE_VARIABLE, "计算相邻列号。");
+                //< __view.begin("").scalar("r",r).scalar("c",c).scalar("u",u).scalar("v",v).show().step(COMPARE, "只处理网格内的邻居。");
+                if (u >= 0 && u < m && v >= 0 && v < n) { // 只处理网格内的邻居。
+                    //< __view.begin("").grid("grid",grid,u,v).show().step(COMPARE, "判断是否有同色邻居。");
+                    if (grid[u][v] == grid[r][c]) { // 判断是否有同色邻居。
+                        count += 1; // 计入同色邻居，即使此前已经访问过。
+                        //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "计入同色邻居，即使此前已经访问过。");
+                        int next = u * n + v; // 得到邻居编号。
+                        //> __view.begin("").scalar("next",next).show().step(UPDATE_VARIABLE, "得到邻居编号。");
+                        //< __view.begin("").scalar("next",next).show().step(COMPARE, "是否首次发现该位置？");
+                        if (seen[next] == 0) { // 是否首次发现该位置？
+                            seen[next] = 1; // 入队前标记。
+                            //> __view.begin("").lane("seen",ARRAY,seen,"next",next).show().step(WRITE, "入队前标记。");
+                            q.addLast(next); // 稍后检查邻居边框。
+                            //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "稍后检查邻居边框。");
+                        }
+                    }
+                }
+            }
+            //< __view.begin("").scalar("count",count).show().step(COMPARE, "缺少至少一个同色邻居即为边框。");
+            if (count < 4) { // 缺少至少一个同色邻居即为边框。
+                border[id] = 1; // 记录待改色位置。
+                //> __view.begin("").lane("border",ARRAY,border,"id",id).show().step(WRITE, "记录待改色位置。");
+            }
+        }
+        for (int id = 0; id < size; ++id) { // 搜索完毕后统一改色。
+        //> __view.begin("").scalar("id",id).show().step(ENTER_LOOP, "搜索完毕后统一改色。");
+            //< __view.begin("").scalar("id",id).show().step(COMPARE, "仅处理标记为边框的格子。");
+            if (border[id] == 1) { // 仅处理标记为边框的格子。
+                int r = id / n; // 读取当前行。
+                //> __view.begin("").scalar("r",r).show().step(UPDATE_VARIABLE, "读取当前行。");
+                int c = id % n; // 读取当前列。
+                //> __view.begin("").scalar("r",r).scalar("c",c).show().step(UPDATE_VARIABLE, "读取当前列。");
+                grid[r][c] = color; // 将边框改成新颜色。
+                //> __view.begin("").grid("grid",grid,r,c).show().step(WRITE, "将边框改成新颜色。");
+            }
+        }
+        //< __view.begin("").grid("grid",grid).show().step(RETURN_FUNCTION, "返回更新后的网格。");
+        return grid; // 返回更新后的网格。
+    }

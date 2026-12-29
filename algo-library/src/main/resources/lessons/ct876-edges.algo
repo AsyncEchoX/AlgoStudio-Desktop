@@ -1,0 +1,62 @@
+name=编码最短长度的字符串 · 重复边建图与最短编码路径
+topics=图论,字符串
+lc=471
+slug=encode-string-with-shortest-length
+difficulty=3
+format=输入一行非空小写字符串，输出任一最短合法编码，不变短时输出原串。
+scene=在每两个字符之间画一个位置，逐字走一步代价为一。为连续五个 a 添加一条标为 5[a] 的捷径，再比较到末尾的路径长度。
+pre=字符串的前缀边界可以作为顶点，每个外层字母或重复结构是一条从左到右的边，边权是该结构的编码长度。
+idea=按起点从右向左建立重复边。固定起点后按终点递增扫描，先用后续已有的边延伸最短路径，再用已编码前缀作为重复块，尝试直接跳到更远的终点。
+proof=任何编码都对应一条前进路径。重复边内部的最短编码在到达第一份末尾时已确定，因此能在后续目标之前生成该边。来自更右起点的边则已全部建立。按端点拓扑顺序更新不会错过任何更短路径。
+vars=edge 表示一条直接跨段的编码，path 为当前起点到各终点的最短路径文字，l 是起点，j 是当前终点，r 为后续终点。
+invariant=处理 j 时，所有可能进入 j 的边都已参与比较，path[j] 可以安全用于后续拼接与生成更长重复边。
+time=O(n⁴) 保守上界，枚举起点、当前终点、后续端点并处理最长 n 个字符的标签。
+space=O(n³) 上界，边表为平方规模，每个标签至多保留线性长度的字符串，另有一行路径标签。
+boundary=没有压缩机会时只走单字符边。嵌套编码由已求好的整段路径作为重复边的内部文字生成。
+mistakes=若按起点从左往右构边，延伸当前路径时可能尚未得到后面子串的压缩边。
+pitch=我把字符串边界当成顶点，字母和重复记法都是前进的边。每得到一条较短的前缀路径就尝试把它作为重复块，再用路径长度选出最短编码。
+template=public String encode(String s) {\n    int n = s.length();\n    String[][] edge = new String[n + 1][n + 1];\n    String[] path = new String[n + 1];\n    for (int l = n - 1; l >= 0; --l) {\n        edge[l][l + 1] = s.substring(l, l + 1);\n        for (int j = l + 1; j <= n; ++j) {\n            path[j] = s.substring(l, j);\n        }\n        for (int j = l + 1; j <= n; ++j) {\n            int width = j - l;\n            for (int r = j + 1; r <= n; ++r) {\n                String label = edge[j][r];\n                if (label != null && path[j].length() + label.length() < path[r].length()) {\n                    path[r] = path[j] + label;\n                }\n            }\n            int r = j + width;\n            int count = 2;\n            while (r <= n && s.regionMatches(l, s, r - width, width)) {\n                String label = count + "[" + path[j] + "]";\n                if (label.length() < path[r].length()) {\n                    edge[l][r] = label;\n                    path[r] = label;\n                }\n                r += width;\n                ++count;\n            }\n        }\n    }\n    return path[n];\n}
+case=aaaaa => 5[a]
+case=aaa => aaa
+case=aaaaaaaaa => 9[a]
+case=abababababab => 6[ab]
+case=abbbabbbcabbbabbbc => 2[2[abbb]c]
+run=String a=in.line(); in.check(a.matches("[a-z]{1,32}"),"请检查字符串长度和允许的字符。"); return s.encode(a);
+%%
+    public String encode(String s) { // 重复边建图与最短编码路径。
+        int n = s.length(); // 编码的区间使用左闭右开下标。
+        //> t.row("原串",s).var("n",n).step(START,"编码的区间使用左闭右开下标。");
+        String[][] edge = new String[n + 1][n + 1]; // 保存直达边的编码标签。
+        String[] path = new String[n + 1]; // 只需保留当前起点的最短路径。
+        for (int l = n - 1; l >= 0; --l) { // 先生成右侧所有后继边。
+            edge[l][l + 1] = s.substring(l, l + 1); // 单个字母必有一条直达边。
+            for (int j = l + 1; j <= n; ++j) { // 初始化到各终点的原文路径。
+                path[j] = s.substring(l, j); // 逐字前进一定可达。
+            }
+            for (int j = l + 1; j <= n; ++j) { // 当前终点的最短路径已确定。
+                int width = j - l; // 候选重复块的原始长度。
+                //> t.range(l,j).var("路径",path[j]).quiz("剩余位置够再放一整份吗？",j+width<=n,"重复两次需要再留出一个块的长度。").step(READ,"候选重复块的原始长度。");
+                for (int r = j + 1; r <= n; ++r) { // 检查从当前终点发出的边。
+                    String label = edge[j][r]; // 读取较晚起点的直达标签。
+                    if (label != null && path[j].length() + label.length() < path[r].length()) { // 经由当前点能否更短。
+                        path[r] = path[j] + label; // 采用较短的拼接路径。
+                        //> t.var("路径终点",r).var("拼接结果",path[r]).step(UPDATE_DP,"采用较短的拼接路径。");
+                    }
+                }
+                int r = j + width; // 第一条重复边至少覆盖两份。
+                int count = 2; // 初始重复次数。
+                while (r <= n && s.regionMatches(l, s, r - width, width)) { // 每次验证紧接着的完整块。
+                    String label = count + "[" + path[j] + "]"; // 让已确定的路径作为内层编码。
+                    if (label.length() < path[r].length()) { // 有收益才需要这条直接边。
+                        edge[l][r] = label; // 登记重复边供更早起点使用。
+                        path[r] = label; // 同时更新当前起点的路径。
+                        //> t.range(l,r).var("新增边",label).var("终点",r).step(WRITE,"同时更新当前起点的路径。");
+                    }
+                    r += width; // 继续尝试更多份。
+                    ++count; // 增加重复次数。
+                }
+            }
+        }
+        //< t.range(0,n).var("答案",path[n]).step(RETURN_FUNCTION,"最后一轮的起点是零，终点取整串末尾。");
+        return path[n]; // 最后一轮的起点是零，终点取整串末尾。
+    }

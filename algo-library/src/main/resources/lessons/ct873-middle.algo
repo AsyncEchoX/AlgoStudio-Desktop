@@ -1,0 +1,70 @@
+name=将二叉搜索树变平衡 · 中序数组与中点分治
+topics=二叉树
+format=一行紧凑层序，缺失位置写 null，空树写 []。输出平衡树的紧凑层序。
+boundary=层序至多 63 个位置，键互不相同且在 −10000 至 10000，空树返回空树。
+template=static class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\npublic TreeNode balanceBST(TreeNode root) {\n    List<Integer> a = new ArrayList<>();\n    Deque<TreeNode> stack = new ArrayDeque<>();\n    while (root!=null || !stack.isEmpty()) {\n        while (root!=null) {\n            stack.push(root);\n            root = root.left;\n        }\n        root = stack.pop();\n        a.add(root.val);\n        root = root.right;\n    }\n    TreeNode answer = visit(a,0,a.size());\n    return answer;\n}\nprivate TreeNode visit(List<Integer> a,int l,int r) {\n    if (l==r) {\n        return null;\n    }\n    int m = (l+r)/2;\n    TreeNode node = new TreeNode(a.get(m));\n    node.left = visit(a,l,m);\n    node.right = visit(a,m+1,r);\n    return node;\n}
+lc=1382
+difficulty=2
+slug=balance-a-binary-search-tree
+scene=把一条只向右生长的搜索树写成中序数组，再看数组中间的键被提到什么位置。
+pre=严格搜索树的中序序列递增，任选一项为根时两侧自然分成更小和更大的键。
+idea=用显式栈收集中序值。递归处理左闭右开区间，取中点建立新根，再分别递归构造左右孩子。
+proof=中点左右均满足严格大小关系，子区间不重不漏。对长度 n 的区间如此平分产生的高度为下取整 log₂n 加一，左右规模相差至多一，所以高度差也至多一。
+vars=a 是递增键表，stack 保存待访问祖先，l 和 r 界定待建区间，m 为根的下标。
+invariant=每次递归返回的子树恰包含区间内的键，并在每个节点维持高度平衡。
+time=O(n)，每个键读取一次、建点一次。
+space=O(n)，保存键值表与中序遍历栈，构建递归栈为 O(log n)。
+mistakes=右区间必须从中点后一项开始，否则同一键会重复作为根。
+pitch=先借中序得到有序数组，再每次对半划分，把树高压到对数级别。
+case=1 null 2 null 3 null 4 => [3, 2, 4, 1]
+case=3 2 null 1 => [2, 1, 3]
+case=5 => [5]
+case=[] => []
+run=String[] rootTokens = in.words(); in.check(rootTokens.length <= 63, "每棵树最多 63 个位置。"); Solution.TreeNode root = rootTokens.length == 0 || rootTokens[0].equals("null") ? null : new Solution.TreeNode(Integer.parseInt(rootTokens[0])); Deque<Solution.TreeNode> rootQueue = new ArrayDeque<>(); if (root != null) rootQueue.add(root); int rootIndex = 1; while (rootIndex < rootTokens.length && !rootQueue.isEmpty()) {     var rootParent = rootQueue.remove();     for (int rootSide = 0; rootSide < 2 && rootIndex < rootTokens.length; ++rootSide) {         String rootToken = rootTokens[rootIndex++];         if (rootToken.equals("null")) continue;         var rootChild = new Solution.TreeNode(Integer.parseInt(rootToken));         if (rootSide == 0) rootParent.left = rootChild;         else rootParent.right = rootChild;         rootQueue.add(rootChild);     } } while (rootIndex < rootTokens.length) in.check(rootTokens[rootIndex++].equals("null"), "树中有节点缺少父节点。"); Deque<Solution.TreeNode> path = new ArrayDeque<>(); var cur = root; int prev = -10001; while (cur != null || !path.isEmpty()) { while (cur != null) { path.push(cur); cur = cur.left; } cur = path.pop(); in.check(prev < cur.val && cur.val <= 10000, "要求键在 -10000 至 10000 之间且中序严格递增。"); prev = cur.val; cur = cur.right; } List<String> result = new ArrayList<>(); List<Solution.TreeNode> level = new ArrayList<>(); level.add(s.balanceBST(root)); for (int k = 0; k < level.size(); ++k) {     var node = level.get(k);     if (node == null) result.add("null");     else {         in.check(level.size() <= 512, "返回的结构不是树。");         result.add(String.valueOf(node.val));         level.add(node.left);         level.add(node.right);     } } while (!result.isEmpty() && result.getLast().equals("null")) result.removeLast(); return result;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class TreeNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        TreeNode left, right; // 保存节点值和连接信息。
+        TreeNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public TreeNode balanceBST(TreeNode root) { // 按相同的中序键重新构造平衡树。
+        //< __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(START, "准备按中序保存所有键。");
+        List<Integer> a = new ArrayList<>(); // 准备按中序保存所有键。
+        Deque<TreeNode> stack = new ArrayDeque<>(); // 暂存向左经过的节点。
+        while (root!=null || !stack.isEmpty()) { // 仍有可访问的节点。
+            while (root!=null) { // 先寻找最小的未访问键。
+                stack.push(root); // 留住当前节点。
+                //> __view.begin("").lane("stack", STACK, stack).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(PUSH, "留住当前节点。");
+                root = root.left; // 向左寻找更小键。
+                //> __view.begin("").node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(MOVE_POINTER, "向左寻找更小键。");
+            }
+            root = stack.pop(); // 回到待访问的节点。
+            //> __view.begin("").node("root", root).lane("stack", STACK, stack).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(POP, "回到待访问的节点。");
+            a.add(root.val); // 依次收集递增键。
+            //> __view.begin("").lane("a", ARRAY, a).node("root", root).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().quiz("目前收集了几个键？", a.size(), "依次收集递增键。").step(WRITE, "依次收集递增键。");
+            root = root.right; // 转向右子树。
+        }
+        TreeNode answer = visit(a,0,a.size()); // 处理完整区间。
+        //> __view.begin("").node("answer", answer).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(READ, "处理完整区间。");
+        //< __view.begin("").node("answer", answer).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(RETURN_FUNCTION, "返回重建后的平衡树。");
+        return answer; // 返回重建后的平衡树。
+    }
+    private TreeNode visit(List<Integer> a,int l,int r) { // 构造左闭右开的中序片段。
+        //< t.enter("visit", ""); __view.begin("").scalar("l", l).scalar("r", r).lane("a", ARRAY, a).show().step(ENTER_FUNCTION, "空片段对应空树。");
+        if (l==r) { // 空片段对应空树。
+            //< __view.begin("").scalar("l", l).scalar("r", r).show().leave("空").step(RETURN_FUNCTION, "没有可选的根。");
+            return null; // 没有可选的根。
+        }
+        int m = (l+r)/2; // 取靠右中点。
+        //> __view.begin("").scalar("l", l).scalar("m", m).scalar("r", r).lane("a", ARRAY, a, "m", m).show().step(WRITE, "取靠右中点。");
+        TreeNode node = new TreeNode(a.get(m)); // 创建当前子树的根。
+        //> __view.begin("").node("node", node).scalar("m", m).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(WRITE, "创建当前子树的根。");
+        node.left = visit(a,l,m); // 较小键组成左侧。
+        //> __view.begin("").node("node", node).scalar("l", l).scalar("m", m).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "较小键组成左侧。");
+        node.right = visit(a,m+1,r); // 较大键组成右侧。
+        //> __view.begin("").node("node", node).scalar("m", m).scalar("r", r).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().step(UPDATE_EDGE, "较大键组成右侧。");
+        //< __view.begin("").node("node", node).links(TREE, (TreeNode __n) -> __n.val, __n -> __n.left, __n -> __n.right).show().leave(node.val).step(RETURN_FUNCTION, "返回平衡子树的根。");
+        return node; // 返回平衡子树的根。
+    }
