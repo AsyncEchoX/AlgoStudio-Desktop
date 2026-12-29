@@ -1,0 +1,59 @@
+name=URL化 · 预先计数再逆向填充
+topics=字符串
+format=首行原样输入可打印 ASCII 字符串，空串写 ""。下一行输入有效长度。输出替换后的文本。
+boundary=课堂限制输入最多 80 个字符，长度从零到整行长度。有效范围内的行首、行尾和连续空格全部编码，多余后缀忽略。
+template=public String replaceSpaces(String S, int length) {\n    int end=length;\n    for (int i=0;i<length;i++) {\n        if (S.charAt(i)==' ') {\n            end+=2;\n        }\n    }\n    char[] out=" ".repeat(end).toCharArray();\n    for (int i=length-1;i>=0;i--) {\n        if (S.charAt(i)==' ') {\n            end-=3;\n            out[end]='%';\n            out[end+1]='2';\n            out[end+2]='0';\n        } else {\n            end--;\n            out[end]=S.charAt(i);\n        }\n    }\n    return new String(out);\n}
+lc=103
+difficulty=1
+slug=string-to-url-lcci
+scene=每个空格从一位变为三位。先数出要新增的格子，就能从最后一位开始把每段编码填到确定位置。
+pre=从后向前写入时，写指针标记尚未使用区域的右端之外。每填一段先向左退回该段的长度。
+idea=第一趟求出最终长度并分配缓冲区。第二趟倒序扫描，普通字符占一位，空格预留三位，再按正常顺序写入编码。
+proof=每个字符的输出长度确定，所有段长度之和就是缓冲区大小。先填最后一段会给之前的字符留下恰好足够的空间。重复这一过程，每个位置被填一次，且各段按原顺序排列。
+vars=end 先累加最终所需长度，随后作为未写区间右边界。i 是倒序读取下标，out 是固定长度的输出缓冲。
+invariant=每步开始时，end 及其右侧已经是处理过的后缀编码，左侧空间恰好容纳剩余的前缀。
+time=O(n)，统计和填充各扫描 n 个有效字符，结果长度最多为 3n。
+space=O(n)，开辟长度恰为编码长度的字符缓冲区，其余指针只需常数空间。
+mistakes=每个空格只额外增加两位。逆向扫描时应先确定整段起点，再正向写入百分号、二、零。
+pitch=先算精确长度，再让写指针从末尾依次让出一位或三位。最后写指针正好退到零。
+case=Mr John Smith____|13 => Mr%20John%20Smith
+case=a  b|4 => a%20%20b
+case=X Y|2 => X%20
+case=%20|3 => %20
+case=""|0 => ""
+run=String a=in.line(); in.check(a.length()<=80 && a.chars().allMatch(x->x>=32 && x<=126),"请输入至多 80 个可打印 ASCII 字符。"); return s.replaceSpaces(a,in.range(in.num(),0,a.length()));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String replaceSpaces(String S, int length) { // 仅编码前 length 个有效字符。
+        //< __view.begin("").lane("S", STRING, S).scalar("length", length).show().step(START, "每个字符先预留一位。");
+        int end=length; // 每个字符先预留一位。
+        for (int i=0;i<length;i++) { // 第一遍统计扩容需求。
+            //< __view.begin("").lane("S", STRING, S, "i", i).scalar("end", end).show().step(COMPARE, "每个有效空格都需要额外空间。");
+            if (S.charAt(i)==' ') { // 每个有效空格都需要额外空间。
+                end+=2; // 一位变三位，净增加两位。
+                //> __view.begin("").lane("S", STRING, S, "i", i).scalar("end", end).show().step(UPDATE_VARIABLE, "一位变三位，净增加两位。");
+            }
+        }
+        char[] out=" ".repeat(end).toCharArray(); // 按计算结果分配最终缓冲区。
+        //> __view.begin("").scalar("end", end).scalar("length", length).show().quiz("最终编码需要几个位置？", end, "按计算结果分配最终缓冲区。").step(WRITE, "按计算结果分配最终缓冲区。");
+        for (int i=length-1;i>=0;i--) { // 从最后一个有效字符向前读。
+            //< __view.begin("").lane("S", STRING, S, "i", i).lane("out", ARRAY, out).scalar("end", end).show().step(COMPARE, "空格要在已完成后缀之前放入一整段编码。");
+            if (S.charAt(i)==' ') { // 空格要在已完成后缀之前放入一整段编码。
+                end-=3; // 写指针左移三个位置。
+                //> __view.begin("").lane("out", ARRAY, out, "end", end).scalar("end", end).show().step(MOVE_POINTER, "写指针左移三个位置。");
+                out[end]='%'; // 把百分号放到编码起点。
+                //> __view.begin("").lane("out", ARRAY, out, "end", end).scalar("end", end).show().step(WRITE, "把百分号放到编码起点。");
+                out[end+1]='2'; // 在下一位写入二。
+                //> __view.begin("").lane("out", ARRAY, out, "end", end).scalar("end", end).show().step(WRITE, "在下一位写入二。");
+                out[end+2]='0'; // 末位写零，完成这个空格的编码。
+                //> __view.begin("").lane("out", ARRAY, out, "end", end).scalar("end", end).show().step(WRITE, "末位写零，完成这个空格的编码。");
+            } else { // 普通字符只需要一个位置。
+                end--; // 让出一格。
+                //> __view.begin("").lane("out", ARRAY, out, "end", end).scalar("end", end).show().step(MOVE_POINTER, "让出一格。");
+                out[end]=S.charAt(i); // 直接拷贝当前有效字符。
+                //> __view.begin("").lane("out", ARRAY, out, "end", end).lane("S", STRING, S, "i", i).show().step(WRITE, "直接拷贝当前有效字符。");
+            }
+        }
+        //< __view.begin("").lane("out", ARRAY, out).scalar("end", end).show().step(RETURN_FUNCTION, "所有位置已经填满。");
+        return new String(out); // 所有位置已经填满。
+    }

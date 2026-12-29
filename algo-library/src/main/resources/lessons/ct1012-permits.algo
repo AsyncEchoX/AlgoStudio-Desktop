@@ -1,0 +1,115 @@
+name=设计有限阻塞队列 · 双信号量与环形缓冲区
+topics=栈队列与堆,结构操作
+format=第一行容量，第二行操作矩阵，操作间用分号分隔，空操作写 []。每条写两个整数，0 x 表示入队 x，1 0 表示出队，2 0 表示查询长度。输出读操作的结果列表。
+lc=1188
+slug=design-bounded-blocking-queue
+difficulty=2
+boundary=容量为 1 至 6，操作至多 18 条，入队值为三十二位整数。通常逐条在线程中执行。若下一条操作会等待，必须紧跟一个相反的读写操作，这两条交给两个线程并发执行，完成后再继续。无法成对解除等待的输入会被拒绝。
+scene=把一个空位看作一张写许可，把一个在队元素看作一张读许可，跟踪两类许可的流转。
+pre=信号量申请在没有许可时阻塞，释放会增加许可。环形数组的首尾下标按容量取模。
+idea=入队先申请空位，再持锁写尾部并发布读许可。出队先申请元素，再持锁读头部并归还空位。长度在锁内读取。主线程成组启动请求并按输入顺序收集读结果。
+proof=空位许可防止覆盖未读元素，元素许可防止读取空槽。临界区按首尾顺序写读，故先进先出。组内若有等待，另一操作可独立取得相反许可并完成，之后等待方也可继续。
+vars=slots 表示空位许可，items 表示元素许可，buf 是环形数组，state 的三项依次是队首下标、队尾写入下标和长度。
+invariant=每组结束后，元素许可数等于长度，空位许可数等于容量减长度。有效元素自队首起按环形顺序排列。
+time=O(t)。忽略调度和阻塞时长，每条请求只需常数次许可、锁和数组操作。
+space=O(cap + t)。环形数组占 cap 项，输出及操作记录占 t 项，最多两个工作线程并发。
+mistakes=不能持有缓冲区互斥锁再阻塞申请许可。队首和队尾相同可能表示满，也可能表示空，要另存长度。
+pitch=我用两组许可分别控制写入和读取，在取得许可后才加锁更新环形数组，最后释放另一类许可。
+template=public List<Integer> replay(int cap, int[][] ops) {\n    int n = ops.length;\n    List<Integer> out = new ArrayList<>();\n    int[] values = new int[n];\n    var lock = new java.util.concurrent.locks.ReentrantLock();\n    int[] buf = new int[cap];\n    int[] state = new int[3];\n    var slots = new java.util.concurrent.Semaphore(cap);\n    var items = new java.util.concurrent.Semaphore(0);\n    int i = 0;\n    while (i < n) {\n        int size = state[2];\n        int type = ops[i][0];\n        boolean blocked = (type == 0 && size == cap) || (type == 1 && size == 0);\n        int count = blocked ? 2 : 1;\n        var jobs = new java.util.concurrent.CompletableFuture<?>[count];\n        for (int j = 0; j < count; ++j) {\n            int index = i + j;\n            jobs[j] = java.util.concurrent.CompletableFuture.runAsync(() -> {\n                int op = ops[index][0];\n                if (op == 0) {\n                    slots.acquireUninterruptibly();\n                }\n                if (op == 1) {\n                    items.acquireUninterruptibly();\n                }\n                lock.lock();\n                if (op == 0) {\n                    buf[state[1]] = ops[index][1];\n                    state[1] = (state[1] + 1) % cap;\n                    state[2] += 1;\n                }\n                if (op == 1) {\n                    values[index] = buf[state[0]];\n                    state[0] = (state[0] + 1) % cap;\n                    state[2] -= 1;\n                }\n                if (op == 2) {\n                    values[index] = state[2];\n                }\n                lock.unlock();\n                if (op == 0) {\n                    items.release();\n                }\n                if (op == 1) {\n                    slots.release();\n                }\n            }, command -> new Thread(command).start());\n        }\n        for (int j = 0; j < count; ++j) {\n            jobs[j].join();\n        }\n        for (int j = 0; j < count; ++j) {\n            int pos = i + j;\n            if (ops[pos][0] != 0) {\n                out.add(values[pos]);\n            }\n        }\n        i += count;\n    }\n    return out;\n}
+case=2|0 4;0 5;0 6;1 0;2 0;1 0 => [4, 2, 5]
+case=1|1 0;0 -7;2 0 => [-7, 0]
+case=3|2 0;0 9;0 8;1 0;2 0 => [0, 9, 1]
+case=1|0 2;0 5;1 0;1 0 => [2, 5]
+case=2|[] => []
+case=1|0 -5 => []
+run=int cap=in.range(in.num(),1,6);int[][] a=in.grid(); in.check(a.length <= 18 && (a.length == 0 || a[0].length == 2),"每个操作需要两个整数，最多十八条。"); int size=0,pending=-1;for(int[] p:a){int t=p[0];in.check(t>=0 && t<=2 && (t==0 || p[1]==0),"操作格式无效。");if(pending!=-1){in.check(t==1-pending,"阻塞操作后需要紧邻相反操作。");pending=-1;}else if((t==0 && size==cap)||(t==1 && size==0))pending=t;else if(t==0)size++;else if(t==1)size--;}         in.check(pending == -1,"末尾操作会持续等待。"); return s.replay(cap,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> replay(int cap, int[][] ops) { // 入队先申请空位，再持锁写尾部并发布读许可。出队先申请元素，再持锁读头部并归还空位。长度在锁内读取。主线程成组启动请求并按输入顺序收集读结果。
+        //< __view.begin("").scalar("cap",cap).grid("ops",ops).show().quiz("队列容量是多少？", cap, "容量限定同时在队的元素个数。").step(START, "把一个空位看作一张写许可，把一个在队元素看作一张读许可，跟踪两类许可的流转。");
+        int n = ops.length; // 读取操作总数。
+        //> __view.begin("").scalar("n",n).scalar("cap",cap).show().quiz("本次回放共有几条请求？", n, "每行操作对应一个请求。").step(UPDATE_VARIABLE, "读取操作总数。");
+        List<Integer> out = new ArrayList<>(); // 按顺序收集结果。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按顺序收集结果。");
+        int[] values = new int[n]; // 每个线程写入各自的结果位置。
+        //> __view.begin("").lane("values",ARRAY,values).show().step(UPDATE_VARIABLE, "每个线程写入各自的结果位置。");
+        var lock = new java.util.concurrent.locks.ReentrantLock(); // 使用同一把锁保护队列状态。
+        //> __view.begin("").scalar("cap",cap).show().step(UPDATE_VARIABLE, "使用同一把锁保护队列状态。");
+        int[] buf = new int[cap]; // 分配固定的环形存储区。
+        //> __view.begin("").lane("buf",ARRAY,buf).show().step(UPDATE_VARIABLE, "分配固定的环形存储区。");
+        int[] state = new int[3]; // 队首、队尾和长度都从零开始。
+        //> __view.begin("").lane("state",ARRAY,state).show().step(UPDATE_VARIABLE, "队首、队尾和长度都从零开始。");
+        var slots = new java.util.concurrent.Semaphore(cap); // 所有槽位都可写。
+        //> __view.begin("").scalar("cap",cap).show().step(UPDATE_VARIABLE, "所有槽位都可写。");
+        var items = new java.util.concurrent.Semaphore(0); // 初始没有可读元素。
+        //> __view.begin("").scalar("cap",cap).show().step(UPDATE_VARIABLE, "初始没有可读元素。");
+        int i = 0; // 从第一条操作开始。
+        //> __view.begin("").scalar("i",i).scalar("n",n).show().step(UPDATE_VARIABLE, "从第一条操作开始。");
+        while (i < n) { // 前一组已全部结束，读取下一条。
+        //> __view.begin("").scalar("i",i).scalar("n",n).show().step(ENTER_LOOP, "前一组已全部结束，读取下一条。");
+            int size = state[2]; // 当前没有未完成的读写。
+            //> __view.begin("").scalar("size",size).lane("state",ARRAY,state).lane("buf",ARRAY,buf).show().step(UPDATE_VARIABLE, "当前没有未完成的读写。");
+            int type = ops[i][0]; // 识别当前请求类型。
+            //> __view.begin("").scalar("type",type).scalar("i",i).show().step(UPDATE_VARIABLE, "识别当前请求类型。");
+            boolean blocked = (type == 0 && size == cap) || (type == 1 && size == 0); // 当前请求单独执行是否会等待？
+            //> __view.begin("").scalar("type",type).scalar("size",size).scalar("cap",cap).scalar("blocked",blocked).show().step(UPDATE_VARIABLE, "当前请求单独执行是否会等待？");
+            int count = blocked ? 2 : 1; // 等待时连同已校验的互补请求一起启动。
+            //> __view.begin("").scalar("count",count).scalar("i",i).show().step(UPDATE_VARIABLE, "等待时连同已校验的互补请求一起启动。");
+            var jobs = new java.util.concurrent.CompletableFuture<?>[count]; // 保存本组工作线程。
+            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "保存本组工作线程。");
+            for (int j = 0; j < count; ++j) { // 先启动整组，再统一等待。
+            //> __view.begin("").scalar("j",j).scalar("count",count).show().step(ENTER_LOOP, "先启动整组，再统一等待。");
+                int index = i + j; // 固定工作线程对应的请求编号。
+                //> __view.begin("").scalar("index",index).show().step(UPDATE_VARIABLE, "固定工作线程对应的请求编号。");
+                jobs[j] = java.util.concurrent.CompletableFuture.runAsync(() -> { // 工作线程独立执行一个请求。
+                    int op = ops[index][0]; // 读取该线程的请求类型。
+                    if (op == 0) { // 入队需要空位。
+                        slots.acquireUninterruptibly(); // 在互斥区外等待许可。
+                    }
+                    if (op == 1) { // 出队需要可读元素。
+                        items.acquireUninterruptibly(); // 在互斥区外等待许可。
+                    }
+                    lock.lock(); // 独占队列状态。
+                    if (op == 0) { // 向队尾写入数据。
+                        buf[state[1]] = ops[index][1]; // 从当前队尾槽位写入。
+                        state[1] = (state[1] + 1) % cap; // 写指针向后循环移动。
+                        state[2] += 1; // 增加长度。
+                    }
+                    if (op == 1) { // 从队首取出数据。
+                        values[index] = buf[state[0]]; // 读取最早入队的值。
+                        state[0] = (state[0] + 1) % cap; // 读指针向后循环移动。
+                        state[2] -= 1; // 减少长度。
+                    }
+                    if (op == 2) { // 在锁内读取当前长度。
+                        values[index] = state[2]; // 保存当前长度。
+                    }
+                    lock.unlock(); // 让其他线程访问队列。
+                    if (op == 0) { // 完成一次入队。
+                        items.release(); // 发布新的读许可。
+                    }
+                    if (op == 1) { // 完成一次出队。
+                        slots.release(); // 归还空位许可。
+                    }
+                }, command -> new Thread(command).start()); // 创建独立执行的请求。
+            }
+            for (int j = 0; j < count; ++j) { // 所有线程都已启动。
+            //> __view.begin("").scalar("count",count).scalar("j",j).show().step(ENTER_LOOP, "所有线程都已启动。");
+                jobs[j].join(); // 等待当前工作线程完成。
+                //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "等待当前工作线程完成。");
+            }
+            for (int j = 0; j < count; ++j) { // 只在本组全部完成后读取结果。
+            //> __view.begin("").scalar("j",j).lane("values",ARRAY,values).show().step(ENTER_LOOP, "只在本组全部完成后读取结果。");
+                int pos = i + j; // 按操作编号回放。
+                //> __view.begin("").scalar("pos",pos).show().step(UPDATE_VARIABLE, "按操作编号回放。");
+                //< __view.begin("").scalar("pos",pos).show().step(COMPARE, "出队或查询长度才有返回值。");
+                if (ops[pos][0] != 0) { // 出队或查询长度才有返回值。
+                    out.add(values[pos]); // 写入线程实际得到的结果。
+                    //> __view.begin("").lane("values",ARRAY,values,"pos",pos).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "写入线程实际得到的结果。");
+                }
+            }
+            i += count; // 前进到下一组，展示已稳定的队列状态。
+            //> __view.begin("").scalar("i",i).lane("state",ARRAY,state).lane("buf",ARRAY,buf).show().step(UPDATE_VARIABLE, "前进到下一组，展示已稳定的队列状态。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回出队与查询记录。");
+        return out; // 返回出队与查询记录。
+    }

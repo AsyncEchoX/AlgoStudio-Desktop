@@ -1,0 +1,58 @@
+name=使序列递增的最小交换次数 · 末列交换状态递推
+topics=动态规划
+lc=801
+slug=minimum-swaps-to-make-sequences-increasing
+difficulty=2
+format=分两行输入两个等长非负整数数组，输出使二者都严格递增的最少同列交换次数。无解时输出 -1。
+scene=在一、三、五、四和一、二、三、七的最后两列之间，检查不交换和仅换末列两种情形。
+pre=知道同一列交换两次就会还原，因而只需记录每列最终是否交换。
+idea=用两个代价记录当前列保持原状或交换后的最优前缀。若原序递增，允许同状态转移，若交叉递增，允许异状态转移。
+proof=后续可行性仅由相邻两列决定，同换或同不换对应原序比较，只有一列换对应交叉比较。枚举这两类并累计新交换就覆盖全部方案。
+vars=keep 和 swap 是前一列不换或换的最低费用，a 和 b 是新一列的两个费用。
+invariant=每处理完一列，两个状态分别是两行前缀已严格递增且末列状态固定的最少交换次数。
+time=O(n)，每个相邻列对只比较四次。
+space=O(1)，只需前后两列费用。
+boundary=第一列有不换和换两种费用零和一，单列输入无需交换。
+mistakes=两种比较可能同时成立，必须分别尝试同向与交叉转移，不能互斥处理。
+pitch=我把同列是否交换作为状态，两种相邻比较决定允许的转移，交换当前列才增加一次成本。
+template=public int minSwap(int[] nums1, int[] nums2) {\n    int n = nums1.length;\n    int keep = 0;\n    int swap = 1;\n    int inf = n + 1;\n    for (int i = 1; i < n; ++i) {\n        boolean same = nums1[i] > nums1[i - 1] && nums2[i] > nums2[i - 1];\n        boolean cross = nums1[i] > nums2[i - 1] && nums2[i] > nums1[i - 1];\n        int a = inf;\n        int b = inf;\n        if (same) {\n            a = keep;\n            b = Math.min(b, swap + 1);\n        }\n        if (cross) {\n            a = Math.min(a, swap);\n            b = Math.min(b, keep + 1);\n        }\n        keep = a;\n        swap = b;\n    }\n    int ans = Math.min(keep, swap);\n    if (ans == inf) {\n        return -1;\n    }\n    return ans;\n}
+case=1 3 5 4|1 2 3 7 => 1
+case=0 3 5 8 9|2 1 4 6 9 => 1
+case=1 2|2 3 => 0
+case=3|1 => 0
+case=1 1|1 1 => -1
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,0,200000); int[] b=in.ints(); in.range(b.length,1,100); for(int z:b) in.range(z,0,200000); in.check(a.length==b.length,"要求等长数组。"); return s.minSwap(a, b);
+%%
+    public int minSwap(int[] nums1, int[] nums2) { // 末列交换状态递推。
+        int n = nums1.length; // 记录两行共同列数。
+        //> t.row("第一行",nums1).row("第二行",nums2).step(START,"记录两行共同列数。");
+        int keep = 0; // 首列保持原状费用为零。
+        int swap = 1; // 首列交换需要一次。
+        int inf = n + 1; // 超过所有合法费用的值表示不可达。
+        for (int i = 1; i < n; ++i) { // 逐对考察相邻两列。
+            boolean same = nums1[i] > nums1[i - 1] && nums2[i] > nums2[i - 1]; // 两列交换状态相同可否递增。
+            boolean cross = nums1[i] > nums2[i - 1] && nums2[i] > nums1[i - 1]; // 两列交换状态相反可否递增。
+            //> t.var("列",i).var("同向可行",same).var("交叉可行",cross).step(UPDATE_VARIABLE,"两列交换状态相反可否递增。");
+            int a = inf; // 本列不换时尚无可行方案。
+            int b = inf; // 本列交换时也待确定。
+            //< t.quiz("可以让相邻两列都不换吗？",same,"两行原序都严格递增才行。").step(COMPARE,"两列可用相同的交换状态。");
+            if (same) { // 两列可用相同的交换状态。
+                a = keep; // 前列保持，本列也保持。
+                b = Math.min(b, swap + 1); // 前列交换，本列也交换。
+            }
+            if (cross) { // 还要考虑两列状态相反。
+                a = Math.min(a, swap); // 前列交换而本列不换。
+                b = Math.min(b, keep + 1); // 前列不换而本列交换。
+            }
+            keep = a; // 推进不交换的状态。
+            swap = b; // 推进交换的状态。
+            //> t.var("不换",keep).var("交换",swap).step(UPDATE_VARIABLE,"推进交换的状态。");
+        }
+        int ans = Math.min(keep, swap); // 末列两种选择取较少费用。
+        if (ans == inf) { // 两种末列状态均不可达。
+            //< t.step(RETURN_FUNCTION,"不存在严格递增方案。");
+            return -1; // 不存在严格递增方案。
+        }
+        //< t.var("ans",ans).step(RETURN_FUNCTION,"返回最少交换次数。");
+        return ans; // 返回最少交换次数。
+    }

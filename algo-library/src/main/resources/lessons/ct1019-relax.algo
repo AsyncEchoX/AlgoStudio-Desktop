@@ -1,0 +1,80 @@
+name=使网格图至少有一条有效路径的最小代价 · 逐轮松弛网格边
+topics=图论,栈队列与堆
+format=一行输入数字矩阵，同行数字用空格隔开，不同行用分号分隔。输出最少修改次数。
+lc=1368
+slug=minimum-cost-to-make-at-least-one-valid-path-in-a-grid
+difficulty=3
+boundary=演示网格为 1 至 5 行、1 至 5 列，只能在网格内上下左右移动，不能沿对角线前进。起点和终点重合时不需修改，终点本身的箭头不影响答案。
+scene=若一轮扫描只能确保多走一步的最优代价，最坏需要扫多少轮？
+pre=用当前已知的起点代价加上走向邻格的代价，可以为邻格找到一条候选路径。
+idea=起点距离置零，其余格用超过最大简单路径代价的数初始化。每轮依次扫描各格和有效邻格，只在能改进时覆盖邻格代价，整轮无变化则停止。
+proof=所有改进都由实际路径产生。第 t 轮后至少已覆盖所有不超过 t 步的路径。边权非负，删除重复顶点之间的环不增加代价，故存在至多 mn 减一步的最优路径，每个出发格只需考虑一次修改。
+vars=dist 为路径代价上界，changed 记录本轮是否改进，pos 和 to 分别表示出发和到达的格子编号。
+invariant=完成每轮扫描后，任何有限距离都能由一条路径实现，且距离不会增大。
+time=O((mn)²)。最多扫描 mn 减一轮，每轮检查每格的四个方向。
+space=O(mn)。使用一份距离数组和固定大小的方向表。
+mistakes=同一轮内可以利用刚写入的较短距离。不能只检查右和下，最优路径可能先向左或向上。
+pitch=我枚举所有可能的一步移动反复更新距离，无改进时提前结束，简单路径的长度给出轮数上界。
+template=public int minCost(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int size = m * n;\n    int[] dr = {0, 0, 1, -1};\n    int[] dc = {1, -1, 0, 0};\n    int[] dist = new int[size];\n    for (int i = 1; i < size; ++i) {\n        dist[i] = size;\n    }\n    for (int round = 1; round < size; ++round) {\n        boolean changed = false;\n        for (int pos = 0; pos < size; ++pos) {\n            int r = pos / n;\n            int c = pos % n;\n            for (int d = 0; d < 4; ++d) {\n                int u = r + dr[d];\n                int v = c + dc[d];\n                if (u >= 0 && u < m && v >= 0 && v < n) {\n                    int to = u * n + v;\n                    int w = grid[r][c] == d + 1 ? 0 : 1;\n                    if (dist[pos] + w < dist[to]) {\n                        dist[to] = dist[pos] + w;\n                        changed = true;\n                    }\n                }\n            }\n        }\n        if (!changed) {\n            break;\n        }\n    }\n    return dist[size - 1];\n}
+case=1 1;4 2 => 1
+case=1 1 3;3 2 2;1 1 4 => 0
+case=4 => 0
+case=2 2 2 2 => 3
+case=1 2;4 3 => 1
+case=1 1 1 1;2 2 2 2;1 1 1 1;2 2 2 2 => 3
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 5 && a[0].length <= 5, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 1, 4);  return s.minCost(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minCost(int[][] grid) { // 起点距离置零，其余格用超过最大简单路径代价的数初始化。每轮依次扫描各格和有效邻格，只在能改进时覆盖邻格代价，整轮无变化则停止。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "若一轮扫描只能确保多走一步的最优代价，最坏需要扫多少轮？");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int size = m * n; // 以行优先顺序给所有格子编号。
+        //> __view.begin("").scalar("m",m).scalar("n",n).scalar("size",size).show().step(UPDATE_VARIABLE, "以行优先顺序给所有格子编号。");
+        int[] dr = {0, 0, 1, -1}; // 按右、左、下、上记录行变化。
+        //> __view.begin("").lane("dr",ARRAY,dr).show().step(UPDATE_VARIABLE, "按右、左、下、上记录行变化。");
+        int[] dc = {1, -1, 0, 0}; // 同样顺序记录列变化。
+        //> __view.begin("").lane("dc",ARRAY,dc).show().step(UPDATE_VARIABLE, "同样顺序记录列变化。");
+        int[] dist = new int[size]; // 起点编号为零，初始代价为零。
+        //> __view.begin("").lane("dist",ARRAY,dist).show().step(UPDATE_VARIABLE, "起点编号为零，初始代价为零。");
+        for (int i = 1; i < size; ++i) { // 其余格尚没有已知路径。
+            dist[i] = size; // 用大于简单路径上界的值表示未知。
+            //> __view.begin("").lane("dist",ARRAY,dist,"i",i).show().step(WRITE, "用大于简单路径上界的值表示未知。");
+        }
+        for (int round = 1; round < size; ++round) { // 简单路径至多经过格子总数减一条边。
+        //> __view.begin("").scalar("round",round).scalar("size",size).show().step(ENTER_LOOP, "简单路径至多经过格子总数减一条边。");
+            boolean changed = false; // 本轮尚未改进距离。
+            //> __view.begin("").scalar("changed",changed).show().step(UPDATE_VARIABLE, "本轮尚未改进距离。");
+            for (int pos = 0; pos < size; ++pos) { // 扫描每个出发位置。
+            //> __view.begin("").lane("dist",ARRAY,dist,"pos",pos).show().step(ENTER_LOOP, "扫描每个出发位置。");
+                int r = pos / n; // 还原行号。
+                int c = pos % n; // 还原列号。
+                //> __view.begin("").grid("grid",grid,r,c).show().step(UPDATE_VARIABLE, "还原列号。");
+                for (int d = 0; d < 4; ++d) { // 尝试所有四个方向。
+                    int u = r + dr[d]; // 计算邻格行号。
+                    int v = c + dc[d]; // 计算邻格列号。
+                    if (u >= 0 && u < m && v >= 0 && v < n) { // 邻格在棋盘内吗？
+                        int to = u * n + v; // 计算邻格编号。
+                        int w = grid[r][c] == d + 1 ? 0 : 1; // 顺着出发格箭头免费，改向花费一。
+                        //> __view.begin("").grid("grid",grid,r,c).scalar("d",d).scalar("w",w).scalar("to",to).show().step(UPDATE_VARIABLE, "顺着出发格箭头免费，改向花费一。");
+                        //< __view.begin("").lane("dist",ARRAY,dist,"pos",pos,"to",to).scalar("w",w).show().step(COMPARE, "通过这条边能减少修改次数吗？");
+                        if (dist[pos] + w < dist[to]) { // 通过这条边能减少修改次数吗？
+                            dist[to] = dist[pos] + w; // 记录更低的候选代价。
+                            //> __view.begin("").lane("dist",ARRAY,dist,"pos",pos,"to",to).show().step(WRITE, "记录更低的候选代价。");
+                            changed = true; // 至少改进了一项。
+                            //> __view.begin("").scalar("changed",changed).show().step(UPDATE_VARIABLE, "至少改进了一项。");
+                        }
+                    }
+                }
+            }
+            //< __view.begin("").scalar("changed",changed).show().step(COMPARE, "所有边都已无法改进吗？");
+            if (!changed) { // 所有边都已无法改进吗？
+                //< __view.begin("").scalar("round",round).show().step(EXIT_LOOP, "代价表已稳定。");
+                break; // 代价表已稳定。
+            }
+        }
+        //< __view.begin("").lane("dist",ARRAY,dist).show().step(RETURN_FUNCTION, "返回终点所需的最少修改数。");
+        return dist[size - 1]; // 返回终点所需的最少修改数。
+    }

@@ -2823,6 +2823,47 @@ public final class RandomInputs {
             case "ct1008-dfs" -> line(values(length(),0,1));
             case "ct1009-path" -> line(values(length(),0,6));
             case "ct1010-prefix" -> { int lo=pick(0,40); yield lines(lo,lo+pick(0,60)); }
+            case "ct1013-need" -> {
+                int[] a = values(length(),0,5);
+                Arrays.sort(a);
+                yield line(a);
+            }
+            case "ct1018-dp" -> {
+                int[] a=new int[7], b=new int[7];
+                for(int i=0;i<a.length;++i){
+                    a[i]=2*i; b[i]=2*i+3;
+                    if(pick(0,1)==1){ int z=a[i]; a[i]=b[i]; b[i]=z; }
+                }
+                yield lines(line(a),line(b));
+            }
+            case "ct1020-factor" -> number(2,40);
+            case "ct1012-condition" -> {
+                int cap = pick(1, 4), size = 0;
+                var steps = new StringJoiner(";");
+                for (int i = 0; i < 8; i++) {
+                    int t = pick(0, 2);
+                    if (t == 0) {
+                        steps.add("0 " + pick(-9, 9));
+                        if (size == cap) steps.add("1 0");
+                        else size++;
+                    } else if (t == 1) {
+                        steps.add("1 0");
+                        if (size == 0) steps.add("0 " + pick(-9, 9));
+                        else size--;
+                    } else steps.add("2 0");
+                }
+                yield lines(cap, steps.toString());
+            }
+            case "ct1014-cycle" -> lines(line(values(8, 0, 1)), pick(1, 1000000000));
+            case "ct1019-deque" -> {
+                int[][] gridMap = new int[pick(2, 5)][pick(2, 5)];
+                for (int[] row : gridMap) for (int i = 0; i < row.length; i++) row[i] = pick(1, 4);
+                yield grid(gridMap);
+            }
+            case "ct1011-streak" -> { int[] a=values(3,1,8); String b=line(a); yield lines(b+" "+b+" "+line(values(3,1,8)),3,pick(2,3)); }
+            case "ct1015-min-stack-delta" -> sample("min-stack");
+            case "ct1016-append" -> lines("X "+word("ab ",6)+"____",8);
+            case "ct1017-stack" -> "["+pick(-99,90)+",["+pick(-90,90)+",[]],"+pick(1,9)+"]";
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

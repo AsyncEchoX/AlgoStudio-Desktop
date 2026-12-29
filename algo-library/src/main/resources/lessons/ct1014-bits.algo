@@ -1,0 +1,56 @@
+name=N 天后的牢房 · 位运算与十四天周期
+topics=哈希表,技巧
+format=第一行输入空格分隔的八个状态，第二行输入天数。输出八个整数的数组。
+lc=957
+slug=prison-cells-after-n-days
+difficulty=2
+boundary=第一行恰有八个零或一，第二行天数为 1 至 1000000000。初始两端可能有人。当天的所有判断必须读取前一天的邻居状态，不能在同一天里连锁更新。
+scene=把八间房并排放入一个字节，两次移位可以同时对齐六组左右邻居。
+pre=异或在两个输入位不同的地方为一。一次更新后，两个端点都为零，内部只有六个自由位。
+idea=初始状态按下标装入八位整数。保留第一天，再把余下天数对十四取余。每次左右移一位并异或，在六个内部位上取反，用掩码清除端点。最后逐位拆回数组。
+proof=第一天后状态必为两端为零的六十四种之一。可穷举验证十四步复原这一有限恒等式，依次把零至六十三左移一位作为起点，各按邻居相等规则更新十四次，终值全部等于起点。因此第一天之后任意整段十四天都可略去。
+vars=mask 的第 i 位保存第 i 间状态，steps 是压缩后的演化次数，diff 标出左右邻居不同的位置。
+invariant=每轮更新后，mask 对应同步演化得到的八位状态，最低位和最高位均为零。
+time=O(1)。八间房固定，最多执行十四次位运算更新。
+space=O(1)。仅用常数个整数，返回数组大小固定。
+mistakes=先扣除第一天再取余。内部位掩码是一百二十六，必须同时去掉左右端点和移位溢出位。
+pitch=我利用固定八间房在首日之后十四步复原的性质缩短天数，借助移位与异或同时更新所有房间。
+template=public int[] prisonAfterNDays(int[] cells, int days) {\n    int n = cells.length;\n    int mask = 0;\n    for (int i = 0; i < n; ++i) {\n        mask |= cells[i] << i;\n    }\n    int steps = 1 + (days - 1) % 14;\n    for (int d = 0; d < steps; ++d) {\n        int diff = (mask << 1) ^ (mask >> 1);\n        mask = (diff ^ 126) & 126;\n    }\n    int[] out = new int[n];\n    for (int i = 0; i < n; ++i) {\n        out[i] = (mask >> i) & 1;\n    }\n    return out;\n}
+case=0 0 0 0 0 0 0 0|1 => [0, 1, 1, 1, 1, 1, 1, 0]
+case=0 1 0 1 1 0 0 1|7 => [0, 0, 1, 1, 0, 0, 0, 0]
+case=1 0 0 1 0 0 1 0|1000000000 => [0, 0, 1, 1, 1, 1, 1, 0]
+case=1 1 1 1 1 1 1 1|14 => [0, 0, 0, 0, 0, 0, 0, 0]
+case=1 0 0 0 0 0 0 1|15 => [0, 0, 1, 1, 1, 1, 0, 0]
+run=int[] cells=in.ints(); in.check(cells.length>=8 && cells.length<=8,"数据尺寸无效。"); for(int x:cells) in.range(x,0,1); int days=in.range(in.num(),1,1000000000); return s.prisonAfterNDays(cells,days);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] prisonAfterNDays(int[] cells, int days) { // 初始状态按下标装入八位整数。保留第一天，再把余下天数对十四取余。每次左右移一位并异或，在六个内部位上取反，用掩码清除端点。最后逐位拆回数组。
+        //< __view.begin("").lane("cells",ARRAY,cells).show().quiz("输入数组长度是多少？", cells.length, "按输入顺序逐个计数。").step(START, "把八间房并排放入一个字节，两次移位可以同时对齐六组左右邻居。");
+        int n = cells.length; // 读取元素个数。
+        //> __view.begin("").lane("cells",ARRAY,cells).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        int mask = 0; // 为当前快照准备一个整数。
+        //> __view.begin("").scalar("mask",mask).show().step(UPDATE_VARIABLE, "为当前快照准备一个整数。");
+        for (int i = 0; i < n; ++i) { // 将第 i 间房对应到第 i 位。
+        //> __view.begin("").lane("cells",ARRAY,cells,"i",i).show().step(ENTER_LOOP, "将第 i 间房对应到第 i 位。");
+            mask |= cells[i] << i; // 记录这一位的占用情况。
+            //> __view.begin("").scalar("mask",mask).scalar("i",i).show().step(UPDATE_VARIABLE, "记录这一位的占用情况。");
+        }
+        int steps = 1 + (days - 1) % 14; // 保留第一天，再略去十四天的完整周期。
+        //> __view.begin("").scalar("days",days).scalar("steps",steps).show().step(UPDATE_VARIABLE, "保留第一天，再略去十四天的完整周期。");
+        for (int d = 0; d < steps; ++d) { // 每轮同步更新整排牢房。
+        //> __view.begin("").scalar("d",d).scalar("mask",mask).show().step(ENTER_LOOP, "每轮同步更新整排牢房。");
+            int diff = (mask << 1) ^ (mask >> 1); // 左右邻居不同的位置为一。
+            //> __view.begin("").scalar("diff",diff).scalar("mask",mask).show().step(UPDATE_VARIABLE, "左右邻居不同的位置为一。");
+            mask = (diff ^ 126) & 126; // 仅保留内部六位上的相等位置。
+            //> __view.begin("").scalar("mask",mask).show().step(UPDATE_VARIABLE, "仅保留内部六位上的相等位置。");
+        }
+        int[] out = new int[n]; // 准备拆回八个状态。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "准备拆回八个状态。");
+        for (int i = 0; i < n; ++i) { // 依次查看每一位。
+        //> __view.begin("").scalar("i",i).scalar("mask",mask).show().step(ENTER_LOOP, "依次查看每一位。");
+            out[i] = (mask >> i) & 1; // 将当前位还原为零或一。
+            //> __view.begin("").lane("out",RESULT,out,"i",i).show().step(WRITE, "将当前位还原为零或一。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回指定天数后的八间牢房。");
+        return out; // 返回指定天数后的八间牢房。
+    }

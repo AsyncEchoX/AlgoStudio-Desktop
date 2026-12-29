@@ -1,0 +1,85 @@
+name=迷你语法分析器 · 显式栈逐层封装
+topics=栈队列与堆
+format=一行输入无空白的嵌套表达式。方法返回对象，课堂入口遍历其整数或子列表并输出无空格的规范文本。
+boundary=课堂长度为 1 至 80，整数范围为负一百万到一百万。支持单个整数、负数及空列表。空输入、缺项、括号不配对均拒绝。
+template=public static class NestedInteger {\n    public NestedInteger(Integer... x) { value=x.length==0 ? null : x[0]; }\n    private final Integer value;\n    private final List<NestedInteger> parts=new ArrayList<>();\n    public boolean isInteger() { return value!=null; }\n    public Integer getInteger() { return value; }\n    public List<NestedInteger> getList() { return parts; }\n    public void add(NestedInteger item) { parts.add(item); }\n}\npublic NestedInteger deserialize(String text) {\n    Deque<NestedInteger> pending=new ArrayDeque<>();\n    pending.push(new NestedInteger());\n    int i=0;\n    while (i<text.length()) {\n        char ch=text.charAt(i);\n        if (ch=='[') {\n            pending.push(new NestedInteger());\n            i++;\n        } else if (ch==']') {\n            NestedInteger item=pending.pop();\n            pending.peek().add(item);\n            i++;\n        } else if (ch==',') {\n            i++;\n        } else {\n            int start=i;\n            if (ch=='-') {\n                i++;\n            }\n            while (i<text.length() && Character.isDigit(text.charAt(i))) {\n                i++;\n            }\n            int value=Integer.parseInt(text.substring(start,i));\n            pending.peek().add(new NestedInteger(value));\n        }\n    }\n    return pending.peek().getList().get(0);\n}
+lc=385
+difficulty=2
+slug=mini-parser
+scene=打开一个新列表时，它还没有填完，不能把其中的整数直接放进外层。等到读完右括号，才把整个子列表当成一个元素交给上一层。
+pre=栈顶对应最内层尚未闭合的列表。题目提供的节点既能表示整数，也能保存一个有序的节点序列。
+idea=先压入用于接收唯一根节点的外层容器。左括号创建列表并压栈，右括号弹出完整列表并追加到上一层。遇到数字时一次读取带符号的整个整数，直接加入当前层。
+proof=开始时只有辅助容器。数字产生完整叶子，闭合列表产生完整子树，两者始终加入最近未闭合的父层，保持输入顺序。合法输入结束时所有括号配对，辅助容器里恰有完整根对象。
+vars=pending 是待闭合列表的栈，i 是读取位置，start 是整数起点，value 为解析值，item 是刚刚闭合的列表。
+invariant=扫描任何前缀后，栈从底向上对应辅助容器及所有未匹配左括号。各层仅收纳已经完整读完的直属孩子。
+time=O(n)，每个字符消费一次，每个节点加入父层一次。传递子列表时使用对象引用或移动其所有权。
+space=除 O(n) 的结果树外，栈占 O(h)，h 为嵌套深度。读取最长整数片段还会临时使用与其长度成正比的空间。
+mistakes=闭合空列表也要追加节点。解析多位数时应让下标停在分隔符处，不能再无条件前进一步。
+pitch=用栈记录尚未完成的列表，再加一层辅助容器，这样根是整数还是列表都走相同的流程。
+case=[12,[-3,[]],0] => [12,[-3,[]],0]
+case=324 => 324
+case=[] => []
+case=-1000000 => -1000000
+case=[[],[1],[2,3]] => [[],[1],[2,3]]
+case=[-0,001] => [0,1]
+run=String text=in.line(); int n=text.length(); in.check(n>0 && n<=80,"请输入长度至多 80 的嵌套整数。"); int nesting=0; boolean need=true; for (int i=0;i<n;) { char ch=text.charAt(i); if(need) { if(ch=='[') { nesting++; i++; } else if(ch==']' && i>0 && text.charAt(i-1)=='[') { nesting--; need=false; i++; } else { if(ch=='-') i++; int start=i; int value=0; while(i<n && text.charAt(i)>='0' && text.charAt(i)<='9') { value=value*10+(text.charAt(i)-'0'); in.range(value,0,1000000); i++; } in.check(i>start,"此处需要整数或列表。"); need=false; } } else { in.check(nesting>0 && (ch==',' || ch==']'),"列表元素之间用逗号隔开，末尾用右方括号。"); if(ch==',') need=true; else nesting--; i++; } } in.check(!need && nesting==0,"请补全列表。"); class Render { String show(Solution.NestedInteger x){ if(x.isInteger()) return String.valueOf(x.getInteger()); StringJoiner a=new StringJoiner(",","[","]"); for(var item:x.getList()) a.add(show(item)); return a.toString(); } } return new Render().show(s.deserialize(text));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public static class NestedInteger { // 提供题目要求的整数或列表节点。
+        public NestedInteger(Integer... x) { value=x.length==0 ? null : x[0]; } // 传整数创建叶节点，不传参数时创建空列表。
+        private final Integer value; // 缺省的数值表示列表节点。
+        private final List<NestedInteger> parts=new ArrayList<>(); // 孩子按加入顺序排列。
+        public boolean isInteger() { return value!=null; } // 判断此节点是整数还是列表。
+        public Integer getInteger() { return value; } // 在整数节点读取数值。
+        public List<NestedInteger> getList() { return parts; } // 在列表节点读取孩子。
+        public void add(NestedInteger item) { parts.add(item); } // 追加一个完整子节点。
+    }
+    public NestedInteger deserialize(String text) { // 将一个合法表达式解析为嵌套对象。
+        //< __view.begin("").lane("text", STRING, text).show().step(START, "建立待完成列表栈。");
+        Deque<NestedInteger> pending=new ArrayDeque<>(); // 建立待完成列表栈。
+        pending.push(new NestedInteger()); // 最底层临时容器接收唯一根对象。
+        //> __view.begin("").scalar("pending.size()", pending.size()).lane("text", STRING, text).show().step(PUSH, "最底层临时容器接收唯一根对象。");
+        int i=0; // 从表达式首字符开始读取。
+        //> __view.begin("").scalar("i", i).lane("text", STRING, text, "i", i).show().step(WRITE, "从表达式首字符开始读取。");
+        //< __view.begin("").scalar("i", i).lane("text", STRING, text).show().step(COMPARE, "检查是否还有待读的字符。");
+        while (i<text.length()) { // 检查是否还有待读的字符。
+            char ch=text.charAt(i); // 读取当前字符以区分处理方式。
+            //> __view.begin("").scalar("i", i).lane("text", STRING, text, "i", i).scalar("ch", ch).scalar("pending.size()", pending.size()).show().step(READ, "读取当前字符以区分处理方式。");
+            //< __view.begin("").scalar("ch", ch).scalar("i", i).show().step(COMPARE, "左括号开启下一层列表。");
+            if (ch=='[') { // 左括号开启下一层列表。
+                pending.push(new NestedInteger()); // 让新的空列表接收后续元素。
+                //> __view.begin("").lane("text", STRING, text, "i", i).scalar("pending.size()", pending.size()).show().quiz("算上辅助容器，当前有几个列表在栈里？", pending.size(), "让新的空列表接收后续元素。").step(PUSH, "让新的空列表接收后续元素。");
+                i++; // 越过左括号。
+                //> __view.begin("").scalar("i", i).scalar("pending.size()", pending.size()).show().step(MOVE_POINTER, "越过左括号。");
+            } else if (ch==']') { // 最内层列表的内容已经完整。
+                NestedInteger item=pending.pop(); // 取出已经闭合的列表。
+                //> __view.begin("").scalar("pending.size()", pending.size()).scalar("i", i).show().step(POP, "取出已经闭合的列表。");
+                pending.peek().add(item); // 把完整列表作为一个孩子交给上一层。
+                //> __view.begin("").scalar("pending.size()", pending.size()).scalar("i", i).show().step(INSERT, "把完整列表作为一个孩子交给上一层。");
+                i++; // 越过右括号。
+                //> __view.begin("").scalar("i", i).scalar("pending.size()", pending.size()).show().step(MOVE_POINTER, "越过右括号。");
+            } else if (ch==',') { // 分隔符没有对应的节点。
+                i++; // 移向同层的下一项。
+                //> __view.begin("").scalar("i", i).scalar("pending.size()", pending.size()).show().step(MOVE_POINTER, "移向同层的下一项。");
+            } else { // 其余合法起始字符只能是负号或数字。
+                int start=i; // 记住包括负号在内的起始位置。
+                //> __view.begin("").lane("text", STRING, text, "i", i).scalar("start", start).show().step(WRITE, "记住包括负号在内的起始位置。");
+                //< __view.begin("").scalar("ch", ch).scalar("start", start).show().step(COMPARE, "识别可选负号。");
+                if (ch=='-') { // 识别可选负号。
+                    i++; // 把读指针移到首位数字。
+                    //> __view.begin("").lane("text", STRING, text, "i", i).scalar("i", i).scalar("start", start).show().step(MOVE_POINTER, "把读指针移到首位数字。");
+                }
+                //< __view.begin("").scalar("i", i).scalar("start", start).lane("text", STRING, text).show().step(COMPARE, "读取整个连续数字段。");
+                while (i<text.length() && Character.isDigit(text.charAt(i))) { // 读取整个连续数字段。
+                    i++; // 把这一位包含进整数片段。
+                    //> __view.begin("").scalar("i", i).scalar("start", start).show().step(MOVE_POINTER, "把这一位包含进整数片段。");
+                }
+                int value=Integer.parseInt(text.substring(start,i)); // 将左闭右开的整段文本解析成整数。
+                //> __view.begin("").scalar("start", start).scalar("i", i).scalar("value", value).show().step(WRITE, "将左闭右开的整段文本解析成整数。");
+                pending.peek().add(new NestedInteger(value)); // 整数节点已经完整，可以立即接到当前层。
+                //> __view.begin("").scalar("value", value).scalar("pending.size()", pending.size()).scalar("i", i).show().step(INSERT, "整数节点已经完整，可以立即接到当前层。");
+            }
+        }
+        //< __view.begin("").scalar("pending.size()", pending.size()).scalar("i", i).show().step(RETURN_FUNCTION, "返回辅助容器收集的唯一对象。");
+        return pending.peek().getList().get(0); // 返回辅助容器收集的唯一对象。
+    }

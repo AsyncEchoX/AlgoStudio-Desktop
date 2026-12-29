@@ -1,0 +1,59 @@
+name=分割数组为连续子序列 · 按连续段维护短链数量
+topics=贪心,技巧
+lc=659
+slug=split-array-into-consecutive-subsequences
+difficulty=2
+format=一行输入非递减的整数数组。能分成若干长度至少为三的连续整数子序列则输出 true，否则输出 false。
+scene=有两条长度不足三的链和一条完整链等待四，手头只有两个四时应先延续哪些链。
+pre=能把有序数组的相同值合并为一段，理解长度一和长度二的链不能提前结束。
+idea=每个不同值整批处理，先延长全部短链，再尽量延长已合格的链，剩余数值各自开始一条新链。
+proof=短链若不续接就必定失败。剩余元素若被用作新链而旧长链结束，可把新链拼接到旧长链，因此优先延长旧长链不会破坏可行性。
+vars=one、two、many 分别记录以上一个值结束、长度为一、二和至少三的链数。
+invariant=每个数值处理后，已经结束的链全都合法，未结束链中只需保证两类短链在下一组得到延长。
+time=O(n)，每个元素只属于一个相等值段。
+space=O(1)，只维护三类尾链数量和段边界。
+boundary=相邻不同值有缺口时长链可以结束，但若还有短链就必须失败。扫描结束也要检查短链。
+mistakes=更新时保留旧 one 和 two 的含义，不能让同一批数把一条链连续延长两次。
+pitch=我按相同值整批处理，先满足所有短链的硬性需求，再延长旧长链，最后才新开链，只用三个计数器。
+template=public boolean isPossible(int[] nums) {\n    int n = nums.length;\n    int one = 0;\n    int two = 0;\n    int many = 0;\n    int i = 0;\n    while (i < n) {\n        int j = i + 1;\n        while (j < n && nums[j] == nums[i]) {\n            ++j;\n        }\n        if (i > 0 && nums[i] != nums[i - 1] + 1) {\n            if (one + two > 0) {\n                return false;\n            }\n            many = 0;\n        }\n        int free = j - i - one - two;\n        if (free < 0) {\n            return false;\n        }\n        int extend = Math.min(free, many);\n        many = two + extend;\n        two = one;\n        one = free - extend;\n        i = j;\n    }\n    return one + two == 0;\n}
+case=1 2 3 3 4 5 => true
+case=1 2 3 3 4 4 5 5 => true
+case=1 2 3 4 4 5 => false
+case=1 2 => false
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,-1000,1000); for(int i=1;i<a.length;++i) in.check(a[i]>=a[i-1],"数组应非递减。"); return s.isPossible(a);
+%%
+    public boolean isPossible(int[] nums) { // 按连续段维护短链数量。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int one = 0; // 末尾只有一个数的链。
+        int two = 0; // 末尾长度为二的链。
+        int many = 0; // 已经达到长度要求的链。
+        int i = 0; // 从首段开始。
+        while (i < n) { // 按相同值分段。
+            int j = i + 1; // 寻找段尾后一位。
+            while (j < n && nums[j] == nums[i]) { // 把所有相同值放在同一段。
+                ++j; // 扩展当前段。
+            }
+            if (i > 0 && nums[i] != nums[i - 1] + 1) { // 遇到缺失数值。
+                if (one + two > 0) { // 短链不能跨越缺口。
+                    //< t.step(RETURN_FUNCTION,"有链被迫提前结束。");
+                    return false; // 有链被迫提前结束。
+                }
+                many = 0; // 以前的长链全部结束。
+            }
+            int free = j - i - one - two; // 先扣除两类短链必需的数量。
+            //< t.quiz("当前值的数量足够延续所有短链吗？",free>=0,"每条短链都必须拿到一个当前值。").step(COMPARE,"确认这一批足够延长短链。");
+            if (free < 0) { // 确认这一批足够延长短链。
+                //< t.step(RETURN_FUNCTION,"存在未能延长的短链。");
+                return false; // 存在未能延长的短链。
+            }
+            int extend = Math.min(free, many); // 剩余份额优先延长旧长链。
+            many = two + extend; // 长度二的链也刚刚达标。
+            two = one; // 原单元素链变为双元素链。
+            one = free - extend; // 多余元素开始新链。
+            //> t.row("数组",nums).focus(i).var("单项",one).var("双项",two).var("完整",many).step(UPDATE_VARIABLE,"多余元素开始新链。");
+            i = j; // 推进到下一个不同值。
+        }
+        //< t.var("短链数",one+two).step(RETURN_FUNCTION,"末尾不能留下短链。");
+        return one + two == 0; // 末尾不能留下短链。
+    }

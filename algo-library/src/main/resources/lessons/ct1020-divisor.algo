@@ -1,0 +1,45 @@
+name=只有两个键的键盘 · 枚举最后一次复制前的长度
+topics=动态规划,数学
+lc=650
+slug=2-keys-keyboard
+difficulty=2
+format=输入一个正整数 n，输出从一个 A 开始只用全选复制和粘贴得到恰好 n 个 A 的最少步数。
+scene=如果最后一次复制发生在屏幕有两个字符时，要得到六个字符还需要多少次粘贴。
+pre=能用整除判断一个长度是否可由另一个长度经一次复制和若干粘贴得到。
+idea=令 dp[i] 为得到 i 个字符的最少操作。枚举最后一次复制时已有的字符数 j，仅当 j 整除 i 才能转移。
+proof=最优方案最后一次复制后只会粘贴，且至少粘贴一次。因此 j 是 i 的真因子，该段费用为 i 除以 j。更早的操作取最优即可。
+vars=dp 存放各个目标长度的最低费用，factor 表示最后一段的长度倍率。
+invariant=轮到复制长度 j 时，所有真因子已经向它传递了费用，所以 dp[j] 已经最优。
+time=O(n log n)，对每个复制长度枚举不超过目标的所有倍数。
+space=O(n)，保存各长度的最少步数。
+boundary=长度一的费用是零，质数只能从长度一进行最后一次复制。
+mistakes=最后一段的乘数已经包含一次复制，不能把粘贴次数与乘数混为一谈。
+pitch=我按最后一次复制时的屏幕长度分类，只考虑真因子，并把最后一段的完整操作费用加到更小规模的最优值上。
+template=public int minSteps(int n) {\n    int[] dp = new int[n + 1];\n    for (int i = 2; i <= n; ++i) {\n        dp[i] = i;\n    }\n    for (int j = 2; j < n; ++j) {\n        for (int i = 2 * j; i <= n; i += j) {\n            int factor = i / j;\n            int candidate = dp[j] + factor;\n            if (candidate < dp[i]) {\n                dp[i] = candidate;\n            }\n        }\n    }\n    return dp[n];\n}
+case=6 => 5
+case=1 => 0
+case=3 => 3
+case=12 => 7
+case=9 => 6
+run=int a=in.range(in.num(),1,1000); return s.minSteps(a);
+%%
+    public int minSteps(int n) { // 枚举最后一次复制前的长度。
+        int[] dp = new int[n + 1]; // 从长度一的零费用开始。
+        //> t.row("目标",new int[]{n}).step(START,"从长度一的零费用开始。");
+        for (int i = 2; i <= n; ++i) { // 先为每个目标设一个可行费用。
+            dp[i] = i; // 从一个字符直接复制粘贴。
+        }
+        for (int j = 2; j < n; ++j) { // 枚举最后一次复制时的其他可能长度。
+            for (int i = 2 * j; i <= n; i += j) { // 只遍历复制长度的整倍数。
+                int factor = i / j; // 最后一段含一次复制和倍率减一次粘贴。
+                //< t.quiz("从此长度扩张能严格减少步数吗？",dp[j]+factor<dp[i],"此前最小值和分段扩张的总成本比较。").step(COMPARE,"计算分段扩张成本。");
+                int candidate = dp[j] + factor; // 计算分段扩张成本。
+                if (candidate < dp[i]) { // 检查是否优于已有方案。
+                    dp[i] = candidate; // 记录更省步骤的方案。
+                    //> t.var("目标长度",i).var("复制长度",j).var("最少步数",dp[i]).step(UPDATE_VARIABLE,"记录更省步骤的方案。");
+                }
+            }
+        }
+        //< t.var("最少步数",dp[n]).step(RETURN_FUNCTION,"读取目标长度的最优代价。");
+        return dp[n]; // 读取目标长度的最优代价。
+    }

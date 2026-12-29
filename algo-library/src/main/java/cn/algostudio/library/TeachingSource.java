@@ -130,6 +130,9 @@ final class TeachingSource {
             case "ct970-bst-morris" -> "bst-morris";
             case "ct970-valid-bst" -> "valid-bst";
             case "ct970-bst-stack" -> "bst-stack";
+            case "ct1015-min-stack-delta" -> "min-stack-delta";
+            case "ct1015-min-stack" -> "min-stack";
+            case "ct1015-min-stack-pairs" -> "min-stack-pairs";
             default -> id;
         };
     }

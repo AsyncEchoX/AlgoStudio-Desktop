@@ -1,0 +1,49 @@
+name=重复至少 K 次且长度为 M 的模式 · 错位比较的连续长度
+topics=数组与双指针
+format=第一行输入数组，第二行输入块长 m，第三行输入重复次数 k。输出 true 或 false。
+boundary=数组有 2 至 100 项，每项及 m 在 1 至 100 之间，k 在 2 至 100 之间。长度不足直接返回 false。
+template=public boolean containsPattern(int[] arr, int m, int k) {\n    int need=m*(k-1);\n    int streak=0;\n    for (int i=m; i<arr.length; i++) {\n        if (arr[i]==arr[i-m]) {\n            streak++;\n        } else {\n            streak=0;\n        }\n        if (streak>=need) {\n            return true;\n        }\n    }\n    return false;\n}
+lc=1566
+difficulty=1
+slug=detect-pattern-of-length-m-repeated-k-or-more-times
+scene=把数组向右错开两位再与原数组比较。连续四对相等，就说明有三块长度为二的相同片段相连。
+pre=相邻两块的同一列下标相差块长 m。连续匹配的长度在失配时立即清零。
+idea=从第 m 个下标起与前方相距 m 的元素比较，每次相等就延长记录，否则重新计数。达到 m 乘以 k 减一的阈值就返回成功。
+proof=若存在 k 个相同块，除首块外的每个元素都等于前一块的同列元素，产生连续的 m(k−1) 对相等。反过来，这么长的匹配段加上前方的 m 项正好能划成 k 个块，相邻块逐列相等，所以全部相同。
+vars=need 是所需的匹配长度，streak 是以当前位置结尾的连续匹配长度，i 为较靠后的下标。
+invariant=每轮比较之后，streak 恰为所有以 i 结尾、且各项均等于其前方第 m 项的区间中最长的长度。
+time=O(n)，n 为数组长度，每个可比较位置只访问一次。
+space=O(1)，只保留阈值、下标和连续长度。
+mistakes=不能累计散落的相等对，失配会截断当前连续区间。第一块没有前驱，无须计入阈值。
+pitch=将相邻块逐列相等转化成错开 m 位后连续相等，只需一次扫描。
+case=1 2 3 4 3 4 3 4|2|3 => true
+case=1 2 1 3 1 2|2|2 => false
+case=1 1 1 1|1|3 => true
+case=1 1|2|2 => false
+case=1 1 1 1|2|2 => true
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=100,"数量应为 2 至 100 项。"); for(int x:a) in.range(x,1,100); int m=in.range(in.num(),1,100); return s.containsPattern(a,m,in.range(in.num(),2,100));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean containsPattern(int[] arr, int m, int k) { // 判断是否出现足够多的连续重复块。
+        //< __view.begin("").lane("arr", ARRAY, arr).scalar("m", m).scalar("k", k).show().step(START, "第一块提供参照，后续每一块需要 m 次相等。");
+        int need=m*(k-1); // 第一块提供参照，后续每一块需要 m 次相等。
+        int streak=0; // 初始尚未匹配任何一对元素。
+        //> __view.begin("").scalar("need", need).scalar("streak", streak).scalar("m", m).scalar("k", k).show().quiz("连续多少次匹配就够了？", need, "初始尚未匹配任何一对元素。").step(WRITE, "初始尚未匹配任何一对元素。");
+        for (int i=m; i<arr.length; i++) { // 从具备前驱的位置开始移动。
+            //< __view.begin("").lane("arr", ARRAY, arr, "i", i).scalar("i", i).scalar("m", m).scalar("streak", streak).show().step(COMPARE, "核对当前项与上一块同一列。");
+            if (arr[i]==arr[i-m]) { // 核对当前项与上一块同一列。
+                streak++; // 此次匹配延长当前连续段。
+                //> __view.begin("").lane("arr", ARRAY, arr, "i", i).scalar("streak", streak).scalar("need", need).show().step(UPDATE_VARIABLE, "此次匹配延长当前连续段。");
+            } else { // 前后两项不同。
+                streak=0; // 失配截断此前所有匹配。
+                //> __view.begin("").lane("arr", ARRAY, arr, "i", i).scalar("streak", streak).show().step(WRITE, "失配截断此前所有匹配。");
+            }
+            //< __view.begin("").scalar("need", need).scalar("streak", streak).show().step(COMPARE, "检验是否已完成足够多的整块比较。");
+            if (streak>=need) { // 检验是否已完成足够多的整块比较。
+                //< __view.begin("").scalar("i", i).scalar("streak", streak).show().step(RETURN_FUNCTION, "连续相等覆盖了所需的全部块。");
+                return true; // 连续相等覆盖了所需的全部块。
+            }
+        }
+        //< __view.begin("").scalar("streak", streak).scalar("need", need).show().step(RETURN_FUNCTION, "没有足够长的连续匹配段。");
+        return false; // 没有足够长的连续匹配段。
+    }

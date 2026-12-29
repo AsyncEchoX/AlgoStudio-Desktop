@@ -1,0 +1,42 @@
+name=URL化 · 顺序追加编码
+topics=字符串
+format=首行原样输入可打印 ASCII 字符串，空串写 ""。下一行输入有效长度。输出替换后的文本。
+boundary=课堂限制输入最多 80 个字符，长度从零到整行长度。有效范围内的行首、行尾和连续空格全部编码，多余后缀忽略。
+template=public String replaceSpaces(String S, int length) {\n    StringBuilder out=new StringBuilder();\n    for (int i=0;i<length;i++) {\n        if (S.charAt(i)==' ') {\n            out.append("%20");\n        } else {\n            out.append(S.charAt(i));\n        }\n    }\n    return out.toString();\n}
+lc=103
+difficulty=1
+slug=string-to-url-lcci
+scene=地址栏里的连续两个空格各有含义，拆成单词再拼接会把它们合并。逐字符扫描能保留每个位置。
+pre=用可变缓冲区保存片段，最后一次性拼接，避免反复复制不断增长的字符串。
+idea=从左到右只访问有效前缀，遇到普通空格就写入三个字符的编码，其余字符原样追加。
+proof=空前缀的编码为空。每一步只在结果末尾补上当前字符的完整编码，已经写入的部分保持不变。处理完指定长度，缓冲区就是整个有效前缀的编码。
+vars=S 是原始输入，length 划定不参与替换的后缀起点，i 标记当前字符，out 保存编码。
+invariant=读取下标 i 之前，out 恰好对应前 i 个字符，既没有漏掉空格，也没有提前读入后缀。
+time=O(n)，n 是有效长度，每次追加至多三个字符，最终拼接也只需线性时间。
+space=O(n)，缓冲区至多保存 3n 个字符，最终字符串也占线性空间。
+mistakes=不要先去掉首尾空白，真实有效长度内的末尾空格同样需要替换。百分号也无需额外转义。
+pitch=按字符决定写一位还是三位，在有效长度处停止，连续空格自然得到连续编码。
+case=Mr John Smith____|13 => Mr%20John%20Smith
+case=a  b|4 => a%20%20b
+case=X Y|2 => X%20
+case=%20|3 => %20
+case=""|0 => ""
+run=String a=in.line(); in.check(a.length()<=80 && a.chars().allMatch(x->x>=32 && x<=126),"请输入至多 80 个可打印 ASCII 字符。"); return s.replaceSpaces(a,in.range(in.num(),0,a.length()));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public String replaceSpaces(String S, int length) { // 仅编码前 length 个有效字符。
+        //< __view.begin("").lane("S", STRING, S).scalar("length", length).show().step(START, "准备逐段追加结果。");
+        StringBuilder out=new StringBuilder(); // 准备逐段追加结果。
+        for (int i=0;i<length;i++) { // 仅扫描有效前缀。
+            //< __view.begin("").lane("S", STRING, S, "i", i).scalar("i", i).scalar("length", length).show().quiz("当前字符的下标是多少？", i, "判断当前原始字符是不是空格。").step(COMPARE, "判断当前原始字符是不是空格。");
+            if (S.charAt(i)==' ') { // 判断当前原始字符是不是空格。
+                out.append("%20"); // 一个空格对应完整的三字符序列。
+                //> __view.begin("").lane("S", STRING, S, "i", i).lane("out", STRING, out).show().step(WRITE, "一个空格对应完整的三字符序列。");
+            } else { // 遇到非空格字符。
+                out.append(S.charAt(i)); // 其他字符不作变动。
+                //> __view.begin("").lane("S", STRING, S, "i", i).lane("out", STRING, out).show().step(WRITE, "其他字符不作变动。");
+            }
+        }
+        //< __view.begin("").lane("out", STRING, out).show().step(RETURN_FUNCTION, "合并所有已经写出的片段。");
+        return out.toString(); // 合并所有已经写出的片段。
+    }

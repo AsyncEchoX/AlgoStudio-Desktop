@@ -1,0 +1,59 @@
+name=使序列递增的最小交换次数 · 相邻约束分段与互补选择
+topics=技巧,贪心
+lc=801
+slug=minimum-swaps-to-make-sequences-increasing
+difficulty=2
+format=分两行输入两个等长非负整数数组，输出使二者都严格递增的最少同列交换次数。无解时输出 -1。
+scene=把每一列是否交换写成零或一，观察两列之间仅允许交叉时这两个标记必须怎样变化。
+pre=理解两个二元选择之间可以要求相同、相反或不加限制，整段同时取反会保留所有相对约束。
+idea=若同向和交叉都可行，则相邻列互不约束，在此处分段。其余可行位置沿唯一关系延续标记，每段取标记一与标记零的较小数量。
+proof=每段固定首列后其他列均唯一确定，切换首列会让整段标记取反。分界两侧任何组合都合法，故各段独立取较少交换再求和最优。
+vars=length 是当前段长，bit 是假设段首不换时当前列标记，ones 是段内一的数量。
+invariant=已结算各段都有独立最优费用，当前段的两种可能代价始终为 ones 与 length 减 ones。
+time=O(n)，按顺序传播相邻关系。
+space=O(1)，只保存当前段统计和已结算代价。
+boundary=任一相邻列两种关系均不可行就无解，循环后还需结算最后一段。
+mistakes=只有两种关系都允许时才能切段，只有交叉关系时必须翻转标记而非固定交换当前列。
+pitch=我将列间关系化为相同或相反的约束链。遇到自由关系就切段，每段只比较一套标记及其整体取反的费用。
+template=public int minSwap(int[] nums1, int[] nums2) {\n    int n = nums1.length;\n    int length = 1;\n    int bit = 0;\n    int ones = 0;\n    int total = 0;\n    for (int i = 1; i < n; ++i) {\n        boolean same = nums1[i] > nums1[i - 1] && nums2[i] > nums2[i - 1];\n        boolean cross = nums1[i] > nums2[i - 1] && nums2[i] > nums1[i - 1];\n        if (same == false && cross == false) {\n            return -1;\n        }\n        if (same && cross) {\n            total += Math.min(ones, length - ones);\n            bit = 0;\n            ones = 0;\n            length = 1;\n        } else {\n            if (cross) {\n                bit = 1 - bit;\n            }\n            ones += bit;\n            ++length;\n        }\n    }\n    total += Math.min(ones, length - ones);\n    return total;\n}
+case=1 3 5 4|1 2 3 7 => 1
+case=0 3 5 8 9|2 1 4 6 9 => 1
+case=1 2|2 3 => 0
+case=3|1 => 0
+case=1 1|1 1 => -1
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,0,200000); int[] b=in.ints(); in.range(b.length,1,100); for(int z:b) in.range(z,0,200000); in.check(a.length==b.length,"要求等长数组。"); return s.minSwap(a, b);
+%%
+    public int minSwap(int[] nums1, int[] nums2) { // 相邻约束分段与互补选择。
+        int n = nums1.length; // 记录两行共同列数。
+        //> t.row("第一行",nums1).row("第二行",nums2).step(START,"记录两行共同列数。");
+        int length = 1; // 第一段从首列开始。
+        int bit = 0; // 先假设本段首列不换。
+        int ones = 0; // 统计这一假设下交换的列数。
+        int total = 0; // 累计已完成各段的最少交换。
+        for (int i = 1; i < n; ++i) { // 逐对考察相邻两列。
+            boolean same = nums1[i] > nums1[i - 1] && nums2[i] > nums2[i - 1]; // 两列交换状态相同可否递增。
+            boolean cross = nums1[i] > nums2[i - 1] && nums2[i] > nums1[i - 1]; // 两列交换状态相反可否递增。
+            //> t.var("列",i).var("同向可行",same).var("交叉可行",cross).step(UPDATE_VARIABLE,"两列交换状态相反可否递增。");
+            if (same == false && cross == false) { // 没有一种状态搭配能满足要求。
+                //< t.step(RETURN_FUNCTION,"相邻约束矛盾。");
+                return -1; // 相邻约束矛盾。
+            }
+            //< t.quiz("能在这两列之间断开约束吗？",same&&cross,"同向和交叉都合法时两侧才能独立选择。").step(COMPARE,"两类搭配均可行时切段。");
+            if (same && cross) { // 两类搭配均可行时切段。
+                total += Math.min(ones, length - ones); // 比较本段与整体取反后的费用。
+                bit = 0; // 下一段仍假设首列不换。
+                ones = 0; // 新段没有已交换的列。
+                length = 1; // 本列单独开段。
+            } else { // 只有一种相对状态可行。
+                if (cross) { // 必须与前列相反。
+                    bit = 1 - bit; // 翻转交换标记。
+                }
+                ones += bit; // 计入本列的交换。
+                ++length; // 段长度增加一。
+                //> t.var("段长",length).var("交换数",ones).step(UPDATE_VARIABLE,"段长度增加一。");
+            }
+        }
+        total += Math.min(ones, length - ones); // 补计最后一段费用。
+        //< t.var("total",total).step(RETURN_FUNCTION,"返回累计结果。");
+        return total; // 返回累计结果。
+    }

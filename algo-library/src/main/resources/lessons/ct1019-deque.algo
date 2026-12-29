@@ -1,0 +1,95 @@
+name=使网格图至少有一条有效路径的最小代价 · 零一广度优先搜索
+topics=图论,栈队列与堆
+format=一行输入数字矩阵，同行数字用空格隔开，不同行用分号分隔。输出最少修改次数。
+lc=1368
+slug=minimum-cost-to-make-at-least-one-valid-path-in-a-grid
+difficulty=3
+boundary=演示网格为 1 至 5 行、1 至 5 列，只能在网格内上下左右移动，不能沿对角线前进。起点和终点重合时不需修改，终点本身的箭头不影响答案。
+scene=同样都是走一步，顺着当前格的箭头免费，改变方向才要付费。
+pre=将每格视为顶点，有效邻格间建立有向边，按出发格箭头决定零或一的权重。
+idea=从左上角以零代价入队。每次取出队首未确定的格子，尝试降低四邻的代价。走原箭头的改进放到队首，其他改进放到队尾，首次确定终点即可返回。
+proof=任何重复顶点间的回路都可删去且不会增加非负代价，所以存在每格至多改一次的最优简单路径。对队列中的每个入队记录看其入队时的代价，零权插前、一权插后保持记录按代价有序，较差旧记录只会在该点确定后被忽略。因此首次确定终点时就是最优值。
+vars=dist 表示已知最小修改数，done 记录已确定的格子，q 保存待处理编号，w 是当前移动代价。
+invariant=每个首次确定的格子都有全局最小代价，尚未确定的记录中队首优先给出代价最低的候选。
+time=O(mn)。每格只正式展开一次，至多检查四条出边，每次成功改进仅插入一条记录。
+space=O(mn)。距离、确定标记和双端队列的大小均不超过顶点及边数的量级。
+mistakes=边权取决于出发格。首次入队时不要标为确定，后续可能出现代价更低的绕行。
+pitch=我按改不改箭头把边分为零和一，免费移动放队首，付费移动放队尾，首次弹出终点就得到最少修改数。
+template=public int minCost(int[][] grid) {\n    int m = grid.length;\n    int n = grid[0].length;\n    int size = m * n;\n    int[] dr = {0, 0, 1, -1};\n    int[] dc = {1, -1, 0, 0};\n    int[] dist = new int[size];\n    for (int i = 1; i < size; ++i) {\n        dist[i] = size;\n    }\n    int[] done = new int[size];\n    Deque<Integer> q = new ArrayDeque<>();\n    q.addLast(0);\n    while (!q.isEmpty()) {\n        int pos = q.removeFirst();\n        if (done[pos] == 0) {\n            done[pos] = 1;\n            if (pos == size - 1) {\n                break;\n            }\n            int r = pos / n;\n            int c = pos % n;\n            for (int d = 0; d < 4; ++d) {\n                int u = r + dr[d];\n                int v = c + dc[d];\n                if (u >= 0 && u < m && v >= 0 && v < n) {\n                    int to = u * n + v;\n                    int w = grid[r][c] == d + 1 ? 0 : 1;\n                    if (dist[pos] + w < dist[to]) {\n                        dist[to] = dist[pos] + w;\n                        if (w == 0) {\n                            q.addFirst(to);\n                        }\n                        else {\n                            q.addLast(to);\n                        }\n                    }\n                }\n            }\n        }\n    }\n    return dist[size - 1];\n}
+case=1 1;4 2 => 1
+case=1 1 3;3 2 2;1 1 4 => 0
+case=4 => 0
+case=2 2 2 2 => 3
+case=1 2;4 3 => 1
+case=1 1 1 1;2 2 2 2;1 1 1 1;2 2 2 2 => 3
+run=int[][] a = in.grid(); in.check(a.length >= 1 && a.length <= 5 && a[0].length <= 5, "网格尺寸无效。"); for (int[] row : a) for (int x : row) in.range(x, 1, 4);  return s.minCost(a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int minCost(int[][] grid) { // 从左上角以零代价入队。每次取出队首未确定的格子，尝试降低四邻的代价。走原箭头的改进放到队首，其他改进放到队尾，首次确定终点即可返回。
+        //< __view.begin("").grid("grid",grid).show().quiz("网格有几行？", grid.length, "每个分号分开上下两行。").step(START, "同样都是走一步，顺着当前格的箭头免费，改变方向才要付费。");
+        int m = grid.length; // 读取网格行数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).show().quiz("网格有多少行？", m, "行数由输入决定。").step(UPDATE_VARIABLE, "读取网格行数。");
+        int n = grid[0].length; // 读取每行列数。
+        //> __view.begin("").grid("grid",grid).scalar("m",m).scalar("n",n).show().step(UPDATE_VARIABLE, "读取每行列数。");
+        int size = m * n; // 以行优先顺序给所有格子编号。
+        //> __view.begin("").scalar("m",m).scalar("n",n).scalar("size",size).show().step(UPDATE_VARIABLE, "以行优先顺序给所有格子编号。");
+        int[] dr = {0, 0, 1, -1}; // 按右、左、下、上记录行变化。
+        //> __view.begin("").lane("dr",ARRAY,dr).show().step(UPDATE_VARIABLE, "按右、左、下、上记录行变化。");
+        int[] dc = {1, -1, 0, 0}; // 同样顺序记录列变化。
+        //> __view.begin("").lane("dc",ARRAY,dc).show().step(UPDATE_VARIABLE, "同样顺序记录列变化。");
+        int[] dist = new int[size]; // 起点编号为零，初始代价为零。
+        //> __view.begin("").lane("dist",ARRAY,dist).show().step(UPDATE_VARIABLE, "起点编号为零，初始代价为零。");
+        for (int i = 1; i < size; ++i) { // 其余格尚没有已知路径。
+            dist[i] = size; // 用大于简单路径上界的值表示未知。
+            //> __view.begin("").lane("dist",ARRAY,dist,"i",i).show().step(WRITE, "用大于简单路径上界的值表示未知。");
+        }
+        int[] done = new int[size]; // 初始尚未确定任何顶点。
+        //> __view.begin("").lane("done",ARRAY,done).show().step(UPDATE_VARIABLE, "初始尚未确定任何顶点。");
+        Deque<Integer> q = new ArrayDeque<>(); // 待处理记录允许首尾插入。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "待处理记录允许首尾插入。");
+        q.addLast(0); // 起点从零代价开始。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENQUEUE, "起点从零代价开始。");
+        while (!q.isEmpty()) { // 继续处理待扩展的队首。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(ENTER_LOOP, "继续处理待扩展的队首。");
+            int pos = q.removeFirst(); // 取出当前最优候选。
+            //> __view.begin("").lane("q",QUEUE,q).scalar("pos",pos).show().step(DEQUEUE, "取出当前最优候选。");
+            //< __view.begin("").lane("done",ARRAY,done,"pos",pos).show().step(COMPARE, "该点尚未最终确定吗？");
+            if (done[pos] == 0) { // 该点尚未最终确定吗？
+                done[pos] = 1; // 首次取出即可确定最小代价。
+                //> __view.begin("").lane("done",ARRAY,done,"pos",pos).show().step(WRITE, "首次取出即可确定最小代价。");
+                //< __view.begin("").scalar("pos",pos).show().step(COMPARE, "是否已经确定右下角？");
+                if (pos == size - 1) { // 是否已经确定右下角？
+                    //< __view.begin("").lane("dist",ARRAY,dist,"pos",pos).show().step(EXIT_LOOP, "终点代价不会再降低。");
+                    break; // 终点代价不会再降低。
+                }
+                int r = pos / n; // 还原行号。
+                int c = pos % n; // 还原列号。
+                //> __view.begin("").grid("grid",grid,r,c).show().step(UPDATE_VARIABLE, "还原列号。");
+                for (int d = 0; d < 4; ++d) { // 尝试所有四个方向。
+                    int u = r + dr[d]; // 计算邻格行号。
+                    int v = c + dc[d]; // 计算邻格列号。
+                    if (u >= 0 && u < m && v >= 0 && v < n) { // 邻格在棋盘内吗？
+                        int to = u * n + v; // 计算邻格编号。
+                        int w = grid[r][c] == d + 1 ? 0 : 1; // 顺着出发格箭头免费，改向花费一。
+                        //> __view.begin("").grid("grid",grid,r,c).scalar("d",d).scalar("w",w).scalar("to",to).show().step(UPDATE_VARIABLE, "顺着出发格箭头免费，改向花费一。");
+                        //< __view.begin("").lane("dist",ARRAY,dist,"pos",pos,"to",to).scalar("w",w).show().step(COMPARE, "通过这条边能减少修改次数吗？");
+                        if (dist[pos] + w < dist[to]) { // 通过这条边能减少修改次数吗？
+                            dist[to] = dist[pos] + w; // 记录更低的候选代价。
+                            //> __view.begin("").lane("dist",ARRAY,dist,"pos",pos,"to",to).show().step(WRITE, "记录更低的候选代价。");
+                            //< __view.begin("").scalar("w",w).show().step(COMPARE, "是否无需修改箭头？");
+                            if (w == 0) { // 是否无需修改箭头？
+                                q.addFirst(to); // 免费移动应优先处理。
+                                //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "免费移动应优先处理。");
+                            }
+                            else { // 改向后代价增加一。
+                                q.addLast(to); // 放到付费候选的末尾。
+                                //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "放到付费候选的末尾。");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        //< __view.begin("").lane("dist",ARRAY,dist).show().step(RETURN_FUNCTION, "返回终点所需的最少修改数。");
+        return dist[size - 1]; // 返回终点所需的最少修改数。
+    }

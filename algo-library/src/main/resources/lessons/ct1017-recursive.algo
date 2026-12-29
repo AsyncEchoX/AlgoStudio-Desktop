@@ -1,0 +1,91 @@
+name=迷你语法分析器 · 递归下降与共享游标
+topics=栈队列与堆
+format=一行输入无空白的嵌套表达式。方法返回对象，课堂入口遍历其整数或子列表并输出无空格的规范文本。
+boundary=课堂长度为 1 至 80，整数范围为负一百万到一百万。支持单个整数、负数及空列表。空输入、缺项、括号不配对均拒绝。
+template=public static class NestedInteger {\n    public NestedInteger(Integer... x) { value=x.length==0 ? null : x[0]; }\n    private final Integer value;\n    private final List<NestedInteger> parts=new ArrayList<>();\n    public boolean isInteger() { return value!=null; }\n    public Integer getInteger() { return value; }\n    public List<NestedInteger> getList() { return parts; }\n    public void add(NestedInteger item) { parts.add(item); }\n}\npublic NestedInteger deserialize(String text) {\n    int[] pos={0};\n    NestedInteger root=visit(text,pos);\n    return root;\n}\nprivate NestedInteger visit(String text, int[] pos) {\n    int start=pos[0];\n    if (text.charAt(start)!='[') {\n        int sign=1;\n        if (text.charAt(start)=='-') {\n            sign=-1;\n            pos[0]++;\n        }\n        int value=0;\n        while (pos[0]<text.length() && Character.isDigit(text.charAt(pos[0]))) {\n            value=value*10+(text.charAt(pos[0])-'0');\n            pos[0]++;\n        }\n        return new NestedInteger(value*sign);\n    }\n    NestedInteger group=new NestedInteger();\n    pos[0]++;\n    while (text.charAt(pos[0])!=']') {\n        NestedInteger item=visit(text,pos);\n        group.add(item);\n        if (text.charAt(pos[0])==',') {\n            pos[0]++;\n        }\n    }\n    pos[0]++;\n    return group;\n}
+lc=385
+difficulty=2
+slug=mini-parser
+scene=把每一层列表交给单独的一次调用。父层读到子列表时暂时停下，子层返回后，父层从紧接着的逗号或右括号继续。
+pre=一个合法表达式只有两种开头，左括号表示列表，负号或数字表示整数。共享游标可以把下一次读取位置传回上层。
+idea=函数每次只解析一个值。整数分支累积各位并恢复符号，列表分支消费左括号，循环递归接收孩子，到匹配的右括号后返回。
+proof=整数分支恰好停在最后一位数字之后。假定每个子调用只消费一个完整值，父调用就能依次读完逗号隔开的所有直属孩子，遇到本层右括号时结束。按嵌套深度归纳，根调用完整恢复整个表达式。
+vars=pos 的唯一格子保存所有调用共用的游标，value 是正在累积的数值，sign 表示正负，group 是本层列表，item 是子调用返回的完整节点。
+invariant=进入一次调用时游标对准目标值的起点，离开时指向该值后的第一个位置，调用者的分隔符留给调用者读取。
+time=O(n)，共享游标单调前行，各位数字只累积一次，列表节点通过引用或移动传递。
+space=O(h) 辅助空间来自同时活跃的递归调用，h 为嵌套深度。输出树另占 O(n)。
+mistakes=空列表需要在递归读取第一个孩子前识别右括号。若每次递归复制剩余字符串，在深层嵌套时会产生大量重复复制。
+pitch=让一次调用恰好读完一个值，并把共享游标留在它后面，父调用只需处理本层的括号和逗号。
+case=[12,[-3,[]],0] => [12,[-3,[]],0]
+case=324 => 324
+case=[] => []
+case=-1000000 => -1000000
+case=[[],[1],[2,3]] => [[],[1],[2,3]]
+case=[-0,001] => [0,1]
+run=String text=in.line(); int n=text.length(); in.check(n>0 && n<=80,"请输入长度至多 80 的嵌套整数。"); int nesting=0; boolean need=true; for (int i=0;i<n;) { char ch=text.charAt(i); if(need) { if(ch=='[') { nesting++; i++; } else if(ch==']' && i>0 && text.charAt(i-1)=='[') { nesting--; need=false; i++; } else { if(ch=='-') i++; int start=i; int value=0; while(i<n && text.charAt(i)>='0' && text.charAt(i)<='9') { value=value*10+(text.charAt(i)-'0'); in.range(value,0,1000000); i++; } in.check(i>start,"此处需要整数或列表。"); need=false; } } else { in.check(nesting>0 && (ch==',' || ch==']'),"列表元素之间用逗号隔开，末尾用右方括号。"); if(ch==',') need=true; else nesting--; i++; } } in.check(!need && nesting==0,"请补全列表。"); class Render { String show(Solution.NestedInteger x){ if(x.isInteger()) return String.valueOf(x.getInteger()); StringJoiner a=new StringJoiner(",","[","]"); for(var item:x.getList()) a.add(show(item)); return a.toString(); } } return new Render().show(s.deserialize(text));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public static class NestedInteger { // 提供题目要求的整数或列表节点。
+        public NestedInteger(Integer... x) { value=x.length==0 ? null : x[0]; } // 传整数创建叶节点，不传参数时创建空列表。
+        private final Integer value; // 缺省的数值表示列表节点。
+        private final List<NestedInteger> parts=new ArrayList<>(); // 孩子按加入顺序排列。
+        public boolean isInteger() { return value!=null; } // 判断此节点是整数还是列表。
+        public Integer getInteger() { return value; } // 在整数节点读取数值。
+        public List<NestedInteger> getList() { return parts; } // 在列表节点读取孩子。
+        public void add(NestedInteger item) { parts.add(item); } // 追加一个完整子节点。
+    }
+    public NestedInteger deserialize(String text) { // 将一个合法表达式解析为嵌套对象。
+        //< __view.begin("").lane("text", STRING, text).show().step(START, "游标从表达式首位开始。");
+        int[] pos={0}; // 游标从表达式首位开始。
+        NestedInteger root=visit(text,pos); // 解析一个顶层值。
+        //> __view.begin("").lane("text", STRING, text).lane("pos", ARRAY, pos).show().step(WRITE, "解析一个顶层值。");
+        //< __view.begin("").lane("pos", ARRAY, pos).show().step(RETURN_FUNCTION, "唯一根对象已经完整。");
+        return root; // 唯一根对象已经完整。
+    }
+    private NestedInteger visit(String text, int[] pos) { // 读取一个完整值并更新共享游标。
+        //< t.enter("visit", ""); __view.begin("").lane("text", STRING, text).lane("pos", ARRAY, pos).show().step(ENTER_FUNCTION, "记录本次调用消费区间的起点。");
+        int start=pos[0]; // 记录本次调用消费区间的起点。
+        //< __view.begin("").lane("text", STRING, text, "start", start).scalar("start", start).show().quiz("当前值的首字符下标是多少？", start, "不是左括号时，本次解析一个整数。").step(COMPARE, "不是左括号时，本次解析一个整数。");
+        if (text.charAt(start)!='[') { // 不是左括号时，本次解析一个整数。
+            int sign=1; // 没有负号时按正数处理。
+            //> __view.begin("").scalar("sign", sign).scalar("start", start).show().step(WRITE, "没有负号时按正数处理。");
+            //< __view.begin("").lane("text", STRING, text, "start", start).scalar("sign", sign).show().step(COMPARE, "检查首字符是否为负号。");
+            if (text.charAt(start)=='-') { // 检查首字符是否为负号。
+                sign=-1; // 记录负号。
+                //> __view.begin("").scalar("sign", sign).show().step(WRITE, "记录负号。");
+                pos[0]++; // 跳过符号，开始读取数位。
+                //> __view.begin("").lane("pos", ARRAY, pos).scalar("sign", sign).show().step(MOVE_POINTER, "跳过符号，开始读取数位。");
+            }
+            int value=0; // 从零开始累积绝对值。
+            //> __view.begin("").lane("pos", ARRAY, pos).scalar("value", value).show().step(WRITE, "从零开始累积绝对值。");
+            //< __view.begin("").lane("pos", ARRAY, pos).scalar("value", value).show().step(COMPARE, "只在当前位置仍为数字时继续。");
+            while (pos[0]<text.length() && Character.isDigit(text.charAt(pos[0]))) { // 只在当前位置仍为数字时继续。
+                value=value*10+(text.charAt(pos[0])-'0'); // 已有数字升一位，再加入当前数字。
+                //> __view.begin("").lane("text", STRING, text, "pos[0]", pos[0]).scalar("value", value).scalar("sign", sign).show().step(UPDATE_VARIABLE, "已有数字升一位，再加入当前数字。");
+                pos[0]++; // 移动到下一位或当前数字之后。
+                //> __view.begin("").lane("pos", ARRAY, pos).scalar("value", value).show().step(MOVE_POINTER, "移动到下一位或当前数字之后。");
+            }
+            //< __view.begin("").lane("pos", ARRAY, pos).scalar("value", value).scalar("sign", sign).show().leave(value*sign).step(RETURN_FUNCTION, "恢复符号并返回整数节点。");
+            return new NestedInteger(value*sign); // 恢复符号并返回整数节点。
+        }
+        NestedInteger group=new NestedInteger(); // 创建当前层的空列表。
+        //> __view.begin("").lane("pos", ARRAY, pos).scalar("start", start).show().step(WRITE, "创建当前层的空列表。");
+        pos[0]++; // 消费左括号。
+        //> __view.begin("").lane("text", STRING, text, "pos[0]", pos[0]).lane("pos", ARRAY, pos).show().step(MOVE_POINTER, "消费左括号。");
+        //< __view.begin("").lane("text", STRING, text, "pos[0]", pos[0]).scalar("start", start).show().step(COMPARE, "空列表直接跳过循环。");
+        while (text.charAt(pos[0])!=']') { // 空列表直接跳过循环。
+            NestedInteger item=visit(text,pos); // 递归读完一个直属孩子。
+            //> __view.begin("").lane("pos", ARRAY, pos).scalar("start", start).show().step(READ, "递归读完一个直属孩子。");
+            group.add(item); // 按输入顺序接纳子节点。
+            //> __view.begin("").scalar("start", start).lane("pos", ARRAY, pos).show().step(INSERT, "按输入顺序接纳子节点。");
+            //< __view.begin("").lane("text", STRING, text, "pos[0]", pos[0]).lane("pos", ARRAY, pos).show().step(COMPARE, "分隔符由当前层负责消费。");
+            if (text.charAt(pos[0])==',') { // 分隔符由当前层负责消费。
+                pos[0]++; // 下一项紧接在逗号后面。
+                //> __view.begin("").lane("pos", ARRAY, pos).show().step(MOVE_POINTER, "下一项紧接在逗号后面。");
+            }
+        }
+        pos[0]++; // 游标越过本列表的右括号。
+        //> __view.begin("").lane("pos", ARRAY, pos).scalar("start", start).show().step(MOVE_POINTER, "游标越过本列表的右括号。");
+        //< __view.begin("").lane("pos", ARRAY, pos).scalar("start", start).show().leave("列表").step(RETURN_FUNCTION, "将整个列表作为一个值交给调用方。");
+        return group; // 将整个列表作为一个值交给调用方。
+    }

@@ -1,0 +1,54 @@
+name=重复至少 K 次且长度为 M 的模式 · 枚举起点对照首块
+topics=数组与双指针
+format=第一行输入数组，第二行输入块长 m，第三行输入重复次数 k。输出 true 或 false。
+boundary=数组有 2 至 100 项，每项及 m 在 1 至 100 之间，k 在 2 至 100 之间。长度不足直接返回 false。
+template=public boolean containsPattern(int[] arr, int m, int k) {\n    int width=m*k;\n    int n=arr.length;\n    for (int start=0; start+width<=n; start++) {\n        int offset=m;\n        while (offset<width) {\n            int ref=start+offset%m;\n            if (arr[start+offset]!=arr[ref]) {\n                break;\n            }\n            offset++;\n        }\n        if (offset==width) {\n            return true;\n        }\n    }\n    return false;\n}
+lc=1566
+difficulty=1
+slug=detect-pattern-of-length-m-repeated-k-or-more-times
+scene=数组开头的两个数可能并不重复。逐个移动候选起点，从第三个数开始才能看到连续的三组 3 和 4。
+pre=下标相对于块长取余就能找出它在该块内的列号。
+idea=枚举能容纳 k 块的位置，用第一块作为样板。后面每一项都与样板对应列比较，遇到不同立即换下一个起点。
+proof=任意可行的重复段都至少含 k 块，其前 k 块起点一定在枚举范围。逐列相等正好等价于每个后续块复制了首块。失配只淘汰本起点，不影响别的候选。
+vars=width 是要容纳的总宽度，start 是候选首位置，offset 是当前项相对起点的偏移，ref 是样板列的绝对下标。
+invariant=检查偏移 offset 之前，首块以后的所有已查元素均符合样板。偏移走到总宽度才证明整个区间有效。
+time=O(nmk) 上界，每个起点最多检查 m(k−1) 项。总宽度超过 n 时只需常数时间。
+space=O(1)，直接读取首块的元素，不需要复制样板。
+mistakes=候选起点每次前进一步，按 m 跳跃会漏掉从其他列开始的重复段。
+pitch=逐个检查容得下 k 块的起点，再用取余定位样板列。这个方法也适合手算核验。
+case=1 2 3 4 3 4 3 4|2|3 => true
+case=1 2 1 3 1 2|2|2 => false
+case=1 1 1 1|1|3 => true
+case=1 1|2|2 => false
+case=1 1 1 1|2|2 => true
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=100,"数量应为 2 至 100 项。"); for(int x:a) in.range(x,1,100); int m=in.range(in.num(),1,100); return s.containsPattern(a,m,in.range(in.num(),2,100));
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public boolean containsPattern(int[] arr, int m, int k) { // 判断是否出现足够多的连续重复块。
+        //< __view.begin("").lane("arr", ARRAY, arr).scalar("m", m).scalar("k", k).show().step(START, "计算完整重复段占据的元素个数。");
+        int width=m*k; // 计算完整重复段占据的元素个数。
+        int n=arr.length; // 记录可用元素数量。
+        //> __view.begin("").scalar("n", n).scalar("width", width).show().quiz("至少需要几个连续元素？", width, "记录可用元素数量。").step(WRITE, "记录可用元素数量。");
+        for (int start=0; start+width<=n; start++) { // 只尝试装得下目标段的起点。
+            int offset=m; // 首块作为样板，从第二块第一列开始。
+            //> __view.begin("").lane("arr", ARRAY, arr, "start", start).scalar("start", start).scalar("offset", offset).show().step(WRITE, "首块作为样板，从第二块第一列开始。");
+            //< __view.begin("").scalar("offset", offset).scalar("width", width).show().step(COMPARE, "检查是否还有未核对的对应列。");
+            while (offset<width) { // 检查是否还有未核对的对应列。
+                int ref=start+offset%m; // 取余后定位到首块的对应列。
+                //> __view.begin("").lane("arr", ARRAY, arr, "ref", ref).scalar("ref", ref).scalar("offset", offset).scalar("start", start).show().step(READ, "取余后定位到首块的对应列。");
+                //< __view.begin("").lane("arr", ARRAY, arr, "ref", ref).scalar("start", start).scalar("offset", offset).scalar("ref", ref).show().step(COMPARE, "有一处不同就放弃当前起点。");
+                if (arr[start+offset]!=arr[ref]) { // 有一处不同就放弃当前起点。
+                    break; // 保留失配偏移以便判断本次失败。
+                }
+                offset++; // 当前列通过，继续下一项。
+                //> __view.begin("").scalar("offset", offset).scalar("width", width).show().step(MOVE_POINTER, "当前列通过，继续下一项。");
+            }
+            //< __view.begin("").scalar("offset", offset).scalar("width", width).show().step(COMPARE, "全部偏移通过才能报告成功。");
+            if (offset==width) { // 全部偏移通过才能报告成功。
+                //< __view.begin("").scalar("start", start).scalar("width", width).show().step(RETURN_FUNCTION, "该起点后已有 k 个相同块。");
+                return true; // 该起点后已有 k 个相同块。
+            }
+        }
+        //< __view.begin("").scalar("n", n).scalar("width", width).show().step(RETURN_FUNCTION, "所有候选起点都已排除。");
+        return false; // 所有候选起点都已排除。
+    }

@@ -1,0 +1,58 @@
+name=分割数组为连续子序列 · 剩余频次与尾部需求
+topics=贪心,数组与双指针
+lc=659
+slug=split-array-into-consecutive-subsequences
+difficulty=2
+format=一行输入非递减的整数数组。能分成若干长度至少为三的连续整数子序列则输出 true，否则输出 false。
+scene=遇到第二个三时，检查它是能续上已有序列还是必须同时占用四和五来开新链。
+pre=会用频次数组记录尚未使用的值，并能用链尾的下一个整数表示可续接需求。
+idea=依次取最小剩余值。优先续接一条等待它的链，否则必须同时取走后两个连续值，开出长度为三的链。
+proof=如果已有链能接当前值，而某方案却用它另开一条链并让旧链结束，就能把新链整体接给旧链。没有旧链可接时只能新开，后两项缺一不可。
+vars=freq 记录未用次数，need 记录期待相应值的链数，base 把最小值映射到零。
+invariant=每条已经建立的链都至少长三，未用元素仍保存在频次表中，只有尚能续接的链才影响后续决策。
+time=O(n+U)，U 为最大值与最小值的差加一，包含初始化开销。
+space=O(U)，频次表和需求表各多留三个位置。
+boundary=到达最大值仍可能访问其后三个频次槽，尾部补零可以免去特殊判断。
+mistakes=新开链时必须立即扣除后两个值，继续扫描时要跳过已经用完的位置。
+pitch=我用续接优先的交换论证避免过多短链，无法续接时一次消耗三个连续值，保证每条已创建链都合法。
+template=public boolean isPossible(int[] nums) {\n    int n = nums.length;\n    int base = nums[0];\n    int size = nums[n - 1] - base + 4;\n    int[] freq = new int[size];\n    int[] need = new int[size];\n    for (int i = 0; i < n; ++i) {\n        ++freq[nums[i] - base];\n    }\n    for (int i = 0; i < n; ++i) {\n        int x = nums[i] - base;\n        if (freq[x] > 0) {\n            --freq[x];\n            if (need[x] > 0) {\n                --need[x];\n                ++need[x + 1];\n            } else {\n                if (freq[x + 1] == 0 || freq[x + 2] == 0) {\n                    return false;\n                }\n                --freq[x + 1];\n                --freq[x + 2];\n                ++need[x + 3];\n            }\n        }\n    }\n    return true;\n}
+case=1 2 3 3 4 5 => true
+case=1 2 3 3 4 4 5 5 => true
+case=1 2 3 4 4 5 => false
+case=1 2 => false
+run=int[] a=in.ints(); in.range(a.length,1,100); for(int z:a) in.range(z,-1000,1000); for(int i=1;i<a.length;++i) in.check(a[i]>=a[i-1],"数组应非递减。"); return s.isPossible(a);
+%%
+    public boolean isPossible(int[] nums) { // 剩余频次与尾部需求。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int base = nums[0]; // 将最小值映射到零。
+        int size = nums[n - 1] - base + 4; // 预留末尾三个哨兵位置。
+        int[] freq = new int[size]; // 记录未使用元素次数。
+        int[] need = new int[size]; // 记录可以接续某个值的链数。
+        for (int i = 0; i < n; ++i) { // 先统计所有元素。
+            ++freq[nums[i] - base]; // 增加相应值的余量。
+        }
+        for (int i = 0; i < n; ++i) { // 按非递减顺序处理。
+            int x = nums[i] - base; // 得到当前值的偏移。
+            if (freq[x] > 0) { // 被提前使用的元素不再处理。
+                --freq[x]; // 消费一份当前值。
+                //< t.quiz("当前数字可以接续已有链吗？",need[x]>0,"等待当前值的链数为正才可续接。").step(COMPARE,"优先接在已有链后。");
+                if (need[x] > 0) { // 优先接在已有链后。
+                    --need[x]; // 消耗一个接续机会。
+                    ++need[x + 1]; // 链尾前进一步。
+                    //> t.row("数组",nums).focus(i).var("新需求值",nums[i]+1).step(UPDATE_VARIABLE,"链尾前进一步。");
+                } else { // 必须从当前值开新链。
+                    if (freq[x + 1] == 0 || freq[x + 2] == 0) { // 判断后续两项是否齐全。
+                        //< t.step(RETURN_FUNCTION,"无法保证新链长度。");
+                        return false; // 无法保证新链长度。
+                    }
+                    --freq[x + 1]; // 预留第二项。
+                    --freq[x + 2]; // 预留第三项。
+                    ++need[x + 3]; // 完整的新链等待再接一项。
+                    //> t.row("数组",nums).focus(i).var("新需求值",nums[i]+3).step(UPDATE_VARIABLE,"完整的新链等待再接一项。");
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"每条已建链均合法。");
+        return true; // 每条已建链均合法。
+    }

@@ -1,0 +1,103 @@
+name=设计有限阻塞队列 · 条件变量与双端队列
+topics=栈队列与堆,结构操作
+format=第一行容量，第二行操作矩阵，操作间用分号分隔，空操作写 []。每条写两个整数，0 x 表示入队 x，1 0 表示出队，2 0 表示查询长度。输出读操作的结果列表。
+lc=1188
+slug=design-bounded-blocking-queue
+difficulty=2
+boundary=容量为 1 至 6，操作至多 18 条，入队值为三十二位整数。通常逐条在线程中执行。若下一条操作会等待，必须紧跟一个相反的读写操作，这两条交给两个线程并发执行，完成后再继续。无法成对解除等待的输入会被拒绝。
+scene=容量已经用尽时，让生产者睡眠，再观察消费者如何释放位置并唤醒它。
+pre=检查长度和读写队列需要共用同一把锁。条件等待会释放锁，返回前重新获得锁。
+idea=主线程将受阻操作与紧随的互补操作编为一组。每个工作线程持锁检查队列，在满或空时循环等待。完成入队或出队后通知等待者，长度查询也在锁内完成。逐组等待并汇总。
+proof=锁使每次检查和修改互斥，循环复查条件确保不溢出也不下溢。空时只有入队可先完成，满时只有出队可先完成，互补组的实际队列顺序唯一。单组完成后再开下一组，因而回放确定。
+vars=q 是共享双端队列，ready 是条件变量，count 是本组请求数，values 按操作下标记录读结果。
+invariant=所有队列读写都在同一把锁内。组间没有未完成请求，队列中按顺序保留已入队但尚未出队的值。
+time=O(t)。不计线程调度、阻塞和额外虚假唤醒，t 个请求各做常数次队列操作。
+space=O(cap + t)。队列最多容纳 cap 项，按操作位置记录读结果，每组至多两个线程。
+mistakes=等待必须释放锁，醒来后要重新检查条件。两条互补请求应全部发出再等待，否则主线程会卡在第一条。
+pitch=我在同一把锁下检查空满并修改队列。条件等待让出锁，互补的线程可继续执行，回放只在组间取稳定快照。
+template=public List<Integer> replay(int cap, int[][] ops) {\n    int n = ops.length;\n    List<Integer> out = new ArrayList<>();\n    int[] values = new int[n];\n    var lock = new java.util.concurrent.locks.ReentrantLock();\n    Deque<Integer> q = new ArrayDeque<>();\n    var ready = lock.newCondition();\n    int i = 0;\n    while (i < n) {\n        int size = q.size();\n        int type = ops[i][0];\n        boolean blocked = (type == 0 && size == cap) || (type == 1 && size == 0);\n        int count = blocked ? 2 : 1;\n        var jobs = new java.util.concurrent.CompletableFuture<?>[count];\n        for (int j = 0; j < count; ++j) {\n            int index = i + j;\n            jobs[j] = java.util.concurrent.CompletableFuture.runAsync(() -> {\n                int op = ops[index][0];\n                lock.lock();\n                if (op == 0) {\n                    while (q.size() == cap) {\n                        ready.awaitUninterruptibly();\n                    }\n                    q.addLast(ops[index][1]);\n                    ready.signalAll();\n                }\n                if (op == 1) {\n                    while (q.isEmpty()) {\n                        ready.awaitUninterruptibly();\n                    }\n                    values[index] = q.removeFirst();\n                    ready.signalAll();\n                }\n                if (op == 2) {\n                    values[index] = q.size();\n                }\n                lock.unlock();\n            }, command -> new Thread(command).start());\n        }\n        for (int j = 0; j < count; ++j) {\n            jobs[j].join();\n        }\n        for (int j = 0; j < count; ++j) {\n            int pos = i + j;\n            if (ops[pos][0] != 0) {\n                out.add(values[pos]);\n            }\n        }\n        i += count;\n    }\n    return out;\n}
+case=2|0 4;0 5;0 6;1 0;2 0;1 0 => [4, 2, 5]
+case=1|1 0;0 -7;2 0 => [-7, 0]
+case=3|2 0;0 9;0 8;1 0;2 0 => [0, 9, 1]
+case=1|0 2;0 5;1 0;1 0 => [2, 5]
+case=2|[] => []
+case=1|0 -5 => []
+run=int cap=in.range(in.num(),1,6);int[][] a=in.grid(); in.check(a.length <= 18 && (a.length == 0 || a[0].length == 2),"每个操作需要两个整数，最多十八条。"); int size=0,pending=-1;for(int[] p:a){int t=p[0];in.check(t>=0 && t<=2 && (t==0 || p[1]==0),"操作格式无效。");if(pending!=-1){in.check(t==1-pending,"阻塞操作后需要紧邻相反操作。");pending=-1;}else if((t==0 && size==cap)||(t==1 && size==0))pending=t;else if(t==0)size++;else if(t==1)size--;}         in.check(pending == -1,"末尾操作会持续等待。"); return s.replay(cap,a);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public List<Integer> replay(int cap, int[][] ops) { // 主线程将受阻操作与紧随的互补操作编为一组。每个工作线程持锁检查队列，在满或空时循环等待。完成入队或出队后通知等待者，长度查询也在锁内完成。逐组等待并汇总。
+        //< __view.begin("").scalar("cap",cap).grid("ops",ops).show().quiz("队列容量是多少？", cap, "容量限定同时在队的元素个数。").step(START, "容量已经用尽时，让生产者睡眠，再观察消费者如何释放位置并唤醒它。");
+        int n = ops.length; // 读取操作总数。
+        //> __view.begin("").scalar("n",n).scalar("cap",cap).show().quiz("本次回放共有几条请求？", n, "每行操作对应一个请求。").step(UPDATE_VARIABLE, "读取操作总数。");
+        List<Integer> out = new ArrayList<>(); // 按顺序收集结果。
+        //> __view.begin("").lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "按顺序收集结果。");
+        int[] values = new int[n]; // 每个线程写入各自的结果位置。
+        //> __view.begin("").lane("values",ARRAY,values).show().step(UPDATE_VARIABLE, "每个线程写入各自的结果位置。");
+        var lock = new java.util.concurrent.locks.ReentrantLock(); // 使用同一把锁保护队列状态。
+        //> __view.begin("").scalar("cap",cap).show().step(UPDATE_VARIABLE, "使用同一把锁保护队列状态。");
+        Deque<Integer> q = new ArrayDeque<>(); // 队列初始为空。
+        //> __view.begin("").lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "队列初始为空。");
+        var ready = lock.newCondition(); // 用条件变量等待可读或可写。
+        //> __view.begin("").scalar("cap",cap).show().step(UPDATE_VARIABLE, "用条件变量等待可读或可写。");
+        int i = 0; // 从第一条操作开始。
+        //> __view.begin("").scalar("i",i).scalar("n",n).show().step(UPDATE_VARIABLE, "从第一条操作开始。");
+        while (i < n) { // 前一组已全部结束，读取下一条。
+        //> __view.begin("").scalar("i",i).scalar("n",n).show().step(ENTER_LOOP, "前一组已全部结束，读取下一条。");
+            int size = q.size(); // 无工作线程时读取稳定长度。
+            //> __view.begin("").scalar("size",size).lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "无工作线程时读取稳定长度。");
+            int type = ops[i][0]; // 识别当前请求类型。
+            //> __view.begin("").scalar("type",type).scalar("i",i).show().step(UPDATE_VARIABLE, "识别当前请求类型。");
+            boolean blocked = (type == 0 && size == cap) || (type == 1 && size == 0); // 当前请求单独执行是否会等待？
+            //> __view.begin("").scalar("type",type).scalar("size",size).scalar("cap",cap).scalar("blocked",blocked).show().step(UPDATE_VARIABLE, "当前请求单独执行是否会等待？");
+            int count = blocked ? 2 : 1; // 等待时连同已校验的互补请求一起启动。
+            //> __view.begin("").scalar("count",count).scalar("i",i).show().step(UPDATE_VARIABLE, "等待时连同已校验的互补请求一起启动。");
+            var jobs = new java.util.concurrent.CompletableFuture<?>[count]; // 保存本组工作线程。
+            //> __view.begin("").scalar("count",count).show().step(UPDATE_VARIABLE, "保存本组工作线程。");
+            for (int j = 0; j < count; ++j) { // 先启动整组，再统一等待。
+            //> __view.begin("").scalar("j",j).scalar("count",count).show().step(ENTER_LOOP, "先启动整组，再统一等待。");
+                int index = i + j; // 固定工作线程对应的请求编号。
+                //> __view.begin("").scalar("index",index).show().step(UPDATE_VARIABLE, "固定工作线程对应的请求编号。");
+                jobs[j] = java.util.concurrent.CompletableFuture.runAsync(() -> { // 工作线程独立执行一个请求。
+                    int op = ops[index][0]; // 读取该线程的请求类型。
+                    lock.lock(); // 独占队列状态。
+                    if (op == 0) { // 向队尾写入数据。
+                        while (q.size() == cap) { // 队列仍满时等待。
+                            ready.awaitUninterruptibly(); // 等待同时释放锁，醒来后重新检查。
+                        }
+                        q.addLast(ops[index][1]); // 将新值追加到队尾。
+                        ready.signalAll(); // 通知等待的互补操作。
+                    }
+                    if (op == 1) { // 从队首取出数据。
+                        while (q.isEmpty()) { // 队列仍空时等待。
+                            ready.awaitUninterruptibly(); // 等待同时释放锁，醒来后重新检查。
+                        }
+                        values[index] = q.removeFirst(); // 移除并保存最早入队的元素。
+                        ready.signalAll(); // 通知等待的互补操作。
+                    }
+                    if (op == 2) { // 在锁内读取当前长度。
+                        values[index] = q.size(); // 保存当前长度。
+                    }
+                    lock.unlock(); // 让其他线程访问队列。
+                }, command -> new Thread(command).start()); // 创建独立执行的请求。
+            }
+            for (int j = 0; j < count; ++j) { // 所有线程都已启动。
+            //> __view.begin("").scalar("count",count).scalar("j",j).show().step(ENTER_LOOP, "所有线程都已启动。");
+                jobs[j].join(); // 等待当前工作线程完成。
+                //> __view.begin("").scalar("j",j).show().step(UPDATE_VARIABLE, "等待当前工作线程完成。");
+            }
+            for (int j = 0; j < count; ++j) { // 只在本组全部完成后读取结果。
+            //> __view.begin("").scalar("j",j).lane("values",ARRAY,values).show().step(ENTER_LOOP, "只在本组全部完成后读取结果。");
+                int pos = i + j; // 按操作编号回放。
+                //> __view.begin("").scalar("pos",pos).show().step(UPDATE_VARIABLE, "按操作编号回放。");
+                //< __view.begin("").scalar("pos",pos).show().step(COMPARE, "出队或查询长度才有返回值。");
+                if (ops[pos][0] != 0) { // 出队或查询长度才有返回值。
+                    out.add(values[pos]); // 写入线程实际得到的结果。
+                    //> __view.begin("").lane("values",ARRAY,values,"pos",pos).lane("out",RESULT,out).show().step(UPDATE_VARIABLE, "写入线程实际得到的结果。");
+                }
+            }
+            i += count; // 前进到下一组，展示已稳定的队列状态。
+            //> __view.begin("").scalar("i",i).lane("q",QUEUE,q).show().step(UPDATE_VARIABLE, "前进到下一组，展示已稳定的队列状态。");
+        }
+        //< __view.begin("").lane("out",RESULT,out).show().step(RETURN_FUNCTION, "返回出队与查询记录。");
+        return out; // 返回出队与查询记录。
+    }

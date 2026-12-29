@@ -1,0 +1,81 @@
+name=N 天后的牢房 · 首次出现日期判环
+topics=哈希表,技巧
+format=第一行输入空格分隔的八个状态，第二行输入天数。输出八个整数的数组。
+lc=957
+slug=prison-cells-after-n-days
+difficulty=2
+boundary=第一行恰有八个零或一，第二行天数为 1 至 1000000000。初始两端可能有人。当天的所有判断必须读取前一天的邻居状态，不能在同一天里连锁更新。
+scene=在日历上找到两张完全相同的牢房快照，随后几天也会重复吗？
+pre=状态转移只依赖当前的八个值，相同状态的后续演化完全一致。
+idea=把每日状态编码为整数并记录首次出现的日期。若状态重复，按日期差取余缩短剩余模拟天数。每天用新数组根据旧邻居同步更新。
+proof=两次同状态间的日期差是一段完整循环长度，跳过其整数倍不会改变当前状态。未跳过的每一步都从旧状态计算全部新值，因此最终恰好对应所求日期。
+vars=seen 记录状态编码首次出现的日期，day 记录实际模拟步数，remaining 是还有必要模拟的天数，nextCells 为次日状态。
+invariant=当前状态再演化 remaining 天始终得到原目标日期的状态。
+time=O(8 × min(days, 2⁸))。至多经历全部状态后进入重复，之后额外模拟不足一个周期。
+space=O(2⁸ + 8)。缓存至多二百五十六个状态及一份新数组。
+mistakes=状态键要包含全部八间房。发现重复后若剩余天数为零，不能额外演化一天。
+pitch=我用每日状态的首次出现时间确定周期，只模拟余下的零头，并且每天都用一张新数组。
+template=public int[] prisonAfterNDays(int[] cells, int days) {\n    int n = cells.length;\n    Map<Integer, Integer> seen = new HashMap<>();\n    int day = 0;\n    int remaining = days;\n    while (remaining > 0) {\n        int mask = 0;\n        for (int i = 0; i < n; ++i) {\n            mask |= cells[i] << i;\n        }\n        if (seen.containsKey(mask)) {\n            int period = day - seen.get(mask);\n            remaining %= period;\n        }\n        else {\n            seen.put(mask, day);\n        }\n        if (remaining == 0) {\n            break;\n        }\n        int[] nextCells = new int[n];\n        for (int i = 1; i < n - 1; ++i) {\n            if (cells[i - 1] == cells[i + 1]) {\n                nextCells[i] = 1;\n            }\n        }\n        cells = nextCells;\n        day += 1;\n        remaining -= 1;\n    }\n    return cells;\n}
+case=0 0 0 0 0 0 0 0|1 => [0, 1, 1, 1, 1, 1, 1, 0]
+case=0 1 0 1 1 0 0 1|7 => [0, 0, 1, 1, 0, 0, 0, 0]
+case=1 0 0 1 0 0 1 0|1000000000 => [0, 0, 1, 1, 1, 1, 1, 0]
+case=1 1 1 1 1 1 1 1|14 => [0, 0, 0, 0, 0, 0, 0, 0]
+case=1 0 0 0 0 0 0 1|15 => [0, 0, 1, 1, 1, 1, 0, 0]
+run=int[] cells=in.ints(); in.check(cells.length>=8 && cells.length<=8,"数据尺寸无效。"); for(int x:cells) in.range(x,0,1); int days=in.range(in.num(),1,1000000000); return s.prisonAfterNDays(cells,days);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int[] prisonAfterNDays(int[] cells, int days) { // 把每日状态编码为整数并记录首次出现的日期。若状态重复，按日期差取余缩短剩余模拟天数。每天用新数组根据旧邻居同步更新。
+        //< __view.begin("").lane("cells",ARRAY,cells).show().quiz("输入数组长度是多少？", cells.length, "按输入顺序逐个计数。").step(START, "在日历上找到两张完全相同的牢房快照，随后几天也会重复吗？");
+        int n = cells.length; // 读取元素个数。
+        //> __view.begin("").lane("cells",ARRAY,cells).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        Map<Integer, Integer> seen = new HashMap<>(); // 建立状态到首次日期的索引。
+        //> __view.begin("").lane("seen",HASH,seen).show().step(UPDATE_VARIABLE, "建立状态到首次日期的索引。");
+        int day = 0; // 初始状态是第零天。
+        //> __view.begin("").scalar("day",day).show().step(UPDATE_VARIABLE, "初始状态是第零天。");
+        int remaining = days; // 先保留全部待模拟天数。
+        //> __view.begin("").scalar("remaining",remaining).show().step(UPDATE_VARIABLE, "先保留全部待模拟天数。");
+        while (remaining > 0) { // 还需要继续推进日期吗？
+        //> __view.begin("").scalar("day",day).scalar("remaining",remaining).show().step(ENTER_LOOP, "还需要继续推进日期吗？");
+            int mask = 0; // 为当前快照准备一个整数。
+            //> __view.begin("").scalar("mask",mask).show().step(UPDATE_VARIABLE, "为当前快照准备一个整数。");
+            for (int i = 0; i < n; ++i) { // 将第 i 间房对应到第 i 位。
+            //> __view.begin("").lane("cells",ARRAY,cells,"i",i).show().step(ENTER_LOOP, "将第 i 间房对应到第 i 位。");
+                mask |= cells[i] << i; // 记录这一位的占用情况。
+                //> __view.begin("").scalar("mask",mask).scalar("i",i).show().step(UPDATE_VARIABLE, "记录这一位的占用情况。");
+            }
+            //< __view.begin("").lane("seen",HASH,seen).scalar("mask",mask).show().step(COMPARE, "是否已经见过同样的房间分布？");
+            if (seen.containsKey(mask)) { // 是否已经见过同样的房间分布？
+                int period = day - seen.get(mask); // 日期差就是完整循环长度。
+                //> __view.begin("").scalar("day",day).scalar("period",period).show().step(UPDATE_VARIABLE, "日期差就是完整循环长度。");
+                remaining %= period; // 略去整数个完整循环。
+                //> __view.begin("").scalar("period",period).scalar("remaining",remaining).show().step(UPDATE_VARIABLE, "略去整数个完整循环。");
+            }
+            else { // 首次遇到时保留日期。
+                seen.put(mask, day); // 为后续判环留下记录。
+                //> __view.begin("").lane("seen",HASH,seen).show().step(UPDATE_VARIABLE, "为后续判环留下记录。");
+            }
+            //< __view.begin("").scalar("remaining",remaining).show().step(COMPARE, "恰好覆盖了所有剩余天数吗？");
+            if (remaining == 0) { // 恰好覆盖了所有剩余天数吗？
+                //< __view.begin("").scalar("day",day).show().step(EXIT_LOOP, "当前位置已是答案，不能再更新。");
+                break; // 当前位置已是答案，不能再更新。
+            }
+            int[] nextCells = new int[n]; // 新一天的端点默认空置。
+            //> __view.begin("").lane("nextCells",ARRAY,nextCells).show().step(UPDATE_VARIABLE, "新一天的端点默认空置。");
+            for (int i = 1; i < n - 1; ++i) { // 只更新有左右邻居的牢房。
+            //> __view.begin("").lane("cells",ARRAY,cells,"i",i).show().step(ENTER_LOOP, "只更新有左右邻居的牢房。");
+                //< __view.begin("").lane("cells",ARRAY,cells,"i",i).show().step(COMPARE, "旧状态中左右邻居是否相同？");
+                if (cells[i - 1] == cells[i + 1]) { // 旧状态中左右邻居是否相同？
+                    nextCells[i] = 1; // 相同则次日有人。
+                    //> __view.begin("").lane("nextCells",ARRAY,nextCells,"i",i).show().step(WRITE, "相同则次日有人。");
+                }
+            }
+            cells = nextCells; // 一起替换整天的状态。
+            //> __view.begin("").lane("cells",ARRAY,cells).show().step(UPDATE_VARIABLE, "一起替换整天的状态。");
+            day += 1; // 实际推进了一天。
+            //> __view.begin("").scalar("day",day).show().step(UPDATE_VARIABLE, "实际推进了一天。");
+            remaining -= 1; // 扣除刚模拟的一天。
+            //> __view.begin("").scalar("remaining",remaining).show().step(UPDATE_VARIABLE, "扣除刚模拟的一天。");
+        }
+        //< __view.begin("").lane("cells",ARRAY,cells).show().step(RETURN_FUNCTION, "当前快照对应目标日期。");
+        return cells; // 当前快照对应目标日期。
+    }
