@@ -40,4 +40,6 @@ python -B tools/native-audit/archive.py docs/reports/expansion/501-510.zip --jav
 python -B tools/check-reports.py --native-only
 ~~~
 
+如果本批同时复测了从独立入口迁入的旧课例，先确认旧课件和语言实现没有改动，再给归档命令加上 `--baseline docs/reports/native-events.zip`。程序会核对重复课例的每个教学事件、样例和三语言行号，完全相同才在增量归档中去重。发生变化时必须单独审查并更新原记录。
+
 归档含三种课件的 SHA-256、逐例结果、教学事件与原始停靠点，文本统一为 LF。修改课件后需用对应提交重建该批次的记录。图形回放与实验室调试另行验收。
