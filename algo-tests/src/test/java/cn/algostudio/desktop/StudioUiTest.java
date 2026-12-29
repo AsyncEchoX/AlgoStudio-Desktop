@@ -493,8 +493,17 @@ public class StudioUiTest {
     }
     @Test @Order(13) void taskSearchAndPresentation()throws Exception{
         ui(()->{
+            // Three scenarios and the alternative method at rank 842 contain 有序日志.
+            // A method name must find its parent question exactly once.
+            var expected=new HashSet<Object>();
+            for(int rank:List.of(34,43,60,842)){
+                app.sidebar.search.setText("ct"+rank);
+                assertEquals(1,app.sidebar.tree.getItems().size(),"ct"+rank);
+                assertTrue(expected.addAll(app.sidebar.tree.getItems()));
+            }
             app.sidebar.search.setText("有序日志");
-            assertEquals(3,app.sidebar.tree.getItems().size());
+            assertEquals(expected.size(),app.sidebar.tree.getItems().size());
+            assertEquals(expected,new HashSet<>(app.sidebar.tree.getItems()));
             app.sidebar.search.setText("有序日志里");
             assertEquals(1,app.sidebar.tree.getItems().size());
             app.sidebar.search.getOnAction().handle(new javafx.event.ActionEvent());
