@@ -360,14 +360,34 @@ def live_and_listings(samples):
 
 
 def motion(samples):
+    playback_controls(samples)
+    study_speed(samples)
+
+
+def playback_controls(samples):
     # Studio timings are JavaFX callback intervals, not monitor or video frame rates.
     langs = set(LANGUAGES)
-    speeds = {.25, .5, .75, 1., 1.5, 2., 4., 8.}
-    themes = {"黑色", "白色", "米色"}
+    speeds = (.25, .5, .75, 1., 1.5, 2., 4., 8.)
+    themes = ("黑色", "白色", "米色")
+    sizes = ("1366x768", "1076x529", "1440x900", "894x427")
+    # ContinuityAudit plays just the first transitions at each speed.
+    topics = ("binary", "jump2", "reverse", "rob", "daily", "quick", "combine", "list-editor")
+    transitions = (4, 5, 7, 6, 8, 12, 18, 26)
+    rates = (.5, .5, .75, .75, 1., .75, .5, .75, 1.5, .75, .5, .75)
     for suffix in ("", "-system"):
         replayed = set()
         for r in report("continuity" + suffix):
-            replayed.add((r["language"], float(r["speed"])))
+            point = r["language"], float(r["speed"])
+            require(point not in replayed, ("duplicate speed", suffix, point))
+            replayed.add(point)
+            lang, slot = LANGUAGES.index(point[0]), speeds.index(point[1])
+            require(r["lesson"] == topics[slot] and r["theme"] == themes[(slot + lang) % len(themes)] and
+                    r["logical_size"] == sizes[(slot + lang) % len(sizes)], (suffix, point, "layout"))
+            lines = samples[topics[slot], 1][lang][:transitions[slot]+1]
+            jumps = [abs(x-y) for x, y in itertools.pairwise(lines)]
+            require(int(r["visible_events"]) == len(lines) <= int(r["pulses"]) and
+                    int(r["same_line"]) == jumps.count(0) and int(r["line_jumps_gt3"]) == sum(d > 3 for d in jumps)
+                    and 0 <= int(r["wrapped"]) <= len(lines), (point, "continuity steps"))
             require(int(r["extra_layout_pulses"]) == 0 and int(r["seeks"]) == 9, r)
         require(replayed == set(itertools.product(langs, speeds)), ("speeds", suffix))
         retargets = set()
@@ -375,8 +395,11 @@ def motion(samples):
             point = r["language"], r["theme"]
             require(point not in retargets, point)
             retargets.add(point)
-            require(all(int(r[k]) > 0 for k in ("moves", "retargeted", "copies", "landings")), point)
-            require(float(r["max_start_offset"]) <= 1, point)
+            require(float(r["scale"]) == (1.25 if suffix else 1.5) and
+                    int(r["font_px"]) == (13, 17, 21)[themes.index(point[1])], (point, "editor scale"))
+            require([int(r[k]) for k in ("moves", "copies", "landings")] == [72, 18, 4] and
+                    50 <= int(r["retargeted"]) <= 72, (point, "rapid actions"))
+            require(0 <= float(r["max_start_offset"]) <= .51, point)
         require(retargets == set(itertools.product(langs, themes)), ("retarget", suffix))
         slides = set()
         for r in report("execution-slides" + suffix):
@@ -393,9 +416,16 @@ def motion(samples):
         for r in report("speed-changes" + suffix):
             lang, i = r["language"], int(r["step"]) - 1
             changes[lang] += 1
-            require(i == changes[lang] and float(r["speed"]) in speeds, ("rate", lang, i))
+            require(i == changes[lang] and i <= len(rates) and float(r["speed"]) == rates[i-1] and
+                    r["lesson"] == "path-sum-list", ("rate", lang, i))
+            target = 1050 / rates[i-1]
+            require(float(r["target_ms"]) == target and target-80 <= float(r["elapsed_ms"]) <= target+450,
+                    ("change timing", lang, i))
             require(samples[r["lesson"], 1][LANGUAGES.index(lang)][i] == int(r["line"]), ("rate", lang, i))
-        require(changes == {language: 12 for language in langs}, changes)
+        require(changes == {language: len(rates) for language in langs}, changes)
+
+
+def study_speed(samples):
     study = Counter()
     for r in report("study-speed"):
         k, lang, i = r["lesson"], r["language"], int(r["step"]) - 1
