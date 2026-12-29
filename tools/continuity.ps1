@@ -6,6 +6,8 @@ param(
     [switch]$CodeTop,
     [string]$Ranks,
     [string]$LessonIds,
+    [switch]$RepeatGaps,
+    [string]$RepeatFrom,
     [switch]$RankSearch,
     [switch]$SpeedChanges,
     [switch]$SystemGraphics,
@@ -21,6 +23,11 @@ param(
 $modes=@($LanguageSwitches,$CodeTop,$OtherCourses,$RankSearch,$SpeedChanges,$LiveSwitches,$SampleSteps,$Slides,$RapidSteps,$StudySpeed,$Groups,$Listings)
 if (@($modes | Where-Object { $_.IsPresent }).Count -gt 1) { throw 'Choose one audit mode.' }
 $ErrorActionPreference='Stop'
+if ($RepeatGaps -and !($CodeTop -or $OtherCourses)) { throw 'Use -RepeatGaps with a full playback mode.' }
+if ($RepeatFrom) {
+    if (@($modes | Where-Object { $_.IsPresent }).Count -or $AuditLanguage) { throw 'Use -RepeatFrom by itself.' }
+    $RepeatFrom=(Resolve-Path -LiteralPath $RepeatFrom).Path
+}
 $project=(Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).Path
 if(!$AppDir) { $AppDir=Join-Path $project 'dist\AlgoStudio' }
 $resources=Join-Path $project 'algo-library/src/main/resources'
@@ -65,7 +72,10 @@ $entry="cn.algostudio.desktop.$audit"
 if($LASTEXITCODE -ne 0){throw 'Could not compile the UI test with the bundled compiler.'}
 $arguments=@("$test\continuity.tsv")
 $expected=25
-if ($RankSearch) {
+if ($RepeatFrom) {
+    $arguments=@("$test\repeated-playback.tsv",'--repeat-gaps',$RepeatFrom)
+    $expected=1+@(Import-Csv -LiteralPath $RepeatFrom -Encoding UTF8 -Delimiter "`t" | Where-Object { [int]$_.gaps_gt50_ms -gt 0 }).Count
+} elseif ($RankSearch) {
     $arguments=@("$test\rank-ui.tsv")
     $expected=1+9*$rankCount
 } elseif ($SpeedChanges) {
@@ -122,6 +132,7 @@ if ($AuditLanguage) {
     $flags+="-Dalgostudio.audit.language=$($AuditLanguage.ToUpperInvariant())"
     $expected=[int](($expected-1)/3)+1
 }
+if ($RepeatGaps) { $flags+='-Dalgostudio.audit.repeatGaps=true' }
 # Use a reproducible renderer by default. The optional desktop run lets JavaFX
 # pick the local graphics pipeline, as it does when started from the shortcut.
 $graphics=if ($SystemGraphics) { '-Dprism.verbose=true' } else { '-Dprism.order=sw' }
@@ -129,6 +140,11 @@ $graphics=if ($SystemGraphics) { '-Dprism.verbose=true' } else { '-Dprism.order=
 if($LASTEXITCODE -ne 0){throw 'UI test failed.'}
 $rows=Get-Content -Encoding UTF8 -LiteralPath $arguments[0]
 if($rows.Count -ne $expected){throw 'Missing UI test results.'}
+if ($RepeatGaps) {
+    $slow=@(Import-Csv -LiteralPath $arguments[0] -Encoding UTF8 -Delimiter "`t" | Where-Object { [int]$_.gaps_gt50_ms -gt 0 })
+    $repeated=@(Import-Csv -LiteralPath "$test\repeated-playback.tsv" -Encoding UTF8 -Delimiter "`t")
+    if ($repeated.Count -ne $slow.Count) { throw 'Missing playback repeats.' }
+}
 if ($RankSearch) {
     $extra=Get-Content -Encoding UTF8 -LiteralPath "$test\extra-rank-ui.tsv"
     if ($extra.Count -ne (1+9*$extraCount)) { throw 'Missing extended CodeTop checks.' }

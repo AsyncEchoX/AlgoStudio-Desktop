@@ -25,6 +25,8 @@ def plan(subject, limit):
             raise ValueError(f"Expected ascending ranks in 1-{limit}")
         interval = f"{first}-{last}"
     modes = list(DELTA) if handoff or ranges else []
+    if "[prior-gaps]" in subject:
+        modes.append("prior-gaps")
     if "[desktop]" in subject:
         modes.extend(DESKTOP)
     elif handoff:

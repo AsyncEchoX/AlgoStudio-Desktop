@@ -197,7 +197,8 @@ public final class ContinuityAudit {
         var ranked = CodeTop.forProblem(id);
         if (allSteps && ranked.isPresent() && !ranked.get().preferred(id)) {
             var group=ranked.get();
-            if (!fx(() -> app.current()!=null && CodeTop.forProblem(app.current().lesson.id())
+            if (!fx(() -> app.current()!=null && !app.current().lesson.id().equals(id)
+                    && CodeTop.forProblem(app.current().lesson.id())
                     .map(e -> e.rank()==group.rank()).orElse(false))) {
                 fx(() -> {app.openWithInput(group.lessonId(),group.lesson().examples().getFirst().input());return null;});
                 ready(group.lessonId(),lang);
@@ -823,6 +824,55 @@ public final class ContinuityAudit {
         }
     }
 
+    private static final String PLAYBACK_HEADER = "language\tlesson\ttheme\tlogical_size\tspeed\tpulses\tvisible_events\twrapped\tline_jumps_gt3\tsame_line\textra_layout_pulses\tduration_ms\tmedian_pulse_gap_ms\tp95_pulse_gap_ms\tmax_pulse_gap_ms\tgaps_gt50_ms\tseeks\tstatus";
+
+    // Preserve theme and logical size even if a standalone lesson has moved into the ranking.
+    static int repeatSlot(Language language, String theme, String size) {
+        for (int slot=0; slot<THEMES.length*SIZES.length; slot++) {
+            int position=slot+language.ordinal();
+            int[] dimensions=SIZES[position%SIZES.length];
+            if (THEMES[position%THEMES.length].equals(theme) &&
+                    (dimensions[0]+"x"+dimensions[1]).equals(size)) return slot;
+        }
+        throw new IllegalArgumentException("Unknown playback layout: "+theme+" "+size);
+    }
+
+    private static void repeatGaps(Path source, Path target) throws Exception {
+        var rows=Files.readAllLines(source);
+        require(rows.size()>1 && rows.getFirst().equals(PLAYBACK_HEADER),"expected a complete playback report");
+        var seen=new java.util.HashSet<String>();
+        int repeated=0;
+        try (var writer=Files.newBufferedWriter(target)) {
+            writer.write(PLAYBACK_HEADER+"\n");
+            for (String row:rows.subList(1,rows.size())) {
+                String[] fields=row.split("\t",-1);
+                require(fields.length==18 && fields[17].equals("PASS") && fields[16].equals("9")
+                        && fields[10].equals("0") && Double.parseDouble(fields[4])==8,"invalid playback row");
+                String id=fields[1];
+                require(seen.add(fields[0]+"\t"+id),"duplicate replay "+id);
+                Language lang=java.util.Arrays.stream(Language.values()).filter(l->l.label().equals(fields[0]))
+                        .findFirst().orElseThrow();
+                int slot=repeatSlot(lang,fields[2],fields[3]);
+                int gaps=Integer.parseInt(fields[15]);
+                require(gaps>=0,"negative gap count");
+                if (gaps==0) continue;
+                if (fx(() -> app.current().language!=lang)) {
+                    fx(() -> {app.current().watch.language.getItems().get(lang.ordinal()).fire();return null;});
+                    ready(null,lang);
+                }
+                String retry=check(lang,slot,id,true);
+                String[] observed=retry.split("\t",-1);
+                for (int column:new int[]{0,1,2,3,4,6,7,8,9,10,16,17}) {
+                    require(observed[column].equals(fields[column]),id+" different replay column "+column);
+                }
+                writer.write(retry+"\n");writer.flush();
+                require(errors.isEmpty(),errors.toString());
+                repeated++;
+            }
+        }
+        System.out.println("Repeated "+repeated+" playbacks with pulse gaps above 50 ms. Report: "+target);
+    }
+
     public static void main(String[] args) throws Exception {
         Path target = Path.of(args[0]).toAbsolutePath();
         Files.createDirectories(target.getParent());
@@ -843,6 +893,10 @@ public final class ContinuityAudit {
                 return null;
             });
             ready(null,Language.JAVA);
+            if (args.length==3 && "--repeat-gaps".equals(args[1])) {
+                repeatGaps(Path.of(args[2]),target);
+                return;
+            }
             if (args.length > 1 && "--study-speed".equals(args[1])) {
                 auditStudySpeed(target);
                 return;
@@ -873,7 +927,7 @@ public final class ContinuityAudit {
             require(args.length == 1 || fullPlayback, "unknown playback mode");
             require(TOPICS.length==Player.SPEEDS.size() && CHANGES.length==TOPICS.length, "missing playback speed");
             try (var writer = Files.newBufferedWriter(target)) {
-                writer.write("language\tlesson\ttheme\tlogical_size\tspeed\tpulses\tvisible_events\twrapped\tline_jumps_gt3\tsame_line\textra_layout_pulses"+(fullPlayback?"\tduration_ms\tmedian_pulse_gap_ms\tp95_pulse_gap_ms\tmax_pulse_gap_ms\tgaps_gt50_ms":"")+"\tseeks\tstatus\n");
+                writer.write((fullPlayback ? PLAYBACK_HEADER : "language\tlesson\ttheme\tlogical_size\tspeed\tpulses\tvisible_events\twrapped\tline_jumps_gt3\tsame_line\textra_layout_pulses\tseeks\tstatus")+"\n");
                 List<String> ids;
                 if (ranked) {
                     ids = CodeTop.all().stream().flatMap(e->e.methods().stream()).map(CodeTop.Method::id).toList();
@@ -916,6 +970,9 @@ public final class ContinuityAudit {
                         require(errors.isEmpty(),errors.toString());
                     }
                 }
+            }
+            if (fullPlayback && Boolean.getBoolean("algostudio.audit.repeatGaps")) {
+                repeatGaps(target,target.resolveSibling("repeated-playback.tsv"));
             }
         } finally {
             if (app!=null) fx(() -> {app.stop();return null;});

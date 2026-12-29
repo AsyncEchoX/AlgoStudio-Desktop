@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][ValidateSet('exercises','python-lab','java','cpp','python','extra','upgrade','native','rank',
         'samples-java','samples-cpp','samples-python','switches','system-switches','controls','system-controls',
-        'viewport','study','live','listings')][string]$Mode,
+        'viewport','study','live','listings','prior-gaps')][string]$Mode,
     [string]$Ranks
 )
 # The caller supplies one verified CI artifact from this exact checkout.
@@ -58,7 +58,7 @@ switch ($Mode) {
         else { & "$PSScriptRoot/python-audit/run.ps1" -Mode All -ChangedSince "$baseline/python-lab.tsv" }
     }
     { $_ -in 'java','cpp','python' } {
-        if ($Ranks) { & "$PSScriptRoot/continuity.ps1" -CodeTop -AuditLanguage $Mode -Ranks $Ranks }
+        if ($Ranks) { & "$PSScriptRoot/continuity.ps1" -CodeTop -AuditLanguage $Mode -Ranks $Ranks -RepeatGaps }
         elseif ($Mode -eq 'python') { & "$PSScriptRoot/continuity.ps1" -CodeTop -AuditLanguage PYTHON }
         else {
             $pending=@(Get-Content -LiteralPath "$baseline/$Mode-pending.txt" -Encoding utf8) + $added
@@ -83,10 +83,19 @@ switch ($Mode) {
     'listings' { & "$PSScriptRoot/continuity.ps1" -Listings -SystemGraphics }
     'study' { & "$PSScriptRoot/continuity.ps1" -StudySpeed -SystemGraphics }
     'viewport' { & "$PSScriptRoot/viewport-audit/audit.ps1" -Mode All }
-    'extra' { & "$PSScriptRoot/continuity.ps1" -OtherCourses }
+    'extra' { & "$PSScriptRoot/continuity.ps1" -OtherCourses -RepeatGaps }
     'rank' {
         & "$PSScriptRoot/continuity.ps1" -RankSearch
         & "$PSScriptRoot/continuity.ps1" -Groups
+    }
+    'prior-gaps' {
+        $original=@(Get-Content -LiteralPath "$baseline/playback.tsv" -Encoding utf8)
+        $extra=@(Get-Content -LiteralPath 'docs/reports/windows/520/other-playback.tsv' -Encoding utf8)
+        if ($original.Count -ne 1302 -or $extra.Count -ne 118 -or $original[0] -cne $extra[0]) {
+            throw 'Incorrect playback checkpoints.'
+        }
+        $original + $extra[1..($extra.Count-1)] | Set-Content -LiteralPath 'build/earlier.tsv' -Encoding utf8NoBOM
+        & "$PSScriptRoot/continuity.ps1" -RepeatFrom 'build/earlier.tsv'
     }
     'native' {
         foreach ($lang in 'java','cpp','python') {
