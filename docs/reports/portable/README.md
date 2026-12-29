@@ -11,10 +11,16 @@
 | 520 | [6ce0de4](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52514009188) | 674 | 0 | 0 |
 | 650 | [eb10dae](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52520507342) | 806 | 0 | 0 |
 | 780 | [d28215a](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52526544886) | 939 | 0 | 0 |
+| 910 | [84a70df](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52534928009) | 1,070 | 0 | 0 |
 
 ## 隔离的 Linux 回归
 
-[780 题版本](linux-780.tsv)在 JDK 21 上执行了 12 套测试，18,943 项通过，1 项跳过。跳过项由 `algostudio.cpp.runner` 的系统属性控制。另在同一源码上直接调用该测试方法，使用工作区的 CPython 3.14.10 通过基准输出、补充平面字符、错误输入、程序异常和标准输入测试。Windows 随包运行时仍须在相应构建中验证。
+每次从对应源码快照运行 12 套 JDK 21 测试。Linux 下的 JUnit 任务没有设置随包工具的 `algostudio.cpp.runner` 属性，因而跳过一项。对每个版本另行调用该测试方法，使用工作区的 CPython 3.14.10 检查基准输出、补充平面字符、错误输入、程序异常和标准输入。原始跳过计数保留。[Windows 验收](../windows/README.md)使用随包工具链。
+
+| 逐套件结果 | 通过 | 失败 | 跳过 | Python 单测另跑 |
+|---|---:|---:|---:|---|
+| [780 题](linux-780.tsv) | 18,943 | 0 | 1 | 通过 |
+| [910 题](linux-910.tsv) | 21,617 | 0 | 1 | 通过 |
 
 可在独立源码目录运行以下检查。项目没有配置随包工具链时，JUnit 会按条件跳过相应测试。不要把不同构建和重复执行的计数相加。
 
