@@ -23,6 +23,10 @@ python3 -X utf8 -B tools/offline-reader/build.py . dist/AlgoStudio-Exercises.zip
 
 导出器按课例重建 Java 教学事件和变量，使用项目现有映射提取三语言行号。每一步和三语言调试归档的教学索引比对。逐份核对练习包中的 7,410 份解题代码、12,921 组输入输出和 42 份 SQL，检查 698 个教程入口。BoardData.java 按样例存储图形数据、文字和提问，每 128 步保存一份可直接定位的完整图形状态，其余步骤记录变化。浏览器按需读取记录，最多缓存四道题的正文和两种方法的图解。Python 或压缩库版本差异可能导致压缩字节不同。
 
+## 核对同题解法
+
+在项目根目录运行 `python3 -B tools/offline-reader/pairs.py build/AlgoStudio-Reader.html`，按输入文本配对解法，检查[对照练习](../../docs/METHOD_PRACTICE.md)使用的[样例索引](../../docs/reports/portable/method-pairs.tsv)。脚本按教学动作和变量摘要寻找差异，忽略各解法自己的行号。它还核对五道练习在指定步号的动作和变量，以及四道允许不同答案的具体样例序号。需要刷新索引时加 `--write` 并复核示例步号。
+
 ## 验证离线文件
 
 在本工具目录 `tools/offline-reader` 运行以下命令。第一项只需 Node.js，后三项使用 Playwright 和 Chromium，可用环境变量 `CHROMIUM_EXECUTABLE` 指定现有 Chromium 的路径。浏览器测试在空白离线上下文中渲染传入的 HTML，发现网络请求就报错。测试复制操作时使用内存替身。
