@@ -1,0 +1,45 @@
+name=最大重复子字符串 · 按结束位置拼接相邻匹配
+topics=字符串,动态规划
+lc=1668
+slug=maximum-repeating-substring
+difficulty=1
+format=第一行输入待查字符串，第二行输入目标单词，输出能够连续重复的最大次数。
+scene=在五个 a 中找连续的 aa，比较从下标零和一开始的两种匹配，看看重叠部分能否重复使用。
+pre=若一串连续重复在结束位置 i 前刚好结束，去掉最后一个完整单词后，剩余重复必须紧贴位置 i−m 之前。
+idea=逐个检查可能的结束位置。长度 m 的末段若匹配单词，就把前一个紧邻位置的重复次数加一，否则该位置为零。
+proof=末段不匹配时不可能存在非空重复后缀。匹配时删除或追加末段恰好建立两种重复后缀之间的对应关系，最长值也随之增加一。
+vars=dp[i] 表示原串前 i 个字符的最长重复后缀次数，m 是单词长度，best 记录所有结束位置的最大值。
+invariant=计算 i 时更早的前缀都已完成，只有相隔恰好一个单词长度的状态才能连接。
+time=O(nm)，最多检查 n 个结束位置，每次至多比较 m 个字符。
+space=O(n)，保留所有前缀末尾的重复次数。
+boundary=单词长于原串时无需比较。存在多处重叠匹配时不同结束位置都要尝试。
+mistakes=若从紧邻的前一字符状态加一，会错误地允许两次匹配使用同一个字符。
+pitch=我以结束下标为状态，匹配一个完整单词后向前正好退一个词长衔接。这样保证重复紧邻且不会重叠。
+template=public int maxRepeating(String sequence, String word) {\n    int n = sequence.length();\n    int m = word.length();\n    int best = 0;\n    int[] dp = new int[n + 1];\n    for (int i = m; i <= n; ++i) {\n        boolean hit = sequence.startsWith(word, i - m);\n        if (hit) {\n            dp[i] = dp[i - m] + 1;\n            best = Math.max(best, dp[i]);\n        }\n    }\n    return best;\n}
+case=ababc|ab => 2
+case=ababc|ba => 1
+case=ababc|ac => 0
+case=aaaaa|aa => 2
+case=x|xxx => 0
+run=String a=in.line(); in.check(a.matches("[a-z]{1,48}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,16}"),"请检查字符串长度和允许的字符。"); return s.maxRepeating(a, b);
+%%
+    public int maxRepeating(String sequence, String word) { // 按结束位置拼接相邻匹配。
+        int n = sequence.length(); // 记录待查字符串长度。
+        //> t.row("原串",sequence).row("单词",word).step(START,"记录待查字符串长度。");
+        int m = word.length(); // 记录一个完整单词的长度。
+        int best = 0; // 未找到匹配时结果为零。
+        int[] dp = new int[n + 1]; // 没有完整匹配的前缀默认为零。
+        //> t.row("重复次数",dp).step(WRITE,"没有完整匹配的前缀默认为零。");
+        for (int i = m; i <= n; ++i) { // 枚举末尾开边界。
+            boolean hit = sequence.startsWith(word, i - m); // 核对末尾一个完整单词。
+            //> t.use("原串").range(i-m,i).quiz("这段能接上一个完整单词吗？",hit,"逐字符比较最后一个单词长度的区间。").step(COMPARE,"核对末尾一个完整单词。");
+            if (hit) { // 末段完全匹配。
+                dp[i] = dp[i - m] + 1; // 衔接前方紧邻的重复后缀。
+                //> t.row("重复次数",dp).focus(i).deps(i-m).step(UPDATE_DP,"衔接前方紧邻的重复后缀。");
+                best = Math.max(best, dp[i]); // 汇总各结束位置的最大值。
+                //> t.var("best",best).step(UPDATE_VARIABLE,"汇总各结束位置的最大值。");
+            }
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

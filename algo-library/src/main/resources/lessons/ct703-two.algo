@@ -1,0 +1,51 @@
+name=早餐组合 · 排序双指针
+topics=数组与双指针
+format=第一行输入主食价格，第二行输入饮料价格，每行以空格分隔，第三行输入预算。输出取余后的方案数。
+lc=18
+slug=2vYnGI
+difficulty=1
+boundary=两张列表长度各为 1 至 32，每种价格在 1 至 100 之间，预算为 1 至 200。总价等于预算时可以购买。
+scene=逐渐提高主食价格，观察饮料列表中还能购买的最贵一杯如何向左移动。
+pre=按价格排序不会改变商品下标对的数量。主食越贵，留给饮料的预算越少。
+idea=两个列表都升序排序。按主食升序扫描，从最贵饮料开始排除超预算的项，再累计剩余前缀长度。
+proof=一款饮料一旦超出剩余预算，对后续更贵的主食也不会重新可行。每次收缩后前缀中所有商品都可选，后面的都不可选，故按主食分别累加恰好覆盖每个组合一次。
+vars=price 为主食单价，j 为当前可买饮料的最后下标，total 是累计取余结果。
+invariant=处理完当前主食时，零至 j 为全部可行饮料，j 只会减小或保持不变。
+time=O(m log m + n log n)。两张价格表排序后，扫描主食和移动饮料指针共需线性时间。
+space=O(m + n) 以内的排序辅助空间，扫描阶段只需常数空间，m 和 n 是两张表的长度。
+mistakes=指针为负表示无可选饮料。相同价格的多个商品不能去重，比较时还要保留恰好等于预算的组合。
+pitch=我按主食价格从低到高统计，可买饮料的右端只会左移，每轮直接加上可行前缀长度。
+template=public int breakfastNumber(int[] staple, int[] drinks, int x) {\n    int n = drinks.length;\n    int total = 0;\n    Arrays.sort(staple);\n    Arrays.sort(drinks);\n    int j = n - 1;\n    for (int price : staple) {\n        while (j >= 0 && price + drinks[j] > x) {\n            j -= 1;\n        }\n        total = (total + j + 1) % 1000000007;\n    }\n    return total;\n}
+case=10 20 5|5 5 6|15 => 5
+case=1|1|1 => 0
+case=3 3|2 2|5 => 4
+case=100|100|200 => 1
+case=1 2|3 4|5 => 3
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=32,"数据尺寸无效。"); for(int x:a) in.range(x,1,100); int[] b=in.ints(); in.check(b.length>=1 && b.length<=32,"数据尺寸无效。"); for(int x:b) in.range(x,1,100); int x=in.range(in.num(),1,200); return s.breakfastNumber(a,b,x);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int breakfastNumber(int[] staple, int[] drinks, int x) { // 两个列表都升序排序。按主食升序扫描，从最贵饮料开始排除超预算的项，再累计剩余前缀长度。
+        //< __view.begin("").lane("staple",ARRAY,staple).lane("drinks",ARRAY,drinks).scalar("x",x).show().quiz("有几份主食？", staple.length, "第一行每项单独计数。").step(START, "逐渐提高主食价格，观察饮料列表中还能购买的最贵一杯如何向左移动。");
+        int n = drinks.length; // 记录饮料种数。
+        //> __view.begin("").lane("drinks",ARRAY,drinks).scalar("n",n).show().quiz("饮料列表有多少项？", n, "同价项单独计数。").step(UPDATE_VARIABLE, "记录饮料种数。");
+        int total = 0; // 尚未选择任何组合。
+        //> __view.begin("").scalar("total",total).scalar("x",x).show().step(UPDATE_VARIABLE, "尚未选择任何组合。");
+        Arrays.sort(staple); // 按价格升序排列。
+        //> __view.begin("").lane("staple",ARRAY,staple).show().step(UPDATE_VARIABLE, "按价格升序排列。");
+        Arrays.sort(drinks); // 按价格升序排列。
+        //> __view.begin("").lane("drinks",ARRAY,drinks).show().step(UPDATE_VARIABLE, "按价格升序排列。");
+        int j = n - 1; // 从最贵饮料开始检查。
+        //> __view.begin("").lane("drinks",ARRAY,drinks,"j",j).show().step(UPDATE_VARIABLE, "从最贵饮料开始检查。");
+        for (int price : staple) { // 为这一份主食寻找搭配。
+        //> __view.begin("").scalar("price",price).scalar("x",x).show().step(ENTER_LOOP, "为这一份主食寻找搭配。");
+            while (j >= 0 && price + drinks[j] > x) { // 最贵候选是否导致超支？
+            //> __view.begin("").lane("drinks",ARRAY,drinks,"j",j).scalar("price",price).scalar("x",x).show().step(ENTER_LOOP, "最贵候选是否导致超支？");
+                j -= 1; // 排除这杯饮料。
+                //> __view.begin("").scalar("j",j).scalar("price",price).show().step(UPDATE_VARIABLE, "排除这杯饮料。");
+            }
+            total = (total + j + 1) % 1000000007; // 累加可买前缀的长度并取余。
+            //> __view.begin("").scalar("total",total).scalar("j",j).show().step(UPDATE_VARIABLE, "累加可买前缀的长度并取余。");
+        }
+        //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "返回满足预算的组合数。");
+        return total; // 返回满足预算的组合数。
+    }

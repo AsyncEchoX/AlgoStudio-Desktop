@@ -1,0 +1,60 @@
+name=找出第 k 小的距离对 · 有序距离流归并
+topics=数组与双指针,基础算法
+format=首行输入空格分隔的数组，次行输入 k。输出第 k 小的距离。
+lc=719
+slug=find-k-th-smallest-pair-distance
+difficulty=3
+boundary=长度 n 为 2 至 16，元素在 0 至 1000000 之间，可以重复。k 从一开始，不超过 n 乘 n 减一再除以二。相同值的不同位置距离为零。
+scene=固定一个较小下标，逐个增加另一个下标，观察这一串距离如何与其他串归并。
+pre=数组排序后，从同一左端点出发的距离按右端点不减排列，可以把各组距离当作有序序列。
+idea=每组先将首对入最小堆。反复取出堆中最小项，再把它所属组的下一个数对放入堆，第 k 次取出的就是答案。
+proof=每个未耗尽的组在堆里恰有自己的最小剩余项，因此全局最小剩余距离也在堆顶。弹出后只需推进同组的一项，按此顺序会完整输出包括重复值在内的有序距离。
+vars=heap 以距离、左端、右端排序，item 是本轮最小候选，j 指向同组下一右端。
+invariant=每次弹出之前，各组都只保留最小尚未取出的候选，先前弹出的项都不大于它。
+time=O((n + k) log n)。排序与初始化至多 n 项，随后进行 k 次堆操作。
+space=O(n)。每个左端点最多保留一个候选，加上排序临时空间仍为线性上界。
+mistakes=距离相同的项也要分别弹出。右端超过末尾时，该组不再补入新项。
+pitch=我把每个左端点产生的距离看成一条有序流，堆里只留各流当前最小项，归并到第 k 项就停止。
+template=public int smallestDistancePair(int[] nums, int k) {\n    int n = nums.length;\n    Arrays.sort(nums);\n    PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare);\n    for (int i = 0; i < n - 1; ++i) {\n        heap.add(new int[]{nums[i+1]-nums[i],i,i+1});\n    }\n    int answer = 0;\n    for (int t = 0; t < k; ++t) {\n        int[] item = heap.remove();\n        answer = item[0];\n        int i = item[1];\n        int j = item[2] + 1;\n        if (j < n) {\n            heap.add(new int[]{nums[j]-nums[i],i,j});\n        }\n    }\n    return answer;\n}
+case=1 3 1|1 => 0
+case=1 6 1|3 => 5
+case=4 4 4|2 => 0
+case=0 1000000|1 => 1000000
+case=1 2 4 8|4 => 4
+run=int[] a=in.ints(); in.check(a.length>=2 && a.length<=16,"数据尺寸无效。"); for(int x:a) in.range(x,0,1000000); int k=in.range(in.num(),1,120); in.check(2 * k <= a.length * (a.length - 1),"数对数量不足。"); return s.smallestDistancePair(a,k);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int smallestDistancePair(int[] nums, int k) { // 每组先将首对入最小堆。反复取出堆中最小项，再把它所属组的下一个数对放入堆，第 k 次取出的就是答案。
+        //< __view.begin("").lane("nums",ARRAY,nums).show().quiz("输入数组长度是多少？", nums.length, "按输入顺序逐个计数。").step(START, "固定一个较小下标，逐个增加另一个下标，观察这一串距离如何与其他串归并。");
+        int n = nums.length; // 读取元素个数。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("n",n).show().quiz("循环最多会遇到多少个元素？", n, "数组长度决定元素数量。").step(UPDATE_VARIABLE, "读取元素个数。");
+        Arrays.sort(nums); // 排序后可用较大值直接减去较小值。
+        //> __view.begin("").lane("nums",ARRAY,nums).scalar("k",k).show().step(UPDATE_VARIABLE, "排序后可用较大值直接减去较小值。");
+        PriorityQueue<int[]> heap = new PriorityQueue<>(Arrays::compare); // 堆按距离和两端下标排序。
+        //> __view.begin("").lane("heap",HEAP,heap).scalar("k",k).show().step(UPDATE_VARIABLE, "堆按距离和两端下标排序。");
+        for (int i = 0; i < n - 1; ++i) { // 每个可作左端的位置构成一组。
+        //> __view.begin("").lane("nums",ARRAY,nums,"i",i).show().step(ENTER_LOOP, "每个可作左端的位置构成一组。");
+            heap.add(new int[]{nums[i+1]-nums[i],i,i+1}); // 先放入本组的首个距离。
+            //> __view.begin("").lane("heap",HEAP,heap).scalar("i",i).show().step(UPDATE_VARIABLE, "先放入本组的首个距离。");
+        }
+        int answer = 0; // 记录最近一次取出的距离。
+        //> __view.begin("").scalar("answer",answer).show().step(UPDATE_VARIABLE, "记录最近一次取出的距离。");
+        for (int t = 0; t < k; ++t) { // 依次取得最小剩余项。
+        //> __view.begin("").scalar("t",t).scalar("k",k).show().step(ENTER_LOOP, "依次取得最小剩余项。");
+            int[] item = heap.remove(); // 取出距离最小的数对。
+            //> __view.begin("").lane("heap",HEAP,heap).lane("item",ARRAY,item).show().step(UPDATE_VARIABLE, "取出距离最小的数对。");
+            answer = item[0]; // 保存当前距离。
+            //> __view.begin("").scalar("answer",answer).scalar("t",t).show().step(UPDATE_VARIABLE, "保存当前距离。");
+            int i = item[1]; // 左端点决定所属组。
+            //> __view.begin("").scalar("i",i).show().step(UPDATE_VARIABLE, "左端点决定所属组。");
+            int j = item[2] + 1; // 该组右端向后移动一格。
+            //> __view.begin("").scalar("i",i).scalar("j",j).show().step(UPDATE_VARIABLE, "该组右端向后移动一格。");
+            //< __view.begin("").scalar("j",j).scalar("n",n).show().step(COMPARE, "本组还有下一个数对吗？");
+            if (j < n) { // 本组还有下一个数对吗？
+                heap.add(new int[]{nums[j]-nums[i],i,j}); // 补入同组的下一个候选。
+                //> __view.begin("").lane("heap",HEAP,heap).scalar("i",i).scalar("j",j).show().step(UPDATE_VARIABLE, "补入同组的下一个候选。");
+            }
+        }
+        //< __view.begin("").scalar("answer",answer).scalar("k",k).show().step(RETURN_FUNCTION, "最后一次取出的是第 k 小的距离。");
+        return answer; // 最后一次取出的是第 k 小的距离。
+    }

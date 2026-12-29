@@ -1,0 +1,57 @@
+name=二进制链表转整数 · 确定最高位权后逐项相加
+topics=链表
+format=一行输入空格分隔的各个二进制位，输出对应的十进制非负整数。
+boundary=链表长度在 1 至 30 之间，仅含零和一。允许前导零，三十位结果不超过整数上限。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic int getDecimalValue(ListNode head) {\n    int value = 0;\n    ListNode cur = head;\n    int n = 0;\n    while (cur != null) {\n        n++;\n        cur = cur.next;\n    }\n    int weight = 1 << (n-1);\n    cur = head;\n    while (cur != null) {\n        value += cur.val*weight;\n        weight /= 2;\n        cur = cur.next;\n    }\n    return value;\n}
+lc=1290
+difficulty=1
+slug=convert-binary-number-in-a-linked-list-to-integer
+scene=数出链表有几位，再给每个节点标上从高到低的二次幂。
+pre=长度为 n 的二进制数，最高位权重是二的 n 减一次方。
+idea=先遍历求链长，据此得到最高位权，再按位乘上当前权重并累加，向后每步权重减半。
+proof=第 i 位右侧有 n−1−i 个位置，它对结果的贡献就是该位乘以二的 n−1−i 次幂。每轮减半能准确得到下一个权重。
+vars=n 是链长，weight 是当前位权，value 是已统计数位的最终贡献总和。
+invariant=已累加的每一位权重固定，未处理部分都位于更低位。
+time=O(n)。先求长度再求和，遍历两次。
+space=O(1)。只记录链长、权重和当前值。
+mistakes=最高权重的指数比位数少一，第二次遍历前记得回到头部。
+pitch=我先知道每个位置的位权，再把所有为一的位权相加，这样可以直接解释每个节点的数值贡献。
+case=1 0 1 => 5
+case=0 => 0
+case=0 0 1 1 => 3
+case=1 1 1 1 => 15
+run=int[] headValues = in.ints(); in.check(headValues.length>=1 && headValues.length<=30, "链表长度为 1 至 30。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } for(int x:headValues) in.range(x,0,1); return s.getDecimalValue(head);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public int getDecimalValue(ListNode head) { // 从最高位读入二进制数。
+        //< __view.begin("").node("head", head).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "初始数值为零。");
+        int value = 0; // 初始数值为零。
+        ListNode cur = head; // 指向第一位。
+        //> __view.begin("").node("cur", cur).scalar("value", value).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "指向第一位。");
+        int n = 0; // 先统计长度。
+        while (cur != null) { // 访问全部节点。
+            n++; // 每个节点对应一位。
+            //> __view.begin("").scalar("n", n).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "每个节点对应一位。");
+            cur = cur.next; // 向尾部移动。
+        }
+        int weight = 1 << (n-1); // 初始化最高位权。
+        //> __view.begin("").scalar("n", n).scalar("weight", weight).show().quiz("最高位权是多少？", weight, "初始化最高位权。").step(WRITE, "初始化最高位权。");
+        cur = head; // 重新指向最高位。
+        //> __view.begin("").node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "重新指向最高位。");
+        while (cur != null) { // 按实际位权累计。
+            value += cur.val*weight; // 加入当前位贡献。
+            //> __view.begin("").scalar("value", value).scalar("weight", weight).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(WRITE, "加入当前位贡献。");
+            weight /= 2; // 下一位的权重减半。
+            //> __view.begin("").scalar("value", value).scalar("weight", weight).show().step(WRITE, "下一位的权重减半。");
+            cur = cur.next; // 读取下一位。
+            //> __view.begin("").node("cur", cur).scalar("value", value).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(MOVE_POINTER, "读取下一位。");
+        }
+        //< __view.begin("").scalar("value", value).show().step(RETURN_FUNCTION, "返回完整数值。");
+        return value; // 返回完整数值。
+    }

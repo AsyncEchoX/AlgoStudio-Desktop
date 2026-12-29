@@ -1,0 +1,44 @@
+name=最小差值 II · 排序后枚举加减分界
+topics=贪心,数组与双指针
+lc=910
+slug=smallest-range-ii
+difficulty=2
+format=第一行输入整数数组，第二行输入调整量 k，输出每项恰好加或减一次后的最小极差。
+scene=把一、三、六排成一行，用分界线分开加三和减三两组，分别核对各组边界处的新值。
+pre=若 x 不大于 y，则 x+k、y−k 一定都落在 x−k 到 y+k 的区间内。交换一对向外移动的选择不会增大极差。
+idea=排序后先保留全部同向操作的极差，再枚举前缀加、后缀减的所有非空分界。只看两段各自首尾就能算出整体极值。
+proof=把每一对前减后加的相邻选择交换成前加后减，极差不会变差，最终全部加号都在减号前。这样至少有一个最优解会出现在分界枚举中。
+vars=a 为有序副本，i 是减法后缀的起点，low、high 是调整后最小与最大值，best 维护最小极差。
+invariant=处理完一个分界后，best 已考虑全部同向的情况及此前所有分界对应的合法调整。
+time=O(n log n)，排序后每个分界只比较四个数。
+space=O(n)，保留原顺序，使用数组副本进行排序。
+boundary=长度为一时不需要分界，全同向即可。k 很大时混合操作的极差可能更差。
+mistakes=后缀减 k 以后可能整体跑到前缀左边，不能直接假设前缀最小项就是全局最小项。
+pitch=我用交换说明加号可以全部放在排序后的左边。这样每种方案只看一个分割位置，比较两段首尾就能得到极差。
+template=public int smallestRangeII(int[] nums, int k) {\n    int n = nums.length;\n    int[] a = nums.clone();\n    Arrays.sort(a);\n    int best = a[n - 1] - a[0];\n    for (int i = 1; i < n; ++i) {\n        int low = Math.min(a[0] + k, a[i] - k);\n        int high = Math.max(a[i - 1] + k, a[n - 1] - k);\n        best = Math.min(best, high - low);\n    }\n    return best;\n}
+case=1 3 6|3 => 3
+case=0 10|2 => 6
+case=1|0 => 0
+case=0 3|8 => 3
+case=3 3|4 => 0
+run=int[] a=in.ints(); in.range(a.length,1,10); for(int z:a) in.range(z,0,10000); int b=in.range(in.num(),0,10000); return s.smallestRangeII(a, b);
+%%
+    public int smallestRangeII(int[] nums, int k) { // 排序后枚举加减分界。
+        int n = nums.length; // 记录输入长度。
+        //> t.row("数组",nums).var("n",n).step(START,"记录输入长度。");
+        int[] a = nums.clone(); // 复制数组，保留输入次序。
+        Arrays.sort(a); // 按数值从小到大排列。
+        //> t.row("有序数组",a).step(WRITE,"按数值从小到大排列。");
+        int best = a[n - 1] - a[0]; // 全部同向操作保持原极差。
+        //> t.var("best",best).var("k",k).step(UPDATE_VARIABLE,"全部同向操作保持原极差。");
+        for (int i = 1; i < n; ++i) { // 枚举非空前后两段的分界。
+            int low = Math.min(a[0] + k, a[i] - k); // 比较两段调整后的首项。
+            //> t.use("有序数组").focus(0,i).var("low",low).step(READ,"比较两段调整后的首项。");
+            int high = Math.max(a[i - 1] + k, a[n - 1] - k); // 比较两段调整后的末项。
+            //> t.use("有序数组").focus(i-1,n-1).var("high",high).step(READ,"比较两段调整后的末项。");
+            best = Math.min(best, high - low); // 尝试缩小极差。
+            //> t.var("best",best).quiz("本次调整的极差为多少？",high-low,"最大值减最小值。").step(COMPARE,"尝试缩小极差。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

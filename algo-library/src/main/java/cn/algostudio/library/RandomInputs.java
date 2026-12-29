@@ -1991,6 +1991,31 @@ public final class RandomInputs {
             case "ct691-post" -> tree("invert");
             case "ct696-stack" -> line(distinct(length(),1,20));
             case "ct698-split" -> number(2,4);
+            default -> sample701(id);
+        };
+    }
+
+    private String sample701(String id) {
+        return switch (id) {
+            case "ct704-split" -> lines(line(values(length(),0,20)),pick(1,10));
+            case "ct705-ends" -> {
+                String w=word("abc",pick(1,4));
+                yield lines(word("abc",2)+w.repeat(pick(1,4))+word("abc",3),w);
+            }
+            case "ct706-columns" -> {
+                int[] p={2,3,5,7,11,13};
+                yield lines(pick(3,15),line(Arrays.copyOf(p,pick(1,6))));
+            }
+            case "ct707-bits" -> number(2,5000);
+            case "ct702-binary" -> {
+                int n = length();
+                yield lines(line(values(n, 0, 24)), pick(1, n*(n-1)/2));
+            }
+            case "ct703-two" -> lines(line(values(length(),1,20)), line(values(length(),1,20)), pick(3,38));
+            case "ct709-max" -> line(shuffle(IntStream.range(0,length()).toArray()));
+            case "ct701-xor" -> line(values(2,-10,10));
+            case "ct708-fold" -> line(values(length(),0,1));
+            case "ct710-partition-list-tails" -> sample("partition-list-tails");
             default -> throw new IllegalArgumentException("未找到课程 " + id);
         };
     }

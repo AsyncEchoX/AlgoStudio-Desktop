@@ -480,7 +480,7 @@ public final class AlgoStudio extends Application {
         return btn;
     }
     void link(String url){
-        if(url==null||!url.matches("https://leetcode[.]cn/problems/[a-z0-9-]+/"))return;
+        if(url==null||!url.matches("https://leetcode[.]cn/problems/[A-Za-z0-9-]+/"))return;
         openWeb(url,"力扣");
     }
     Button tutorial(Tutorial article,String id){

@@ -1,0 +1,74 @@
+name=分割链表 · 原链内摘下小节点前插
+topics=链表
+scene=把所有小于分界值的节点依次移动到前段尾部，检查原链剩余部分是否依然连续。
+format=输入两行，依次为链表节点值和分界值 x。输出分隔后的链表，空链写 []。
+pre=原链中遇到较小节点时，先接好它的前驱和后继，再把它放到小节点段的末尾，保持原来的先后顺序。
+idea=先跳过起始的连续小节点。从第一个大节点开始，遇到更小节点就将它从原位置摘下，插到已分好的小节点区末端。
+proof=扫描前驱之前的部分已经按要求稳定分组。新发现的小节点移至小区末尾，原有大区的次序不受影响。
+vars=boundary 标出小值区域的末端，prev 和 cur 定位待摘节点，dummy 让移到链头也能统一连接。
+invariant=扫描前驱之前的部分已经按要求稳定分组。
+time=O(n)。每个节点检查一次。
+space=O(1)。保留分区末端与扫描前驱。
+boundary=最多 100 个节点，x 与节点值均为 32 位整数。两组内部均须保序，任一组都可以为空。
+mistakes=摘下节点之后扫描前驱不移动，否则会跳过紧跟着的另一个小节点。
+pitch=我维护小节点区的末尾作为插入点。后续遇到小节点就从原处摘下并接到这一区域末尾，已经排好的小节点不会被倒置。
+template=static class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\npublic ListNode partition(ListNode head, int x) {\n    ListNode dummy = new ListNode(0);\n    dummy.next = head;\n    ListNode boundary = dummy;\n    while (boundary.next != null && boundary.next.val < x) {\n        boundary = boundary.next;\n    }\n    ListNode prev = boundary.next;\n    if (prev == null) {\n        return dummy.next;\n    }\n    while (prev.next != null) {\n        ListNode cur = prev.next;\n        if (cur.val < x) {\n            prev.next = cur.next;\n            cur.next = boundary.next;\n            boundary.next = cur;\n            boundary = cur;\n        } else {\n            prev = cur;\n        }\n    }\n    return dummy.next;\n}
+lc=204
+slug=partition-list-lcci
+difficulty=2
+case=1 4 3 2 5 2|3 => [1, 2, 2, 4, 3, 5]
+case=2 1|2 => [1, 2]
+case=[]|0 => []
+case=1 1 2|9 => [1, 1, 2]
+case=3 2 1|0 => [3, 2, 1]
+run=int[] headValues = in.ints(); in.check(headValues.length <= 100, "链表最多 100 项。"); Solution.ListNode head = null; for (int headIndex = headValues.length - 1; headIndex >= 0; --headIndex) {     var headChild = new Solution.ListNode(headValues[headIndex]);     headChild.next = head;     head = headChild; } int x = in.num(); var nodeOut = s.partition(head, x); List<Integer> valuesOut = new ArrayList<>(); while (nodeOut != null) {     in.check(valuesOut.size() < 512, "返回的链表存在环。");     valuesOut.add(nodeOut.val);     nodeOut = nodeOut.next; } return valuesOut;
+%%
+    //> private final StudyView __view = new StudyView(t);
+    static class ListNode { // 每个节点有独立的身份，值相同也可能是不同节点。
+        int val; // 节点保存一个整数值。
+        ListNode next; // 保存节点值和连接信息。
+        ListNode(int val) { this.val = val; } // 新节点从空连接开始。
+        //> public String toString() { return Integer.toString(val); }
+    }
+    public ListNode partition(ListNode head, int x) { // 原链内摘下小节点前插。先跳过起始的连续小节点。从第一个大节点开始，遇到更小节点就将它从原位置摘下，插到已分好的小节点区末端。
+        //< __view.begin("").node("head", head).scalar("x", x).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(START, "原链内摘下小节点前插。先跳过起始的连续小节点。从第一个大节点开始，遇到更小节点就将它从原位置摘下，插到已分好的小节点区末端。");
+        ListNode dummy = new ListNode(0); // 新建一个节点，用 0 初始化它的值，由 dummy 保存引用。
+        //> __view.begin("dummy").node("head", head).scalar("x", x).node("dummy", dummy).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "新建一个节点，用 0 初始化它的值，由 dummy 保存引用。" + "  " + "dummy = " + TraceBuilder.print(dummy));
+        dummy.next = head; // 将 dummy 的后继指向 head。
+        //> __view.begin("dummy").node("head", head).scalar("x", x).node("dummy", dummy).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 dummy 的后继指向 head。");
+        ListNode boundary = dummy; // 将 dummy 存入 boundary。
+        //> __view.begin("boundary").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 dummy 存入 boundary。" + "  " + "boundary = " + TraceBuilder.print(boundary));
+        while (boundary.next != null && boundary.next.val < x) { // 只要 boundary 后面的值仍小于 x，就向后移动分界点。
+        //> __view.begin("").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "只要 boundary 后面的值仍小于 x，就向后移动分界点。");
+            boundary = boundary.next; // 沿 next 连接移动，让 boundary 指向原位置的后继节点。
+            //> __view.begin("boundary").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "沿 next 连接移动，让 boundary 指向原位置的后继节点。" + "  " + "boundary = " + TraceBuilder.print(boundary));
+        }
+        ListNode prev = boundary.next; // 用 prev 保存 boundary 的后继节点引用。
+        //> __view.begin("prev").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "用 prev 保存 boundary 的后继节点引用。" + "  " + "prev = " + TraceBuilder.print(prev));
+        //< __view.begin("").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", prev == null, "如果 prev 不存在，直接返回哨兵 dummy 后的首节点。").step(COMPARE, "如果 prev 不存在，直接返回哨兵 dummy 后的首节点。" + "  " + "条件 = " + TraceBuilder.print(prev == null));
+        if (prev == null) { // 如果 prev 不存在，直接返回哨兵 dummy 后的首节点。
+            //< __view.begin("").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "分界点后已经没有节点，返回哨兵 dummy 后的首节点。" + "  " + "返回值 = " + TraceBuilder.print(dummy.next));
+            return dummy.next; // 分界点后已经没有节点，返回哨兵 dummy 后的首节点。
+        }
+        while (prev.next != null) { // prev 后面还有节点时，继续检查或移动这个后继。
+        //> __view.begin("").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(ENTER_LOOP, "prev 后面还有节点时，继续检查或移动这个后继。");
+            ListNode cur = prev.next; // 用 cur 保存 prev 的后继节点引用。
+            //> __view.begin("cur").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).node("prev", prev).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "用 cur 保存 prev 的后继节点引用。" + "  " + "cur = " + TraceBuilder.print(cur));
+            //< __view.begin("").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).node("prev", prev).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().quiz("当前条件成立吗？（是/否）", cur.val < x, "若 cur 的值小于 x，先让 prev 跳过 cur，准备将它移到分界点前。").step(COMPARE, "若 cur 的值小于 x，先让 prev 跳过 cur，准备将它移到分界点前。" + "  " + "条件 = " + TraceBuilder.print(cur.val < x));
+            if (cur.val < x) { // 若 cur 的值小于 x，先让 prev 跳过 cur，准备将它移到分界点前。
+                prev.next = cur.next; // 让 prev 跳过 cur，接住 cur 后面的节点。
+                //> __view.begin("prev").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).node("prev", prev).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "让 prev 跳过 cur，接住 cur 后面的节点。");
+                cur.next = boundary.next; // 让 cur 先接住 boundary 后面的节点，避免插入时丢失后半段。
+                //> __view.begin("cur").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).node("prev", prev).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "让 cur 先接住 boundary 后面的节点，避免插入时丢失后半段。");
+                boundary.next = cur; // 将 boundary 的后继指向 cur。
+                //> __view.begin("boundary").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).node("prev", prev).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(UPDATE_EDGE, "将 boundary 的后继指向 cur。");
+                boundary = cur; // 将 cur 存入 boundary。
+                //> __view.begin("boundary").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).node("prev", prev).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 cur 存入 boundary。" + "  " + "boundary = " + TraceBuilder.print(boundary));
+            } else { // 条件不成立，处理另一种情况。
+                prev = cur; // 将 cur 存入 prev。
+                //> __view.begin("prev").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).node("prev", prev).node("cur", cur).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(VISIT_NODE, "将 cur 存入 prev。" + "  " + "prev = " + TraceBuilder.print(prev));
+            }
+        }
+        //< __view.begin("").node("head", head).scalar("x", x).node("dummy", dummy).node("boundary", boundary).node("prev", prev).links(LIST, (ListNode __n) -> __n.val, __n -> __n.next, null).show().step(RETURN_FUNCTION, "跳过哨兵 dummy，返回它后面的实际首节点。" + "  " + "返回值 = " + TraceBuilder.print(dummy.next));
+        return dummy.next; // 跳过哨兵 dummy，返回它后面的实际首节点。
+    }

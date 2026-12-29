@@ -1,0 +1,45 @@
+name=最大重复子字符串 · 逐次加长重复串并查找
+topics=字符串
+lc=1668
+slug=maximum-repeating-substring
+difficulty=1
+format=第一行输入待查字符串，第二行输入目标单词，输出能够连续重复的最大次数。
+scene=先找 ab 再找 abab，观察一旦连续三次的版本失败，为什么不必再查连续四次。
+pre=单词重复次数越大，较小次数的候选始终是它的前缀。某个候选不存在时更长的候选也不可能存在。
+idea=从空的重复串开始，每轮追加一份完整单词，用子串查找判断新候选是否出现。首次失败或长度将要超出原串时结束。
+proof=若连续 k 份存在，取其前 k−1 份就说明更短的重复也存在。故可行次数从零开始连续，按递增顺序检查的最后一次成功就是最大值。
+vars=repeat 是正在检验的重复串，best 表示已经确认可行的次数，m 为每轮增长的长度。
+invariant=每轮开始时当前重复串已知存在，其长度为 best 与单词长度之积。
+time=O(n³/m) 的朴素查找上界，最多检查 n/m 个候选，每次最坏比较 n² 个字符，单词更长时直接结束。
+space=O(n)，维护长度不超过原串的重复候选。
+boundary=首次尝试就失败则返回零，候选恰好与原串等长仍要检查。
+mistakes=每次查找都要匹配整个重复串，分散出现的多个单词不代表连续重复。
+pitch=我把目标单词不断接在自己后面，每次检查整个候选是否作为子串出现。一旦找不到就停止，因为更多重复也不会成功。
+template=public int maxRepeating(String sequence, String word) {\n    int n = sequence.length();\n    int m = word.length();\n    int best = 0;\n    String repeat = "";\n    while (repeat.length() + m <= n) {\n        repeat += word;\n        boolean hit = sequence.contains(repeat);\n        if (!hit) {\n            break;\n        }\n        ++best;\n    }\n    return best;\n}
+case=ababc|ab => 2
+case=ababc|ba => 1
+case=ababc|ac => 0
+case=aaaaa|aa => 2
+case=x|xxx => 0
+run=String a=in.line(); in.check(a.matches("[a-z]{1,48}"),"请检查字符串长度和允许的字符。"); String b=in.line(); in.check(b.matches("[a-z]{1,16}"),"请检查字符串长度和允许的字符。"); return s.maxRepeating(a, b);
+%%
+    public int maxRepeating(String sequence, String word) { // 逐次加长重复串并查找。
+        int n = sequence.length(); // 记录待查字符串长度。
+        //> t.row("原串",sequence).row("单词",word).step(START,"记录待查字符串长度。");
+        int m = word.length(); // 记录一个完整单词的长度。
+        int best = 0; // 未找到匹配时结果为零。
+        String repeat = ""; // 从零次重复开始。
+        while (repeat.length() + m <= n) { // 下一次重复仍有可能放下。
+            repeat += word; // 拼入一个完整单词。
+            //> t.row("候选",repeat).step(WRITE,"拼入一个完整单词。");
+            boolean hit = sequence.contains(repeat); // 检查候选是否连续出现。
+            //> t.quiz("整个候选能在原串内找到吗？",hit,"必须匹配所有连续重复的字符。").step(COMPARE,"检查候选是否连续出现。");
+            if (!hit) { // 更长重复也不可能出现。
+                break; // 停止增加候选长度。
+            }
+            ++best; // 确认可以多重复一次。
+            //> t.var("best",best).step(UPDATE_VARIABLE,"确认可以多重复一次。");
+        }
+        //< t.var("best",best).step(RETURN_FUNCTION,"返回所有候选中的最佳值。");
+        return best; // 返回所有候选中的最佳值。
+    }

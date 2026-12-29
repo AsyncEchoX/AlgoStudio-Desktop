@@ -1,0 +1,54 @@
+name=早餐组合 · 价格前缀计数
+topics=数组与双指针
+format=第一行输入主食价格，第二行输入饮料价格，每行以空格分隔，第三行输入预算。输出取余后的方案数。
+lc=18
+slug=2vYnGI
+difficulty=1
+boundary=两张列表长度各为 1 至 32，每种价格在 1 至 100 之间，预算为 1 至 200。总价等于预算时可以购买。
+scene=把每种饮料价格对应的杯数写进表，再看预算增加到这个价格时可选杯数怎样变化。
+pre=价格是有界正整数，可以用频数的前缀和快速回答价格不超过指定值的商品数。
+idea=先按价格统计饮料数量，再从小到大累加成前缀表。每份主食用预算减去价格，在表中查询并累计可选饮料数。
+proof=同一价格的饮料都计入该价格的频次。前缀累加后任意上限对应的项正好是所有不超过上限的饮料数。对各份主食分别查询，每对下标仅被统计一次。
+vars=freq 从价格频数变为累计杯数，limit 是本次能支付的最高饮料价格，total 记录取余后的总数。
+invariant=完成价格 p 的前缀更新时，前 p 项均为准确的累计数量，后面仍是原始频数。
+time=O(m + n + U)。两张表各扫描一次，另需处理 U 个可能价格。
+space=O(U)。前缀表按饮料最高允许价格分配，演示中 U 为一百。
+mistakes=剩余预算可能为负或大于最高饮料价格，要先限制在表的有效范围内。
+pitch=我预先算好每个预算能买到多少杯饮料，每份主食只需要减一次价格并查一次表。
+template=public int breakfastNumber(int[] staple, int[] drinks, int x) {\n    int n = drinks.length;\n    int total = 0;\n    int[] freq = new int[101];\n    for (int i = 0; i < n; ++i) {\n        freq[drinks[i]] += 1;\n    }\n    for (int p = 1; p < 101; ++p) {\n        freq[p] += freq[p - 1];\n    }\n    for (int price : staple) {\n        int limit = Math.max(0, Math.min(100, x - price));\n        total = (total + freq[limit]) % 1000000007;\n    }\n    return total;\n}
+case=10 20 5|5 5 6|15 => 5
+case=1|1|1 => 0
+case=3 3|2 2|5 => 4
+case=100|100|200 => 1
+case=1 2|3 4|5 => 3
+run=int[] a=in.ints(); in.check(a.length>=1 && a.length<=32,"数据尺寸无效。"); for(int x:a) in.range(x,1,100); int[] b=in.ints(); in.check(b.length>=1 && b.length<=32,"数据尺寸无效。"); for(int x:b) in.range(x,1,100); int x=in.range(in.num(),1,200); return s.breakfastNumber(a,b,x);
+%%
+    //> private final StudyView __view = new StudyView(t);
+    public int breakfastNumber(int[] staple, int[] drinks, int x) { // 先按价格统计饮料数量，再从小到大累加成前缀表。每份主食用预算减去价格，在表中查询并累计可选饮料数。
+        //< __view.begin("").lane("staple",ARRAY,staple).lane("drinks",ARRAY,drinks).scalar("x",x).show().quiz("有几份主食？", staple.length, "第一行每项单独计数。").step(START, "把每种饮料价格对应的杯数写进表，再看预算增加到这个价格时可选杯数怎样变化。");
+        int n = drinks.length; // 记录饮料种数。
+        //> __view.begin("").lane("drinks",ARRAY,drinks).scalar("n",n).show().quiz("饮料列表有多少项？", n, "同价项单独计数。").step(UPDATE_VARIABLE, "记录饮料种数。");
+        int total = 0; // 尚未选择任何组合。
+        //> __view.begin("").scalar("total",total).scalar("x",x).show().step(UPDATE_VARIABLE, "尚未选择任何组合。");
+        int[] freq = new int[101]; // 给每种可能价格分配计数位置。
+        //> __view.begin("").lane("freq",ARRAY,freq).show().step(UPDATE_VARIABLE, "给每种可能价格分配计数位置。");
+        for (int i = 0; i < n; ++i) { // 登记每杯饮料的价格。
+        //> __view.begin("").lane("drinks",ARRAY,drinks,"i",i).show().step(ENTER_LOOP, "登记每杯饮料的价格。");
+            freq[drinks[i]] += 1; // 同价饮料逐杯计数。
+            //> __view.begin("").lane("freq",ARRAY,freq).show().step(WRITE, "同价饮料逐杯计数。");
+        }
+        for (int p = 1; p < 101; ++p) { // 按价格计算前缀。
+        //> __view.begin("").lane("freq",ARRAY,freq,"p",p).show().step(ENTER_LOOP, "按价格计算前缀。");
+            freq[p] += freq[p - 1]; // 加入所有更便宜的饮料。
+            //> __view.begin("").lane("freq",ARRAY,freq,"p",p).show().step(WRITE, "加入所有更便宜的饮料。");
+        }
+        for (int price : staple) { // 为这一份主食寻找搭配。
+        //> __view.begin("").scalar("price",price).scalar("x",x).show().step(ENTER_LOOP, "为这一份主食寻找搭配。");
+            int limit = Math.max(0, Math.min(100, x - price)); // 把剩余预算裁到价格表范围内。
+            //> __view.begin("").scalar("x",x).scalar("price",price).scalar("limit",limit).show().step(UPDATE_VARIABLE, "把剩余预算裁到价格表范围内。");
+            total = (total + freq[limit]) % 1000000007; // 查出可选杯数，累加并取余。
+            //> __view.begin("").lane("freq",ARRAY,freq,"limit",limit).scalar("total",total).show().step(UPDATE_VARIABLE, "查出可选杯数，累加并取余。");
+        }
+        //< __view.begin("").scalar("total",total).show().step(RETURN_FUNCTION, "返回满足预算的组合数。");
+        return total; // 返回满足预算的组合数。
+    }

@@ -81,7 +81,7 @@ def guide(archive):
                 raise ValueError("Rebuild courseRelease before generating this list")
             if not all(s in note for s in questions[i]):
                 raise ValueError(f"Stale handout for {i}")
-            link = re.search(r"\[力扣[^\]]*\]\(https://leetcode.cn/problems/[a-z0-9-]+/\)", note)[0]
+            link = re.search(r"\[力扣[^\]]*\]\(https://leetcode[.]cn/problems/[A-Za-z0-9-]+/\)", note)[0]
             section = note.split("## 题目 · ", 1)[1].split("\n\n", 1)[1].split("\n\n[全部样例]", 1)[0]
             if len(section) > 6000 or section.count("~~~text") != 2:
                 raise ValueError(f"Unexpected sample format for {i}")

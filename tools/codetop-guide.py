@@ -39,7 +39,7 @@ def guide():
     stamp = re.search(r'public static final String DATE\s*=\s*"([0-9-]+)"', source)[1]
     questions = [row for file in COUNTS["parts"].split(",") for row in table(file)]
     problems = (MAIN / "java/cn/algostudio/library/Problem.java").read_text("utf-8")
-    codes = dict(re.findall(r'case "([a-z0-9-]+)" -> "(LCR [0-9]+|LCP [0-9]+|面试题 [0-9.]+)";', problems))
+    codes = dict(re.findall(r'case "([A-Za-z0-9-]+)" -> "(LCR [0-9]+|LCP [0-9]+|面试题 [0-9.]+)";', problems))
     articles = {lesson: "https://programmercarl.com" + quote(path, safe="/#")
                 for lesson, kind, title, path in table("tutorials.tsv") if kind == "PROBLEM"}
     methods = defaultdict(list)
@@ -83,7 +83,7 @@ def guide():
             if len(variants) < 2 or variants[0][0] != best:
                 raise ValueError(f"Check the recommended solution at rank {rank}")
             lesson = (RES / f"lessons/{best}.algo").read_text("utf-8")
-            slug = re.search(r"^slug=([a-z0-9-]+)$", lesson, re.M)[1]
+            slug = re.search(r"^slug=([A-Za-z0-9-]+)$", lesson, re.M)[1]
             url = f"https://leetcode.cn/problems/{slug}/"
             number = re.search(r"^lc=([0-9]+)$", lesson, re.M)[1]
             code = codes.get(slug, number)

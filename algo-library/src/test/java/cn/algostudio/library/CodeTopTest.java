@@ -110,7 +110,7 @@ class CodeTopTest {
             assertFalse(j.template().isBlank()||c.template().isBlank());
             assertEquals(j.examples(),c.examples());
             assertEquals(Problem.of(j).url(),Problem.of(c).url());
-            assertTrue(Problem.of(j).url().matches("https://leetcode.cn/problems/[a-z0-9-]+/"));
+            assertTrue(Problem.of(j).url().matches("https://leetcode[.]cn/problems/[A-Za-z0-9-]+/"));
             if(e.added())added[e.difficulty()-1]++;
         }
         assertArrayEquals(new int[]{127,303,80},levels(CodeTop.all().subList(0,510)));
@@ -120,6 +120,7 @@ class CodeTopTest {
         assertEquals("449",CodeTop.atRank(501).orElseThrow().key());
         assertEquals("LCR 137",Problem.of(CodeTop.atRank(503).orElseThrow().lesson()).code());
         assertEquals("LCR 173",Problem.of(CodeTop.atRank(504).orElseThrow().lesson()).code());
+        assertEquals("LCP 18",Problem.of(CodeTop.atRank(703).orElseThrow().lesson()).code());
         assertEquals(100,CodeTop.top100().size());
         assertEquals(300,CodeTop.top300().size());
         assertEquals(70,CodeTop.top500().stream().map(CodeTop.Entry::category).distinct().count());

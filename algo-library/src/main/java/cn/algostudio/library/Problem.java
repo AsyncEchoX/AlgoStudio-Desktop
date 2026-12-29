@@ -23,7 +23,7 @@ public record Problem(int number,String slug,boolean related) {
         "min-product-stack", "min-product-expand", "tree-successor-up", "tree-successor-inorder",
         "url-reverse-scan", "url-reverse-split");
     public Problem{
-        if(number<1||!slug.matches("[a-z0-9]+(-[a-z0-9]+)*"))
+        if(number<1||!slug.matches("[A-Za-z0-9]+(-[A-Za-z0-9]+)*"))
             throw new IllegalArgumentException("力扣链接格式无效 "+slug);
     }
     public static Problem of(Lesson l){
@@ -130,6 +130,9 @@ public record Problem(int number,String slug,boolean related) {
             case "er-cha-shu-de-shen-du-lcof" -> "LCR 175";
             case "xun-bao" -> "LCP 13";
             case "sorted-merge-lcci" -> "面试题 10.01";
+            case "2vYnGI" -> "LCP 18";
+            case "swap-numbers-lcci" -> "面试题 16.01";
+            case "partition-list-lcci" -> "面试题 02.04";
             default -> Integer.toString(number);
         };
     }

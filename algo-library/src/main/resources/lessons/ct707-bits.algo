@@ -1,0 +1,49 @@
+name=整数替换 · 按最低两位选择加减
+topics=贪心,技巧
+lc=397
+slug=integer-replacement
+difficulty=2
+format=输入一行正整数 n，输出变为一的最少操作数。
+scene=比较三与七的二进制末两位，虽然都以两个一结尾，先加一对三却会多走一步。
+pre=记最优步数为 f。偶数有 f(2x)=1+f(x)，大于一的奇数有 f(2x+1)=2+min(f(x),f(x+1))。
+idea=偶数直接折半，三或余一的奇数减一，其余奇数加一，使调整后的数尽量成为四的倍数。
+proof=由递推式及 f(1)=0、f(2)=1 归纳可得相邻两项代价差至多一。于是任一大于一的奇数代价不低于相邻偶数。对大于三的奇数，调整后折半的两个候选相邻，选偶数不会更差。三则能直接经二到一。
+vars=x 用宽整数保存当前值，steps 记录已操作步数，x 的低两位确定奇数加减方向。
+invariant=每次选择后，已执行步数加剩余最优步数仍等于原问题的最少步数。每次奇数调整之后一定能折半。
+time=O(log(n+1))，每次折半前至多多做一次奇数调整。
+space=O(1)，仅维护当前值和步数。
+boundary=一无需任何操作。最大输入加一会变成 2147483648，应先扩展存储范围。
+mistakes=三的两个后继折半后分别为一和二，必须优先选一，不能机械地凑四的倍数。
+pitch=我让奇数调整后的结果尽量能连续折半，因为相邻候选中偶数的剩余代价不会高于大于一的奇数。三单独选择减一。
+template=public int integerReplacement(int n) {\n    long x = n;\n    int steps = 0;\n    while (x > 1) {\n        if (x % 2 == 0) {\n            x /= 2;\n        } else {\n            if (x == 3 || x % 4 == 1) {\n                --x;\n            } else {\n                ++x;\n            }\n        }\n        ++steps;\n    }\n    return steps;\n}
+case=7 => 4
+case=8 => 3
+case=3 => 2
+case=1 => 0
+case=2147483647 => 32
+run=int a=in.range(in.num(),1,2147483647); return s.integerReplacement(a);
+%%
+    public int integerReplacement(int n) { // 按最低两位选择加减。
+        long x = n; // 宽整数保留最大输入加一的结果。
+        //> t.row("输入",new int[]{n}).var("x",x).step(START,"宽整数保留最大输入加一的结果。");
+        int steps = 0; // 尚未执行操作。
+        while (x > 1) { // 到达一后停止。
+            //< t.quiz("能直接折半吗？",x%2==0,"偶数才允许除以二。").step(COMPARE,"偶数只有折半一种操作。");
+            if (x % 2 == 0) { // 偶数只有折半一种操作。
+                x /= 2; // 移去最低的零。
+                //> t.var("x",x).step(UPDATE_VARIABLE,"移去最低的零。");
+            } else { // 奇数需选择一个相邻偶数。
+                if (x == 3 || x % 4 == 1) { // 三单独处理，其余余一的数向下调整。
+                    --x; // 减一得到更合适的偶数。
+                    //> t.var("x",x).step(UPDATE_VARIABLE,"减一得到更合适的偶数。");
+                } else { // 大于三且余三。
+                    ++x; // 加一使低两位归零。
+                    //> t.var("x",x).step(UPDATE_VARIABLE,"加一使低两位归零。");
+                }
+            }
+            ++steps; // 记录本轮选择的一步。
+            //> t.var("steps",steps).step(UPDATE_VARIABLE,"记录本轮选择的一步。");
+        }
+        //< t.var("steps",steps).step(RETURN_FUNCTION,"当前已经是一。");
+        return steps; // 当前已经是一。
+    }

@@ -1,0 +1,59 @@
+name=超级丑数 · 最小堆按值展开并去重
+topics=栈队列与堆,哈希表
+lc=313
+slug=super-ugly-number
+difficulty=2
+format=第一行输入排名 n，第二行输入递增质数数组，输出第 n 个超级丑数。
+scene=从一开始，每次弹出最小值并分别乘二、三、五，观察六被两种乘法生成时如何只入队一次。
+pre=最小堆支持随时插入新候选并取出最小项。额外的集合记录哪些数字已被登记过。
+idea=把一放入堆。每次弹出一项便确定一个名次，再尝试乘各质数，把未出现且未越界的产物加入堆。取到指定名次即停止。
+proof=尚未弹出的最小合法数可以分解为已弹出的小数乘某个允许质数，因此必在堆里。堆中每个值都经合法乘法得到，去重后堆顶就是下一名。
+vars=heap 是等待输出的候选，seen 记录曾入堆的数，x 是当前弹出值，rank 是正在确定的名次。
+invariant=每次开始取值前，此前各名次已按严格递增顺序确定，堆只含未取出的不同合法候选。
+time=O(nm log(nm+1)) 期望时间，n 次扩展各尝试 m 个乘法，散列表去重后执行堆操作。
+space=O(nm)，去重集合与候选堆都至多保存生成的不同乘积。
+boundary=质数只有一个时序列是连续幂。所有候选越界导致堆为空时，当前排名不在约定范围内。
+mistakes=应在加入堆时去重，若等到取出才登记，同一值可能已在堆中占多个位置。
+pitch=我让堆顶给出下一个名次，再用它和允许的质数产生新候选。所有数字在入堆前查重，避免不同乘法路径重复计数。
+template=public int nthSuperUglyNumber(int n, int[] primes) {\n    int m = primes.length;\n    PriorityQueue<Integer> heap = new PriorityQueue<>();\n    Set<Integer> seen = new HashSet<>();\n    heap.add(1);\n    seen.add(1);\n    for (int rank = 1; rank <= n; ++rank) {\n        if (heap.isEmpty()) {\n            return -1;\n        }\n        int x = heap.remove();\n        if (rank == n) {\n            return x;\n        }\n        for (int i = 0; i < m; ++i) {\n            long product = (long) x * primes[i];\n            if (product <= 2147483647) {\n                int v = (int) product;\n                if (!seen.contains(v)) {\n                    seen.add(v);\n                    heap.add(v);\n                }\n            }\n        }\n    }\n    return -1;\n}
+case=12|2 7 13 19 => 32
+case=1|2 3 5 => 1
+case=10|2 3 5 => 12
+case=4|7 => 343
+run=int n=in.range(in.num(),1,40); int[] a=in.ints(); in.range(a.length,1,10); int last=1; for(int x:a){in.range(x,last+1,97); for(int p=2;p*p<=x;++p) in.check(x%p!=0,"需要质数。"); last=x;} int v=s.nthSuperUglyNumber(n,a); in.check(v>0,"答案超出 32 位整数范围。"); return v;
+%%
+    public int nthSuperUglyNumber(int n, int[] primes) { // 最小堆按值展开并去重。
+        int m = primes.length; // 记录质数个数与目标排名。
+        //> t.row("质数",primes).var("n",n).step(START,"记录质数个数与目标排名。");
+        PriorityQueue<Integer> heap = new PriorityQueue<>(); // 建立最小堆。
+        Set<Integer> seen = new HashSet<>(); // 登记已经生成的整数。
+        heap.add(1); // 用一启动生成过程。
+        seen.add(1); // 初始数已经入堆。
+        for (int rank = 1; rank <= n; ++rank) { // 按从一开始的名次弹出。
+            if (heap.isEmpty()) { // 检查是否用完可表示的候选。
+                //< t.step(RETURN_FUNCTION,"当前排名越界。");
+                return -1; // 当前排名越界。
+            }
+            int x = heap.remove(); // 弹出当前最小整数。
+            //> t.var("rank",rank).var("x",x).step(READ,"弹出当前最小整数。");
+            if (rank == n) { // 已达到目标名次。
+                //< t.var("x",x).step(RETURN_FUNCTION,"返回指定项。");
+                return x; // 返回指定项。
+            }
+            for (int i = 0; i < m; ++i) { // 用每种质因数扩展。
+                long product = (long) x * primes[i]; // 使用宽整数生成候选。
+                //> t.use("质数").focus(i).var("product",product).step(READ,"使用宽整数生成候选。");
+                if (product <= 2147483647) { // 只保留可表示的乘积。
+                    int v = (int) product; // 转成可存入堆的值。
+                    //< t.quiz("需要把当前乘积加入堆吗？",!seen.contains(v),"只接纳首次出现的候选。").step(COMPARE,"判断是否首次生成。");
+                    if (!seen.contains(v)) { // 判断是否首次生成。
+                        seen.add(v); // 先登记候选。
+                        heap.add(v); // 维护待选最小堆。
+                        //> t.var("堆大小",heap.size()).var("堆顶",heap.peek()).step(WRITE,"维护待选最小堆。");
+                    }
+                }
+            }
+        }
+        //< t.step(RETURN_FUNCTION,"防御未满足的非法排名。");
+        return -1; // 防御未满足的非法排名。
+    }

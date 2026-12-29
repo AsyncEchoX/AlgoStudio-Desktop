@@ -1,0 +1,56 @@
+name=超级丑数 · 并行合并各质数倍数列
+topics=动态规划,数组与双指针
+lc=313
+slug=super-ugly-number
+difficulty=2
+format=第一行输入排名 n，第二行输入递增质数数组，输出第 n 个超级丑数。
+scene=在质数二和七对应的两列中分别找到十四，观察它被取出时有几列必须同时前进。
+pre=每个大于一的合法整数至少可以除去一个允许的质因数，剩余值是更小的合法整数。因此可从已生成的项构造有序候选列。
+idea=序列从一开始。每个质数乘上自己的当前下标对应值，取所有列中的最小乘积写入序列。所有达到该乘积的列一起前进。
+proof=尚未输出的最小合法数去掉一个质因数后一定已经输出，因此它会出现在候选列中。列头都严格大于末项，选最小列头不会跳过答案。共同推进所有并列者消除重复。
+vars=seq 保存已确认的递增序列，idx 是各列第一个未使用位置，values 保存本轮乘积，next 为最小候选。
+invariant=每轮开始时每列下标都是使乘积大于序列末项的最小下标，各下标都指向已经生成的数字。
+time=O(nm)，每次确定一项都扫描 m 个候选列。
+space=O(n+m)，存储生成序列、列下标和本轮候选值。
+boundary=排名一的答案固定为一。候选计算时先用宽整数，最小候选也越界时由输入适配层提示调整排名。
+mistakes=若只移动最先遇到的最小列，下一轮可能再次输出同一个整数。
+pitch=我把已有的数分别乘上每个质数，合并这些递增序列。每次取最小候选，所有等于它的列都推进，避免重复占据名次。
+template=public int nthSuperUglyNumber(int n, int[] primes) {\n    int m = primes.length;\n    int[] seq = new int[n];\n    seq[0] = 1;\n    int[] idx = new int[m];\n    long[] values = new long[m];\n    for (int i = 1; i < n; ++i) {\n        long next = 2147483648L;\n        for (int j = 0; j < m; ++j) {\n            values[j] = (long) primes[j] * seq[idx[j]];\n            next = Math.min(next, values[j]);\n        }\n        if (next > 2147483647) {\n            return -1;\n        }\n        seq[i] = (int) next;\n        for (int j = 0; j < m; ++j) {\n            if (values[j] == next) {\n                ++idx[j];\n            }\n        }\n    }\n    return seq[n - 1];\n}
+case=12|2 7 13 19 => 32
+case=1|2 3 5 => 1
+case=10|2 3 5 => 12
+case=4|7 => 343
+run=int n=in.range(in.num(),1,40); int[] a=in.ints(); in.range(a.length,1,10); int last=1; for(int x:a){in.range(x,last+1,97); for(int p=2;p*p<=x;++p) in.check(x%p!=0,"需要质数。"); last=x;} int v=s.nthSuperUglyNumber(n,a); in.check(v>0,"答案超出 32 位整数范围。"); return v;
+%%
+    public int nthSuperUglyNumber(int n, int[] primes) { // 并行合并各质数倍数列。
+        int m = primes.length; // 记录质数个数与目标排名。
+        //> t.row("质数",primes).var("n",n).step(START,"记录质数个数与目标排名。");
+        int[] seq = new int[n]; // 存储递增序列。
+        seq[0] = 1; // 第一项约定为一。
+        //> t.row("序列",seq).focus(0).step(WRITE,"第一项约定为一。");
+        int[] idx = new int[m]; // 各列都从乘一开始。
+        long[] values = new long[m]; // 候选可能大于最终所求值。
+        for (int i = 1; i < n; ++i) { // 继续生成后面的名次。
+            long next = 2147483648L; // 用越界的最小正值标记无可用候选。
+            for (int j = 0; j < m; ++j) { // 比较所有质数列。
+                values[j] = (long) primes[j] * seq[idx[j]]; // 先扩大精度再计算列头。
+                //> t.use("质数").focus(j).use("序列").focus(idx[j]).row("列头",values).focus(j).step(READ,"先扩大精度再计算列头。");
+                next = Math.min(next, values[j]); // 保存最小可用乘积。
+                //> t.var("next",next).step(COMPARE,"保存最小可用乘积。");
+            }
+            if (next > 2147483647) { // 所有剩余候选都超过允许范围。
+                //< t.step(RETURN_FUNCTION,"交给输入检查报告越界。");
+                return -1; // 交给输入检查报告越界。
+            }
+            seq[i] = (int) next; // 写入最小候选。
+            //> t.row("序列",seq).focus(i).quiz("下一个不同的数是多少？",next,"取所有列头中的最小值。").step(WRITE,"写入最小候选。");
+            for (int j = 0; j < m; ++j) { // 检查所有并列候选。
+                if (values[j] == next) { // 当前候选已经使用。
+                    ++idx[j]; // 该列推进一格。
+                    //> t.row("列下标",idx).focus(j).step(MOVE_POINTER,"该列推进一格。");
+                }
+            }
+        }
+        //< t.use("序列").focus(n-1).step(RETURN_FUNCTION,"从一计数的排名对应下标减一。");
+        return seq[n - 1]; // 从一计数的排名对应下标减一。
+    }

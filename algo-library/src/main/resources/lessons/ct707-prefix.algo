@@ -1,0 +1,48 @@
+name=整数替换 · 按二进制前缀维护相邻代价
+topics=动态规划,技巧
+lc=397
+slug=integer-replacement
+difficulty=2
+format=输入一行正整数 n，输出变为一的最少操作数。
+scene=按二进制一、一、一逐位组成七，在每一轮同时写下当前前缀值与其后继变为一的代价。
+pre=前缀值 x 追加一位后成为 2x 或 2x+1，只需要 f(x) 和 f(x+1) 就可以同时求出新前缀以及它的后继的最优代价。
+idea=从最高位的一开始，维护相邻两个整数的最少步数。每次向右读一位，用一次偶数折半或奇数调整加折半的公式生成新的代价对。
+proof=偶数 2x 和 2x+2 只能分别折半到 x 和 x+1。奇数 2x+1 经过两步后也只能到达这两者之一，取两项较小值加二即可。这三个值覆盖任一新前缀与其后继。
+vars=cost 表示已读前缀的代价，after 表示该前缀加一后的代价，odd 是中间奇数的代价，bit 表示当前读取位的权重。
+invariant=循环处理每一位后，两项代价恰好对应已读二进制前缀与它的后继，不必保存可能越界的后继数值。
+time=O(log(n+1))，从高到低每位只做一次常数时间转移。
+space=O(1)，用滚动变量维护相邻代价，无递归栈。
+boundary=输入一时没有剩余位，直接返回零。最大整数也只操作位权和小规模代价。
+mistakes=计算奇数代价时加的是两步，第一步加减一，第二步必须折半。两个新状态都要基于旧值。
+pitch=我沿着二进制前缀同时算当前数和它后继的代价。读入一位时两个偶数和夹在中间的奇数都能从旧代价直接推出。
+template=public int integerReplacement(int n) {\n    int bit = Integer.highestOneBit(n) >> 1;\n    int cost = 0;\n    int after = 1;\n    while (bit > 0) {\n        int odd = 2 + Math.min(cost, after);\n        if ((n & bit) == 0) {\n            ++cost;\n            after = odd;\n        } else {\n            cost = odd;\n            ++after;\n        }\n        bit >>= 1;\n    }\n    return cost;\n}
+case=7 => 4
+case=8 => 3
+case=3 => 2
+case=1 => 0
+case=2147483647 => 32
+run=int a=in.range(in.num(),1,2147483647); return s.integerReplacement(a);
+%%
+    public int integerReplacement(int n) { // 按二进制前缀维护相邻代价。
+        int bit = Integer.highestOneBit(n) >> 1; // 最高位一已处理，从次高位开始。
+        //> t.row("二进制",Integer.toBinaryString(n)).var("bit",bit).step(START,"最高位一已处理，从次高位开始。");
+        int cost = 0; // 一变成一不需要操作。
+        int after = 1; // 二变成一需要一次折半。
+        while (bit > 0) { // 还有二进制位未读。
+            int odd = 2 + Math.min(cost, after); // 奇数先调整再折半。
+            //> t.var("cost",cost).var("after",after).quiz("中间奇数的最佳代价是多少？",odd,"原代价较小值再加两步。").step(UPDATE_DP,"奇数先调整再折半。");
+            if ((n & bit) == 0) { // 新前缀是偶数。
+                ++cost; // 偶数一步折半回旧前缀。
+                after = odd; // 后继为中间奇数。
+                //> t.var("cost",cost).var("after",after).step(UPDATE_DP,"后继为中间奇数。");
+            } else { // 新前缀是奇数。
+                cost = odd; // 直接取中间奇数代价。
+                ++after; // 后继折半后对应旧后继。
+                //> t.var("cost",cost).var("after",after).step(UPDATE_DP,"后继折半后对应旧后继。");
+            }
+            bit >>= 1; // 继续读取更低位。
+            //> t.var("bit",bit).step(MOVE_POINTER,"继续读取更低位。");
+        }
+        //< t.var("cost",cost).step(RETURN_FUNCTION,"所有位均已读入，取原数代价。");
+        return cost; // 所有位均已读入，取原数代价。
+    }

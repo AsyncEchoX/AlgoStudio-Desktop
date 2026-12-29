@@ -107,6 +107,8 @@ final class TeachingSource {
             case "ct674-merge-arrays" -> "merge-arrays";
             case "ct674-merge-arrays-copy" -> "merge-arrays-copy";
             case "ct674-merge-arrays-sort" -> "merge-arrays-sort";
+            case "ct710-partition-list-tails" -> "partition-list-tails";
+            case "ct710-partition-list-splice" -> "partition-list-splice";
             default -> id;
         };
     }
