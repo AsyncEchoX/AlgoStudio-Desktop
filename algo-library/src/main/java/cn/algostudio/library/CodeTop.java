@@ -14,7 +14,7 @@ public final class CodeTop {
         public Lesson lesson() { return Catalog.get(id); }
     }
     public record Entry(int rank, String key, int difficulty, int frequency, String originalId, String lessonId,
-                        String title, String category, boolean added, String rationale, String sourceTitle, List<Method> methods) {
+                        String title, String category, boolean added, String rationale, String sourceTitle, List<Method> methods) implements LessonGroup {
         public Lesson lesson() { return Catalog.get(lessonId); }
         public String method() { return methods.getFirst().name(); }
         public String nameOf(String id) {
