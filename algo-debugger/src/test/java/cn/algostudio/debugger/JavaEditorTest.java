@@ -19,6 +19,23 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JavaEditorTest {
+    @Test void sqlWalkthroughUsesSqlTokensWithoutChangingExecutableLanguages() {
+        String text="sElEcT COUNT(*) FROM scores WHERE score IS NOT NULL AND label = 'it''s (ok)' -- ( ignored\nORDER BY score;";
+        var tokens=new JavaTokens(text,Language.JAVA,true);
+        assertEquals(text.length(),tokens.spans.length());
+        for(var sample:java.util.Map.of("sElEcT","j-keyword","COUNT","j-method","NULL","j-number",
+                "'it''s (ok)'","j-string","-- ( ignored","j-comment","ORDER","j-keyword").entrySet()){
+            int at=text.indexOf(sample.getKey());
+            tokens.spans.subView(at,at+sample.getKey().length()).forEach(span->
+                    assertEquals(List.of(sample.getValue()),span.getStyle(),sample.getKey()));
+        }
+        assertEquals(text.indexOf(')'),tokens.pair(text.indexOf('(')));
+        assertEquals(-2,tokens.pair(text.lastIndexOf('(')));
+        for(var language:Language.values()){
+            var normal=new JavaTokens("select",language).spans;
+            normal.forEach(span->assertFalse(span.getStyle().contains("j-keyword")));
+        }
+    }
     private static void styled(String text, String word, String expected) {
         int i = text.indexOf(word);
         assertTrue(i >= 0, word);

@@ -31,13 +31,20 @@ final class JavaTokens {
     private static final Set<String> PY_TYPES = Set.of(("int float complex bool str bytes bytearray memoryview " +
             "list tuple dict set frozenset object slice").split(" "));
     private static final Set<String> PY_PREFIXES = Set.of("r", "b", "u", "f", "t", "rf", "fr", "br", "rb", "rt", "tr");
+    private static final Set<String> SQL = Set.of(("select distinct from where as join left right inner outer on " +
+            "group by having order asc desc limit offset and or not is in between like exists case when then else end " +
+            "over partition with union all update insert into values delete set create temporary table drop primary key " +
+            "unique start transaction commit rollback for explain show describe index engine int bigint varchar boolean").split(" "));
+    private static final Set<String> SQL_FUNCTIONS = Set.of(("sum count max min avg round coalesce nullif date " +
+            "row_count row_number dense_rank rank database").split(" "));
     private final int[] pairs;
     final StyleSpans<Collection<String>> spans;
     private static final String OPEN = "([{", CLOSE = ")]}";
 
     JavaTokens(String s) { this(s, Language.JAVA); }
     JavaTokens(String s, boolean cpp) { this(s, Language.of(cpp)); }
-    JavaTokens(String s, Language language) {
+    JavaTokens(String s, Language language) { this(s, language, false); }
+    JavaTokens(String s, Language language, boolean sql) {
         boolean cpp = language == Language.CPP, python = language == Language.PYTHON;
         var keywords = switch (language) {
             case JAVA -> KEYWORDS;
@@ -54,7 +61,8 @@ final class JavaTokens {
             int start = i;
             char ch = s.charAt(i++);
             String style = null;
-            if (python ? ch == '#' : s.startsWith("//", start)) {
+            if (sql ? ch == '#' || s.startsWith("--", start) && (start+2==n || Character.isWhitespace(s.charAt(start+2)))
+                    : python ? ch == '#' : s.startsWith("//", start)) {
                 int e = s.indexOf('\n', start);
                 i = e < 0 ? n : e;
                 style = "j-comment";
@@ -74,6 +82,16 @@ final class JavaTokens {
                     i = closing < 0 ? n : closing + end.length();
                     style = "j-string";
                 }
+            } else if (sql && (quote(ch) || ch=='`')) {
+                while (i<n) {
+                    char c=s.charAt(i++);
+                    if (c=='\\' && i<n) i++;
+                    else if (c==ch) {
+                        if(i<n && s.charAt(i)==ch)i++;
+                        else break;
+                    }
+                }
+                style=ch=='`'?"j-type":"j-string";
             } else if (python && quote(ch)) {
                 i = pythonString(s, start, false);
                 style = "j-string";
@@ -93,7 +111,12 @@ final class JavaTokens {
             } else if (Character.isJavaIdentifierStart(ch)) {
                 while (i < n && Character.isJavaIdentifierPart(s.charAt(i))) i++;
                 String word = s.substring(start, i);
-                if (python && word.length() <= 2 && i < n && quote(s.charAt(i))
+                if (sql) {
+                    var key=word.toLowerCase(Locale.ROOT);
+                    if (SQL.contains(key)) style="j-keyword";
+                    else if (SQL_FUNCTIONS.contains(key)) style="j-method";
+                    else if (LITERALS.contains(key)) style="j-number";
+                } else if (python && word.length() <= 2 && i < n && quote(s.charAt(i))
                         && PY_PREFIXES.contains(word.toLowerCase(Locale.ROOT))) {
                     i = pythonString(s, i, formatted(word));
                     style = "j-string";

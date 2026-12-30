@@ -46,6 +46,8 @@ public final class JavaEditor extends BorderPane {
     private BooleanSupplier allowReplace = () -> true;
     private Consumer<Set<Integer>> onStops = ignored -> {};
     private IntConsumer onLine = ignored -> {};
+    private IntConsumer lessonLine;
+    private boolean sqlListing;
     private final TextField query = new TextField();
     private final Label matches = new Label();
     private final PauseTransition delay = new PauseTransition(Duration.millis(60));
@@ -156,6 +158,38 @@ public final class JavaEditor extends BorderPane {
     }
 
     public String getCode() { return area.getText(); }
+    /** A read-only teaching listing. Its gutter navigates explanations instead of setting breakpoints. */
+    public void showLesson(String source, boolean sql, IntConsumer jump) {
+        lessonLine = Objects.requireNonNull(jump);
+        sqlListing = sql;
+        setEditable(false);
+        setLanguage(Language.JAVA);
+        configureLanguage();
+        if (Objects.equals(source, getCode())) {
+            recolour();
+            area.setParagraphGraphicFactory(this::gutter);
+        } else setCode(source);
+    }
+    /** SQL has its own practice editor. Neither its gutter nor Ctrl+F8 creates debugger stops. */
+    public void openSqlDraft(String source) {
+        lessonLine=null;
+        sqlListing=true;
+        setEditable(true);
+        setLanguage(Language.JAVA);
+        configureLanguage();
+        setCode(source);
+        // Switching between two empty drafts must not carry the previous task's undo stack.
+        area.getUndoManager().forgetHistory();
+        area.setParagraphGraphicFactory(this::gutter);
+        hideFind();
+    }
+    public void focusCode() { area.requestFocus(); }
+    public void insertIdentifier(String name) {
+        if(!sqlListing||!area.isEditable())return;
+        area.replaceSelection(name);
+        area.requestFocus();
+        area.requestFollowCaret();
+    }
     public void setCpp(boolean enabled) { setLanguage(Language.of(enabled)); }
     public boolean isCpp() { return language == Language.CPP; }
     public Language language() { return language; }
@@ -169,8 +203,10 @@ public final class JavaEditor extends BorderPane {
         requestReveal();
     }
     private void configureLanguage() {
-        area.setAccessibleText(language.label() + " 代码，拖选后右键复制，点击行号设置断点，Ctrl 加 F 查找");
-        query.setPromptText("查找 " + language.label() + " 代码");
+        String name=sqlListing?"SQL":language.label();
+        String action=lessonLine!=null?"点击行号定位讲解":sqlListing?"Ctrl 加回车运行判题":"点击行号设置断点";
+        area.setAccessibleText(name + " 代码，拖选后右键复制，"+action+"，Ctrl 加 F 查找");
+        query.setPromptText("查找 " + name + " 代码");
     }
     /** Reduced motion keeps immediate line alignment without sliding the frame or scrolling gradually. */
     public void setReduced(boolean value) {
@@ -343,7 +379,7 @@ public final class JavaEditor extends BorderPane {
     }
 
     private void recolour() {
-        tokens = new JavaTokens(area.getText(), language);
+        tokens = new JavaTokens(area.getText(), language, sqlListing);
         left = right = -1;
         if (area.getLength() > 0) area.setStyleSpans(0, tokens.spans);
         dirty = false;
@@ -542,6 +578,8 @@ public final class JavaEditor extends BorderPane {
         if (area.allParToVisibleParIndex(line - 1).isPresent()) area.recreateParagraphGraphic(line - 1);
     }
     private void toggle(int line) {
+        if (lessonLine != null) { lessonLine.accept(line); return; }
+        if (sqlListing) { area.moveTo(line-1,0);area.requestFocus();return; }
         if (!stops.add(line)) stops.remove(line);
         area.recreateParagraphGraphic(line - 1);
         onStops.accept(breakpoints());
@@ -615,7 +653,8 @@ public final class JavaEditor extends BorderPane {
     private Node gutter(int index) {
         int line = index + 1;
         Label label = new Label(Integer.toString(line));
-        label.setAccessibleText("第 " + line + " 行" + (stops.contains(line) ? "，点击移除断点" : "，点击添加断点"));
+        label.setAccessibleText("第 " + line + " 行" + (lessonLine!=null ? "，点击定位讲解" :
+                sqlListing ? "，点击移动光标" : stops.contains(line) ? "，点击移除断点" : "，点击添加断点"));
         label.setMaxHeight(Double.MAX_VALUE);
         label.setAlignment(Pos.CENTER_RIGHT);
         label.setCursor(Cursor.HAND);

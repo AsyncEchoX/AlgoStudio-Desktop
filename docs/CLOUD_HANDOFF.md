@@ -1,6 +1,6 @@
 # AlgoStudio 云端交接
 
-**2026-12-29 · 1.3.0 开发版 · AsyncEchoX/AlgoStudio-Desktop**
+**2026-12-30 · 1.3.0 · AsyncEchoX/AlgoStudio-Desktop**
 
 接手时先运行下面三条命令。它们只读取仓库内文件，使用 Python 3.11 以上版本的标准库，无需 GUI、个人令牌或用户数据库。
 
@@ -16,7 +16,11 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 
 [仓库](https://github.com/AsyncEchoX/AlgoStudio-Desktop) · [云端构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml) · [测试进度](../TEST_REPORT.md) · [课件规范](../LESSON_FORMAT.md) · [架构](../ARCHITECTURE.md) · [使用说明](../USER_GUIDE.md)
 
-### 当前 Windows 产物
+### 1.3.0 的分类、面试与 SQL
+
+Windows 下载与校验文件见[发行页](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.0)。当前主线按最优解与 CodeTop 范围交叉筛选，面试模块有 69 讲。26 道手写查询题使用 `algo-desktop/src/main/resources/sql-samples.json` 和同目录的 `sql-worker.py`。修改题库时请同时核对 [SQL 判题](../tools/SqlJudgeAudit.java)与[桌面交互](../tools/SqlPracticeAudit.java)。上面的 `verify-exam-queries.py` 针对 CodeTop 数据库题，面试题的验证结果另见[专项报告](../TEST_REPORT.md#分类面试讲解与-sql-双样例)。
+
+### 早期全榜 Windows 构建
 
 [已验证的 Windows x64 开发包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/artifacts/18184548488)对应提交 [a876a53](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/a876a536a5e2cd6eaa668d1a927e199503d6260c)。核对[构建清单](reports/windows/1160/installer/package.tsv)和[安装实测](reports/windows/README.md#安装检查)。该版本保留开发版身份，未修改用户档案或发布正式版。不要使用 52572310802 的旧安装程序。历史回放诊断仅复用经过核对的便携版。
 

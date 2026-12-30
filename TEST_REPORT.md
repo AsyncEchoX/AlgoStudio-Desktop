@@ -1,8 +1,20 @@
-# AlgoStudio 1.3.0 全榜开发版测试记录
+# AlgoStudio 1.3.0 测试记录
 
 [使用说明](USER_GUIDE.md) · [分批课程](docs/EXPANSION.md) · [Windows x64 分项记录](docs/reports/windows/README.md) · [复核入口](docs/CLOUD_HANDOFF.md) · [原始交接报告](https://github.com/AsyncEchoX/AlgoStudio-Desktop/blob/27ceac9cf1f5f159ced03326bbdfbbb0b5b06d70/TEST_REPORT.md)
 
-**全榜课件、三语言首例回放、历史复测、升级和安装均已核对。** [总榜快照](docs/codetop-20261229.tsv)的 1,160 道题各有至少两种方法，共 2,437 种解法和 12,740 组样例。另有 33 个独立课例、181 组样例。合计 2,470 个课例、12,921 组样例。未在用户电脑安装，未发布 1.3.0 正式版。
+**全榜课件、三语言首例回放、历史复测、升级和安装均已核对。** [总榜快照](docs/codetop-20261229.tsv)的 1,160 道题各有至少两种方法，共 2,437 种解法和 12,740 组样例。另有 33 个独立课例、181 组样例。合计 2,470 个课例、12,921 组样例。
+
+## 分类、面试讲解与 SQL 双样例
+
+| 检查 | 结果 | 复核依据 |
+|---|---|---|
+| 最优解分类 | 前 100、300、500 与全榜各检查全部、简单、中等、困难四种范围，16 组通过 | [分类与难度](docs/reports/rank-scopes.tsv) |
+| 面试讲解 | 69 讲、407 步、237 个自测问题，另检查 12 组高亮移动轨迹 | [逐讲](docs/reports/interview.tsv) · [高亮](docs/reports/interview-motion.tsv) |
+| 参考程序 | 21 道后端手写题检查编译和输出，26 道 SQL 查询检查讲解中的样表和结果 | [Java](docs/reports/interview-java.tsv) · [SQL](docs/reports/interview-sql.tsv) |
+| SQL 判题 | 26 题的 A、B 两组数据共 52 组通过。另验证部分通过、等价查询、空结果、结果超限、中止和重试 | [逐组结果](docs/reports/sql-judge.tsv) · [检查程序](tools/SqlJudgeAudit.java) |
+| SQL 界面 | 逐题用按钮或 Ctrl+Enter 提交，核对两组结果。包含不同窗口大小 | [逐题记录](docs/reports/sql-practice.tsv) · [差异示例](docs/screenshots/sql-diff.png) · [部分通过](docs/screenshots/sql-partial.png) |
+
+以上为本地专项验证。「面试讲解」的 26 道查询题与下方 CodeTop 的 21 道数据库题分别统计。两组样例通过仅说明查询在给定数据上符合要求。
 
 ## 题库与课件
 
@@ -22,7 +34,13 @@
 
 ## Windows 构建与下载
 
-[Windows x64 开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/artifacts/18184548488)来自 [a876a53](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/a876a536a5e2cd6eaa668d1a927e199503d6260c)。[打包作业](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/job/162766252264)完成 52 套 Windows 测试的全部 [42,380 项](docs/reports/windows/1160/installer/tests.tsv)。[安装作业](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/job/162818006495)在一次性环境通过了[全部 12 项检查](docs/reports/installer-check.tsv)，包括安装目录内的[三语言运行和调试](docs/reports/installed-image-check.txt)。卸载前后核对学习数据库和 JSON 备份的内容摘要。安装程序未签名。请按[校验说明](README.md#核对文件)核对[本次 SHA-256](docs/reports/windows/1160/installer/package.tsv)。
+[1.3.0 发行页](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.0)提供对应版本的文件和 `SHA256SUMS.txt`。可在 [Windows 构建记录](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml) 按提交查找测试结果。
+
+### 早期全榜构建的验证记录
+
+本节保留此前全榜版本的测试范围和构建来源，不包含本轮新增的面试讲解和手写 SQL。
+
+[Windows x64 开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/artifacts/18184548488)来自 [a876a53](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/a876a536a5e2cd6eaa668d1a927e199503d6260c)。[打包作业](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/job/162766252264)完成 52 套 Windows 测试的全部 [42,380 项](docs/reports/windows/1160/installer/tests.tsv)。[安装作业](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/job/162818006495)在一次性环境通过了[全部 12 项检查](docs/reports/installer-check.tsv)，包括安装目录内的[三语言运行和调试](docs/reports/installed-image-check.txt)。卸载前后核对学习数据库和 JSON 备份的内容摘要。安装程序未签名。请按[校验说明](README.md#核对文件)核对[该开发构建的 SHA-256](docs/reports/windows/1160/installer/package.tsv)。
 
 桌面回放来自 [b8ac4f6](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/b8ac4f643e5aef063ba5f61cb7a3b7380ee8bfdc)。该轮小型安装测试未通过，随后修复 Windows 快捷方式并从干净源码重新构建。参考[原始失败、修复和两次打包的逐文件对照](docs/reports/windows/README.md#安装检查)。两次 Windows 测试项和结果相同，未相加。
 

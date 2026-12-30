@@ -193,7 +193,7 @@ public final class CourseRelease {
             .append(CodeTop.DATE).append(" 离线快照，合计 ").append(total).append(" 种解法，每种都包含 Java、C++ 和 Python。")
             .append("出现次数采用网站的频度，同一题切换解法不会重复累计。排名、频度和难度之后可能变化。\n\n")
             .append("按题目约束在收录的解法中优先比较时间和辅助空间，同阶时推荐一种。")
-            .append("补充题链接到相关力扣练习。剑指 Offer 使用对应的 LCR 编号。原新增标记保留前 100 题中当时补齐的 26 题。\n\n")
+            .append("补充题链接到相关力扣练习。剑指 Offer 使用对应的 LCR 编号。\n\n")
             .append("[前 100](#前-100) · [第 101 至 300 名](#第-101-至-300-名) · [第 301 至 500 名](#第-301-至-500-名) · [第 501 名起](#第-501-名起)\n\n");
         for(var item:CodeTop.all()){
             String section=switch(item.rank()){
@@ -204,8 +204,8 @@ public final class CourseRelease {
                 default -> "";
             };
             if(!section.isEmpty())s.append("\n### ").append(section).append("\n\n")
-                .append("| 名次 | 出现次数 | 榜单题目与练习链接 | 难度 | 最优解分类 | 解法与源码 | 原新增 |\n")
-                .append("|---:|---:|---|---|---|---|:---:|\n");
+                .append("| 名次 | 出现次数 | 榜单题目与练习链接 | 难度 | 最优解分类 | 解法与源码 |\n")
+                .append("|---:|---:|---|---|---|---|\n");
             var link=Problem.of(item.lesson());
             s.append("| ").append(item.rank()).append(" | ").append(item.frequency()).append(" 次 | ")
                 .append(item.key()).append(" · ").append(item.title()).append(" [")
@@ -221,7 +221,7 @@ public final class CourseRelease {
                       .append(".algo) · [C++](").append(BASE).append("cpp/").append(id).append(".cpp) · [Python](")
                       .append(BASE).append("python/").append(id).append(".py)");
             }
-            s.append(" | ").append(item.added()?"✓":"").append(" |\n");
+            s.append(" |\n");
         }
         return s.append('\n').toString();
     }

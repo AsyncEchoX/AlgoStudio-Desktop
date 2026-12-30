@@ -1,10 +1,18 @@
 # AlgoStudio 算法实验室
 
-**Windows 11 x64　·　Java 21、C++20、Python 3.14　·　中文离线学习　·　v1.3.0 开发版**
+**Windows 11 x64　·　Java 21、C++20、Python 3.14　·　中文离线学习　·　v1.3.0**
 
-**[下载全榜开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/artifacts/18184548488)**　·　[核对文件](#核对文件)　·　[云端接手与续跑](docs/CLOUD_HANDOFF.md)　·　[构建状态](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml)　·　[测试进度](TEST_REPORT.md)　·　[已发布的安装包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)
+**[下载 Windows x64 安装程序](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/AlgoStudio-Setup-1.3.0-x64.exe)**　·　[免安装版](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/AlgoStudio-Windows-x64.zip)　·　[三语言练习包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/AlgoStudio-Exercises.zip)　·　[SHA-256 清单](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/SHA256SUMS.txt)　·　[1.3.0 发行说明](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.0)
 
-[2026-12-29 CodeTop 总榜](docs/codetop-20261229.tsv)的 1,160 道题均可运行，含 2,437 种解法，按首选解法分为 107 组。1.3.0 尚未发布，安装或升级请先核对发行页版本。开发者可以在 Linux 云端终端直接检查题库和三语言高亮记录，Windows 下可构建桌面程序。
+**手写 SQL 与自动判题**　进入 **面试讲解 → SQL 题库 → 查询 → 手写 SQL**。26 道题均可按 Ctrl+Enter 提交自己的查询。A、B 两组数据在本机 SQLite 中分别运行，结果按行列并排比较，支持定位差异、只看错误行、试跑参考和按题保存草稿。[判题说明](USER_GUIDE.md#手写-sql-与自动判题) · [结果差异示例](docs/screenshots/sql-diff.png) · [两组均通过](docs/screenshots/sql-pass.png)
+
+**面试讲解**　从顶部打开，学习 [21 道 Java 后端手写、26 道 SQL 查询、7 道事务与更新、15 道 SQL 面试追问](docs/INTERVIEW.md)。共 407 步，配有代码行定位、状态图、查询中间表和 237 个自测问题。此功能独立记录进度，保留算法学习中的 CodeTop 范围和最优解分类。
+
+[查看 LRU 缓存演练](docs/screenshots/interview-backend.png)　·　[查看 SQL 分组前的过滤结果](docs/screenshots/interview-sql.png)　·　[查看转账事务](docs/screenshots/interview-transaction.png)
+
+[安装与更新](#安装与更新)　·　[核对文件](#核对文件)　·　[使用指南](USER_GUIDE.md)　·　[云端交接](docs/CLOUD_HANDOFF.md)　·　[构建状态](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/workflows/windows.yml)　·　[测试记录](TEST_REPORT.md)
+
+[2026-12-29 CodeTop 总榜](docs/codetop-20261229.tsv)的 1,160 道题均可运行，含 2,437 种解法，按首选解法分为 107 组。开发者可以在 Linux 云端终端直接检查题库和三语言高亮记录，Windows 下可构建桌面程序。
 
 ~~~bash
 python3 -X utf8 -B tools/cloud-check.py --next 10
@@ -35,13 +43,14 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 | 整理工作区 | [主题和面板](#窗口和变量面板) | [标签和撤销](#关闭课程标签) | [复制与导出](#用鼠标复制文字) |
 | 动手练习 | [演示、预测、默写](#演示预测和默写) | [操作结构](#结构操作台) | [双屏对照](#算法对比) |
 | 运行自己的程序 | [编辑与运行](#代码实验室) | [断点和回看](#单步调试和回看) | [三语言差异](#运行限制和可见数据) |
+| 面试练习 | [后端手写与 SQL 目录](docs/INTERVIEW.md) | [逐步讲解与自测](USER_GUIDE.md#面试讲解) | [独立写 SQL 和核对两组结果](USER_GUIDE.md#手写-sql-与自动判题) |
 | 长期学习 | [笔记与复习](#笔记和学习计划) | [迁移与备份](#保存备份和迁移) | [独立练习](#使用三语言练习包) |
 | 随时查阅 | [快捷键](#快捷键) | [常见问题](#常见问题) | [验证结果](#测试和适用范围) |
 | 开发维护 | [源码构建](#从源码构建) | [发布文件复核](#发布文件的复核) | [资料与许可](#维护和参考范围) |
 
-**1.3.0 更新**　侧栏保留 100、300、500 三个直达按钮。从下拉框选 **CodeTop 全榜**，输入 `ct501` 即可练习二叉搜索树的序列化与反序列化。输入 `ct1160` 可看 N 叉树和二叉树如何互相转换。按[九张带步号的实机截图](docs/screenshots/README.md#在全榜中按步练习)试着找到同一行。所有题都能在算法分类中找到，可切换至少两种思路。题目页提供中文题意、可复制的输入与输出、榜单出现次数，以及力扣原题或标有说明的关联练习。
+**1.3.0 更新**　侧栏的 **100、300、500、全榜** 按钮支持按名次浏览，也能在“按最优解分类”中切换范围。点 **全榜**，输入 `ct501` 即可练习二叉搜索树的序列化与反序列化。输入 `ct1160` 可看 N 叉树和二叉树如何互相转换。按[九张带步号的实机截图](docs/screenshots/README.md#在全榜中按步练习)试着找到同一行。所有题都能在算法分类中找到，可切换至少两种思路。题目页提供中文题意、可复制的输入与输出、榜单出现次数，以及力扣原题或标有说明的关联练习。
 
-**[先用浏览器看一节课](tools/offline-reader/README.md)**　下载随项目提供的 `AlgoStudio-Reader.html`，用新版浏览器直接打开。搜 `ct1160`，可在同一棵树上对照递归和双队列两种方法，切换三种语言、单步查看变量或预测下一步。课件内置全部样例。运行自己的输入、保存进度或调试程序请使用桌面版。
+**[先用浏览器看一节课](tools/offline-reader/README.md)**　按说明单独生成 `AlgoStudio-Reader.html`，用新版浏览器直接打开。搜 `ct1160`，可在同一棵树上对照递归和双队列两种方法，切换三种语言、单步查看变量或预测下一步。课件内置全部样例。运行自己的输入、保存进度或调试程序请使用桌面版。
 
 **[拿同一组输入比较解法](docs/METHOD_PRACTICE.md)**　从 `ct614` 的样例 5 开始，两边第 78 步的容器都是 `[3, 0]`。试着预测队列与栈下一次各取出哪个停点。
 
@@ -49,7 +58,7 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 
 ## 安装与更新
 
-以下文件名以 1.3.0 构建为例。正式用户请使用[发行页](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)标明的版本及其校验文件。
+从 [v1.3.0 发行页](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.0) 下载文件。此前的 `v1.3.0-rc.1` 与正式版安装程序同名。要使用面试讲解和 SQL 双样例判题，请下载正式版，并使用同一发行页的校验清单。
 
 1. 在同一版本中选择安装程序或免安装版。日常使用建议选 EXE，至少预留 2 GB 供安装与保留旧版程序。
 2. 使用同一版本的 `SHA256SUMS.txt`，按下方方法核对。安装程序未做代码签名，Windows 可能显示未知发布者。若来源或校验值存疑，请停止运行并重新核对。
@@ -65,17 +74,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\AlgoStudio-Setup-1.3.0-x64.exe
 Get-Content -LiteralPath .\SHA256SUMS.txt
 ~~~
 
-[全榜 Windows 开发构建](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/artifacts/18184548488)来自提交 [a876a53](https://github.com/AsyncEchoX/AlgoStudio-Desktop/commit/a876a536a5e2cd6eaa668d1a927e199503d6260c)。使用可读取仓库的 GitHub 账号登录下载，有效期至 2027-03-29 19:52 UTC。到期后可按[构建说明](#从源码构建)生成程序。曾下载早期开发构建的用户请重新下载，尤其不要安装运行 52572310802 的旧安装包。新包已通过[中文快捷方式、安装和卸载测试](https://github.com/AsyncEchoX/AlgoStudio-Desktop/actions/runs/52600907201/job/162818006495)。
-
-GitHub 的外层 ZIP 和内层便携版可能同名。先把外层文件另存为 `AlgoStudio-Download.zip`。核对[本次构建清单](docs/reports/windows/1160/installer/package.tsv)时，末行 `artifact-18184548488.zip` 对应外层下载，其余四行对应解压后的文件。安装程序和便携版各自的 SHA-256 不通用。
-
-在可信的本项目源码根目录打开 PowerShell，可以用[只读脚本](tools/verify-download.ps1)一次核对两层。把命令中的路径换成实际下载位置。它不解压文件，不联网，也不启动安装程序。只想核对一个内层文件时，传入保留原名的文件。
-
-~~~powershell
-.\tools\verify-download.ps1 -Path "$HOME\Downloads\AlgoStudio-Download.zip"
-~~~
-
-通过后将外层 ZIP 解压到新的文件夹。使用便携版时，再把其中的 `AlgoStudio-Windows-x64.zip` 完整解压到另一个目录。其他版本的验证请使用相应版本的清单。
+安装程序、便携版和练习包的校验值各不相同。请与 [`SHA256SUMS.txt`](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/SHA256SUMS.txt) 中同名文件的记录比较。仓库中的[历史构建清单](docs/reports/windows/1160/installer/package.tsv)和 `tools/verify-download.ps1` 用于复核早期开发包。曾下载构建 52572310802 的用户请改用正式版。
 
 ### 旧版、学习记录与卸载
 
@@ -125,7 +124,7 @@ GitHub 的外层 ZIP 和内层便携版可能同名。先把外层文件另存�
 
 ## 找题和看次数
 
-左侧可以随时切换 **CodeTop 100、CodeTop 300、CodeTop 500**。三份榜单按同一快照的前 100、前 300、前 500 名排列，题目逐级包含。“CodeTop 全榜”和“算法分类”都收录这 1,160 道题。下拉框还提供 LeetCode 热题 100、CodeTop 新增 26、按最优解分类、按出现次数、最近学习、收藏、笔记、到期复习和错题。搜索框旁可筛选知识点、难度和掌握程度。
+要按名次浏览，在左侧下拉框选择 **CodeTop 100、CodeTop 300、CodeTop 500** 或 **CodeTop 全榜**。三份榜单按同一快照的前 100、前 300、前 500 名排列，题目逐级包含。“CodeTop 全榜”和“算法分类”都收录这 1,160 道题。下拉框还提供 LeetCode 热题 100、按最优解分类、按出现次数、最近学习、收藏、笔记、到期复习和错题。搜索框旁可筛选知识点、难度和掌握程度。
 
 **展开和收起分类**　在“算法分类”或“按最优解分类”里，点一次“数学”等分类标题展开题目，再点一次收起。箭头、文字、数量和整行空白处都能点。每一组独立开合，收起当前题所在的分类也会保留已打开的题目和播放进度。 长分组的标题滚出视野后，点击上方“收起”或向上箭头可直接回到这一组标题。键盘聚焦标题时用 Enter、空格或左右方向键。
 
@@ -172,7 +171,7 @@ GitHub 的外层 ZIP 和内层便携版可能同名。先把外层文件另存�
 
 ## 按最优解选课
 
-**按最优解分类** 把[全部题目](docs/CODETOP.md)按首选解法分为 107 组。组内保留名次，切到其他解法后归类不变。**CodeTop 新增 26** 保留原前 100 中早先补齐的 7 道简单题和 19 道中等题。
+选 **按最优解分类** 后，点侧栏的 **100、300、500、全榜**，可在 36、58、70、107 个最优解分组之间切换。也可以先选一个 CodeTop 题单再切换到“按最优解分类”，直接沿用该范围。从“算法分类”进入时默认显示[全榜](docs/CODETOP.md)。切换范围保留搜索和筛选条件，组内按名次排列。打开题目换解法后，归类保持不变。
 
 | 题单 | 简单 | 中等 | 困难 | 解法数 | 内置样例 |
 |---|---:|---:|---:|---:|---:|
@@ -778,6 +777,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\verify.ps1
 
 也可以只复测部分题目。运行 `./tools/continuity.ps1 -CodeTop -Ranks "299-301,500" -AuditLanguage PYTHON` 可按题库顺序回放这四道题的每种解法。主题、窗口尺寸和切换解法的操作与完整测试一致。省略 `-AuditLanguage` 会依次运行三种语言。
 
+`./tools/continuity.ps1 -RankScopes -SystemGraphics` 单独检查 CodeTop 100、300、500 和全榜。逐档核对名次边界、最优解分组、难度筛选和切换后保留的搜索词，并检查三种主题下侧栏的题数和按钮。加 `-AppDir "$env:LOCALAPPDATA\Programs\AlgoStudio"` 可使用本机已安装的版本。[查看范围和分组统计](docs/reports/rank-scopes.tsv)。
+
 `./tools/continuity.ps1 -Groups -SystemGraphics` 在三种主题和三种侧栏宽度下检查算法分类、按最优解分类和分组搜索。分别点箭头、标题、数量和空白处，再点同一行收起或展开。另从最后一题滚动位置收起“数学”，检查标题仍可点击。[查看分组检查结果](docs/reports/sidebar-groups.tsv)。
 
 `./tools/continuity.ps1 -StudySpeed -SystemGraphics` 以 0.75× 播放 12 个标杆课例的首个样例，Java、C++、Python 依次各播一遍。每步记录执行框的起点、终点、经过的不同位置数和停稳时间。完整检查在这台测试机上约需 40 分钟。
@@ -807,7 +808,7 @@ python -X utf8 -B tools/check-oracles.py --zip .\dist\AlgoStudio-Exercises.zip -
 
 ### 发布文件的复核
 
-当前开发版的测试结果记录在 [测试报告](TEST_REPORT.md)。不同 JDK 发行版、构建时间和打包环境可能产生不同的 SHA-256，复核时使用与程序同目录的清单。
+1.3.0 的测试范围和历史构建结果见 [测试报告](TEST_REPORT.md)。不同 JDK 发行版、构建时间和打包环境可能产生不同的 SHA-256，复核时使用与程序同目录的清单。
 
 若已备齐安装程序、免安装版、练习包和校验清单，在源码根目录下用 Python 3.11 或更高版本运行下面的命令。把 `dist` 换成这四个文件所在的目录。
 

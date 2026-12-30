@@ -23,7 +23,95 @@ public final class RankUiAudit {
     private static List<?> query(Sidebar sb,String q){sb.search.setText(q);return rows(sb);}
     private static void layout(StackPane root){root.applyCss();root.layout();root.applyCss();root.layout();}
     @SuppressWarnings("unchecked")
-    private static void audit(Path dir, Path report) throws Exception {
+    private static void scopes(Sidebar bar, StackPane root, ComboBox<String> mode, List<?> all, Path report) throws Exception {
+        var diff=(ComboBox<String>)bar.lookup("#course-difficulty");
+        var current=javafx.css.PseudoClass.getPseudoClass("current");
+        var caps=List.of(100,300,500,CodeTop.LIMIT);
+        check(mode.getItems().stream().noneMatch(v->v.contains("新增")),"obsolete mode");
+        var out=new StringBuilder("scope\tdifficulty\tquestions\tgroups\tstatus\n");
+        for(int cap:caps){
+            String key=cap==CodeTop.LIMIT?"-all":Integer.toString(cap);
+            String label=cap==CodeTop.LIMIT?"全榜":key;
+            var shortcut=(Button)bar.lookup("#browse-ct"+key);
+            mode.setValue("算法分类");
+            shortcut.fire();
+            check(mode.getValue().equals("CodeTop "+label)&&rows(bar).equals(all.subList(0,cap)),"flat "+label);
+            check(query(bar,"ct"+cap).size()==1&&query(bar,"ct"+(cap+1)).isEmpty(),"flat boundary "+label);
+            bar.search.clear();
+            mode.setValue("按最优解分类");
+            check(shortcut.getPseudoClassStates().contains(current),"inherit "+label);
+            var boundary=query(bar,"ct"+cap);
+            check(boundary.size()==2&&boundary.get(1).equals(all.get(cap-1)),"group boundary "+label);
+            check(query(bar,"ct"+(cap+1)).isEmpty(),"group overflow "+label);
+            query(bar,"ct");
+            ((Button)bar.lookup("#browse-ct"+(cap==100?"500":"100"))).fire();
+            shortcut.fire();
+            check(mode.getValue().equals("按最优解分类")&&bar.search.getText().equals("ct"),"preserve grouping and search "+label);
+            for(int level=0;level<=3;level++){
+                diff.getSelectionModel().select(level);
+                var expected=new LinkedHashMap<String,List<Object>>();
+                for(var e:CodeTop.all().subList(0,cap)){
+                    if(level==0||level==e.difficulty())
+                        expected.computeIfAbsent(e.category(),k->new ArrayList<>()).add(all.get(e.rank()-1));
+                }
+                var actual=rows(bar);
+                int next=0;
+                for(var group:expected.values().stream().sorted(Comparator.comparingInt((List<?> g)->-g.size())).toList()){
+                    next++;
+                    check(actual.subList(next,next+group.size()).equals(group),"group membership/order "+label+" "+level);
+                    next+=group.size();
+                }
+                check(next==actual.size(),"unmatched rows "+label+" "+level);
+                out.append(label+"\t"+diff.getValue()+"\t"+(next-expected.size())+"\t"+expected.size()+"\tPASS\n");
+            }
+            diff.getSelectionModel().selectFirst();
+            bar.search.clear();
+            for(String theme:List.of("黑色","白色","米色")){
+                root.getStyleClass().removeAll("light","beige");
+                if(!theme.equals("黑色"))root.getStyleClass().add("light");
+                if(theme.equals("米色"))root.getStyleClass().add("beige");
+                for(int width:List.of(165,189,190,194,195,224,225,235,340)){
+                    root.resize(width,710);layout(root);
+                    var count=(Label)bar.lookup("#course-count");
+                    var titleVisible=mode.lookupAll(".list-cell .text").stream()
+                            .anyMatch(n->n.isVisible()&&n instanceof javafx.scene.text.Text text&&mode.getValue().equals(text.getText()));
+                    var total=(javafx.scene.text.Text)count.lookup(".text");
+                    check(titleVisible,"mode cropped at "+width);
+                    check(count.isVisible()&&total!=null&&total.getText().equals(cap+" 题"),"count cropped at "+width+" "+label);
+                    double end=0;
+                    for(String id:List.of("100","300","500","-all")){
+                        var btn=(Button)bar.lookup("#browse-ct"+id);
+                        var bb=btn.localToScene(btn.getBoundsInLocal());
+                        var text=(javafx.scene.text.Text)btn.lookup(".text");
+                        String value=id.equals("-all")?"全榜":id;
+                        check(btn.isVisible()&&bb.getMinX()>=end&&bb.getMaxX()<=width+1,"shortcut edge "+value+" at "+width);
+                        check(text!=null&&text.getText().equals(value),"shortcut text "+value+" at "+width);
+                        check(btn.getPseudoClassStates().contains(current)==key.equals(id),"shortcut state "+value);
+                        check(btn.getAccessibleText().contains("CodeTop "+value)&&btn.getAccessibleText().contains("按最优解分类"),"accessible "+value);
+                        end=bb.getMaxX();
+                    }
+                }
+            }
+        }
+        root.getStyleClass().removeAll("light","beige");
+        mode.setValue("CodeTop 100");
+        mode.setValue("按最优解分类");
+        diff.setValue("中等");
+        query(bar,"ct");
+        ((Button)bar.lookup("#browse-ct300")).fire();
+        check("中等".equals(diff.getValue())&&bar.search.getText().equals("ct"),"retain filters");
+        var mediums=CodeTop.top300().stream().filter(e->e.difficulty()==2).toList();
+        check(rows(bar).size()==mediums.size()+mediums.stream().map(CodeTop.Entry::category).distinct().count(),"filtered groups");
+        diff.getSelectionModel().selectFirst();bar.search.clear();
+        mode.setValue("算法分类");mode.setValue("按最优解分类");
+        check(query(bar,"ct"+CodeTop.LIMIT).contains(all.getLast()),"default full ranking");
+        bar.search.clear();mode.setValue("CodeTop 全榜");
+        Files.writeString(report,out);
+        System.out.print(out);
+        System.out.println("PASS: flat/grouped scopes, rank boundaries, inherited scopes, filters and three themes.");
+    }
+    @SuppressWarnings("unchecked")
+    private static void audit(Path dir, Path report, boolean onlyScopes) throws Exception {
         var tsv=new StringBuilder("rank\tfrequency\tpreferred_id\tmatching_rows\ttitle_matches\ttheme\twidth\tbadge_width\tright_margin\tstatus\n");
         var selected=new AtomicReference<Lesson>();
         try(var store=new Store(dir.resolve("test.db"))){
@@ -35,35 +123,17 @@ public final class RankUiAudit {
             var mode=(ComboBox<String>)bar.lookup("#course-mode");
             var entries=CodeTop.all();
             check(entries.size()==CodeTop.LIMIT,"mapping");
-            for(int cap:List.of(100,300,500)){
-                var shortcut=(Button)bar.lookup("#browse-ct"+cap);
-                check(shortcut!=null&&shortcut.getAccessibleText().contains("CodeTop "+cap),"missing shortcut "+cap);
-                shortcut.fire();layout(root);
-                check(mode.getValue().equals("CodeTop "+cap)&&rows(bar).size()==cap,"scope "+cap);
-                check(query(bar,"ct"+cap).size()==1&&query(bar,"ct"+(cap+1)).isEmpty(),"boundary "+cap);
-                bar.search.clear();
-                for(int width:List.of(165,190,235,340)){
-                    root.resize(width,710);layout(root);
-                    for(int label:List.of(100,300,500)){
-                        Button btn=(Button)bar.lookup("#browse-ct"+label);
-                        var bb=btn.localToScene(btn.getBoundsInLocal());
-                        check(btn.isVisible()&&bb.getMinX()>=0&&bb.getMaxX()<=width+1,"shortcut edge "+label+" at "+width);
-                        var text=(javafx.scene.text.Text)btn.lookup(".text");
-                        check(text!=null&&text.getText().equals(Integer.toString(label)),"shortcut text "+label+" at "+width);
-                        check(btn.getPseudoClassStates().contains(javafx.css.PseudoClass.getPseudoClass("current"))==(cap==label),"shortcut state "+label);
-                    }
-                }
-            }
             mode.setValue("CodeTop 全榜");bar.refresh();
             var all=rows(bar);
             check(all.size()==entries.size(),"rank count "+all.size());
+            scopes(bar,root,mode,all,onlyScopes?report:report.resolveSibling("rank-scopes.tsv"));
+            check(selected.get()==null,"view changes must not open a lesson");
+            if(onlyScopes)return;
             var values=new TreeMap<Integer,List<Object>>();
-            var added=new ArrayList<>();
             var groups=new HashSet<String>();
             for(var e:entries){
                 Object row=all.get(e.rank()-1);
                 values.computeIfAbsent(e.frequency(),x->new ArrayList<>()).add(row);
-                if(e.added())added.add(row);
                 groups.add(e.category());
             }
             for(var p:values.entrySet()){
@@ -130,11 +200,6 @@ public final class RankUiAudit {
                 check(Sidebar.GROUPS.stream().anyMatch(g->!g.equals("结构操作")&&Sidebar.member(lesson,g)),"orphan "+e.rank());
                 check(query(bar,"ct"+e.rank()).equals(List.of(all.get(e.rank()-1))),"unfiltered rank "+e.rank());
             }
-            bar.search.clear();mode.setValue("CodeTop 新增 26");bar.refresh();
-            check(added.size()==26&&rows(bar).equals(added),"added mode");
-            for(var e:entries)if(e.added()){
-                check(query(bar,e.sourceTitle()).getFirst().equals(all.get(e.rank()-1)),"added exact title "+e.rank());
-            }
             bar.search.clear();
             mode.setValue("按最优解分类");bar.refresh();List<?> grouped=query(bar,"ct");
             check(grouped.size()==all.size()+groups.size()&&grouped.containsAll(all),"category membership");
@@ -149,7 +214,7 @@ public final class RankUiAudit {
                 check(group.lookupAll(".label").stream().anyMatch(x->e.category().equals(((Label)x).getText())),"category "+e.rank());
             }
             check(renders==9*entries.size()&&rankSearches==4*entries.size(),"incomplete badge checks");
-            System.out.println("PASS: "+rankSearches+" rank and badge queries; "+renders+" rendered badges; "+groups.size()+" categories; 26 original additions; min margin "+minMargin);
+            System.out.println("PASS: "+rankSearches+" rank and badge queries; "+renders+" rendered badges; "+groups.size()+" categories; min margin "+minMargin);
             Files.writeString(report,tsv.toString());
             bar.search.clear();mode.setValue("按出现次数");bar.refresh();
             var listed=rows(bar);
@@ -207,7 +272,7 @@ public final class RankUiAudit {
         Files.createDirectories(report.getParent());
         var profile=Files.createTempDirectory(report.getParent(),"ct-search-");
         System.setProperty("algostudio.home",profile.toString());
-        var t=new FutureTask<>(()->{audit(profile,report);return true;});
+        var t=new FutureTask<>(()->{audit(profile,report,List.of(args).contains("--scopes-only"));return true;});
         Platform.startup(()->{Platform.setImplicitExit(false);Platform.runLater(t);});
         try{t.get(15,TimeUnit.MINUTES);}finally{Platform.exit();}
     }

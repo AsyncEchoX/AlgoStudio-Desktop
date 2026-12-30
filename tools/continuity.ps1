@@ -9,6 +9,11 @@ param(
     [switch]$RepeatGaps,
     [string]$RepeatFrom,
     [switch]$RankSearch,
+    [switch]$RankScopes,
+    [switch]$Interview,
+    [switch]$InterviewMotion,
+    [switch]$SqlPractice,
+    [switch]$SqlJudge,
     [switch]$SpeedChanges,
     [switch]$SystemGraphics,
     [switch]$OtherCourses,
@@ -20,7 +25,7 @@ param(
     [switch]$Groups,
     [switch]$Listings
 )
-$modes=@($LanguageSwitches,$CodeTop,$OtherCourses,$RankSearch,$SpeedChanges,$LiveSwitches,$SampleSteps,$Slides,$RapidSteps,$StudySpeed,$Groups,$Listings)
+$modes=@($LanguageSwitches,$CodeTop,$OtherCourses,$RankSearch,$RankScopes,$Interview,$InterviewMotion,$SqlPractice,$SqlJudge,$SpeedChanges,$LiveSwitches,$SampleSteps,$Slides,$RapidSteps,$StudySpeed,$Groups,$Listings)
 if (@($modes | Where-Object { $_.IsPresent }).Count -gt 1) { throw 'Choose one audit mode.' }
 $ErrorActionPreference='Stop'
 if ($RepeatGaps -and !($CodeTop -or $OtherCourses)) { throw 'Use -RepeatGaps with a full playback mode.' }
@@ -62,7 +67,11 @@ if(!(Test-Path -LiteralPath $java) -or !(Test-Path -LiteralPath $runner)){ throw
 # Compile with the compiler actually shipped in the application image.
 $cp=(Get-ChildItem -LiteralPath "$app\app" -File -Filter '*.jar' | ForEach-Object { $_.FullName }) -join ';'
 $flags=@('--add-modules=javafx.controls,jdk.compiler,jdk.jdi,jdk.jdwp.agent','-Dfile.encoding=UTF-8','-Dstdout.encoding=UTF-8','-Dstderr.encoding=UTF-8')
-$audit=if ($RankSearch) { 'RankUiAudit' }
+$audit=if ($RankSearch -or $RankScopes) { 'RankUiAudit' }
+    elseif ($Interview) { 'InterviewUiAudit' }
+    elseif ($InterviewMotion) { 'InterviewMotionAudit' }
+    elseif ($SqlPractice) { 'SqlPracticeAudit' }
+    elseif ($SqlJudge) { 'SqlJudgeAudit' }
     elseif ($Slides) { 'SlideAudit' }
     elseif ($RapidSteps) { 'RapidStepAudit' }
     elseif ($Groups) { 'GroupAudit' }
@@ -75,6 +84,21 @@ $expected=25
 if ($RepeatFrom) {
     $arguments=@("$test\repeated-playback.tsv",'--repeat-gaps',$RepeatFrom)
     $expected=1+@(Import-Csv -LiteralPath $RepeatFrom -Encoding UTF8 -Delimiter "`t" | Where-Object { [int]$_.gaps_gt50_ms -gt 0 }).Count
+} elseif ($Interview) {
+    $arguments=@("$test\interview.tsv")
+    $expected=70
+} elseif ($InterviewMotion) {
+    $arguments=@("$test\interview-motion.tsv")
+    $expected=13
+} elseif ($SqlPractice) {
+    $arguments=@("$test\sql-practice.tsv")
+    $expected=27
+} elseif ($SqlJudge) {
+    $arguments=@("$test\sql-judge.tsv")
+    $expected=53
+} elseif ($RankScopes) {
+    $arguments=@("$test\rank-scopes.tsv",'--scopes-only')
+    $expected=1+4*4
 } elseif ($RankSearch) {
     $arguments=@("$test\rank-ui.tsv")
     $expected=1+9*$rankCount
@@ -133,6 +157,12 @@ if ($AuditLanguage) {
     $expected=[int](($expected-1)/3)+1
 }
 if ($RepeatGaps) { $flags+='-Dalgostudio.audit.repeatGaps=true' }
+if ($SqlJudge) {
+    & $java @flags -Xmx360m "-XX:ActiveProcessorCount=2" "-Dalgostudio.cpp.home=$app\cpp" -cp "$test;$cp" $entry @arguments
+    if ($LASTEXITCODE -ne 0 -or @(Get-Content -LiteralPath $arguments[0] -Encoding UTF8).Count -ne $expected) { throw 'SQL judge audit failed.' }
+    Write-Host "SQL judge checks passed. Report: $($arguments[0])"
+    return
+}
 # Use a reproducible renderer by default. The optional desktop run lets JavaFX
 # pick the local graphics pipeline, as it does when started from the shortcut.
 $flags+='-Dprism.verbose=true'
@@ -167,4 +197,8 @@ if ($RankSearch) {
     if ($extra.Count -ne (1+9*$extraCount)) { throw 'Missing extended CodeTop checks.' }
     Write-Host "Rank and search checks passed. Report: $($arguments[0])"
 }
+elseif ($RankScopes) { Write-Host "Rank scope and grouping checks passed. Report: $($arguments[0])" }
+elseif ($Interview) { Write-Host "Interview walkthrough checks passed. Report: $($arguments[0])" }
+elseif ($InterviewMotion) { Write-Host "Interview motion checks passed. Report: $($arguments[0])" }
+elseif ($SqlPractice) { Write-Host "SQL practice checks passed. Report: $($arguments[0])" }
 else { Write-Host "Playback checks passed. Report: $($arguments[0])" }

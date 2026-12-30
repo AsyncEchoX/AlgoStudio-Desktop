@@ -812,13 +812,12 @@ public class StudioUiTest {
             sidebar.search.clear();
             ((Button)sidebar.lookup("#browse-ct100")).fire();
             assertEquals(rankedRows,sidebar.tree.getItems());
-            for(int i=0;i<2;i++){
-                filter("#course-mode",i==0?"CodeTop 100":"CodeTop 新增 26");
-                filter("#course-difficulty","简单");assertEquals(i==0?29:7,sidebar.tree.getItems().size());
-                filter("#course-difficulty","中等");assertEquals(i==0?61:19,sidebar.tree.getItems().size());
-                filter("#course-difficulty","困难");assertEquals(i==0?10:0,sidebar.tree.getItems().size());
-                filter("#course-difficulty","全部难度");assertEquals(i==0?100:26,sidebar.tree.getItems().size());
-            }
+            var courseModes=(ComboBox<?>)sidebar.lookup("#course-mode");
+            assertTrue(courseModes.getItems().stream().noneMatch(item->item.toString().contains("新增")));
+            filter("#course-difficulty","简单");assertEquals(29,sidebar.tree.getItems().size());
+            filter("#course-difficulty","中等");assertEquals(61,sidebar.tree.getItems().size());
+            filter("#course-difficulty","困难");assertEquals(10,sidebar.tree.getItems().size());
+            filter("#course-difficulty","全部难度");assertEquals(100,sidebar.tree.getItems().size());
             ((Button)sidebar.lookup("#course-filters")).fire();
             sidebar.search.setText("LCR 140");assertEquals(1,sidebar.tree.getItems().size());
             sidebar.search.setText("ct20");assertEquals(1,sidebar.tree.getItems().size());
@@ -845,6 +844,10 @@ public class StudioUiTest {
             s.pages.getSelectionModel().selectFirst();
             filter("#course-mode","按最优解分类");
             app.sidebar.search.setText("ct20");assertEquals(2,app.sidebar.tree.getItems().size());
+            app.sidebar.search.setText("ct101");assertTrue(app.sidebar.tree.getItems().isEmpty());
+            ((Button)app.sidebar.lookup("#browse-ct300")).fire();
+            assertEquals(2,app.sidebar.tree.getItems().size());
+            ((Button)app.sidebar.lookup("#browse-ct-all")).fire();
             app.sidebar.search.setText("最优解");
             int groups=(int)cn.algostudio.library.CodeTop.all().stream().map(cn.algostudio.library.CodeTop.Entry::category).distinct().count();
             assertEquals(CodeTop.LIMIT+groups,app.sidebar.tree.getItems().size());
@@ -893,7 +896,7 @@ public class StudioUiTest {
         switchToSource(false);
     }
     @Test @Order(21) void codeTopTreeThreadsAndAutomatonScreens()throws Exception{
-        ui(()->{app.setTheme("白色");filter("#course-mode","CodeTop 新增 26");});
+        ui(()->{app.setTheme("白色");filter("#course-mode","CodeTop 100");});
         open("sum-root-numbers");
         ui(()->{
             var s=app.current();

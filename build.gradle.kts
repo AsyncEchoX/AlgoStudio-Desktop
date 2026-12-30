@@ -74,6 +74,7 @@ project(":algo-desktop") {
     }
     dependencies {
         for (m in listOf("engine", "renderer", "library", "debugger", "storage")) "api"(project(":algo-$m"))
+        "implementation"("com.google.code.gson:gson:2.12.1")
     }
     tasks.register<Sync>("stage") {
         dependsOn("jar")
