@@ -66,11 +66,11 @@ def guide():
         "",
         f"**{len(categories)} 个分类 · {count} 种解法**　" + "、".join(f"{levels[i]} {difficulty[i]} 题" for i in levels) + "。",
         "",
-        f"题目来自 [CodeTop](https://codetop.cc/) {stamp} 默认总榜。CT 后为名次，“次”对应当天的频度。类别按题量排列，组内保留原排名。“原新增”沿用前 100 的历史分组，共 {sum(int(q[8]) for q in questions)} 题。应用题名与榜单有措辞差异时列出原名。",
+        f"题目来自 [CodeTop](https://codetop.cc/) {stamp} 默认总榜。CT 后为名次，“次”对应当天的频度。类别按题量排列，组内保留原排名。应用题名与榜单有措辞差异时列出原名。",
         "",
         "每题按收录方法的时间和辅助空间选一个最优解，同阶时标记一个推荐方法。下方列出选择理由及其他思路。Java、C++ 和 Python 链接指向带教学标记的源文件。可独立运行的版本在练习包和应用的导出菜单中。",
         "",
-        "在侧栏选择「CodeTop 全榜」查看已收录的全部名次，也可选择 100、300 或 500，再按 Ctrl+F 搜名次或次数。例如在 500 中输入 `ct421` 会定位到数据库题，输入 `68次` 会列出同频题目。选择“按最优解分类”可按以下分组学习。",
+        "在侧栏选择「CodeTop 全榜」查看已收录的全部名次，也可选择 100、300 或 500，再按 Ctrl+F 搜名次或次数。例如在 500 中输入 `ct421` 会定位到数据库题，输入 `68次` 会列出同频题目。勾选“按最优解分类”即可仅查看所选范围内的分组。",
         "",
         "## 分类索引",
         "",
@@ -123,13 +123,12 @@ def guide():
                 code = f"榜单 {key} · 力扣 {code}"
             elif key != code:
                 code = f"{key} · {code}"
-            tag = "　·　原新增" if new == "1" else ""
             heading = f"{int(rank):03d} {title}"
             target = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
             links = f"[题目与示例](QUESTIONS.md#{target})"
             if best in articles:
                 links += f"　·　[代码随想录]({articles[best]})"
-            out.append(f"**CT {rank} · {freq} 次**　[{code} · {title}]({url})　·　{levels[int(level)]}{tag}　·　{links}")
+            out.append(f"**CT {rank} · {freq} 次**　[{code} · {title}]({url})　·　{levels[int(level)]}　·　{links}")
             if title.replace(" ", "") != original.replace(" ", ""):
                 out.extend(["", "榜单原名为“" + original + "”。"])
             out.extend(["", "- **最优解**　" + method_line(*variants[0]), "  - " + reason])

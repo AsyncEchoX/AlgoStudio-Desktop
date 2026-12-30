@@ -58,12 +58,10 @@ public final class RankUiAudit {
             var all=rows(bar);
             check(all.size()==entries.size(),"rank count "+all.size());
             var values=new TreeMap<Integer,List<Object>>();
-            var added=new ArrayList<>();
             var groups=new HashSet<String>();
             for(var e:entries){
                 Object row=all.get(e.rank()-1);
                 values.computeIfAbsent(e.frequency(),x->new ArrayList<>()).add(row);
-                if(e.added())added.add(row);
                 groups.add(e.category());
             }
             for(var p:values.entrySet()){
@@ -130,10 +128,21 @@ public final class RankUiAudit {
                 check(Sidebar.GROUPS.stream().anyMatch(g->!g.equals("结构操作")&&Sidebar.member(lesson,g)),"orphan "+e.rank());
                 check(query(bar,"ct"+e.rank()).equals(List.of(all.get(e.rank()-1))),"unfiltered rank "+e.rank());
             }
-            bar.search.clear();mode.setValue("CodeTop 新增 26");bar.refresh();
-            check(added.size()==26&&rows(bar).equals(added),"added mode");
-            for(var e:entries)if(e.added()){
-                check(query(bar,e.sourceTitle()).getFirst().equals(all.get(e.rank()-1)),"added exact title "+e.rank());
+            bar.search.clear();
+            check(mode.getItems().stream().noneMatch(s->s.contains("新增")),"retired filter");
+            var groupRanks=(CheckBox)bar.lookup("#group-ranked");
+            for(int cap:List.of(100,300,500,CodeTop.LIMIT)){
+                mode.setValue(cap==CodeTop.LIMIT?"CodeTop 全榜":"CodeTop "+cap);bar.refresh();
+                check(groupRanks.isVisible()&&!groupRanks.isSelected(),"rank mode "+cap);
+                groupRanks.fire();
+                var filtered=query(bar,"ct");
+                int categories=(int)entries.stream().limit(cap).map(CodeTop.Entry::category).distinct().count();
+                check(filtered.size()==cap+categories&&filtered.containsAll(all.subList(0,cap)),"grouped membership "+cap);
+                check(query(bar,"ct"+(cap+1)).isEmpty(),"upper bound "+cap);
+                var last=query(bar,"ct"+cap);
+                check(last.size()==2&&last.get(1).equals(all.get(cap-1)),"group endpoint "+cap);
+                bar.search.clear();groupRanks.fire();
+                check(rows(bar).equals(all.subList(0,cap)),"rank order restored "+cap);
             }
             bar.search.clear();
             mode.setValue("按最优解分类");bar.refresh();List<?> grouped=query(bar,"ct");
@@ -149,7 +158,7 @@ public final class RankUiAudit {
                 check(group.lookupAll(".label").stream().anyMatch(x->e.category().equals(((Label)x).getText())),"category "+e.rank());
             }
             check(renders==9*entries.size()&&rankSearches==4*entries.size(),"incomplete badge checks");
-            System.out.println("PASS: "+rankSearches+" rank and badge queries; "+renders+" rendered badges; "+groups.size()+" categories; 26 original additions; min margin "+minMargin);
+            System.out.println("PASS: "+rankSearches+" rank and badge queries; "+renders+" rendered badges; "+groups.size()+" categories; 4 scope intersections; min margin "+minMargin);
             Files.writeString(report,tsv.toString());
             bar.search.clear();mode.setValue("按出现次数");bar.refresh();
             var listed=rows(bar);

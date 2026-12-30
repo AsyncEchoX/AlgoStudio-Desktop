@@ -20,9 +20,9 @@ import static cn.algostudio.desktop.Fx.*;
 
 final class Sidebar extends BorderPane {
     static final List<String> GROUPS=List.of("结构操作","基础算法","数组与双指针","滑动窗口","链表","栈队列与堆","二叉树","递归与回溯","贪心","动态规划","图论","进阶数据结构","技巧","字符串","哈希表","数学");
-    private static final String TOP="CodeTop 100", MIDDLE_TOP="CodeTop 300", TOP_500="CodeTop 500", ALL_TOP="CodeTop 全榜", ADDED="CodeTop 新增 26", BY_METHOD="按最优解分类";
+    private static final String TOP="CodeTop 100", MIDDLE_TOP="CodeTop 300", TOP_500="CodeTop 500", ALL_TOP="CodeTop 全榜", BY_METHOD="按最优解分类";
     private static final String BY_COUNT="按出现次数";
-    private static final List<String> MODES=List.of("算法分类","LeetCode 热题 100",TOP,MIDDLE_TOP,TOP_500,ALL_TOP,ADDED,BY_METHOD,BY_COUNT,"最近学习","我的收藏","我的笔记","到期复习","错题记录");
+    private static final List<String> MODES=List.of("算法分类","LeetCode 热题 100",TOP,MIDDLE_TOP,TOP_500,ALL_TOP,BY_METHOD,BY_COUNT,"最近学习","我的收藏","我的笔记","到期复习","错题记录");
     private static final List<String> DIFF=List.of("全部难度","简单","中等","困难");
     private record Entry(String name,String detail,Lesson lesson,List<Entry> children,boolean open) {
         Entry(String name,String detail,Lesson lesson){this(name,detail,lesson,List.of(),false);}
@@ -51,6 +51,7 @@ final class Sidebar extends BorderPane {
     private final ComboBox<String> modes;
     private final ComboBox<String> difficulty,level,topic;
     private final VBox filters;
+    private final CheckBox groupRanks=id(new CheckBox(BY_METHOD),"group-ranked");
     private String current="binary";
     private boolean changing;
     Sidebar(Store store, Consumer<Lesson> select,Runnable plans) {
@@ -87,7 +88,9 @@ final class Sidebar extends BorderPane {
         heading.textProperty().bind(javafx.beans.binding.Bindings.when(widthProperty().lessThan(190)).then("CT").otherwise("CodeTop"));
         var rankedLinks=row(4,heading,rankShortcut(TOP,"ct100"),rankShortcut(MIDDLE_TOP,"ct300"),
                 rankShortcut(TOP_500,"ct500"));
-        var top=style(new VBox(7,field,row(4,modes,view),rankedLinks,filters,actions),"sidebar-top");
+        hint(groupRanks,"在当前 CodeTop 范围内按首选解法分组，组内保留名次。取消勾选可恢复排名列表。");
+        groupRanks.selectedProperty().addListener((o,a,b)->{foldedMatches.clear();refresh();});
+        var top=style(new VBox(7,field,row(4,modes,view),rankedLinks,groupRanks,filters,actions),"sidebar-top");
         setTop(top);
         tree.setPlaceholder(para("没有匹配的课程\n试试其他关键词或筛选条件","muted"));
         tree.setMinHeight(50);tree.setFixedCellSize(44);
@@ -212,7 +215,7 @@ final class Sidebar extends BorderPane {
         double line=tree.getFixedCellSize();
         double span=Math.max(0,rows.size()*line-observed.getHeight());
         int i=(int)Math.floor((span*observed.getPosition()+.5)/line);
-        if(i>0 && !rows.isEmpty() && rows.getFirst().lesson()==null && ("算法分类".equals(modes.getValue()) || BY_METHOD.equals(modes.getValue()))){
+        if(i>0 && !rows.isEmpty() && rows.getFirst().lesson()==null && ("算法分类".equals(modes.getValue()) || methodGrouping())){
             if(i<rows.size() && rows.get(i).lesson()!=null){
                 while(i>=0 && rows.get(i).lesson()!=null)i--;
                 if(i>=0 && rows.get(i).open()){header=i;at=rows.get(i);}
@@ -257,9 +260,11 @@ final class Sidebar extends BorderPane {
     private void clearFilters(){
         changing=true;
         for(var c:List.of(topic,difficulty,level)) c.getSelectionModel().selectFirst();
+        groupRanks.setSelected(false);
         changing=false;refresh();
     }
-    private boolean searchingMethods(){return BY_METHOD.equals(modes.getValue())&&!search.getText().isBlank();}
+    private boolean methodGrouping(){return BY_METHOD.equals(modes.getValue()) || ranked() && groupRanks.isSelected();}
+    private boolean searchingMethods(){return methodGrouping()&&!search.getText().isBlank();}
     private void addGroup(List<Entry> rows,String name,List<Entry> children){
         boolean open=searchingMethods()?!foldedMatches.contains(name):openGroups().contains(name);
         rows.add(Entry.group(name,children,open));
@@ -302,7 +307,7 @@ final class Sidebar extends BorderPane {
         double offset=bounds.getMinY()<0?bounds.getMinY():Math.max(0,bounds.getMaxY()+extra-height);
         if(Math.abs(offset)>.1)flow.scrollPixels(offset);
     }
-    private Set<String> openGroups(){return BY_METHOD.equals(modes.getValue())?methodGroups:expanded;}
+    private Set<String> openGroups(){return methodGrouping()?methodGroups:expanded;}
     boolean usesGroupKey(KeyEvent e){
         Entry focused=tree.getFocusModel().getFocusedItem();
         if(e.getTarget()!=tree || focused==null || focused.lesson()!=null)return false;
@@ -338,7 +343,7 @@ final class Sidebar extends BorderPane {
             Arrays.asList(l.topics().split(",")).contains(group);
     }
     private boolean ranked() {
-        return ALL_TOP.equals(modes.getValue())||TOP_500.equals(modes.getValue())||MIDDLE_TOP.equals(modes.getValue())||TOP.equals(modes.getValue())||ADDED.equals(modes.getValue())||BY_METHOD.equals(modes.getValue());
+        return ALL_TOP.equals(modes.getValue())||TOP_500.equals(modes.getValue())||MIDDLE_TOP.equals(modes.getValue())||TOP.equals(modes.getValue())||BY_METHOD.equals(modes.getValue());
     }
     private int levelOf(Lesson l) {
         return CodeTop.forProblem(l.id()).map(CodeTop.Entry::difficulty).orElse(l.difficulty());
@@ -425,11 +430,10 @@ final class Sidebar extends BorderPane {
         if(TOP.equals(mode))return item.rank()<=CodeTop.FIRST;
         if(MIDDLE_TOP.equals(mode))return item.rank()<=CodeTop.MIDDLE;
         if(TOP_500.equals(mode))return item.rank()<=CodeTop.TOP_500;
-        if(ADDED.equals(mode))return item.added();
         return true;
     }
     private void addRankedRows(List<Entry> rows,Set<String> ids,String mode,String query){
-        boolean grouped=BY_METHOD.equals(mode);
+        boolean grouped=methodGrouping();
         Map<String,List<Entry>> categories=new LinkedHashMap<>();
         String firstCategory=null;
         // Stable partition: keep every exact title ahead of keyword hits and retain rank order on ties.
@@ -463,6 +467,7 @@ final class Sidebar extends BorderPane {
         if(changing||modes==null||topic==null)return;
         changing=true;
         String mode=modes.getValue();
+        show(groupRanks,ranked()&&!BY_METHOD.equals(mode));
         String q=search.getText().strip().toLowerCase(Locale.ROOT);
         var candidates=ranked()?CodeTop.all().stream().filter(e->includedIn(mode,e)).map(CodeTop.Entry::lesson)
                 :Catalog.all().stream();

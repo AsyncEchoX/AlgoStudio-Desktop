@@ -812,12 +812,17 @@ public class StudioUiTest {
             sidebar.search.clear();
             ((Button)sidebar.lookup("#browse-ct100")).fire();
             assertEquals(rankedRows,sidebar.tree.getItems());
-            for(int i=0;i<2;i++){
-                filter("#course-mode",i==0?"CodeTop 100":"CodeTop 新增 26");
-                filter("#course-difficulty","简单");assertEquals(i==0?29:7,sidebar.tree.getItems().size());
-                filter("#course-difficulty","中等");assertEquals(i==0?61:19,sidebar.tree.getItems().size());
-                filter("#course-difficulty","困难");assertEquals(i==0?10:0,sidebar.tree.getItems().size());
-                filter("#course-difficulty","全部难度");assertEquals(i==0?100:26,sidebar.tree.getItems().size());
+            var modes=(ComboBox<?>)sidebar.lookup("#course-mode");
+            assertTrue(modes.getItems().stream().noneMatch(v->v.toString().contains("新增")));
+            var grouped=(CheckBox)sidebar.lookup("#group-ranked");
+            for(String level:List.of("简单","中等","困难","全部难度")){
+                filter("#course-difficulty",level);
+                var flat=List.copyOf((List<?>)sidebar.tree.getItems());
+                assertEquals(switch(level){case "简单"->29;case "中等"->61;case "困难"->10;default->100;},flat.size());
+                grouped.fire();sidebar.search.setText("ct");
+                assertTrue(sidebar.tree.getItems().containsAll(flat));
+                sidebar.search.setText("ct101");assertTrue(sidebar.tree.getItems().isEmpty());
+                sidebar.search.clear();grouped.fire();assertEquals(flat,sidebar.tree.getItems());
             }
             ((Button)sidebar.lookup("#course-filters")).fire();
             sidebar.search.setText("LCR 140");assertEquals(1,sidebar.tree.getItems().size());
@@ -893,7 +898,7 @@ public class StudioUiTest {
         switchToSource(false);
     }
     @Test @Order(21) void codeTopTreeThreadsAndAutomatonScreens()throws Exception{
-        ui(()->{app.setTheme("白色");filter("#course-mode","CodeTop 新增 26");});
+        ui(()->{app.setTheme("白色");filter("#course-mode","CodeTop 100");});
         open("sum-root-numbers");
         ui(()->{
             var s=app.current();
