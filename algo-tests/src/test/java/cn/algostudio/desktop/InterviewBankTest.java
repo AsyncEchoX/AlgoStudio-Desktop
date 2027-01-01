@@ -131,8 +131,11 @@ class InterviewBankTest {
         for (var lesson : variants) {
             boolean appended = true;
             for (var input : lesson.inputs().values()) {
-                var a = input.rows().getFirst();
-                var b = input.rows().getLast();
+                // Compare the original rows without depending on the desktop JSON library.
+                List<? extends List<?>> samples = input.rows();
+                assertEquals(2, samples.size(), lesson.id());
+                List<?> a = samples.getFirst();
+                List<?> b = samples.getLast();
                 for (int row = 0; row < a.size(); row++) {
                     if (row >= b.size() || !a.get(row).equals(b.get(row))) appended = false;
                 }
