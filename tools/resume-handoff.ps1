@@ -8,7 +8,8 @@ param(
         'play-cpp-1','play-cpp-2','play-cpp-3','play-cpp-4','play-cpp-5','play-cpp-6','play-cpp-7','play-cpp-8',
         'play-python-1','play-python-2','play-python-3','play-python-4','play-python-5','play-python-6','play-python-7','play-python-8',
         'viewport','study','live','listings','prior-gaps','recheck-java','recheck-cpp','recheck-python')][string]$Mode,
-    [string]$Ranks
+    [string]$Ranks,
+    [ValidateSet('1.3.0','1.3.1')][string]$PackageVersion='1.3.1'
 )
 # The caller supplies one verified CI artifact from this exact checkout.
 $ErrorActionPreference='Stop'
@@ -22,7 +23,8 @@ foreach ($line in Get-Content -LiteralPath 'dist/SHA256SUMS.txt' -Encoding utf8)
     }
     $sha[$Matches[2]]=$Matches[1]
 }
-foreach ($name in 'AlgoStudio-Windows-x64.zip','AlgoStudio-Exercises.zip','AlgoStudio-Setup-1.3.0-x64.exe') {
+$setupName="AlgoStudio-Setup-$PackageVersion-x64.exe"
+foreach ($name in 'AlgoStudio-Windows-x64.zip','AlgoStudio-Exercises.zip',$setupName) {
     if ($sha.Count -ne 3 -or (Get-FileHash -Algorithm SHA256 -LiteralPath "dist/$name").Hash -ne $sha[$name]) {
         throw "Checksum mismatch for $name"
     }
@@ -159,7 +161,7 @@ switch ($Mode) {
         }
     }
     'installer' {
-        & "$PSScriptRoot/installer/hosted-check.ps1" -SetupDigest $sha['AlgoStudio-Setup-1.3.0-x64.exe']
+        & "$PSScriptRoot/installer/hosted-check.ps1" -SetupDigest $sha[$setupName] -PackageVersion $PackageVersion
     }
     'upgrade' {
         # Pin the public 1.2.0 portable ZIP to its published SHA256SUMS.txt.

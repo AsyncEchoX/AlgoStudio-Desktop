@@ -87,7 +87,7 @@ def inspect(name, data, depth=0):
     check(depth <= 6, "Excessive nesting")
     check(not BANNED.search(name), "Unexpected file in package: " + name)
     check(not data.startswith(b"SQLite format 3"), "Database in package: " + name)
-    if data.startswith(b"PK\x03\x04") and name.lower().endswith((".jar", ".zip", ".whl", ".war")):
+    if data.startswith(b"PK\x03\x04") and name.lower().endswith((".jar", ".zip", ".whl", ".war", ".xlsx")):
         with zipfile.ZipFile(io.BytesIO(data)) as nested:
             members(nested, name + "!/", depth + 1)
         return
@@ -293,6 +293,26 @@ def main():
                      "docs/screenshots/python-question.png", "docs/screenshots/codetop-339.png",
                      "docs/screenshots/codetop-500.png"):
             check("AlgoStudio/" + name in names, "Incomplete application image")
+        if version == "1.3.1":
+            notes = "AlgoStudio/docs/nowcoder/"
+            expected_docs = {"README.md", "handwritten.md", "nowcoder-3000.xlsx", "new38.png", "ttl.png",
+                             "company.png", "sql-err.png", "live.tsv", "frequency.tsv", "company-pages.tsv",
+                             "search.tsv", "screening.tsv", "queries.tsv"}
+            check({p.removeprefix(notes) for p in names if p.startswith(notes)} == expected_docs,
+                  "Unexpected or missing offline interview files")
+            check("AlgoStudio/docs/codetop-20261229.tsv" in names and
+                  f"/releases/download/v{version}/{setup}" in z.read("AlgoStudio/USER_GUIDE.md").decode("utf-8"),
+                  "Missing CodeTop ranking or outdated installer link")
+            with zipfile.ZipFile(io.BytesIO(z.read(notes + "nowcoder-3000.xlsx"))) as book:
+                check({f"xl/worksheets/sheet{i}.xml" for i in range(1, 8)} <= set(book.namelist()),
+                      "Incomplete interview workbook")
+            with zipfile.ZipFile(io.BytesIO(z.read(f"AlgoStudio/app/algo-desktop-{version}.jar"))) as desktop:
+                resources = set(desktop.namelist())
+                check({"codetop-companies.tsv", "nowcoder/hits.tsv", "nowcoder/reports.tsv",
+                       "nowcoder/tasks.tsv", "nowcoder/sql-practice.json"} <= resources and
+                      sum(bool(re.fullmatch(r"nowcoder/lessons/nc-[0-9a-f]{12}\.json", p)) for p in resources) == 972,
+                      "Missing company rankings or interview lessons")
+            print("Verified 972 interview lessons, company rankings and offline workbook", flush=True)
         with zipfile.ZipFile(io.BytesIO(z.read(f"AlgoStudio/app/algo-library-{version}.jar"))) as library:
             files = set(library.namelist())
             check(library.read("catalog.properties").decode("ascii").splitlines() == RECEIPT.splitlines(),

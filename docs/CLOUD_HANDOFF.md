@@ -1,8 +1,14 @@
 # AlgoStudio 云端交接
 
-**2026-12-30 · 1.3.0 · AsyncEchoX/AlgoStudio-Desktop**
+**2027-01-01 · 1.3.1 · AsyncEchoX/AlgoStudio-Desktop**
 
-接手时先运行下面三条命令。它们只读取仓库内文件，使用 Python 3.11 以上版本的标准库，无需 GUI、个人令牌或用户数据库。
+### 1.3.1 的公司榜与牛客题库
+
+[最新发布](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)提供安装程序、免安装版、三语言练习包和校验清单。下载后按 [README](../README.md#核对文件) 核对。安装程序与便携包内含 972 讲、公司榜、离线工作簿和图文说明。使用方法见[公司题单](nowcoder/README.md)。
+
+在仓库根目录运行 `python3 -X utf8 -B tools/nowcoder_check.py` 和 `python3 -X utf8 -B tools/check-interview-evidence.py` 复核题库与来源。审核代码后，可在 JDK 21 下加 `--java all` 运行前一脚本的 Java 示例。核对发行文件时参照[发布文件的复核](../README.md#发布文件的复核)。原有 1.3.0 的报告与历史安装包保持原版本号。
+
+核对原算法题库时运行下面三条命令。它们只读取仓库内文件，使用 Python 3.11 以上版本的标准库，无需 GUI、个人令牌或用户数据库。
 
 ~~~bash
 python3 -X utf8 -B tools/cloud-check.py --next 10
@@ -18,7 +24,7 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 
 ### 1.3.0 的分类、面试与 SQL
 
-Windows 下载与校验文件见[发行页](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.0)。当前主线按最优解与 CodeTop 范围交叉筛选，面试模块有 69 讲。26 道手写查询题使用 `algo-desktop/src/main/resources/sql-samples.json` 和同目录的 `sql-worker.py`。修改题库时请同时核对 [SQL 判题](../tools/SqlJudgeAudit.java)与[桌面交互](../tools/SqlPracticeAudit.java)。上面的 `verify-exam-queries.py` 针对 CodeTop 数据库题，面试题的验证结果另见[专项报告](../TEST_REPORT.md#分类面试讲解与-sql-双样例)。
+原版 Windows 下载与校验文件见[1.3.0 发行页](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.0)。该版本按最优解与 CodeTop 范围交叉筛选，面试模块有 69 讲。26 道手写查询题使用 `algo-desktop/src/main/resources/sql-samples.json` 和同目录的 `sql-worker.py`。修改题库时请同时核对 [SQL 判题](../tools/SqlJudgeAudit.java)与[桌面交互](../tools/SqlPracticeAudit.java)。上面的 `verify-exam-queries.py` 针对 CodeTop 数据库题，面试题的验证结果另见[专项报告](../TEST_REPORT.md#分类面试讲解与-sql-双样例)。
 
 ### 早期全榜 Windows 构建
 

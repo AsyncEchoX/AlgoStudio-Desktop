@@ -4,7 +4,9 @@
 
 ## 从哪里开始练
 
-从主分支构建的桌面版进入「公司题单 → 牛客面经题」，先保留全部年份和全部题型。表中按不同目标给出筛选方法。原 v1.3.0 发行包未包含本次增量，Excel 和网页表格可以直接查看。
+从 [Windows 安装版](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/AlgoStudio-Setup-1.3.1-x64.exe) 或 [免安装版](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/AlgoStudio-Windows-x64.zip) 打开「公司题单 → 牛客面经题」。清空搜索，保留「全部年份」和「全部题型」，再按下表筛选。旧版请先[更新并核对文件](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.1)。无需构建源码。
+
+离线时可在程序目录的 `docs\nowcoder` 下打开 [Excel 工作簿](nowcoder-3000.xlsx)、[现场手写榜](live.tsv) 和[全部题频](frequency.tsv)。查看原帖、在线参考和仓库源码时需要联网。
 
 | 练习目标 | 考查形式 | 题目范围 | 题数 |
 |---|---|---|---:|

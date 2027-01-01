@@ -1,14 +1,14 @@
 # AlgoStudio 算法实验室
 
-**Windows 11 x64　·　Java 21、C++20、Python 3.14　·　中文离线学习　·　v1.3.0**
+**[下载 Windows x64 安装程序](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/AlgoStudio-Setup-1.3.1-x64.exe)**　·　[免安装版](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/AlgoStudio-Windows-x64.zip)　·　[三语言练习包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/AlgoStudio-Exercises.zip)　·　[SHA-256 清单](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/SHA256SUMS.txt)　·　[v1.3.1 发行说明](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.1)
 
-**主分支新增 [牛客面经题与 CodeTop 公司榜](docs/nowcoder/README.md)**　[下载 Excel](https://github.com/AsyncEchoX/AlgoStudio-Desktop/raw/refs/heads/main/docs/nowcoder/nowcoder-3000.xlsx) · [现场手写榜](docs/nowcoder/live.tsv) · [全部题频](docs/nowcoder/frequency.tsv) · [38 道新增高频手写题及出处](docs/nowcoder/handwritten.md)
+Windows 11 x64 · 中文离线学习 · 自带 Java 21、C++20、Python 3.14 和 SQLite
 
-从「公司题单 → 牛客面经题」选「现场编程 → 当前 ≥ 3 篇」，可看 2024 至 2026 年 3,000 篇去重面经中反复出现的 **177 道手写题**。其中 139 道关联了原课，切换为「新增且当前 ≥ 3 篇」即可单练其余 **38 道**。选「全部形式 → 本次新增」还可查看包含手写、智力、系统设计、语言和并发问答在内的 **972 讲**。新示例使用 Java 21 或原生 SQL，支持逐步图解、滑动高亮和练习。每题都能回查原帖。
+**第一次安装或从旧版升级**　下载 EXE 和校验清单即可。先[核对文件](#核对文件)，保存学习进度并关闭旧窗口，再双击安装程序。装好后从顶部 **公司题单** 进入新版题库。[安装与更新](#安装与更新) · [完整使用指南](USER_GUIDE.md) · [查看最新发布](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/latest)
 
-「公司题单 → CodeTop 公司榜」单独收录 22 家公司的 5,081 条排名记录，支持跨公司对照同一道题。原有 CodeTop 总榜、解法和 69 讲面试课保持原样。上述新入口需使用[主分支源码构建](#从源码构建)，下方 v1.3.0 下载仍为原发行版。表格可直接查看。
+**v1.3.1 新增牛客面经与 CodeTop 公司榜**　用 [3,000 篇去重面经](docs/nowcoder/README.md) 找高频题，或按 22 家公司的 5,081 条排名记录练习。只想练原题库缺少、且至少 3 篇明确要求现场编程的题，可直接查看 [38 道新增手写题及出处](docs/nowcoder/handwritten.md)。原有 CodeTop 总榜、解法和 69 讲面试课都保留。
 
-**[下载 Windows x64 安装程序](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/AlgoStudio-Setup-1.3.0-x64.exe)**　·　[免安装版](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/AlgoStudio-Windows-x64.zip)　·　[三语言练习包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/AlgoStudio-Exercises.zip)　·　[SHA-256 清单](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/SHA256SUMS.txt)　·　[1.3.0 发行说明](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.0)
+[如何筛出 38 题](#牛客面经题) · [按公司找题](#codetop-公司榜) · [下载七张表的 Excel](https://github.com/AsyncEchoX/AlgoStudio-Desktop/raw/refs/heads/main/docs/nowcoder/nowcoder-3000.xlsx) · [现场手写榜](docs/nowcoder/live.tsv) · [全部题频](docs/nowcoder/frequency.tsv)
 
 **手写 SQL 与自动判题**　进入 **面试讲解 → SQL 题库 → 查询 → 手写 SQL**。26 道题均可按 Ctrl+Enter 提交自己的查询。A、B 两组数据在本机 SQLite 中分别运行，结果按行列并排比较，支持定位差异、只看错误行、试跑参考和按题保存草稿。[判题说明](USER_GUIDE.md#手写-sql-与自动判题) · [结果差异示例](docs/screenshots/sql-diff.png) · [两组均通过](docs/screenshots/sql-pass.png)
 
@@ -35,7 +35,7 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 
 [查看静态画面](docs/screenshots/codetop-500.png)　·　[打开原始动图](docs/screenshots/codetop-500-playback.png?raw=true)　·　[核对步号与行号](docs/reports/codetop-500-playback.tsv)
 
-| 题库 | 学习方式 | 桌面环境 |
+| 算法题库 | 学习方式 | 桌面环境 |
 |---|---|---|
 | 1,193 个题目与课程入口，2,470 个可运行课例，12,921 组样例 | 逐步演示、预测、默写、本地调试、9 组同屏对比、42 天计划 | Windows 11 x64。安装版和便携版自带运行环境，黑色、白色、米色三种主题 |
 
@@ -44,6 +44,7 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 | 我想做什么 | 入口 | 常用操作 | 进阶操作 |
 |---|---|---|---|
 | 开始使用 | [安装、升级、卸载](#安装与更新) | [下载包怎么选](#发布文件和源码) | [第一次练习](#第一次练习) |
+| 高频题与公司题单 | [牛客题频筛选](#牛客面经题) | [Java 与 SQL 新题练习](#动手练一道新题) | [CodeTop 公司对照](#codetop-公司榜) |
 | 找题和读题 | [搜索与频度](#找题和看次数) | [切换解法](#按最优解选课) | [题面与讲解](#读题和打开讲解) |
 | 控制动画 | [输入、倍速与时间轴](#输入和播放) | [操作画布](#拖动画布和节点) | [高亮与语言](#切换语言和跟踪代码) |
 | 整理工作区 | [主题和面板](#窗口和变量面板) | [标签和撤销](#关闭课程标签) | [复制与导出](#用鼠标复制文字) |
@@ -54,7 +55,7 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 | 随时查阅 | [快捷键](#快捷键) | [常见问题](#常见问题) | [验证结果](#测试和适用范围) |
 | 开发维护 | [源码构建](#从源码构建) | [发布文件复核](#发布文件的复核) | [资料与许可](#维护和参考范围) |
 
-**1.3.0 更新**　侧栏的 **100、300、500、全榜** 按钮支持按名次浏览，也能在“按最优解分类”中切换范围。点 **全榜**，输入 `ct501` 即可练习二叉搜索树的序列化与反序列化。输入 `ct1160` 可看 N 叉树和二叉树如何互相转换。按[九张带步号的实机截图](docs/screenshots/README.md#在全榜中按步练习)试着找到同一行。所有题都能在算法分类中找到，可切换至少两种思路。题目页提供中文题意、可复制的输入与输出、榜单出现次数，以及力扣原题或标有说明的关联练习。
+**按最优解和排名找题**　侧栏的 **100、300、500、全榜** 按钮支持按名次浏览，也能在“按最优解分类”中切换范围。点 **全榜**，输入 `ct501` 即可练习二叉搜索树的序列化与反序列化。输入 `ct1160` 可看 N 叉树和二叉树如何互相转换。按[九张带步号的实机截图](docs/screenshots/README.md#在全榜中按步练习)试着找到同一行。所有题都能在算法分类中找到，可切换至少两种思路。题目页提供中文题意、可复制的输入与输出、榜单出现次数，以及力扣原题或标有说明的关联练习。
 
 **[先用浏览器看一节课](tools/offline-reader/README.md)**　按说明单独生成 `AlgoStudio-Reader.html`，用新版浏览器直接打开。搜 `ct1160`，可在同一棵树上对照递归和双队列两种方法，切换三种语言、单步查看变量或预测下一步。课件内置全部样例。运行自己的输入、保存进度或调试程序请使用桌面版。
 
@@ -64,34 +65,43 @@ python3 -X utf8 -B tools/check-reports.py --native-only
 
 ## 安装与更新
 
-从 [v1.3.0 发行页](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.0) 下载文件。此前的 `v1.3.0-rc.1` 与正式版安装程序同名。要使用面试讲解和 SQL 双样例判题，请下载正式版，并使用同一发行页的校验清单。
+在 [v1.3.1 发行页](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.1) 选择一种桌面版本。普通用户选安装程序，想将程序放在自选目录可选免安装版。两者都包含算法课、面试课、牛客题库、公司榜和离线运行环境。GitHub 自动生成的 `Source code` 压缩包供开发者构建。
 
-1. 在同一版本中选择安装程序或免安装版。日常使用建议选 EXE，至少预留 2 GB 供安装与保留旧版程序。
-2. 使用同一版本的 `SHA256SUMS.txt`，按下方方法核对。安装程序未做代码签名，Windows 可能显示未知发布者。若来源或校验值存疑，请停止运行并重新核对。
-3. **安装版**　双击 `AlgoStudio-Setup-1.3.0-x64.exe`，点「安装」或「更新」，完成后点「启动」。安装在当前用户的 `%LOCALAPPDATA%\Programs\AlgoStudio`，在桌面和开始菜单创建快捷方式，不需要管理员权限。
-4. **免安装版**　完整解压 `AlgoStudio-Windows-x64.zip` 至新目录，双击其中的 `AlgoStudio\AlgoStudio.exe` 或 `launch.cmd`。保持目录结构完整。两种发行方式提供相同课程和运行环境。
+1. **下载并校验**　建议至少预留 2 GB 空间。把选中的文件和本次发行的 [SHA256SUMS.txt](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/SHA256SUMS.txt) 放在同一目录，按下方方法核对。安装程序未做代码签名，Windows 可能显示未知发布者。来源或校验值存疑时请停止运行。
+2. **更新前保存**　如果已经在用 AlgoStudio，按 Ctrl+S 保存，从右上角「…」导出 JSON 备份，结束调试并关闭窗口。升级时无需提前卸载。
+3. **安装版**　双击 `AlgoStudio-Setup-1.3.1-x64.exe`，点「安装」或「更新」，完成后点「启动」。程序安装到当前用户的 `%LOCALAPPDATA%\Programs\AlgoStudio`，在桌面和开始菜单创建快捷方式，无需管理员权限。
+4. **免安装版**　完整解压 `AlgoStudio-Windows-x64.zip` 到新目录，双击 `AlgoStudio\AlgoStudio.exe` 或同目录的 `launch.cmd`。不要把新旧版本混在一个文件夹里。
+5. **确认版本**　在「公司题单」中应能看到「牛客面经题」和「CodeTop 公司榜」。离线表格位于程序目录下的 `docs\nowcoder\nowcoder-3000.xlsx`。
 
 ### 核对文件
 
-在交付目录打开 PowerShell，计算所选文件的 SHA-256，与清单中对应文件名左边的 64 个十六进制字符比较。字母大小写可以不同。
+在下载目录打开 PowerShell，复制以下命令。校验免安装版或练习包时，只需把 `$file` 的值改成对应文件名。命令只读取文件，不会启动安装程序。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\AlgoStudio-Setup-1.3.0-x64.exe
-Get-Content -LiteralPath .\SHA256SUMS.txt
+& {
+    $file = 'AlgoStudio-Setup-1.3.1-x64.exe'
+    $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash
+    $entries = @(Get-Content -LiteralPath '.\SHA256SUMS.txt' -ErrorAction Stop |
+        Where-Object { $_ -match ('^[0-9a-f]{64}  ' + [regex]::Escape($file) + '$') })
+    if ($entries.Count -ne 1 -or $actual -ne $entries[0].Substring(0, 64)) {
+        throw '校验失败，请核对版本和文件来源。'
+    }
+    "SHA-256 校验通过  $file"
+}
 ~~~
 
-安装程序、便携版和练习包的校验值各不相同。请与 [`SHA256SUMS.txt`](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/SHA256SUMS.txt) 中同名文件的记录比较。仓库中的[历史构建清单](docs/reports/windows/1160/installer/package.tsv)和 `tools/verify-download.ps1` 用于复核早期开发包。曾下载构建 52572310802 的用户请改用正式版。
+三个下载包的校验值各不相同。请核对同一发行页的同名文件。仓库中的[历史构建清单](docs/reports/windows/1160/installer/package.tsv)和 `tools/verify-download.ps1` 仅用于复核早期开发包。
 
 ### 旧版、学习记录与卸载
 
-- **升级**　按 Ctrl+S 保存，建议从右上角「…」另存 JSON 备份。结束调试、关闭旧窗口，再启动新版安装程序。程序先解压并校验全部文件，再替换已识别的安装目录。旧程序保留在同级的 `AlgoStudio.previous-日期-时间-编号` 中。确认新版正常后可自行清理旧程序副本。使用便携版时请单独解压新目录。
+- **升级**　程序先解压并校验全部文件，再替换已识别的安装目录。旧程序保留在同级的 `AlgoStudio.previous-日期-时间-编号` 中。确认新版正常后可自行清理旧程序副本。使用便携版时请单独解压新目录。
 - **迁移**　同一 Windows 用户的两个发行版本共用学习记录。请避免同时打开多个工作区修改记录。换电脑时在新电脑上通过「… → 从 JSON 恢复」导入。备份含明文笔记与源码，请保存在私人位置。
 - **卸载**　从 Windows「设置 → 应用 → 安装的应用」寻找 AlgoStudio，或双击安装目录的 `Uninstall.exe`。卸载会保留学习记录和旧版副本，按清单移除未修改的程序文件。便携版关闭后直接移除其解压目录。
 
 ### 运行环境与数据
 
 - 保留同级的 `app`、`runtime` 和 `cpp`。Java 运行时、编译器、JDI、GCC、GDB、CPython 和课程原生程序都在包内。无需另装 JDK、Python 或配置环境变量。
-- 不需要账户、API、云端数据库或本地服务器。算法、动画、实验室、复习与备份可离线使用。点选力扣或代码随想录链接时会调用系统浏览器。
+- 不需要账户、API、云端数据库或本地服务器。算法、动画、实验室、复习与备份可离线使用。牛客原帖、力扣、代码随想录和参考文档等外部链接通过系统浏览器打开，需要联网。
 - 本地学习数据保存在 `%LOCALAPPDATA%\AlgoStudio\learning.db`。迁移或更新前，从右上角“…”导出 JSON 备份，并关闭程序。
 - **只运行可信的本地代码。** 自由编程和默写模式会在本机执行代码。子进程具备当前用户的文件与网络权限，资源限制无法隔离恶意程序。
 
@@ -99,14 +109,46 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 
 | 文件 | 用途 |
 |---|---|
-| `AlgoStudio-Setup-1.3.0-x64.exe` | Windows x64 本地安装、更新和卸载 |
-| `AlgoStudio-Windows-x64.zip` | 完整解压后运行 AlgoStudio.exe |
-| `AlgoStudio-Exercises.zip` | 每课独立的 Java、C++、Python 题解类、ACM 主程序、精简模板、中文说明和输入输出文件 |
-| `SHA256SUMS.txt` | 上述三个文件的 SHA-256 校验值 |
+| [`AlgoStudio-Setup-1.3.1-x64.exe`](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/AlgoStudio-Setup-1.3.1-x64.exe) | Windows x64 本地安装、更新和卸载 |
+| [`AlgoStudio-Windows-x64.zip`](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/AlgoStudio-Windows-x64.zip) | 完整解压后运行 AlgoStudio.exe，功能与安装版相同 |
+| [`AlgoStudio-Exercises.zip`](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/AlgoStudio-Exercises.zip) | 2,470 个算法课例的 Java、C++、Python 源码、模板、中文说明和样例。牛客讲解和 SQL 判题请使用桌面版 |
+| [`SHA256SUMS.txt`](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/SHA256SUMS.txt) | 上述三个文件的 SHA-256 校验值 |
+| [`nowcoder-3000.xlsx`](https://github.com/AsyncEchoX/AlgoStudio-Desktop/raw/refs/heads/main/docs/nowcoder/nowcoder-3000.xlsx) | 题频、原帖依据与公司排名。可单独下载，安装版和免安装版也有一份 |
 | [AlgoStudio-Reader.html](tools/offline-reader/README.md) | 单独生成的离线互动课件。在浏览器里搜索、切换解法、查看图解、做预测题并跟随三语言高亮。使用内置样例，无需安装桌面程序 |
 | GitHub 源码 | 在所需提交页面选择 Code → Download ZIP，或使用 Git 克隆。包括八模块源码、课件、Gradle Wrapper、安装程序源码、测试和文档 |
 
 [返回使用目录](#使用目录)
+
+## 牛客面经题
+
+进入 **公司题单 → 牛客面经题**，清空搜索，保留「全部年份」和「全部题型」。然后按目标选择两个筛选项。
+
+| 想练什么 | 考查形式 | 题目范围 | 题数 |
+|---|---|---|---:|
+| 只练新增的高频手写题 | 现场编程 | 新增且当前 ≥ 3 篇 | **38** |
+| 连同已有关联课的 139 题一起练 | 现场编程 | 当前 ≥ 3 篇 | **177** |
+| 加入口述、读代码、智力、设计与实操等 | 全部实作 | 当前 ≥ 3 篇 | 561 |
+| 看全部新增讲解，包含专项问答 | 全部形式 | 本次新增 | 972 |
+| 查看所有至少出现三篇的题 | 全部形式 | 当前 ≥ 3 篇 | 1,148 |
+
+同一题在同一篇面经中出现多次只计一篇。题目按当前范围内的篇数降序排列。「当前」随年份、题型和考查形式变化，「全样本」按 2024 至 2026 年全部 3,000 篇计算。点「原帖」可查原文，点「复制链接」可将出处放进笔记。[统计方法、样本范围与局限](docs/nowcoder/README.md#样本怎样得到)
+
+![保留全部年份和题型，筛出现场编程至少三篇的 38 道新增题](docs/nowcoder/new38.png)
+
+### 动手练一道新题
+
+1. 搜索 `支持过期时间的 LRU 缓存`，点「学习新题 → 题意与解法」，先看输入里每次访问的时刻，预测哪个键会过期。
+2. 在「逐步讲解」按空格播放或暂停，用方向键回看，按 F8 前进一步。对照高亮行和状态图，检查过期判断与最近访问顺序。拖动时间轴可回到任一步。
+3. **Java**　点「送到实验室」带入代码和输入，修改后运行。新增 935 讲用 Java 21 演示。其他语言或框架专属题会用中文说明语义差异。
+4. **SQL**　清空搜索，改选「全部形式」与「本次新增」，找到 SQL 题后点「学习新题 → 手写 SQL」。按 Ctrl+Enter 提交，对照 A、B 两组的预期和实际结果。点「试跑参考」会保留草稿。37 讲包含 51 份 SQL 练习，两组通过只表示给定样例符合预期。
+
+[查看 LRU 状态图](docs/nowcoder/ttl.png) · [查看 SQL 结果差异](docs/nowcoder/sql-err.png) · [全部操作与快捷键](USER_GUIDE.md#牛客面经题和公司题单)
+
+## CodeTop 公司榜
+
+打开 **公司题单 → CodeTop 公司榜**，选择公司，按难度、前 50、前 100 或收藏筛选。输入 `#10` 找公司内第十名，输入 `LC 3` 按力扣编号查题。双击进入最优解，或点「解法」选择其他思路。点右侧另一家公司可对照同一题的名次与次数。
+
+[22 家公司的榜单](docs/nowcoder/README.md#按公司找题)覆盖 1,160 道不同题。同一道题可进入多家公司的榜单。公司次数、总榜次数和面经篇数分开显示，不相加。[查看公司对照截图](docs/nowcoder/company.png) · [返回使用目录](#使用目录)
 
 ## 第一次练习
 
@@ -814,15 +856,15 @@ python -X utf8 -B tools/check-oracles.py --zip .\dist\AlgoStudio-Exercises.zip -
 
 ### 发布文件的复核
 
-1.3.0 的测试范围和历史构建结果见 [测试报告](TEST_REPORT.md)。不同 JDK 发行版、构建时间和打包环境可能产生不同的 SHA-256，复核时使用与程序同目录的清单。
+v1.3.1 的[题库与样例核对方法](docs/nowcoder/README.md#在本地核对)涵盖 972 讲、994 份示例和 9,944 步。构建与发布核验见 [发行说明](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.1)。此前 v1.3.0 的测试范围见[历史测试报告](TEST_REPORT.md)。不同 JDK 发行版、构建时间和打包环境可能产生不同的 SHA-256，复核时使用与程序同目录的清单。
 
 若已备齐安装程序、免安装版、练习包和校验清单，在源码根目录下用 Python 3.11 或更高版本运行下面的命令。把 `dist` 换成这四个文件所在的目录。
 
 ~~~powershell
-python -X utf8 -B tools/installer/audit-release.py dist --version 1.3.0
+python -X utf8 -B tools/installer/audit-release.py dist --version 1.3.1
 ~~~
 
-脚本只读取文件，核对三个下载包的摘要、练习源码数量、归档内的敏感文件与常见凭据特征，并比较安装器内嵌的 ZIP 和安装、卸载清单。它不能替代发布者签名。
+脚本只读取文件，核对三个下载包的摘要、练习源码数量、面经资源、离线工作簿、归档内的敏感文件与常见凭据特征，并比较安装器内嵌的 ZIP 和安装、卸载清单。它不能替代发布者签名。
 
 本地构建和上述复核命令不会将程序或学习记录上传到代码托管平台。
 

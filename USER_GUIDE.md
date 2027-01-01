@@ -1,15 +1,26 @@
-# AlgoStudio 算法实验室 · 1.3.0 使用指南
+# AlgoStudio 算法实验室 · 1.3.1 使用指南
 
-[Windows x64 安装程序](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/AlgoStudio-Setup-1.3.0-x64.exe) · [1.3.0 发行说明与其他下载](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.0) · [核对 SHA-256](README.md#核对文件) · [面试讲解](#面试讲解) · [手写 SQL 与自动判题](#手写-sql-与自动判题)
+**[下载 Windows x64 安装程序](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/AlgoStudio-Setup-1.3.1-x64.exe)** · [SHA-256 清单](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.1/SHA256SUMS.txt) · [其他下载](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.1) · [牛客面经与公司榜](#牛客面经题和公司题单) · [面试讲解](#面试讲解) · [手写 SQL](#手写-sql-与自动判题)
 
-**第一次使用**　下载 `AlgoStudio-Setup-1.3.0-x64.exe`，用同一发行页的 `SHA256SUMS.txt` 核对后双击安装。从桌面或开始菜单打开「AlgoStudio 算法实验室」。当前用户无需管理员权限。课程、编译、调试和 SQL 判题都能离线使用。打开力扣或代码随想录网页需要联网。
+**第一次使用**　将安装程序和同一发行页的校验清单保存到同一文件夹。在 PowerShell 中执行 `Get-FileHash .\AlgoStudio-Setup-1.3.1-x64.exe -Algorithm SHA256`，与清单中同名文件的摘要核对。一致后双击安装，从桌面或开始菜单打开「AlgoStudio 算法实验室」。若已有旧版，请先保存、导出 JSON 备份并关闭窗口。日常学习、编译、调试和 SQL 判题均可离线进行，查看外部资料需要联网。
 
 ## 牛客面经题和公司题单
 
-本节对应主分支源码。已发布的 v1.3.0 安装包保留原有界面。[打开使用说明与数据来源](docs/nowcoder/README.md) · [下载 Excel](https://github.com/AsyncEchoX/AlgoStudio-Desktop/raw/refs/heads/main/docs/nowcoder/nowcoder-3000.xlsx)
+打开顶部 **公司题单**。要复现下表，先清空搜索，保留「全部年份」和「全部题型」。选择不同的年份或题型后，列表按当前条件内去重的面经篇数重新排序。
+
+| 想练什么 | 考查形式 | 题目范围 | 题数 |
+|---|---|---|---:|
+| 只练这次新收录的高频手写题 | 现场编程 | 新增且当前 ≥ 3 篇 | 38 |
+| 包含有原课的高频手写题 | 现场编程 | 当前 ≥ 3 篇 | 177 |
+| 看全部新增讲解 | 全部形式 | 本次新增 | 972 |
+| 看所有至少出现三篇的题 | 全部形式 | 当前 ≥ 3 篇 | 1,148 |
+
+在「牛客面经题」里搜索 `支持过期时间的 LRU 缓存`，点击「学习新题 → 逐步讲解」。先预测过期的键还能不能命中，再按 F8 核对状态图和执行行。练习时可把 Java 示例送到实验室修改，SQL 题则在「手写 SQL」中对照两组结果。
+
+[查看筛选截图与统计口径](docs/nowcoder/README.md) · [打开随包 Excel](docs/nowcoder/nowcoder-3000.xlsx) · [下载 Excel](https://github.com/AsyncEchoX/AlgoStudio-Desktop/raw/refs/heads/main/docs/nowcoder/nowcoder-3000.xlsx) · [38 道新增手写题及出处](docs/nowcoder/handwritten.md)
 
 1. **按公司刷题**　在「公司题单 → CodeTop 公司榜」搜索公司名，选难度、前 50、前 100 或收藏。输入 `#10` 找该公司第 10 名，输入 `LC 3` 按力扣编号查题。点右侧公司名会切换榜单并保留同一道题。双击题目打开原有最优解，也可从「解法」选择其他写法。
-2. **只看高频手写**　切换「牛客面经题」。保留全部年份和全部题型，选「现场编程」与「当前 ≥ 3 篇」得到 177 题，换成「新增且当前 ≥ 3 篇」得到 38 题。若希望加入非编程类的专项问答，选「全部形式」。「当前」跟随年份、题型和形式筛选，「全样本」始终按全部 3,000 篇定门槛。
+2. **理解篇数**　同一道题在一篇面经中出现多次只计一篇。「当前」跟随年份、题型和形式筛选，「全样本」始终按全部 3,000 篇定门槛。公司榜次数与面经篇数单独统计。
 3. **查原帖**　选中题目即可看到原帖编号、公司、日期和正文行号。点「原帖」在浏览器打开，点「复制链接」批量复制当前明细。打开「查看全部面经」可核对所选年份的样本。「口径」解释如何计次。
 4. **逐步练习**　打开「学习新题」，先读「题意与解法」，再选「逐步讲解」。空格播放或暂停，左右键前后移动，F8 下一步，Home 和 End 到首尾，Esc 返回。拖动进度条可回看，切换右上角的解法或题目条件时，各自保留进度。
 5. **运行或提交**　Java 示例可「送到实验室」，也可在「题意与解法」里选一组输入练习。SQL 选择「手写 SQL」，按 Ctrl+Enter 对照两组预期结果。试跑参考会保留草稿，自己提交两组都通过后才自动标为已学。按 Esc 可回到原讲解步骤。

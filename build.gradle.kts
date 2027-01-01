@@ -3,7 +3,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 plugins { base }
 allprojects {
     group = "cn.algostudio"
-    version = "1.3.0"
+    version = "1.3.1"
     repositories {
         val kit = providers.gradleProperty("algoMaven").orNull
         if (kit == null) mavenCentral() else maven {

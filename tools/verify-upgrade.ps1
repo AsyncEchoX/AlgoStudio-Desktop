@@ -23,7 +23,7 @@ try {
     $env:LOCALAPPDATA = $synthetic
     foreach ($action in @('seed', 'verify')) {
         $app = if ($action -eq 'seed') { $old } else { $new }
-        $version = if ($action -eq 'seed') { $previous } else { '1.3.0' }
+        $version = if ($action -eq 'seed') { $previous } else { '1.3.1' }
         if ((Get-Item -LiteralPath "$app\AlgoStudio.exe").VersionInfo.ProductVersion -ne $version) {
             throw "Expected AlgoStudio $version"
         }

@@ -1,6 +1,7 @@
 # Exercise the built product in a disposable GitHub VM. Never run against an existing install.
 [CmdletBinding()]
-param([Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{64}$')][string]$SetupDigest)
+param([Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{64}$')][string]$SetupDigest,
+      [ValidateSet('1.3.0','1.3.1')][string]$PackageVersion='1.3.1')
 $ErrorActionPreference='Stop'
 if (!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
     $env:GITHUB_REPOSITORY -ne 'AsyncEchoX/AlgoStudio-Desktop' -or $env:GITHUB_EVENT_NAME -ne 'push' -or
@@ -8,7 +9,7 @@ if (!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -
     throw 'Installer tests require an owner push and a disposable GitHub-hosted Windows runner.'
 }
 $root=(Resolve-Path -LiteralPath "$PSScriptRoot\..\..").Path
-$setup=Join-Path $root 'dist\AlgoStudio-Setup-1.3.0-x64.exe'
+$setup=Join-Path $root "dist\AlgoStudio-Setup-$PackageVersion-x64.exe"
 $report=Join-Path $root 'build\installer-check'
 $homeDir=[Environment]::GetFolderPath('LocalApplicationData')
 if (!$homeDir -or $homeDir -ne $env:LOCALAPPDATA -or $root -ne $env:GITHUB_WORKSPACE) {
@@ -40,10 +41,16 @@ $checks=[Collections.Generic.List[string]]::new()
 Confirm-Check 'fixture-install-collision-rollback-upgrade-uninstall' $true
 $p=Start-Process -FilePath $setup -WorkingDirectory $root -ArgumentList '--quiet' -WindowStyle Hidden -Wait -PassThru
 Confirm-Check 'fresh-install' ($p.ExitCode -eq 0 -and (Test-Path -LiteralPath $remove -PathType Leaf))
-Confirm-Check 'executable-version' ((Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -eq '1.3.0')
+Confirm-Check 'executable-version' ((Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -eq $PackageVersion)
 $registration=Get-ItemProperty -LiteralPath $key
-Confirm-Check 'registration' ($registration.InstallLocation -eq $dest -and $registration.DisplayVersion -eq '1.3.0' -and
+Confirm-Check 'registration' ($registration.InstallLocation -eq $dest -and $registration.DisplayVersion -eq $PackageVersion -and
     $registration.DisplayName -eq $name -and $registration.QuietUninstallString -eq ('"'+$remove+'" --quiet'))
+if ($PackageVersion -eq '1.3.1') {
+    foreach ($file in 'nowcoder-3000.xlsx','new38.png','ttl.png','sql-err.png','company.png','live.tsv','frequency.tsv') {
+        $expected=(Get-FileHash -Algorithm SHA256 -LiteralPath "$root\docs\nowcoder\$file").Hash
+        Confirm-Check "offline-$file" ((Get-FileHash -Algorithm SHA256 -LiteralPath "$dest\docs\nowcoder\$file").Hash -eq $expected)
+    }
+}
 foreach ($path in $links) {
     & "$PSScriptRoot\check-link.ps1" -Path $path -ExpectedProgram $exe -ExpectedDirectory $dest
 }

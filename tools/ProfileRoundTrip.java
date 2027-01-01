@@ -194,7 +194,7 @@ public final class ProfileRoundTrip {
             }
             verifyStore(restored);
         }
-        System.out.println("PASS "+(old?previous:"1.3.0")+" restored "+originalCount+" lesson IDs, notes, mastery, favorites, quiz, review, four tabs, step, active code, language, speed, theme, breakpoints and drafts for "+(previous.equals("1.2.0")?"three":"two")+" languages"+
+        System.out.println("PASS "+(old?previous:"1.3.1")+" restored "+originalCount+" lesson IDs, notes, mastery, favorites, quiz, review, four tabs, step, active code, language, speed, theme, breakpoints and drafts for "+(previous.equals("1.2.0")?"three":"two")+" languages"+
                 (previous.equals("1.2.0")?", seven migrated inputs and 21 practice drafts":"")+(old?"":". Restored legacy JSON to a new test database"));
     }
 }

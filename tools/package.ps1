@@ -117,8 +117,24 @@ if (Test-Path -Path "$cpp\lib\python*\test") { throw 'Python test data must not 
 Copy-Item -LiteralPath $verifyBin -Destination $cpp
 Copy-Item -LiteralPath "$PSScriptRoot\cpp-toolchain.tsv" -Destination $cpp
 Copy-Item -LiteralPath 'algo-debugger\DEBUGGER.md' -Destination $app
-foreach($d in @('USER_GUIDE.md','KNOWN_ISSUES.md','THIRD_PARTY.md')) {
-    if(Test-Path -LiteralPath $d){Copy-Item -LiteralPath $d -Destination $app}
+# Only include the reviewed public tables and figures. Keep source-only links
+# usable in the installed guide without shipping a second copy of the source tree.
+$sourceUrl="https://github.com/AsyncEchoX/AlgoStudio-Desktop/blob/v$version/"
+$notes=Join-Path $app 'docs\nowcoder'
+[void][IO.Directory]::CreateDirectory($notes)
+foreach ($name in 'new38.png','ttl.png','sql-err.png','company.png','nowcoder-3000.xlsx',
+                   'live.tsv','frequency.tsv','search.tsv','screening.tsv','queries.tsv','company-pages.tsv') {
+    Copy-Item -LiteralPath (Join-Path $root "docs\nowcoder\$name") -Destination $notes
+}
+Copy-Item -LiteralPath "$root\docs\codetop-20261229.tsv" -Destination "$app\docs"
+foreach ($name in 'USER_GUIDE.md','KNOWN_ISSUES.md','THIRD_PARTY.md','docs\nowcoder\README.md','docs\nowcoder\handwritten.md') {
+    $text=[IO.File]::ReadAllText((Join-Path $root $name))
+    if ($name -like 'docs\nowcoder\*') {
+        $text=$text -creplace '\]\(\.\./\.\./(?=README\.md|algo-desktop/|algo-tests/|tools/)',"]($sourceUrl"
+    } else {
+        $text=$text -creplace '\]\((?=README\.md#|docs/CODETOP\.md#)',"]($sourceUrl"
+    }
+    [IO.File]::WriteAllText((Join-Path $app $name),$text,[Text.UTF8Encoding]::new($false))
 }
 # Keep the local guide usable with networking disabled. Include only the images it references.
 $guideImages=Join-Path $app 'docs\screenshots'
