@@ -1,0 +1,344 @@
+{
+  "prompt": "排行榜使用 Redis 有序集合保存成员和积分。如何查指定成员的分数与名次，再取排名区间或积分区间？同分怎样排，重复写入相同成员会不会多一行？",
+  "idea": "成员唯一，ZADD 更新已有成员的分数。按分数升序，同分按成员字节序。Redis 6.2 起可以用 ZRANGE board 0 1 WITHSCORES 取升序前两项，两个下标都包含在内。最高两项用 ZRANGE board 0 1 REV WITHSCORES。查闭区间用 ZRANGE board 10 20 BYSCORE WITHSCORES，边界前加左括号表示排除该分值。",
+  "proof": "普通的大集合编码用哈希表按成员找分数、跳表维护有序位置，小集合可能采用紧凑编码。按文档口径，ZSCORE board bob 查分数 O(1)，ZRANK board bob 查从零起的升序名次 O(log N)，ZRANGE 返回 M 项为 O(log N + M)，额外的大偏移量会增加扫描开销。",
+  "complexity": "Java 示例只读离线输入。首项是写入次数，接下来是成员与整数分数，最后给目标成员、最低分和最高分。先覆盖同名旧分数，再对 N 个不同成员排序，建立静态名次表。分数下界用二分定位，随后只读取至上界。构建需 O(N log N) 排序与 O(N) 空间，另加读取所有写入的期望线性时间。",
+  "boundary": "本例用无空格的 ASCII 成员，Java 字符顺序与这里的字节序一致。静态名次表可直接查数组下标，但积分变化就要重建，不能据此推断 Redis 的在线更新代价。输出中的名次从零起，缺失成员返回 nil。演示不会连接 Redis。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/zrange/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String items(List<String> names, Map<String, Integer> scores, int first, int end) {\n        StringJoiner result = new StringJoiner(\" \");\n        for (int i = first; i < end; i++) {\n            String name = names.get(i);\n            result.add(name + \"@\" + scores.get(name));\n        }\n        return first == end ? \"empty\" : result.toString();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int writes = in.nextInt();\n        Map<String, Integer> scores = new HashMap<>();\n        for (int i = 0; i < writes; i++) {\n            scores.put(in.next(), in.nextInt());\n        }\n        String target = in.next();\n        int low = in.nextInt(), high = in.nextInt();\n        List<String> names = new ArrayList<>(scores.keySet());\n        names.sort(Comparator.comparingInt((String s) -> scores.get(s)).thenComparing(s -> s));\n        Map<String, Integer> rank = new HashMap<>();\n        for (int i = 0; i < names.size(); i++) rank.put(names.get(i), i);\n        if (scores.containsKey(target))\n            System.out.println(\"score \" + scores.get(target) + \" rank \" + rank.get(target));\n        else System.out.println(\"nil\");\n        int limit = Math.min(2, names.size());\n        System.out.println(\"first \" + items(names, scores, 0, limit));\n        int left = 0, right = names.size();\n        while (left < right) {\n            int mid = left + (right - left) / 2;\n            if (scores.get(names.get(mid)) < low) left = mid + 1;\n            else right = mid;\n        }\n        int end = left;\n        while (end < names.size() && scores.get(names.get(end)) <= high) end++;\n        System.out.println(\"range \" + items(names, scores, left, end));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "更新同一成员",
+          "text": "共有六次写入。bob 先得到 30 分，最后改为 20 分，仍然只有一条记录。",
+          "picture": {
+            "caption": "更新同一成员",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "写入次数",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "不同成员",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "bob 新积分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "确定查询类型",
+          "text": "要查 bob 的分数与升序名次，还要返回积分在 10 到 20 之间的全部成员。",
+          "picture": {
+            "caption": "确定查询类型",
+            "cards": [
+              {
+                "value": "bob",
+                "detail": "查询成员",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "最低分",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "最高分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "先按分数再按成员",
+          "text": "anna 与 bob 都是 20 分。成员按 ASCII 顺序比较，anna 在前。",
+          "picture": {
+            "caption": "先按分数再按成员",
+            "cards": [
+              {
+                "value": "eve",
+                "detail": "5",
+                "active": false
+              },
+              {
+                "value": "cai",
+                "detail": "10",
+                "active": false
+              },
+              {
+                "value": "anna",
+                "detail": "20",
+                "active": true
+              },
+              {
+                "value": "bob",
+                "detail": "20",
+                "active": true
+              },
+              {
+                "value": "dan",
+                "detail": "40",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "记录零基名次",
+          "text": "遍历排序结果，记录每个成员对应的下标。第四项 bob 的下标是三。",
+          "picture": {
+            "caption": "记录零基名次",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "eve",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "cai",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "anna",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "bob",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "dan",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "区分分数和名次",
+          "text": "bob 的分数是 20，名次字段为 3。若要显示成从一开始的名次，可在展示时加一。",
+          "picture": {
+            "caption": "区分分数和名次",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "分数",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "升序下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "计算前两项的数量",
+          "text": "数据足够时输出两个成员，不足两个时只取实际数量。",
+          "picture": {
+            "caption": "计算前两项的数量",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "总数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "截取数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "转换下标边界",
+          "text": "Redis 下标 0 到 1 都包含。Java 辅助函数按左闭右开处理，传入 0 和 2。",
+          "picture": {
+            "caption": "转换下标边界",
+            "cards": [
+              {
+                "value": "eve",
+                "detail": "下标 0",
+                "active": true
+              },
+              {
+                "value": "cai",
+                "detail": "下标 1",
+                "active": true
+              },
+              {
+                "value": "anna",
+                "detail": "不在范围",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "定位首个达标分数",
+          "text": "搜索区间为左闭右开，下标二的 anna 是 20 分，可能还有更早的符合项。",
+          "picture": {
+            "caption": "定位首个达标分数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "左边界",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "中点",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "右边界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "保留更早的位置",
+          "text": "右边界先缩到二。下标一的 cai 是 10 分，恰好等于下限，继续把右边界收至一。",
+          "picture": {
+            "caption": "保留更早的位置",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "达到下限",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "新的右边界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "跳过更低分",
+          "text": "下标零的 eve 只有 5 分，排除它后左右边界都为一。",
+          "picture": {
+            "caption": "跳过更低分",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "低于下限",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "首个达标下标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "包含全部同分者",
+          "text": "从 cai 开始，两个 20 分成员也要返回。dan 的 40 分超出上限，终点停在下标四。",
+          "picture": {
+            "caption": "包含全部同分者",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "cai",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "anna",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "bob",
+                "active": true
+              },
+              {
+                "value": "40",
+                "detail": "排除",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "核对两种范围",
+          "text": "按下标返回两项，按积分返回三项。两种边界表达的是不同条件。",
+          "picture": {
+            "caption": "核对两种范围",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "按下标",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "按积分",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 bob 30 eve 5 dan 40 anna 20 cai 10 bob 20 bob 10 20\n",
+          "output": "score 20 rank 3\nfirst eve@5 cai@10\nrange cai@10 anna@20 bob@20\n"
+        },
+        {
+          "input": "0 ghost -1 3\n",
+          "output": "nil\nfirst empty\nrange empty\n"
+        },
+        {
+          "input": "3 a 1 z 1 B 1 missing 1 1\n",
+          "output": "nil\nfirst B@1 a@1\nrange B@1 a@1 z@1\n"
+        },
+        {
+          "input": "2 only 3 only -4 only -5 -3\n",
+          "output": "score -4 rank 0\nfirst only@-4\nrange only@-4\n"
+        },
+        {
+          "input": "2 a 0 b 1 b 2 1\n",
+          "output": "score 1 rank 1\nfirst a@0 b@1\nrange empty\n"
+        },
+        {
+          "input": "1 z 2147483647 z 2147483647 2147483647\n",
+          "output": "score 2147483647 rank 0\nfirst z@2147483647\nrange z@2147483647\n"
+        }
+      ]
+    }
+  ]
+}

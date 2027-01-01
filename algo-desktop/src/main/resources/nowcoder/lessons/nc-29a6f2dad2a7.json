@@ -1,0 +1,171 @@
+{
+  "prompt": "普通对象起初只有属性 x。输入多组 set 或 del 加属性名。假设每次 set 都赋不同的新值。输出操作类型及两种模型是否截获本次变更。dp 表示起初只给 x 安装访问器，proxy 表示所有操作都经过代理。",
+  "idea": "Object.defineProperty 能给指定属性定义 getter 和 setter。已有的 setter 能接住该属性赋值，但不会自动覆盖未定义的字段。直接删除可配置属性不会调用其 setter，以后重新赋值也不会找回旧访问器。",
+  "proof": "Proxy 包装目标对象，可分别拦截读取、赋值、删除和键枚举等操作。Reflect 用于按默认语义转交请求，转发 get 和 set 时保留接收者有助于访问器中的 this 指向正确。",
+  "complexity": "Vue 2 对动态字段常用 Vue.set、Vue.delete 补充通知。Vue 3 的代理也有边界，绕过代理直接改原对象未必通知依赖。拦截范围更广不能推出所有场景更快，更不能把收到操作等同于页面必定重绘。",
+  "boundary": "Java 用集合保留字段和已安装的访问器。初始属性可配置，只统计实际增改删，删除不存在的属性标记为 miss。真实删除拦截器仍可接收到这种请求。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/extras/reactivity-in-depth.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Set<String> fields = new HashSet<>(List.of(\"x\"));\n        Set<String> hooks = new HashSet<>(fields);\n        while (in.hasNext()) {\n            boolean set = in.next().equals(\"set\");\n            String key = in.next();\n            boolean had = fields.contains(key);\n            boolean dp = set && hooks.contains(key);\n            String kind;\n            if (set) {\n                fields.add(key);\n                kind = had ? \"write\" : \"add\";\n            } else {\n                fields.remove(key);\n                hooks.remove(key);\n                kind = had ? \"delete\" : \"miss\";\n            }\n            boolean proxy = set || had;\n            System.out.println(kind + \" dp=\" + dp + \" proxy=\" + proxy);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "初始对象",
+          "text": "只有字段 x。",
+          "picture": {
+            "caption": "初始对象",
+            "cards": [
+              {
+                "value": "x",
+                "detail": "存在",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "安装访问器",
+          "text": "模拟只对已有字段 x 设定访问器。",
+          "picture": {
+            "caption": "安装访问器",
+            "cards": [
+              {
+                "value": "钩子",
+                "detail": "x",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "写入原字段",
+          "text": "set x 可触发 setter，代理也能接收赋值。",
+          "picture": {
+            "caption": "写入原字段",
+            "cards": [
+              {
+                "value": "dp",
+                "detail": "是",
+                "active": true
+              },
+              {
+                "value": "proxy",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "查看新字段",
+          "text": "set y 时 y 尚不存在。",
+          "picture": {
+            "caption": "查看新字段",
+            "cards": [
+              {
+                "value": "y",
+                "detail": "新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "添加字段",
+          "text": "写入成功，但没有为 y 安装访问器。",
+          "picture": {
+            "caption": "添加字段",
+            "cards": [
+              {
+                "value": "dp",
+                "detail": "否",
+                "active": false
+              },
+              {
+                "value": "proxy",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "删除 x",
+          "text": "del x 移除属性及其访问器，不会调用 setter。",
+          "picture": {
+            "caption": "删除 x",
+            "cards": [
+              {
+                "value": "钩子",
+                "detail": "为空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "再建同名字段",
+          "text": "set x 走新增路径，代理仍可接收。",
+          "picture": {
+            "caption": "再建同名字段",
+            "cards": [
+              {
+                "value": "dp",
+                "detail": "否",
+                "active": false
+              },
+              {
+                "value": "proxy",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "比较两次写入",
+          "text": "同名字段先删后建，最后一次输出 add dp=false proxy=true。",
+          "picture": {
+            "caption": "比较两次写入",
+            "cards": [
+              {
+                "value": "x",
+                "detail": "重新创建",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "set x set y del x set x\n",
+          "output": "write dp=true proxy=true\nadd dp=false proxy=true\ndelete dp=false proxy=true\nadd dp=false proxy=true\n"
+        },
+        {
+          "input": "del z\n",
+          "output": "miss dp=false proxy=false\n"
+        },
+        {
+          "input": "set y set y\n",
+          "output": "add dp=false proxy=true\nwrite dp=false proxy=true\n"
+        },
+        {
+          "input": "del x del x\n",
+          "output": "delete dp=false proxy=true\nmiss dp=false proxy=false\n"
+        }
+      ]
+    }
+  ]
+}

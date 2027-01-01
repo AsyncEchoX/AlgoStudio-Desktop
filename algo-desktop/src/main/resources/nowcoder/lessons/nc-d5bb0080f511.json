@@ -1,0 +1,296 @@
+{
+  "prompt": "输入两个整数，分别作为两份资源的值。让第三个句柄复制第一份资源，再让第二个句柄改为共享第一份，随后转移第三个句柄。如何保证每份资源只释放一次？输出赋值后拥有者数量、已释放数量，再输出移动后的状态和最终释放数量。",
+  "idea": "分开保存句柄和控制块。复制创建新句柄并给控制块加一。移动把控制块交给新句柄，清空原句柄。赋值先取得新资源再释放旧资源，以便处理自赋值。关闭句柄后先断开它和控制块的连接，再减少计数。",
+  "proof": "不变量是每个控制块的计数等于指向它的非空句柄数。新建和复制多一份，移动和自赋值不改变总数，关闭非空句柄少一份。只有从一减到零时才执行清理，清空后的句柄重复关闭无影响。即便两个对象的值相等，也各有控制块。",
+  "complexity": "每次复制、移动、赋值、关闭用 O(1) 时间。每份资源一个控制块，每个拥有者一个句柄。演示不计算资源本身的清理耗时。",
+  "boundary": "C++ 的复制构造和析构可以自动维护计数。Java 直接赋值仅复制引用，必须显式调用 copy 和 move，try 语句离开作用域调用 close。这里统计的是逻辑释放，内存仍由 GC 回收。示例只处理单线程强引用，未模拟弱引用、别名构造、并发和自定义删除器。循环持有时应在非拥有的一侧使用弱引用。",
+  "form": "解法",
+  "reference": "https://eel.is/c++draft/util.smartptr.shared",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static int released;\n    static final class Block {\n        final int value;\n        int owners = 1;\n        Block(int value) { this.value = value; }\n    }\n    static final class Handle implements AutoCloseable {\n        private Block ptr;\n        Handle(int value) { ptr = new Block(value); }\n        private Handle(Block owned) { ptr = owned; }\n        int count() { return ptr == null ? 0 : ptr.owners; }\n        int value() {\n            if (ptr == null) throw new IllegalStateException(\"empty\");\n            return ptr.value;\n        }\n        Handle copy() {\n            if (ptr != null) ptr.owners++;\n            return new Handle(ptr);\n        }\n        Handle move() {\n            Handle dest = new Handle(ptr);\n            ptr = null;\n            return dest;\n        }\n        void assign(Handle src) {\n            if (src == this) return;\n            Block next = src.ptr;\n            if (next != null) next.owners++;\n            close();\n            ptr = next;\n        }\n        public void close() {\n            Block old = ptr;\n            ptr = null;\n            if (old != null && --old.owners == 0) released++;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        try (Handle a = new Handle(in.nextInt());\n             Handle b = new Handle(in.nextInt());\n             Handle c = a.copy()) {\n            b.assign(a);\n            b.assign(b);\n            System.out.println(a.count() + \" \" + released);\n            try (Handle d = c.move()) {\n                System.out.println(d.value() + \" \" + d.count() + \" \" + c.count());\n            }\n            System.out.println(a.count());\n        }\n        System.out.println(released);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 44,
+          "title": "两份独立资源",
+          "text": "输入 7 和 9。a 持有 7，b 持有 9，这时两边各有一个强引用。",
+          "picture": {
+            "caption": "两份独立资源",
+            "cards": [
+              {
+                "value": "7 × 1",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "9 × 1",
+                "detail": "b",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "已释放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "复制 a",
+          "text": "用新句柄 c 共享 a 指向的资源。Java 写 c = a 只会得到同一个句柄的别名。",
+          "picture": {
+            "caption": "复制 a",
+            "cards": [
+              {
+                "value": "7 × 2",
+                "detail": "a 和 c",
+                "active": true
+              },
+              {
+                "value": "9 × 1",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "改绑 b",
+          "text": "b 从资源 9 改为共享 7。先保住目标，随后才能安全放掉旧资源。",
+          "picture": {
+            "caption": "改绑 b",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "准备改绑",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "目标值",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "原值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "先增加新计数",
+          "text": "缓存目标到局部变量，计数变成 3。即使两个句柄共享同一控制块，次序也成立。",
+          "picture": {
+            "caption": "先增加新计数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "新计数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "旧计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "放下原来的 9",
+          "text": "旧控制块只剩 b 一个拥有者，减一后等于零，触发第一次逻辑释放。",
+          "picture": {
+            "caption": "放下原来的 9",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "资源 7",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "资源 9",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已释放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "测试自赋值",
+          "text": "对象身份相同，直接返回。资源 7 的计数仍为 3。",
+          "picture": {
+            "caption": "测试自赋值",
+            "cards": [
+              {
+                "value": "b = b",
+                "detail": "无变化",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "验证第一次输出",
+          "text": "第一行是 3 1。三个句柄共享资源 7，资源 9 已释放。",
+          "picture": {
+            "caption": "验证第一次输出",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "拥有者",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已释放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "移动 c",
+          "text": "c 转交持有权给 d。移动不需要先增加再减少引用计数。",
+          "picture": {
+            "caption": "移动 c",
+            "cards": [
+              {
+                "value": "a 和 b",
+                "detail": "未改变",
+                "active": false
+              },
+              {
+                "value": "c → d",
+                "detail": "转交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "清空来源",
+          "text": "移动完成，c 不再指向资源。空句柄报告计数 0。",
+          "picture": {
+            "caption": "清空来源",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "c",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "a、b、d",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "检查 d",
+          "text": "第二行是 7 3 0。d 可以读取资源 7，c 已经为空。",
+          "picture": {
+            "caption": "检查 d",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "d 的值",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "d.count",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "c.count",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "离开内层作用域",
+          "text": "d 自动关闭，计数变成 2。外层的 c 为空，不会重复扣减。",
+          "picture": {
+            "caption": "离开内层作用域",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "a 和 b",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已释放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 55,
+          "title": "释放最后一份",
+          "text": "b 和 a 依次退出。最后一个拥有者触发资源 7 的清理，两个控制块各清理一次。",
+          "picture": {
+            "caption": "释放最后一份",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余拥有者",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "已释放",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 9\n",
+          "output": "3 1\n7 3 0\n2\n2\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "3 1\n0 3 0\n2\n2\n"
+        },
+        {
+          "input": "-5 20\n",
+          "output": "3 1\n-5 3 0\n2\n2\n"
+        },
+        {
+          "input": "-2147483648 2147483647\n",
+          "output": "3 1\n-2147483648 3 0\n2\n2\n"
+        }
+      ]
+    }
+  ]
+}

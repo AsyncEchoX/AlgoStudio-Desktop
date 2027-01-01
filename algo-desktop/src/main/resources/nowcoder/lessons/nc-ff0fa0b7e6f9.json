@@ -1,0 +1,251 @@
+{
+  "prompt": "接口 Counter 提供无参读取和带参增加两种操作。如何让调用先到达一个通用处理器，再转发给同一份计数数据？输入若干个 0 到 100 的整数或者 read，负数用于测试业务异常。",
+  "idea": "用 Proxy.newProxyInstance 指明类加载器、要实现的接口和 InvocationHandler。生成的代理实现了 Counter，调用者仍然按接口编程。处理器通过 Method 识别实际入口，接收装箱后的实参数组。",
+  "proof": "转发时在目标实例上执行 method.invoke。代理和目标分工不同，若这里又在同一个代理上调用同一个方法，就会重复进入处理器。read 没有参数，收到的参数数组可以为 null。",
+  "complexity": "正常路径把业务结果原样返回给代理，生成的方法按声明拆箱。反射会用 InvocationTargetException 包装目标抛出的异常，例子取出原因，让调用者仍能捕获原来的异常。若向外抛出接口未声明的受检异常，代理还可能用 UndeclaredThrowableException 包装它。",
+  "boundary": "实际运行 JDK 21 接口代理，每次程序启动都从 0 开始。仅演示这两个业务方法，累计值限制在 int 范围内。真实项目还要确定 equals、hashCode、toString 的语义，不能对打印代理本身造成的递归掉以轻心。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/InvocationHandler.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.lang.reflect.*;\n\npublic class Main {\n    public interface Counter {\n        int add(int n);\n        int read();\n    }\n\n    static final class Total implements Counter {\n        private int total;\n        public int add(int n) {\n            if (n < 0) throw new IllegalArgumentException();\n            return total += n;\n        }\n        public int read() { return total; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Total target = new Total();\n        InvocationHandler handler = (proxy, method, values) -> {\n            int count = values == null ? 0 : values.length;\n            System.out.print(method.getName() + \"/\" + count + \" \");\n            try {\n                return method.invoke(target, values);\n            } catch (InvocationTargetException e) {\n                throw e.getCause();\n            }\n        };\n        Counter counter = (Counter) Proxy.newProxyInstance(\n                Counter.class.getClassLoader(), new Class<?>[]{Counter.class}, handler);\n        while (in.hasNext()) {\n            String token = in.next();\n            try {\n                int value = token.equals(\"read\") ? counter.read() : counter.add(Integer.parseInt(token));\n                System.out.println(value);\n            } catch (IllegalArgumentException e) {\n                System.out.println(\"rejected\");\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "构造一个计数器",
+          "text": "主例以 4 read -1 2 为输入。四次操作都要落到同一个 Total，初值为 0。",
+          "picture": {
+            "caption": "目标保存状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "累计值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "生成代理",
+          "text": "接口数组只有 Counter。向调用者交付的是 counter，处理器闭包另外保存 target。",
+          "picture": {
+            "caption": "入口与业务对象",
+            "cards": [
+              {
+                "value": "counter",
+                "detail": "接收方法调用",
+                "active": true
+              },
+              {
+                "value": "target",
+                "detail": "保存累计值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "读取第一个操作",
+          "text": "首项为 4，需要增加计数。",
+          "picture": {
+            "caption": "输入游标",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "本次处理",
+                "active": true
+              },
+              {
+                "value": "read",
+                "detail": "下一项",
+                "active": false
+              },
+              {
+                "value": "-1",
+                "detail": "异常测试",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "最终增加",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "发起接口调用",
+          "text": "选择 add(4)。代理生成的方法会把原始 int 参数装箱并交给处理器。",
+          "picture": {
+            "caption": "方法与实参",
+            "cards": [
+              {
+                "value": "add",
+                "detail": "方法名",
+                "active": true
+              },
+              {
+                "value": "Integer 4",
+                "detail": "首个参数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "计算参数个数",
+          "text": "values 有一个元素，求得 count 为 1。无参方法需要先处理 null。",
+          "picture": {
+            "caption": "实参数组",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "参数个数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "记录调用",
+          "text": "输出 add/1 和空格，结果要等实际对象返回。",
+          "picture": {
+            "caption": "行首",
+            "cards": [
+              {
+                "value": "add/1",
+                "detail": "转发前记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "在目标上调用",
+          "text": "用 method 调用 target 的 add。将 proxy 换到这里会再次经过处理器。",
+          "picture": {
+            "caption": "转发方向",
+            "cards": [
+              {
+                "value": "代理",
+                "detail": "已收到请求",
+                "active": false
+              },
+              {
+                "value": "目标",
+                "detail": "执行方法",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "写入并返回",
+          "text": "此次增量为正，total 变为 4，返回结果经反射和代理交给业务调用者。",
+          "picture": {
+            "caption": "目标状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "原值",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "读取不修改",
+          "text": "首行补全为 add/1 4。第二项 read 经过同一处理器，输出 read/0 4，状态保持。",
+          "picture": {
+            "caption": "已完成两次操作",
+            "cards": [
+              {
+                "value": "add/1 4",
+                "detail": "第一次",
+                "active": false
+              },
+              {
+                "value": "read/0 4",
+                "detail": "第二次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "剥开反射异常",
+          "text": "输入 -1 时业务方法在写入前抛出异常。处理器取出原始 IllegalArgumentException。",
+          "picture": {
+            "caption": "异常传回调用者",
+            "cards": [
+              {
+                "value": "包装异常",
+                "detail": "反射层",
+                "active": false
+              },
+              {
+                "value": "原始异常",
+                "detail": "处理器重抛",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "验证后续仍可使用",
+          "text": "第三行是 add/1 rejected。最后增加 2，得到 add/1 6，说明异常没有改变累计值。",
+          "picture": {
+            "caption": "最后两次",
+            "cards": [
+              {
+                "value": "rejected",
+                "detail": "拒绝负数",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "最终值",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 read -1 2\n",
+          "output": "add/1 4\nread/0 4\nadd/1 rejected\nadd/1 6\n"
+        },
+        {
+          "input": "read\n",
+          "output": "read/0 0\n"
+        },
+        {
+          "input": "-2 read\n",
+          "output": "add/1 rejected\nread/0 0\n"
+        },
+        {
+          "input": "0 8 1\n",
+          "output": "add/1 0\nadd/1 8\nadd/1 9\n"
+        }
+      ]
+    }
+  ]
+}

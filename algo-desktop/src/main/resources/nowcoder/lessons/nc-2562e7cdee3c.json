@@ -1,0 +1,303 @@
+{
+  "prompt": "Java 线程池只有一个核心线程、两个最大线程名额和一个排队位置。如果任务一个都没结束，连续交给 execute 四个任务，第几个会被拒绝？执行 shutdown 后再提交任务，队列还有空位是否就能接收？",
+  "idea": "正常运行时，工作线程少于核心数会优先尝试新建核心线程。达到核心数后尝试非阻塞入队，入队失败时还能尝试扩到最大线程数。只有无法接收任务时才进入拒绝处理。另一方面，线程池开始关闭就不再接收新任务，哪怕队列是空的。",
+  "proof": "本例用 CountDownLatch 暂停已开始的工作，直到所有提交都结束。没有任务会提前完成或取走排队项。因此工作线程能占满最大值，剩余排队项能占满容量，两者之和就是本例运行期间最多接收的任务数。真实并发环境还要考虑任务结束、线程创建失败和关闭竞态，不能靠先看队列余量判断提交必定成功。",
+  "complexity": "程序采用默认行为对应的 AbortPolicy，它在调用者线程抛出 RejectedExecutionException。拒绝处理器不同，外部表现可能是调用线程运行任务或丢弃，没有异常也不保证正常排队。模型只开少量线程，内存取决于线程栈和队列容量。",
+  "boundary": "输入核心线程数、最大线程数、队列容量和动作串。1 ≤ 核心数 ≤ 最大数 ≤ 4，容量为 1 至 8。S 提交任务，X 有序关闭。输出接收决策和末尾接受数、拒绝数。提交均由主线程串行执行，最后统一放行并等待退出，无需用睡眠猜测线程是否已运行。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int core = in.nextInt(), max = in.nextInt(), capacity = in.nextInt();\n        CountDownLatch release = new CountDownLatch(1);\n        ThreadPoolExecutor pool = new ThreadPoolExecutor(core, max, 1, TimeUnit.MINUTES,\n                new ArrayBlockingQueue<>(capacity), new ThreadPoolExecutor.AbortPolicy());\n        Runnable task = () -> {\n            try {\n                release.await();\n            } catch (InterruptedException ex) {\n                Thread.currentThread().interrupt();\n            }\n        };\n        int accepted = 0, rejected = 0;\n        try {\n            while (in.hasNext()) {\n                if (in.next().equals(\"X\")) {\n                    pool.shutdown();\n                    System.out.println(\"CLOSE\");\n                    continue;\n                }\n                int waiting = pool.getQueue().size();\n                try {\n                    pool.execute(task);\n                    accepted++;\n                    if (pool.getQueue().size() > waiting) {\n                        System.out.println(\"QUEUED\");\n                    } else {\n                        System.out.println(pool.getPoolSize() <= core ? \"CORE\" : \"EXTRA\");\n                    }\n                } catch (RejectedExecutionException ex) {\n                    rejected++;\n                    System.out.println(pool.isShutdown() ? \"CLOSED\" : \"FULL\");\n                }\n            }\n        } finally {\n            pool.shutdown();\n            release.countDown();\n            pool.awaitTermination(5, TimeUnit.SECONDS);\n        }\n        System.out.println(accepted + \" \" + rejected);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "设置一个核心名额",
+          "text": "线程数最多可以到二，队列另外容纳一个任务。",
+          "picture": {
+            "caption": "设置一个核心名额",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "核心数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "最大数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "固定观察窗口",
+          "text": "门闩在最后才放行，工作线程在此之前不能取走任何排队项。",
+          "picture": {
+            "caption": "固定观察窗口",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "门闩计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "明确拒绝表现",
+          "text": "使用有界数组队列和抛异常的拒绝策略，便于主线程逐次记录。",
+          "picture": {
+            "caption": "明确拒绝表现",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "队列容量",
+                "active": false
+              },
+              {
+                "value": "抛异常",
+                "detail": "拒绝策略",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "提交第一项",
+          "text": "还没有工作线程，线程池为任务建立第一个工作线程。",
+          "picture": {
+            "caption": "提交第一项",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "提交编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "第一项占用核心名额",
+          "text": "第一个工作线程持有首个任务，等待队列依然为空。",
+          "picture": {
+            "caption": "第一项占用核心名额",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "第二项进入队列",
+          "text": "线程数已达到核心数，先把第二个任务放进唯一排队位置。",
+          "picture": {
+            "caption": "第二项进入队列",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "工作线程",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "观察第三次提交前的队列",
+          "text": "已经排满，却还有另一个工作线程名额。队列满本身不足以断定会拒绝。",
+          "picture": {
+            "caption": "观察第三次提交前的队列",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "等待",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可扩容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "第三项触发扩容",
+          "text": "不能入队就尝试建立额外工作线程。第二项仍在队列，第三项可以先交给新线程。",
+          "picture": {
+            "caption": "第三项触发扩容",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "第四项才触发拒绝",
+          "text": "所有工作线程和队列位置均已占用，抛出的异常被主线程捕获。",
+          "picture": {
+            "caption": "第四项才触发拒绝",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "拒绝数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "识别饱和拒绝",
+          "text": "线程池仍在运行，拒绝原因是当前全部容量用尽。",
+          "picture": {
+            "caption": "识别饱和拒绝",
+            "cards": [
+              {
+                "value": "FULL",
+                "detail": "已饱和",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "启动有序关闭",
+          "text": "已接收的三个任务仍可完成，后续提交不再被接受。",
+          "picture": {
+            "caption": "启动有序关闭",
+            "cards": [
+              {
+                "value": "CLOSE",
+                "detail": "停止接收",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "再次提交触发关闭拒绝",
+          "text": "这次即使有空位也无法提交，原因是池已关闭。",
+          "picture": {
+            "caption": "再次提交触发关闭拒绝",
+            "cards": [
+              {
+                "value": "CLOSED",
+                "detail": "拒绝",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "累计拒绝",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "放行已有任务",
+          "text": "门闩归零，两个工作线程结束等待，排队的第二项随后也能完成。",
+          "picture": {
+            "caption": "放行已有任务",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "门闩计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "汇总五次提交",
+          "text": "前三次被接收，后两次分别由于饱和与关闭被拒绝。",
+          "picture": {
+            "caption": "汇总五次提交",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "接受",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "拒绝",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 2 1 S S S S X S\n",
+          "output": "CORE\nQUEUED\nEXTRA\nFULL\nCLOSE\nCLOSED\n3 2\n"
+        },
+        {
+          "input": "1 1 1 X S\n",
+          "output": "CLOSE\nCLOSED\n0 1\n"
+        },
+        {
+          "input": "1 1 2 S S S S\n",
+          "output": "CORE\nQUEUED\nQUEUED\nFULL\n3 1\n"
+        },
+        {
+          "input": "2 4 1 S S S S S S\n",
+          "output": "CORE\nCORE\nQUEUED\nEXTRA\nEXTRA\nFULL\n5 1\n"
+        },
+        {
+          "input": "1 2 3 S X S S\n",
+          "output": "CORE\nCLOSE\nCLOSED\nCLOSED\n1 2\n"
+        },
+        {
+          "input": "1 1 1\n",
+          "output": "0 0\n"
+        },
+        {
+          "input": "1 1 2 X X S\n",
+          "output": "CLOSE\nCLOSE\nCLOSED\n0 1\n"
+        }
+      ]
+    }
+  ]
+}

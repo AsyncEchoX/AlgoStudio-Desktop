@@ -1,0 +1,500 @@
+{
+  "prompt": "信号量总量是 3，主线程已经占用 1。工作线程一次申请 3 个许可。它会先扣两个再等第三个吗？许可归还后，等待者为什么还要重新判断？如果用 AQS 实作一个有上限的信号量，怎样实现整批获取和释放？",
+  "idea": "OpenJDK 21 的 Semaphore 用 AQS 共享模式维护许可数。尝试获取时读状态并减去整批申请量。结果为负则本次不扣减，结果非负才尝试 CAS 更新，若比较失败则重读。等待式获取无法立即成功时可以排队并挂起。实现版直接把许可数保存在 AQS 的状态里，用共享获取和共享释放两个方法表达规则，排队和唤醒由框架管理。",
+  "proof": "释放方通过原子更新加回许可，并按共享同步协议让等待节点有机会继续。被唤醒只意味着可再次尝试，不能当作许可已分配。本例先用无等待尝试看清失败后的余量，再用有时限的申请等到许可足够。共享获取返回负数表示失败，零表示成功但没有余量，正数表示成功且可能还有许可。",
+  "complexity": "公平模式的等待式获取要考虑排队前驱。无时限的 tryAcquire 即使在公平信号量上也可能抢先。大批量请求能避免部分占用后互相等待，但可能让排在后面的小请求更久无法前进。实现版采用非公平策略，并在释放时额外检查总量上限。这个上限是练习的约束，标准 Semaphore 允许释放后超过最初的数量。",
+  "boundary": "主线程用两个信号记录首次判断和成功占用，确保采样时工作线程尚未归还许可。程序不依赖其是否发生了实际挂起，也不能用近似队列长度判断线程一定睡眠。只在本次获取成功后归还相同数量。AQS 版输入预占数 0 到 3 和申请量 1 到 4，总数固定三份。用零时限检查是否能立即获得许可，释放预占后若有必要再试一次。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Semaphore.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "观察 Semaphore",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        int need = new Scanner(System.in).nextInt();\n        if (need < 1 || need > 3) throw new IllegalArgumentException();\n        var slots = new Semaphore(3, true);\n        slots.acquire();\n        var first = new CompletableFuture<Boolean>();\n        var got = new CountDownLatch(1);\n        var finish = new CountDownLatch(1);\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            var task = pool.submit(() -> {\n                boolean ok = slots.tryAcquire(need);\n                first.complete(ok);\n                if (!ok && !slots.tryAcquire(need, 4, TimeUnit.SECONDS)) throw new TimeoutException();\n                try {\n                    got.countDown();\n                    if (!finish.await(5, TimeUnit.SECONDS)) throw new TimeoutException();\n                    return need;\n                } finally {\n                    slots.release(need);\n                }\n            });\n            try {\n                boolean now = first.get(2, TimeUnit.SECONDS);\n                System.out.println(now + \" \" + slots.availablePermits());\n                slots.release();\n                if (!got.await(3, TimeUnit.SECONDS)) throw new TimeoutException();\n                System.out.println(slots.availablePermits());\n            } finally {\n                finish.countDown();\n            }\n            System.out.println(task.get() + \" \" + slots.availablePermits());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "指定批量申请",
+          "text": "输入 3，表示希望一次拿够三个许可。",
+          "picture": {
+            "caption": "单次需求",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "申请量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "先由主线程取走一份",
+          "text": "原有三个，主线程持有一个，尚有两个可用。",
+          "picture": {
+            "caption": "初始占用",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已持有",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "尝试一次扣三份",
+          "text": "当前数 2 减 3 为负，整批获取失败，不会先占走已有的两个。",
+          "picture": {
+            "caption": "首次判断",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "成功",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "把尝试结果交给主线程",
+          "text": "工作线程先报告 false，之后再进入限时申请。",
+          "picture": {
+            "caption": "信号一",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "首次取得",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "允许进入等待路径",
+          "text": "若主线程尚未归还，申请者可排队等待。若主线程已归还，也可能直接成功，示例不要求实际挂起。",
+          "picture": {
+            "caption": "尚缺许可",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "缺口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "检查是否部分占用",
+          "text": "主线程在归还前打印 false 和 2，即使工作线程已经开始等待，这两个许可也没有被它预扣。",
+          "picture": {
+            "caption": "失败后余量",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "首次取得",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "未被扣走",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "主线程归还一份",
+          "text": "可用量达到三，满足整批获取的门槛。释放操作使等待者有机会重新检查。",
+          "picture": {
+            "caption": "全量可用",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "取得三份后报告",
+          "text": "工作线程完成整批扣减，再通知主线程。它仍在等待收尾许可，不会提前归还。",
+          "picture": {
+            "caption": "信号二",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "工作线程持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "观察持有期间的余量",
+          "text": "主线程看见零个可用许可。若只申请两个，这时会剩一个。",
+          "picture": {
+            "caption": "当前余量",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "发出收尾许可",
+          "text": "占用阶段已测量完毕，允许工作线程继续。",
+          "picture": {
+            "caption": "允许结束",
+            "cards": [
+              {
+                "value": "打开",
+                "detail": "收尾闸门",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "归还本次成功申请的数量",
+          "text": "finally 释放三份。没有按首次失败额外归还任何许可。",
+          "picture": {
+            "caption": "恢复额度",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "取结果并检查守恒",
+          "text": "末行是工作线程取得的份数和最终可用数。输入 1 或 2 的情况下，首次就能成功。",
+          "picture": {
+            "caption": "最后核对",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "取过",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "已恢复",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n",
+          "output": "false 2\n0\n3 3\n"
+        },
+        {
+          "input": "2\n",
+          "output": "true 0\n1\n2 3\n"
+        },
+        {
+          "input": "1\n",
+          "output": "true 1\n2\n1 3\n"
+        }
+      ]
+    },
+    {
+      "language": "JAVA",
+      "variant": "用 AQS 实现",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.locks.AbstractQueuedSynchronizer;\n\npublic class Main {\n    static final class Pool extends AbstractQueuedSynchronizer {\n        private final int capacity;\n\n        Pool(int capacity) {\n            if (capacity < 1) throw new IllegalArgumentException();\n            this.capacity = capacity;\n            setState(capacity);\n        }\n\n        int free() { return getState(); }\n\n        @Override\n        protected int tryAcquireShared(int amount) {\n            if (amount < 1) throw new IllegalArgumentException();\n            for (;;) {\n                int current = getState();\n                int remaining = current - amount;\n                if (remaining < 0) return -1;\n                if (compareAndSetState(current, remaining)) return remaining;\n            }\n        }\n\n        @Override\n        protected boolean tryReleaseShared(int amount) {\n            if (amount < 1) throw new IllegalArgumentException();\n            for (;;) {\n                int current = getState();\n                if (amount > capacity - current) throw new IllegalStateException();\n                if (compareAndSetState(current, current + amount)) return true;\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int held = in.nextInt(), need = in.nextInt();\n        if (held < 0 || held > 3 || need < 1 || need > 4)\n            throw new IllegalArgumentException();\n        Pool slots = new Pool(3);\n        if (held > 0) slots.acquireShared(held);\n        boolean acquired = slots.tryAcquireSharedNanos(need, 0);\n        System.out.println(acquired + \" \" + slots.free());\n        if (held > 0) slots.releaseShared(held);\n        if (!acquired) acquired = slots.tryAcquireSharedNanos(need, 0);\n        try {\n            System.out.println(acquired + \" \" + slots.free());\n        } finally {\n            if (acquired) slots.releaseShared(need);\n        }\n        System.out.println(slots.free());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 40,
+          "title": "指定两个申请量",
+          "text": "预占一份，另一项需要整批三份。",
+          "picture": {
+            "caption": "三份许可竞争",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "预占",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "需求",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "初始化共享状态",
+          "text": "Pool 在构造时将 AQS 的 state 设为三。对象尚未发布，可直接设初始值。",
+          "picture": {
+            "caption": "上限和当前数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "上限",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "占用一份",
+          "text": "acquireShared 调用共享获取，扣减成功后状态为二。",
+          "picture": {
+            "caption": "预占完成",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "占用",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "试取整批",
+          "text": "零时限只尝试当场获取，仍会调用 tryAcquireShared 执行扣减规则。",
+          "picture": {
+            "caption": "尝试但不等待",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "需要",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "当前",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "不能预扣",
+          "text": "二减三为负，返回负一。因为没有写 state，所以另一项仍可看见这两份。",
+          "picture": {
+            "caption": "失败没有部分效果",
+            "cards": [
+              {
+                "value": "负一",
+                "detail": "方法结果",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "观察首次结果",
+          "text": "对调用者表现为 false，剩余数还是二。",
+          "picture": {
+            "caption": "第一次输出",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "未取得",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "余量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "归还预占",
+          "text": "释放一份，先检查上限再更新状态。成功后允许 AQS 通知等待者重新尝试。",
+          "picture": {
+            "caption": "额度恢复",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "重新计算",
+          "text": "第一次失败才需要重试。本次读到三份可用，减三得到零。",
+          "picture": {
+            "caption": "整批可取",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "原状态",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "原子扣减",
+          "text": "CAS 成功返回零，在共享模式中这仍然表示申请成功。若状态已变，则回到循环按新值计算。",
+          "picture": {
+            "caption": "零表示成功且刚好用完",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "方法返回",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "调用结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "观察占用状态",
+          "text": "此时整批三份已经交给申请者，余量为零。输入申请量四则会在第二次继续失败。",
+          "picture": {
+            "caption": "第二次输出",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "已获得",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "只归还实际拿到的许可",
+          "text": "在 finally 中，成功者释放三份。两次都没申请到就没有归还义务。",
+          "picture": {
+            "caption": "与获取次数对应",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "归还",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余持有",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "验证没有泄漏",
+          "text": "预占者与申请者都退出，最后余量应恢复为初始值三。",
+          "picture": {
+            "caption": "许可守恒",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "总量",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 3\n",
+          "output": "false 2\ntrue 0\n3\n"
+        },
+        {
+          "input": "0 3\n",
+          "output": "true 0\ntrue 0\n3\n"
+        },
+        {
+          "input": "3 2\n",
+          "output": "false 0\ntrue 1\n3\n"
+        },
+        {
+          "input": "1 1\n",
+          "output": "true 1\ntrue 2\n3\n"
+        },
+        {
+          "input": "2 4\n",
+          "output": "false 1\nfalse 3\n3\n"
+        },
+        {
+          "input": "2 1\n",
+          "output": "true 0\ntrue 2\n3\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "prompt": "输入 n 个局部对象，编号 1 到 n。再输入 m 条有向引用关系，每条写成 u v，表示 u 持有指向 v 的指针。0 是函数返回后依然存活的外部根。输出模型中需要在本次调用之后继续存活的局部对象编号，按升序排列。",
+  "idea": "Go 的逃逸分析要判断指针是否会指向已经失效的栈对象。返回局部变量地址、把指针保存进长寿命容器，或让被带出函数的闭包持有局部地址，都会产生需要进一步分析的路径。只在函数内取地址并使用，未必逃逸。",
+  "proof": "用图来做保守推演。把对外可见的保存点当成根，从根沿引用方向搜索。即使只直接返回了对象 2，若 2 保存着 3 的地址，3 也需要继续存活。局部之间彼此引用但没有从根进来的路径，在该模型中不会逃逸。",
+  "complexity": "遍历用时 O(n+m)，图和标记占 O(n+m)。实际优化应从分配量和剖析入手，用 go build 的 -gcflags=-m 观察指定版本编译器的诊断。避免没必要的长寿命引用，不能为了消掉一次分配破坏接口语义。",
+  "boundary": "Java 只模拟跨函数生存期的可达性，编号不代表 JVM 或 Go 的真实地址。内联、调用方用法、闭包按值捕获、对象大小和保守推断都可能影响实际分配。未标记的对象也不保证一定放在栈里。",
+  "form": "解答要点",
+  "reference": "https://go.dev/doc/faq#stack_or_heap",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt();\n        var links = new ArrayList<List<Integer>>();\n        for (int i = 0; i <= n; i++) links.add(new ArrayList<>());\n        for (int i = 0; i < m; i++) links.get(in.nextInt()).add(in.nextInt());\n        boolean[] keep = new boolean[n + 1];\n        var queue = new ArrayDeque<Integer>();\n        queue.add(0);\n        keep[0] = true;\n        while (!queue.isEmpty()) {\n            int u = queue.remove();\n            for (int v : links.get(u)) {\n                if (keep[v]) continue;\n                keep[v] = true;\n                queue.add(v);\n            }\n        }\n        var answer = new ArrayList<Integer>();\n        for (int i = 1; i <= n; i++) if (keep[i]) answer.add(i);\n        System.out.println(answer);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "画出引用",
+          "text": "0 指向 2，2 指向 3，3 又指向 2，另有 1 指向 4。",
+          "picture": {
+            "caption": "画出引用",
+            "cards": [
+              {
+                "value": "外部",
+                "detail": "0→2",
+                "active": true
+              },
+              {
+                "value": "局部",
+                "detail": "1→4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "选择起点",
+          "text": "只有外部根能代表函数结束后仍存在的持有者。",
+          "picture": {
+            "caption": "选择起点",
+            "cards": [
+              {
+                "value": "队列",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "发现对象 2",
+          "text": "从 0 可达 2，标记需要延长生存期。",
+          "picture": {
+            "caption": "发现对象 2",
+            "cards": [
+              {
+                "value": "保留",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "继续查找",
+          "text": "取出对象 2，发现它持有 3。",
+          "picture": {
+            "caption": "继续查找",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "看间接引用",
+          "text": "将 3 也加入队列，随后检查它持有的地址。",
+          "picture": {
+            "caption": "看间接引用",
+            "cards": [
+              {
+                "value": "保留",
+                "detail": "2 3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "跳过回边",
+          "text": "3 指回 2，2 已访问，队列清空。",
+          "picture": {
+            "caption": "跳过回边",
+            "cards": [
+              {
+                "value": "重复",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "输出集合",
+          "text": "对象 1、4 只有局部联系，最终只保留 [2, 3]。",
+          "picture": {
+            "caption": "输出集合",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "2 3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 4 0 2 2 3 3 2 1 4\n",
+          "output": "[2, 3]\n"
+        },
+        {
+          "input": "2 2 1 2 2 1\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "1 1 0 1\n",
+          "output": "[1]\n"
+        },
+        {
+          "input": "4 3 0 4 4 1 1 2\n",
+          "output": "[1, 2, 4]\n"
+        }
+      ]
+    }
+  ]
+}

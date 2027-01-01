@@ -1,0 +1,166 @@
+{
+  "prompt": "输入一串 B 和 D，分别表示创建 Base 与 Derived。假设只有单继承，两个类都实现同一个虚函数，Derived 重写该函数。逐个输出构造期间模型中虚表指针的目标变化，最后给出对象数及所有已完成对象指向的不同表数量。",
+  "idea": "C++ 规定虚调用语义，具体如何实现由编译器及 ABI 决定。在典型虚表实现里，编译器生成带符号引用的虚表数据，链接器合并需要合并的定义并解析引用，装载阶段可能还有地址重定位。创建每个对象时通常只需设置对象里的虚表指针。",
+  "proof": "以简单的单继承为例，进入 Base 构造器函数体时，当前子对象的虚调用按 Base 处理。随后 Derived 部分开始构造，进入 Derived 构造器函数体时已经按 Derived 处理。析构时同样按当前正在析构的类派发，顺序相反。",
+  "complexity": "同一种完整对象的相应虚表指针通常指向同一张表的地址点。多重继承、虚基类和构造期间使用的专门表会使数量更复杂。编译器还可以把去虚拟化后的调用直接编译成固定目标，所以不能仅凭一次调用指令推断所有对象的布局。",
+  "boundary": "Java 用两个共享的枚举值代表表，用对象字段表示指针目标。统计的是最终仍被这些实例选中的表，未统计构造期间临时选过的表。这里没有读取 JVM 对象头，Java 构造期间调用重写方法的规则也不同。输入非空且长度至多一万。",
+  "form": "解答要点",
+  "reference": "https://itanium-cxx-abi.github.io/cxx-abi/abi.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    enum Table {\n        BASE(\"Base\"), DERIVED(\"Derived\");\n        final String target;\n        Table(String target) { this.target = target; }\n    }\n    static class Instance { Table table; }\n\n    public static void main(String[] args) {\n        String types = new Scanner(System.in).next();\n        var objects = new ArrayList<Instance>();\n        for (char type : types.toCharArray()) {\n            var instance = new Instance();\n            var trace = new StringJoiner(\">\");\n            instance.table = Table.BASE;\n            trace.add(instance.table.target);\n            if (type == 'D') {\n                instance.table = Table.DERIVED;\n                trace.add(instance.table.target);\n            }\n            objects.add(instance);\n            System.out.println(type + \" \" + trace);\n        }\n        var used = EnumSet.noneOf(Table.class);\n        for (Instance object : objects) used.add(object.table);\n        System.out.println(objects.size() + \" \" + used.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "建立第一个实例",
+          "text": "输入 DDB，先为第一个 D 准备单独的实例。",
+          "picture": {
+            "caption": "建立第一个实例",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "D1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "进入基类构造",
+          "text": "当前目标选 Base，模拟此阶段从基类构造器发出的虚调用。",
+          "picture": {
+            "caption": "进入基类构造",
+            "cards": [
+              {
+                "value": "D1",
+                "detail": "Base",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "进入派生类构造",
+          "text": "目标改为 Derived。没有复制或修改 Base 表。",
+          "picture": {
+            "caption": "进入派生类构造",
+            "cards": [
+              {
+                "value": "D1",
+                "detail": "Derived",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "保存完整对象",
+          "text": "记录 D1，第二个 D 也独立经过相同步骤。",
+          "picture": {
+            "caption": "保存完整对象",
+            "cards": [
+              {
+                "value": "D1",
+                "detail": "Derived",
+                "active": false
+              },
+              {
+                "value": "D2",
+                "detail": "Derived",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "创建普通基类",
+          "text": "第三个对象 B 的构造直接停在 Base，打印 B Base。",
+          "picture": {
+            "caption": "创建普通基类",
+            "cards": [
+              {
+                "value": "D1",
+                "detail": "Derived",
+                "active": false
+              },
+              {
+                "value": "D2",
+                "detail": "Derived",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "Base",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "对最终目标去重",
+          "text": "两个 D 的实例字段各自存在，字段中的目标相同。",
+          "picture": {
+            "caption": "对最终目标去重",
+            "cards": [
+              {
+                "value": "Derived",
+                "detail": "两处引用",
+                "active": true
+              },
+              {
+                "value": "Base",
+                "detail": "一处引用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "读取总数",
+          "text": "三个完整对象对应两种最终目标。若所有对象都是 D，最终只选中一种。",
+          "picture": {
+            "caption": "读取总数",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "表",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "DDB\n",
+          "output": "D Base>Derived\nD Base>Derived\nB Base\n3 2\n"
+        },
+        {
+          "input": "DD\n",
+          "output": "D Base>Derived\nD Base>Derived\n2 1\n"
+        },
+        {
+          "input": "B\n",
+          "output": "B Base\n1 1\n"
+        },
+        {
+          "input": "BD\n",
+          "output": "B Base\nD Base>Derived\n2 2\n"
+        }
+      ]
+    }
+  ]
+}

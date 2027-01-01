@@ -1,0 +1,221 @@
+{
+  "prompt": "游戏界面先提交一项慢计算，再提交一项快速计算。如果按提交顺序逐个等待，快速结果也可能迟到。怎样知道哪一项先完成，并区分成功和失败？",
+  "idea": "execute 不直接返回计算结果。submit 提交 Callable 后拿到 Future，get 可等待并读值。只提交 Runnable 时，正常结果默认是 null。要按完成顺序处理，可以用 ExecutorCompletionService 让执行器把完成的 Future 交给完成队列。",
+  "proof": "常见执行器把任务包装为 FutureTask，完成时保存结果或异常，更新状态并唤醒等待者。通过 Future.get 取值可见任务执行中的写入。完成服务另用一个完成钩子把已完成对象入队，接收方按完成顺序取出，再用 get 观察成功或失败。",
+  "complexity": "单个结果可直接限时 get。任务很多时可集中 poll 完成队列，或让后台接收者将结果投递到界面事件队列，避免界面线程阻塞。若要按输入顺序展示，给任务附索引并把结果写入对应槽位。",
+  "boundary": "限时 poll 返回 null 只表示时限内没有完成项。任务异常由 get 抛出的 ExecutionException 包装，取消用 CancellationException 表示。接收者被中断时应传播中断或恢复标志。放行慢任务的动作放在 finally，确保异常分支也能退出。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ExecutorCompletionService.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static String read(Future<Integer> result) throws InterruptedException {\n        try {\n            return Integer.toString(result.get());\n        } catch (ExecutionException e) {\n            return e.getCause().getClass().getSimpleName();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        int value = new Scanner(System.in).nextInt();\n        var gate = new CountDownLatch(1);\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var results = new ExecutorCompletionService<Integer>(pool);\n            var slow = results.submit(() -> {\n                if (!gate.await(8, TimeUnit.SECONDS)) throw new TimeoutException();\n                return 90;\n            });\n            try {\n                var fast = results.submit(() -> {\n                    if (value < 0) throw new IllegalArgumentException();\n                    return Math.multiplyExact(value, 2);\n                });\n                var first = results.poll(4, TimeUnit.SECONDS);\n                if (first == null) throw new TimeoutException();\n                System.out.println((first == fast) + \" \" + slow.isDone());\n                System.out.println(read(first));\n            } finally {\n                gate.countDown();\n            }\n            var last = results.poll(4, TimeUnit.SECONDS);\n            if (last == null) throw new TimeoutException();\n            System.out.println(read(last));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "选择快速计算的输入",
+          "text": "读入 7。负数用来测试失败也能进入完成队列。",
+          "picture": {
+            "caption": "快速任务",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "输入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "绑定执行器与完成队列",
+          "text": "两条工作线程可独立运行，主线程从同一完成队列取结果。",
+          "picture": {
+            "caption": "收集入口",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "完成队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "先交慢任务",
+          "text": "闸门未开，它无法正常返回 90。先提交不保证先完成。",
+          "picture": {
+            "caption": "慢任务受控等待",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "尚未返回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "再交快速任务",
+          "text": "这项任务不依赖闸门，可以独立结束。",
+          "picture": {
+            "caption": "形成对照",
+            "cards": [
+              {
+                "value": "等待",
+                "detail": "慢任务",
+                "active": false
+              },
+              {
+                "value": "可算",
+                "detail": "快速任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "计算快速结果",
+          "text": "7 乘 2 等于 14。若输入非法，完成对象携带异常而非整数。",
+          "picture": {
+            "caption": "快速结果",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "计算值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "等待任意一项结束",
+          "text": "poll 拿到一个完成的 Future，避免先对慢任务调用阻塞式 get。",
+          "picture": {
+            "caption": "取出首项",
+            "cards": [
+              {
+                "value": "快",
+                "detail": "先完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "核对返回对象",
+          "text": "首项正是第二次提交返回的对象，慢任务尚未结束，因此输出 true false。",
+          "picture": {
+            "caption": "观察顺序",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "首项是快",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "慢已完成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "读取结果",
+          "text": "对已完成对象调用 get，主样例返回 14。负数输入则打印异常的根因类型。",
+          "picture": {
+            "caption": "第一份结果",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "快速任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "放行慢计算",
+          "text": "无论首项成功还是失败都打开闸门。",
+          "picture": {
+            "caption": "允许慢任务结束",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "闸门计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "取回第二个完成对象",
+          "text": "快速项已经被取走，只剩慢任务对应的 Future。",
+          "picture": {
+            "caption": "队列第二项",
+            "cards": [
+              {
+                "value": "慢",
+                "detail": "后完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "检验结果顺序",
+          "text": "第二份值为 90。两次读取的先后由完成事件决定。",
+          "picture": {
+            "caption": "最终结果",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "先返回",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "后返回",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\n",
+          "output": "true false\n14\n90\n"
+        },
+        {
+          "input": "-1\n",
+          "output": "true false\nIllegalArgumentException\n90\n"
+        },
+        {
+          "input": "0\n",
+          "output": "true false\n0\n90\n"
+        },
+        {
+          "input": "2147483647\n",
+          "output": "true false\nArithmeticException\n90\n"
+        }
+      ]
+    }
+  ]
+}

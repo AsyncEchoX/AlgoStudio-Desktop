@@ -1,0 +1,167 @@
+{
+  "prompt": "输入一个非空小写英文单词和一个替换字母。通过字符数组构造 String 后，改动源数组，再调用 replace，最后改动导出的数组，哪一步会改变原字符串？",
+  "idea": "String 是 final 类，通过公开 API 无法改写已构造字符串的字符内容。构造时从字符数组取得独立内容，toCharArray 返回单独的数组。replace 把结果作为返回值提供，原字符串仍可继续使用。",
+  "proof": "稳定的字符内容让多个调用者可以共享字符串，也让它适合用作哈希表键。示例把原字符串作为键写入，再尝试各种修改，最后检查旧键和替换后的文本分别能否查到记录。",
+  "complexity": "不可变性来自对象对内部状态和对外接口的约束。仅把引用字段声明为 final，仍然可能通过引用修改数组。设计自己的不可变类时，要同时检查构造输入、访问器和嵌套的可变成员。",
+  "boundary": "replace(char, char) 会替换所有匹配的字符。若无需变更，方法可以返回原对象，不能假设每次操作都分配新对象。本例限制英文单字母，避免把一个 UTF-16 单元误作完整的用户可见字符。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        char[] data = in.next().toCharArray();\n        char letter = in.next().charAt(0);\n        String key = new String(data);\n        var index = new HashMap<String, Integer>();\n        index.put(key, 1);\n        data[0] = letter;\n        System.out.println(new String(data) + \" \" + key);\n        String replaced = key.replace(key.charAt(0), letter);\n        System.out.println(key + \" \" + replaced);\n        char[] result = key.toCharArray();\n        result[0] = '?';\n        System.out.println(new String(result) + \" \" + key);\n        System.out.println(index.containsKey(key) + \" \" + index.containsKey(replaced));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "从数组取得文本",
+          "text": "输入 aba 和 z，字符数组的三个位置依次是 a、b、a。key 保存此刻的字符内容。",
+          "picture": {
+            "caption": "构造时内容一致",
+            "cards": [
+              {
+                "value": "aba",
+                "detail": "源数组",
+                "active": false
+              },
+              {
+                "value": "aba",
+                "detail": "字符串",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "作为索引键写入",
+          "text": "表里只有字符串 aba 对应的一项，后面可以检查它是否还能被找到。",
+          "picture": {
+            "caption": "一条映射",
+            "cards": [
+              {
+                "value": "aba",
+                "detail": "键",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "改源数组的首字母",
+          "text": "data 的第一个字符被改成 z，数组读出 zba，key 仍是 aba。",
+          "picture": {
+            "caption": "源数组与字符串分开",
+            "cards": [
+              {
+                "value": "zba",
+                "detail": "源数组",
+                "active": true
+              },
+              {
+                "value": "aba",
+                "detail": "原文本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "替换所有同字符",
+          "text": "把 key 中所有 a 替换为 z，得到 zbz。原来的 key 保持 aba。",
+          "picture": {
+            "caption": "替换返回另一个文本结果",
+            "cards": [
+              {
+                "value": "aba",
+                "detail": "原文本",
+                "active": false
+              },
+              {
+                "value": "zbz",
+                "detail": "返回值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "取出可改的副本",
+          "text": "toCharArray 返回包含 a、b、a 的新数组，后续将写入这个副本。",
+          "picture": {
+            "caption": "新数组的初值",
+            "cards": [
+              {
+                "value": "aba",
+                "detail": "导出数组",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "改副本再看原值",
+          "text": "将副本的首字符改成问号后，打印出 ?ba 和 aba。",
+          "picture": {
+            "caption": "原始键依然稳定",
+            "cards": [
+              {
+                "value": "?ba",
+                "detail": "副本",
+                "active": true
+              },
+              {
+                "value": "aba",
+                "detail": "原文本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "用两个文本查找",
+          "text": "索引里只有 aba。换用原字母 a 做替换时，两次查询都会成功。",
+          "picture": {
+            "caption": "按内容匹配键",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "查询 aba",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "查询 zbz",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "aba z\n",
+          "output": "zba aba\naba zbz\n?ba aba\ntrue false\n"
+        },
+        {
+          "input": "a a\n",
+          "output": "a a\na a\n? a\ntrue true\n"
+        },
+        {
+          "input": "blue r\n",
+          "output": "rlue blue\nblue rlue\n?lue blue\ntrue false\n"
+        }
+      ]
+    }
+  ]
+}

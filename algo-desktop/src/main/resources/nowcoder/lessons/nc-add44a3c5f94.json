@@ -1,0 +1,221 @@
+{
+  "prompt": "String s = \"lake\" 与 new String(\"lake\") 分别涉及几个 String 对象？先说明按什么口径计数。输入 0 到 6 的整数 n，显式构造 n 次，分别按引用身份和字符内容计数。",
+  "idea": "相同字符串字面量引用同一份驻留对象。如果它早已存在，再给变量赋这个字面量不会额外产生 String。每次执行 new String(已有字符串) 的语义都要求一份新的对象身份，内容仍与原串相同。",
+  "proof": "先见到字面量，再循环执行 n 次 new。把这些引用放入按身份判等的集合，最终得到 1+n 个对象。放入普通 HashSet 时内容相同，只有一个元素。调用 intern 得到驻留引用，不会把调用者本身改成另一份对象。",
+  "complexity": "若只统计单次 new 表达式新引入的对象，已有字面量时只多一份。如果把建立此前未驻留的字面量也算进来，整个场景可涉及两份 String。字面量解析的具体时机由虚拟机处理，不能把两次分配都归到一行代码上。",
+  "boundary": "本例只统计放入集合的 String 对象身份。字符串对象位于堆上，运行时常量池中的符号信息和驻留表的实现不是额外一份字符内容。内部数组、读取输入和生成输出的对象不计入。程序也没有测量物理分配次数。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        String literal = \"lake\";\n        String other = \"lake\";\n        Set<String> identities = Collections.newSetFromMap(new IdentityHashMap<>());\n        Set<String> texts = new HashSet<>();\n        identities.add(literal);\n        identities.add(other);\n        texts.add(literal);\n        System.out.println((literal == other) + \" \" + identities.size());\n        for (int i = 0; i < n; i++) {\n            String fresh = new String(literal);\n            identities.add(fresh);\n            texts.add(fresh);\n            String pooled = fresh.intern();\n            System.out.println((fresh == literal) + \" \" + (pooled == literal)\n                    + \" \" + identities.size() + \" \" + texts.size());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先确定统计起点",
+          "text": "输入 2。把字面量 lake 的对象纳入观察。此时不猜测 JVM 在哪条指令上创建过它。",
+          "picture": {
+            "caption": "先确定一份可见身份",
+            "cards": [
+              {
+                "value": "lake",
+                "detail": "驻留对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "再次写相同字面量",
+          "text": "other 指向同一个驻留对象，并没有因为多了变量名就多出一份 String。",
+          "picture": {
+            "caption": "两个引用指向同一对象",
+            "cards": [
+              {
+                "value": "literal",
+                "detail": "第一个名字",
+                "active": false
+              },
+              {
+                "value": "other",
+                "detail": "第二个名字",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "建立身份集合",
+          "text": "由 IdentityHashMap 支撑的集合用引用身份区分元素。先记录第一份字面量。",
+          "picture": {
+            "caption": "按对象身份计数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已有对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "加入第二个引用",
+          "text": "两个引用相同，集合大小不变。普通 HashSet 也预先放入同一内容。",
+          "picture": {
+            "caption": "对照两种计数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "对象数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "内容数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "观察循环之前的输出",
+          "text": "第一行 true 1，确认相同字面量复用了对象。输入为 0 时程序在这里结束。",
+          "picture": {
+            "caption": "尚未执行显式构造",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "引用相同",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "不同身份",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "执行第一次 new",
+          "text": "fresh 得到新对象。它保存相同字符，但与 literal 的引用身份不同。",
+          "picture": {
+            "caption": "区分已有和新增",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原来已有",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "显式新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "按身份记入新对象",
+          "text": "两份 String 都被集合引用着，身份集合现在有两个元素。",
+          "picture": {
+            "caption": "对象数增加",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "身份数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "改按内容判断",
+          "text": "新对象的字符串内容仍为 lake，普通集合的大小保持 1。",
+          "picture": {
+            "caption": "同值可能有多个对象",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "内容数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "身份数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "取得驻留引用",
+          "text": "池中已存在相同内容，intern 返回与 literal 相同的引用。fresh 自己仍指向第一份新对象。",
+          "picture": {
+            "caption": "不替换原变量",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "fresh 与字面量同一对象",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "pooled 与字面量同一对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "比较两轮结果",
+          "text": "第一次输出 false true 2 1，第二次输出 false true 3 1。两次 new 加上原有字面量共得到三个身份。",
+          "picture": {
+            "caption": "最终统计",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "不同身份",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "不同内容",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n",
+          "output": "true 1\nfalse true 2 1\nfalse true 3 1\n"
+        },
+        {
+          "input": "0\n",
+          "output": "true 1\n"
+        },
+        {
+          "input": "1\n",
+          "output": "true 1\nfalse true 2 1\n"
+        },
+        {
+          "input": "3\n",
+          "output": "true 1\nfalse true 2 1\nfalse true 3 1\nfalse true 4 1\n"
+        }
+      ]
+    }
+  ]
+}

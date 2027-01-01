@@ -1,0 +1,270 @@
+{
+  "prompt": "上传知识库文件时突然来了七项索引请求，下一拍又来一项。索引工作端每拍只能处理两项。如果队列最多放六项，哪些请求会被拒绝？低峰期间还要多久才追得上？",
+  "idea": "入口只把经过校验的任务可靠地交给队列并返回任务号。索引工作端按下游承载能力有限并发地领取任务，完成后再确认。调用者和处理者不必同步在线，也不需要在一次接口调用中等待全部解析完成，双方通过事件格式和任务状态协作。",
+  "proof": "本题每拍先接收再处理。新增接收量不超过队列剩余位置，超过的明确拒绝。然后从队列取出不超过服务能力的任务，余量留给下一拍。高峰时队列把超额工作延后，后续只有处理速度大于新增速度时才能逐步消化积压。",
+  "complexity": "缓冲无法增加长期吞吐，长时间过载必须限流、降级、扩容或减少单项成本。按允许等待时长测算容量，监控最老任务年龄、流入速度和实际完成速度。拒绝、阻塞、丢弃的语义因产品和配置而异，关键业务需让上游明确知道是否已被接收。",
+  "boundary": "Java 用四拍离线模型，输入队列容量和每拍完成能力，均为 0 到 20，固定流入量为 7、1、0、0。容量只计本轮接收时的待办，不模拟并发在途和重试。末行给出完成、拒绝和剩余数量，三者之和应为八。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/maxlength",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int cap = in.nextInt(), rate = in.nextInt();\n        if (cap < 0 || cap > 20 || rate < 0 || rate > 20)\n            throw new IllegalArgumentException();\n        int waiting = 0, done = 0, rejected = 0;\n        var backlog = new ArrayList<Integer>();\n        for (int incoming : new int[]{7, 1, 0, 0}) {\n            int accept = Math.min(incoming, cap - waiting);\n            rejected += incoming - accept;\n            waiting += accept;\n            int worked = Math.min(waiting, rate);\n            done += worked;\n            waiting -= worked;\n            backlog.add(waiting);\n        }\n        if (done + waiting + rejected != 8) throw new AssertionError();\n        System.out.println(backlog);\n        System.out.println(done + \" \" + rejected + \" \" + waiting);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "指定有界缓冲与服务能力",
+          "text": "输入 6 2，最多暂存六项，每拍能处理两项。",
+          "picture": {
+            "caption": "资源上限",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "容量",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "服务能力",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "初始没有积压",
+          "text": "还没有接收、完成或拒绝任何请求。",
+          "picture": {
+            "caption": "开始计数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待处理",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "完成",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "拒绝",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "首拍集中到达七项",
+          "text": "队列只能再放六项，因此本轮接收六项。",
+          "picture": {
+            "caption": "峰值冲击",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "到达",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "接收",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "多出的一项明确拒绝",
+          "text": "这一项从未被成功接收，不能向调用者返回已经进入索引队列。",
+          "picture": {
+            "caption": "超出容量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "拒绝",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "工作端按上限领取",
+          "text": "待处理六项，工作端最多完成两项，不因入口流量突然增大就无限开线程。",
+          "picture": {
+            "caption": "第一拍工作",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "首拍结束剩四项",
+          "text": "从六项中处理两项，四项留到下一拍。",
+          "picture": {
+            "caption": "初次积压",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第二拍只来一项",
+          "text": "队列还有两个位置，新来的一项可以接收。处理前共有五项。",
+          "picture": {
+            "caption": "低峰开始",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "已有",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第二拍后降到三项",
+          "text": "处理两项，待处理量从五降到三。",
+          "picture": {
+            "caption": "追赶中",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "积压",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第三拍不再新增",
+          "text": "工作端继续完成两项，队列剩一项。",
+          "picture": {
+            "caption": "积压下降",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第四拍清空",
+          "text": "只剩一项可做，实际完成一项，有一份处理能力空闲。",
+          "picture": {
+            "caption": "清空时刻",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "空闲能力",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查八项请求的去向",
+          "text": "七项完成、一项拒绝、没有积压，三者合计为八。",
+          "picture": {
+            "caption": "数量守恒",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "完成",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "拒绝",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "总数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "改变服务能力",
+          "text": "本轮轨迹为 [4, 3, 1, 0]。输入 6 1 时，四拍后仍有三项未完成。",
+          "picture": {
+            "caption": "本轮结束",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "完成",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "拒绝",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "积压",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 2\n",
+          "output": "[4, 3, 1, 0]\n7 1 0\n"
+        },
+        {
+          "input": "6 1\n",
+          "output": "[5, 5, 4, 3]\n4 1 3\n"
+        },
+        {
+          "input": "8 2\n",
+          "output": "[5, 4, 2, 0]\n8 0 0\n"
+        },
+        {
+          "input": "0 2\n",
+          "output": "[0, 0, 0, 0]\n0 8 0\n"
+        },
+        {
+          "input": "3 0\n",
+          "output": "[3, 3, 3, 3]\n0 5 3\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "prompt": "输入三个 0 或 1，分别表示活跃栈帧、仍存活的类和 JNI 全局强引用是否各自保留对象 A。A 的普通实例字段始终指向 B，另有一个弱引用指向 B。列出能强保留 A 的来源，再输出 B 是否强可达。",
+  "idea": "垃圾收集器从运行时提供的根引用开始追踪。常见入口包括活跃线程中仍需使用的局部引用和操作数、JNI 局部或全局强引用，以及虚拟机自身保留的关键对象。局部变量仍处于源码作用域内，不代表运行时一定还需要它。",
+  "proof": "被保持存活的类可以经静态引用字段保留对象。堆分析中有时直接把这种路径列作静态根，严格说还可能经过类镜像和类加载器。示例用 STATIC 表示整条路径，假定该类当前受根保护。",
+  "complexity": "普通实例字段可以延长可达路径，却需要先到达其所属对象。这里只有三条可能保留 A 的强路径，任何一条存在就能经 A 到达 B。题设给出的弱引用单独存在时不构成这条强路径。",
+  "boundary": "Java 用开关演算固定快照，按 STACK、STATIC、JNI 的顺序列出来源。多个来源同时存在仍只描述同一个 A。输出只判断强可达性，不预测垃圾收集时间或弱引用何时被清除。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/specs/jvmti.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var sources = new ArrayList<String>();\n        if (in.nextInt() == 1) sources.add(\"STACK\");\n        if (in.nextInt() == 1) sources.add(\"STATIC\");\n        if (in.nextInt() == 1) sources.add(\"JNI\");\n        boolean liveA = !sources.isEmpty();\n        boolean liveB = liveA;\n        System.out.println(sources + \" \" + liveB);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "罗列根路径",
+          "text": "开始时尚未接入任何强引用来源。",
+          "picture": {
+            "caption": "罗列根路径",
+            "cards": [
+              {
+                "value": "来源数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "检查活跃线程",
+          "text": "栈帧已经不再需要 A。",
+          "picture": {
+            "caption": "检查活跃线程",
+            "cards": [
+              {
+                "value": "栈帧",
+                "detail": "无",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "检查类路径",
+          "text": "当前仍存活的类用静态字段保留 A。",
+          "picture": {
+            "caption": "检查类路径",
+            "cards": [
+              {
+                "value": "来源",
+                "detail": "STATIC",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "检查本地代码",
+          "text": "还有一个 JNI 全局强引用。",
+          "picture": {
+            "caption": "检查本地代码",
+            "cards": [
+              {
+                "value": "来源数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "判断 A",
+          "text": "至少一条强路径存在，A 强可达。",
+          "picture": {
+            "caption": "判断 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "可达",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "沿普通字段传播",
+          "text": "A 的字段指向 B，因而 B 也强可达。",
+          "picture": {
+            "caption": "沿普通字段传播",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "可达",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "输出保留来源",
+          "text": "打印两条强路径及 true，弱引用不参与计数。",
+          "picture": {
+            "caption": "输出保留来源",
+            "cards": [
+              {
+                "value": "来源",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "true",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "0 1 1\n",
+          "output": "[STATIC, JNI] true\n"
+        },
+        {
+          "input": "0 0 0\n",
+          "output": "[] false\n"
+        },
+        {
+          "input": "1 0 0\n",
+          "output": "[STACK] true\n"
+        },
+        {
+          "input": "0 1 0\n",
+          "output": "[STATIC] true\n"
+        },
+        {
+          "input": "0 0 1\n",
+          "output": "[JNI] true\n"
+        },
+        {
+          "input": "1 1 1\n",
+          "output": "[STACK, STATIC, JNI] true\n"
+        }
+      ]
+    }
+  ]
+}

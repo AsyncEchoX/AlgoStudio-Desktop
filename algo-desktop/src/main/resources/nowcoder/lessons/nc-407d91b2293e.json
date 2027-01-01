@@ -1,0 +1,324 @@
+{
+  "prompt": "一场活动共有十个名额，页面需要同时展示空闲数和已用数。用什么锁才能避免显示相互矛盾的数据？简短互斥、需要限时等待、多读少写分别怎么选？",
+  "idea": "简单互斥可用 synchronized，正常退出和异常退出都会释放监视器。需要限时或可中断地获取锁、多个条件队列时可选 ReentrantLock，成功获取后在 finally 释放。ReentrantReadWriteLock 允许多个读者并行、写者独占，适合读操作较长且能够抵消管理成本的情况。",
+  "proof": "如果值简单、写入罕见，还可评估 StampedLock。乐观读先取得校验标记，再把字段复制到局部变量，最后验证。若期间有人获取过写锁，局部变量可能分别来自两个时刻，必须放弃整份临时结果，加读锁重新读取。",
+  "complexity": "乐观读阶段不持有读锁，验证前不要执行依赖数据一致性的操作，尤其不能用可能过期的长度去访问可变数组。StampedLock 不可重入。所有修改必须遵循同一锁协议。若数据可以组织成不可变快照，也可通过一个安全发布的引用整体替换。",
+  "boundary": "Java 在同一线程中把写入精确插入两次读取之间。输入原空闲数 0 到 10 和本次预订数，预订数不能超过空闲数。负一表示完全不加写锁，零表示拿过写锁但值未改变。第一行只为回放展示临时值与校验结果，第二行才是允许对外展示的数据。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/StampedLock.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.locks.StampedLock;\n\npublic class Main {\n    static final class Slots {\n        int free, used;\n        Slots(int free) {\n            this.free = free;\n            this.used = 10 - free;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int free = in.nextInt(), take = in.nextInt();\n        if (free < 0 || free > 10 || take < -1 || take > free)\n            throw new IllegalArgumentException();\n        Slots slots = new Slots(free);\n        StampedLock lock = new StampedLock();\n        long stamp = lock.tryOptimisticRead();\n        int seenFree = slots.free;\n        if (take >= 0) {\n            long writer = lock.writeLock();\n            try {\n                slots.free -= take;\n                slots.used += take;\n            } finally {\n                lock.unlockWrite(writer);\n            }\n        }\n        int seenUsed = slots.used;\n        boolean valid = lock.validate(stamp);\n        System.out.println(seenFree + \" \" + seenUsed + \" \" + valid);\n        if (!valid) {\n            long reader = lock.readLock();\n            try {\n                seenFree = slots.free;\n                seenUsed = slots.used;\n            } finally {\n                lock.unlockRead(reader);\n            }\n        }\n        System.out.println(seenFree + \" \" + seenUsed);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "读入一次预订",
+          "text": "起初空闲八个名额，中途将有三人完成预订。",
+          "picture": {
+            "caption": "输入条件",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "原空闲",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "新增预订",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "建立初始关系",
+          "text": "已用数为总量十减空闲八。两项放在一起才是完整的快照。",
+          "picture": {
+            "caption": "初值总和为十",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "空闲",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "已用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "获取乐观读标记",
+          "text": "当前没有写者，取得非零标记。它供稍后校验，不会阻止别人获取写锁。",
+          "picture": {
+            "caption": "先记版本",
+            "cards": [
+              {
+                "value": "有效",
+                "detail": "标记",
+                "active": true
+              },
+              {
+                "value": "否",
+                "detail": "持有读锁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "读第一项",
+          "text": "暂存空闲八，不把它直接提交给页面。",
+          "picture": {
+            "caption": "局部数据还不完整",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "临时空闲",
+                "active": true
+              },
+              {
+                "value": "未知",
+                "detail": "临时已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "插入写操作",
+          "text": "乐观读没有独占锁，预订操作能够取得写锁。旧的乐观标记此后无法通过验证。",
+          "picture": {
+            "caption": "写者进入",
+            "cards": [
+              {
+                "value": "独占",
+                "detail": "写锁",
+                "active": true
+              },
+              {
+                "value": "失效",
+                "detail": "旧标记",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "更新空闲数",
+          "text": "从八减三得到五。此时更新只进行了一半。",
+          "picture": {
+            "caption": "写锁保护两个动作",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "空闲",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "更新已用数",
+          "text": "已用数从二变成五，变更后的两项之和重新等于十。",
+          "picture": {
+            "caption": "写操作已完整",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "空闲",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "已用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "退出写入阶段",
+          "text": "finally 正确释放写锁。写锁虽已释放，原来的乐观标记仍然失效。",
+          "picture": {
+            "caption": "旧标记不能复用",
+            "cards": [
+              {
+                "value": "释放",
+                "detail": "写锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "再读第二项",
+          "text": "已用数读到新值五。临时空闲数仍是变更前的八。",
+          "picture": {
+            "caption": "拼出了不存在的快照",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "旧空闲",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "新已用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "验证两次读取",
+          "text": "validate 返回 false。即使预订人数改成零，取得写锁也足以让本次验证失败。",
+          "picture": {
+            "caption": "依据写锁历史判断",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "校验",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "暂存值只供观察",
+          "text": "八加五等于十三，超过总名额。教学程序打印这对值以展示风险，页面不能使用。",
+          "picture": {
+            "caption": "不能对外提交",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "临时总和",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "真实总量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "退回受保护的读",
+          "text": "取得读锁后，遵守同一把锁的写者暂时无法修改两项。",
+          "picture": {
+            "caption": "重读时排除写入",
+            "cards": [
+              {
+                "value": "持有",
+                "detail": "读锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "重新读取全部字段",
+          "text": "放弃旧空闲数八，把两个局部值重写为五和五。",
+          "picture": {
+            "caption": "一致的读取区间",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "空闲",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "已用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "释放读锁",
+          "text": "读出的两个整数已经复制到局部变量，可以在锁外格式化显示。",
+          "picture": {
+            "caption": "尽早释放",
+            "cards": [
+              {
+                "value": "释放",
+                "detail": "读锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "验证最终数据",
+          "text": "五加五等于十，业务约束满足。把输入改成 8 和负一，就能看到乐观读直接成功。",
+          "picture": {
+            "caption": "可提交给页面",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "空闲",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "已用",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 3\n",
+          "output": "8 5 false\n5 5\n"
+        },
+        {
+          "input": "8 -1\n",
+          "output": "8 2 true\n8 2\n"
+        },
+        {
+          "input": "8 0\n",
+          "output": "8 2 false\n8 2\n"
+        },
+        {
+          "input": "10 10\n",
+          "output": "10 10 false\n0 10\n"
+        },
+        {
+          "input": "0 -1\n",
+          "output": "0 10 true\n0 10\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "0 10 false\n0 10\n"
+        }
+      ]
+    }
+  ]
+}

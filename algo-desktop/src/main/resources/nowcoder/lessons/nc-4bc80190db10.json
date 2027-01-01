@@ -1,0 +1,192 @@
+{
+  "prompt": "输入两个单词，用 String、StringBuilder 和 StringBuffer 各做一次拼接。先前保存的别名还看得见旧内容吗？在追加前取得的字符串快照又会怎样？",
+  "idea": "String 的内容创建后不再改变。把拼接结果赋回变量会改变变量所指的字符串。StringBuilder 和 StringBuffer 都能在原对象上追加内容，因此其他持有相同引用的变量也能看到变化。",
+  "proof": "构建器的 toString 返回当时字符内容的 String 表示。后续追加不会改写已取得的字符串。这里用同样的输入分别观察不可变文本、可变对象的别名和只读快照。",
+  "complexity": "固定文本、键名或对外返回的结果适合用 String。单线程反复追加通常用 StringBuilder。共享同一个字符缓冲区且需要方法级同步时再考虑 StringBuffer，跨多次调用仍需单独维护整体一致性。",
+  "boundary": "不要仅凭一个加号判断性能。编译器可以优化简单拼接，反复增长的循环才需要重点关注重复复制。两个构建器的 equals 沿用对象身份语义，按文本比较时可先转为 String。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StringBuilder.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String text = in.next(), suffix = in.next();\n        String old = text;\n        var builder = new StringBuilder(text);\n        var builderAlias = builder;\n        var buffer = new StringBuffer(text);\n        var bufferAlias = buffer;\n        String snapshot = builder.toString();\n        text = text + suffix;\n        builder.append(suffix);\n        buffer.append(suffix);\n        System.out.println(\"string \" + old + \" \" + text);\n        System.out.println(\"builder \" + builderAlias + \" \" + (builder == builderAlias));\n        System.out.println(\"buffer \" + bufferAlias + \" \" + (buffer == bufferAlias));\n        System.out.println(\"snapshot \" + snapshot);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "留下原始字符串",
+          "text": "输入 tea 和 pot。old 与 text 最初都指向内容 tea。",
+          "picture": {
+            "caption": "改动前",
+            "cards": [
+              {
+                "value": "tea",
+                "detail": "原字符串",
+                "active": true
+              },
+              {
+                "value": "pot",
+                "detail": "待拼接",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "为可变对象保留别名",
+          "text": "两个构建器各有一个对象。每个对象的别名与原变量指向同一实例。",
+          "picture": {
+            "caption": "两组独立的别名",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "Builder",
+                "active": true
+              },
+              {
+                "value": "乙",
+                "detail": "Buffer",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "拍下追加前的内容",
+          "text": "builder.toString 得到内容为 tea 的字符串，作为稍后核对的快照。",
+          "picture": {
+            "caption": "当时的字符序列",
+            "cards": [
+              {
+                "value": "tea",
+                "detail": "快照",
+                "active": true
+              },
+              {
+                "value": "tea",
+                "detail": "构建器",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "把新字符串赋回变量",
+          "text": "text 改为 teapot，old 仍然指向内容为 tea 的原字符串。",
+          "picture": {
+            "caption": "两个字符串变量",
+            "cards": [
+              {
+                "value": "tea",
+                "detail": "old",
+                "active": false
+              },
+              {
+                "value": "teapot",
+                "detail": "text",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "在构建器上追加",
+          "text": "builder 直接改变甲的内容，builderAlias 通过甲也能看到 teapot。",
+          "picture": {
+            "caption": "两个名字对应同一实例",
+            "cards": [
+              {
+                "value": "teapot",
+                "detail": "builder",
+                "active": true
+              },
+              {
+                "value": "teapot",
+                "detail": "别名",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "在缓冲区上追加",
+          "text": "StringBuffer 的追加同样影响其别名。本例没有共享线程，两种可变类型得到相同文本。",
+          "picture": {
+            "caption": "另一个可变实例",
+            "cards": [
+              {
+                "value": "teapot",
+                "detail": "buffer",
+                "active": true
+              },
+              {
+                "value": "teapot",
+                "detail": "别名",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "核对对象身份",
+          "text": "两个可变对象分别和各自别名比较，结果都是 true。",
+          "picture": {
+            "caption": "各组别名始终相等",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "Builder",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "Buffer",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "读取旧快照",
+          "text": "原快照仍为 tea，后续的 append 没有改写它。",
+          "picture": {
+            "caption": "可变对象与快照分离",
+            "cards": [
+              {
+                "value": "teapot",
+                "detail": "当前内容",
+                "active": false
+              },
+              {
+                "value": "tea",
+                "detail": "旧快照",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "tea pot\n",
+          "output": "string tea teapot\nbuilder teapot true\nbuffer teapot true\nsnapshot tea\n"
+        },
+        {
+          "input": "go go\n",
+          "output": "string go gogo\nbuilder gogo true\nbuffer gogo true\nsnapshot go\n"
+        },
+        {
+          "input": "20 26\n",
+          "output": "string 20 2026\nbuilder 2026 true\nbuffer 2026 true\nsnapshot 20\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+{
+  "prompt": "配置缓存允许多个查询并行，更新时要求独占。已有读者时还能再读或写吗？写者更新完后怎样继续读取刚写的版本，避免中间插入其他更新？",
+  "idea": "ReentrantReadWriteLock 的读锁允许不同读者共享，写锁与其他线程的读、写都互斥。写者可以在保留写锁的同时获取读锁，再释放写锁完成降级，从而让其他读者进入并继续排斥其他写者。",
+  "proof": "主线程持读锁时，请后台分别试读、试写。再改由主线程持写锁，重复两个探测。最后主线程带着读锁退出写入阶段，后台只能与它共享读取。探测均采用非阻塞方式。",
+  "complexity": "读多写少而单次读取有一定工作量时，读写锁可能提高并发度。对很短的读操作或频繁写入，维护读者计数和竞争的代价可能抵消收益，应与普通互斥锁对照。",
+  "boundary": "该实现不支持持有读锁直接升级为写锁。应先释放读锁，取得写锁后重新检查前提。验证互斥需使用另一个线程，否则同一写者能够重入或获取读锁，会把结果看错。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantReadWriteLock.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.locks.*;\n\npublic class Main {\n    static boolean probe(ExecutorService pool, Lock requested) throws Exception {\n        return pool.submit(() -> {\n            if (!requested.tryLock()) return false;\n            try {\n                return true;\n            } finally {\n                requested.unlock();\n            }\n        }).get(3, TimeUnit.SECONDS);\n    }\n\n    public static void main(String[] args) throws Exception {\n        var rw = new ReentrantReadWriteLock();\n        var read = rw.readLock();\n        var write = rw.writeLock();\n        int version = 1;\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            read.lock();\n            try {\n                System.out.println(probe(pool, read) + \" \" + probe(pool, write));\n                boolean upgraded = write.tryLock();\n                try {\n                    System.out.println(upgraded);\n                } finally {\n                    if (upgraded) write.unlock();\n                }\n            } finally {\n                read.unlock();\n            }\n            write.lock();\n            try {\n                version++;\n                System.out.println(probe(pool, read) + \" \" + probe(pool, write));\n                read.lock();\n            } finally {\n                write.unlock();\n            }\n            try {\n                System.out.println(probe(pool, read) + \" \" + probe(pool, write));\n                System.out.println(version);\n            } finally {\n                read.unlock();\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "同一个对象提供两种锁",
+          "text": "两个锁视图协调的是同一份状态。缓存版本初始为 1。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "读者",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "写者",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "主线程开始读",
+          "text": "主线程取得读锁，用它保护接下来的读取阶段。",
+          "picture": {
+            "caption": "已有一名读者",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "读者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "另一个线程分别尝试",
+          "text": "后台能获得读锁并释放，随后尝试写锁则失败，第一行打印 true false。",
+          "picture": {
+            "caption": "读读共享，读写互斥",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "再读",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "尝试写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "原读者尝试直接升级",
+          "text": "主线程还持有读锁，写锁的立即尝试失败。用阻塞方式等待升级可能一直等自己。",
+          "picture": {
+            "caption": "本实现不支持直接升级",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "升级成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "先退出读取阶段",
+          "text": "主线程释放读锁。若更新依据来自先前读取，取得写锁后应重新核对。",
+          "picture": {
+            "caption": "读者清空",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "读者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "获得独占写锁",
+          "text": "主线程单独进入更新阶段，把版本从 1 提升到 2。",
+          "picture": {
+            "caption": "更新配置",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "写者",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "后台无法读写",
+          "text": "另一个线程分别尝试读锁和写锁，均立即失败。",
+          "picture": {
+            "caption": "写读与写写均互斥",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "再读",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "再写",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "写者先取得读锁",
+          "text": "主线程以写者身份补上一把读锁，尚未释放写锁。",
+          "picture": {
+            "caption": "两种身份重叠",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "写者",
+                "active": true
+              },
+              {
+                "value": "主线程",
+                "detail": "读者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "再释放写锁",
+          "text": "此时主线程保留读锁，另一个写者无法在交接过程中插入修改。",
+          "picture": {
+            "caption": "降级完成",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "写者",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "读者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "再验证访问权限",
+          "text": "后台可以进入读取，但依然无法写入。",
+          "picture": {
+            "caption": "降级后的共享读取",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "再读",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "尝试写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "读取刚写出的版本",
+          "text": "主线程在读锁保护下读到 2。",
+          "picture": {
+            "caption": "本次更新可见",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "释放最后一把读锁",
+          "text": "至此主线程退出读取阶段，写者也有机会再次进入。",
+          "picture": {
+            "caption": "最终状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "读者",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "写者",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true false\nfalse\nfalse false\ntrue false\n2\n"
+        }
+      ]
+    }
+  ]
+}

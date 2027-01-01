@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 import static cn.algostudio.desktop.Fx.*;
 
 public final class AlgoStudio extends Application {
-    enum ScreenMode { LEARN, INTERVIEW, LAB, COMPARE, PLAN }
+    enum ScreenMode { LEARN, INTERVIEW, COMPANIES, LAB, COMPARE, PLAN }
     private final LinkedHashMap<String,Tab> tabs=new LinkedHashMap<>();
     private final EnumMap<ScreenMode,Button> choices=new EnumMap<>(ScreenMode.class);
     private TabPane documents;
@@ -69,6 +69,7 @@ public final class AlgoStudio extends Application {
     Comparison comparison;
     Planner plan;
     InterviewView interview;
+    CompanyView companiesView;
     private long lastTime=System.nanoTime();
     private long carryNanos;
     private boolean recovery;
@@ -198,6 +199,8 @@ public final class AlgoStudio extends Application {
         var learn=nav("book","算法学习",ScreenMode.LEARN);
         var lessons=id(nav("note","面试讲解",ScreenMode.INTERVIEW),"nav-interview");
         hint(lessons,"Java 后端手写、SQL 查询与双样例判题、事务和面试追问");
+        var companies=id(nav("chart","公司题单",ScreenMode.COMPANIES),"nav-companies");
+        hint(companies,"CodeTop 公司榜与牛客面经中的编程题、智力题和专项问答");
         var laboratory=nav("code","代码实验室",ScreenMode.LAB);
         var compare=nav("compare","算法对比",ScreenMode.COMPARE);
         var planner=nav("calendar","学习计划",ScreenMode.PLAN);
@@ -218,11 +221,14 @@ public final class AlgoStudio extends Application {
                 item("切换全屏    F11",this::fullscreen),item("还原默认布局",this::resetLayout),
                 new SeparatorMenuItem(),item("备份学习数据为 JSON…",this::backup),item("从 JSON 恢复…",this::restore),
                 item("导出笔记为 Markdown…",this::exportNotes),new SeparatorMenuItem(),item("快捷键与本地数据",this::about));
-        var box=style(row(5,brand,sidebarToggle,learn,lessons,laboratory,compare,planner,spacer(),languageMenu,theme,config),"topbar");
+        var box=style(row(5,brand,sidebarToggle,learn,lessons,companies,laboratory,compare,planner,spacer(),languageMenu,theme,config),"topbar");
         box.widthProperty().addListener((o,a,b)->{
-            boolean compact=b.doubleValue()<1180;
-            show(brand,b.doubleValue()>=975);
-            for(var c:choices.values()) c.setContentDisplay(compact?ContentDisplay.TEXT_ONLY:ContentDisplay.LEFT);
+            boolean compact=b.doubleValue()<1290;
+            show(brand,b.doubleValue()>=1090);
+            for(var c:choices.values()){
+                c.setContentDisplay(compact?ContentDisplay.TEXT_ONLY:ContentDisplay.LEFT);
+                c.setStyle(b.doubleValue()<955?"-fx-padding:5 6;":"");
+            }
         });
         return box;
     }
@@ -261,6 +267,7 @@ public final class AlgoStudio extends Application {
         if(lab!=null){lab.setLight(light);lab.setReduced(reduced);lab.setFontSize(fontSize);}
         if(comparison!=null)comparison.theme();
         if(interview!=null)interview.theme();
+        if(companiesView!=null)companiesView.theme();
     }
     void toggleTheme(){setTheme(light?"黑色":"白色");}
     Lesson course(String id){return Catalog.get(id,language);}
@@ -300,7 +307,13 @@ public final class AlgoStudio extends Application {
         } finally {languageMenu.setValue(languageName());changing=false;}
     }
     private void resize(int delta){fontSize=Math.clamp(fontSize+delta,10,30);store.put("prefs","font",fontSize);applyTheme();toast("代码字体  "+fontSize+" px");}
-    private void updateFooter(){
+    void updateFooter(){
+        if(screen==ScreenMode.COMPANIES){
+            runtime.setText(companiesView.source());
+            count.setText(companiesView.count());
+            hint(count,companiesView.countHint());
+            return;
+        }
         if(screen==ScreenMode.INTERVIEW){
             runtime.setText("Java 8+  ·  MySQL 8  ·  SQLite 判题");
             count.setText(InterviewLesson.all().size()+" 讲");
@@ -319,6 +332,7 @@ public final class AlgoStudio extends Application {
     }
     private void resetLayout(){
         if(interview!=null)interview.resetLayout();
+        if(companiesView!=null)companiesView.resetLayout();
         navManual=false;store.put("prefs","navManual",false);store.put("prefs","navHidden",false);
         setSidebarHidden(false);learn.setDividerPositions(.18);fitSidebar(root.getWidth());
         for(Tab t:tabs.values())((StudyView)t.getUserData()).resetLayout();
@@ -326,6 +340,7 @@ public final class AlgoStudio extends Application {
         navPosition=.18;toast("已还原面板布局");
     }
     void toggleSidebar(){
+        if(screen==ScreenMode.COMPANIES){companiesView.toggleSidebar();return;}
         if(screen==ScreenMode.INTERVIEW){interview.toggleSidebar();return;}
         if(presenting)return;
         navManual=true;
@@ -372,21 +387,27 @@ public final class AlgoStudio extends Application {
         present(false);if(window.isFullScreen())window.setFullScreen(false);
     }
     void switchTo(ScreenMode target){
+        if(target==ScreenMode.COMPANIES&&companiesView==null){
+            try{companiesView=new CompanyView(this,CompanyRanking.load());}
+            catch(RuntimeException e){toast("无法加载公司题单。"+clean(e));return;}
+        }
         if(target!=ScreenMode.LEARN)leavePresentation();
         if(screen!=target){
             account();
             if(current()!=null)current().pause();
             if(comparison!=null)comparison.pause();
             if(interview!=null)interview.suspend();
+            if(companiesView!=null)companiesView.suspend();
         }
         screen=target;
         for(var c:choices.entrySet()){
             c.getValue().getStyleClass().remove("active");if(c.getKey()==target)c.getValue().getStyleClass().add("active");
         }
-        sidebarToggle.setDisable(target!=ScreenMode.LEARN&&target!=ScreenMode.INTERVIEW);
-        show(languageMenu,target!=ScreenMode.INTERVIEW);
+        sidebarToggle.setDisable(target!=ScreenMode.LEARN&&target!=ScreenMode.INTERVIEW&&target!=ScreenMode.COMPANIES);
+        show(languageMenu,target!=ScreenMode.INTERVIEW&&target!=ScreenMode.COMPANIES);
         switch(target){
             case LEARN -> {root.setCenter(learn);if(!initializing)sidebar.refresh();}
+            case COMPANIES -> {root.setCenter(companiesView);companiesView.reveal();}
             case INTERVIEW -> {
                 if(interview==null)interview=new InterviewView(this);
                 root.setCenter(interview);
@@ -516,7 +537,7 @@ public final class AlgoStudio extends Application {
     void openTutorial(Tutorial article){
         openWeb(article.url(),"代码随想录");
     }
-    private void openWeb(String url,String name){
+    void openWeb(String url,String name){
         try {getHostServices().showDocument(url);toast("已请求打开"+name+"网页，访问网页需要联网。右键可复制链接。");}
         catch(Exception e){toast("无法启动浏览器，请右键复制链接。");}
     }
@@ -592,6 +613,7 @@ public final class AlgoStudio extends Application {
             switch(code){
                 case F -> {leavePresentation();if(screen==ScreenMode.LAB)lab.editor().find();
                     else if(screen==ScreenMode.INTERVIEW)interview.find();
+                    else if(screen==ScreenMode.COMPANIES)companiesView.find();
                     else if(screen==ScreenMode.LEARN&&s!=null&&s.writing())s.practice.editor.find();
                     else {switchTo(ScreenMode.LEARN);if(navHidden)toggleSidebar();sidebar.focusSearch();}}
                 case S -> saveNow();
@@ -604,6 +626,7 @@ public final class AlgoStudio extends Application {
                     s.watch.toggleInspector();
                 }
                 case ENTER -> {if(screen==ScreenMode.INTERVIEW)interview.runSql();
+                    else if(screen==ScreenMode.COMPANIES)companiesView.keys(e);
                     else if(screen==ScreenMode.LAB)lab.run();else if(screen==ScreenMode.LEARN&&s!=null){if(s.writing())s.practice.run();else if(s.dock.active())s.dock.submit();else s.runInput(s.input);}
                         else if(screen==ScreenMode.COMPARE)comparison.reset();}
                 case O -> openSource();
@@ -614,6 +637,7 @@ public final class AlgoStudio extends Application {
             e.consume();return;
         }
         if(screen==ScreenMode.INTERVIEW){interview.keys(e);return;}
+        if(screen==ScreenMode.COMPANIES){companiesView.keys(e);return;}
         if(screen==ScreenMode.LAB){
             switch(code){
                 case F7 -> lab.stepInto();
@@ -683,7 +707,8 @@ public final class AlgoStudio extends Application {
         write("导出 "+language.label()+" 源文件",language.extension(),sourceName(language,text),text);
     }
     private void exportCurrent(){
-        if(screen==ScreenMode.INTERVIEW){
+        if(screen==ScreenMode.COMPANIES)companiesView.export();
+        else if(screen==ScreenMode.INTERVIEW){
             var lesson=interview.lesson();
             write("导出面试讲解代码",lesson.sql()?"sql":"java",lesson.fileName(),interview.exportText());
         }else if(screen==ScreenMode.LAB)exportSource(lab.editor().getCode());
@@ -699,7 +724,7 @@ public final class AlgoStudio extends Application {
         }
         write("导出算法笔记","md","AlgoStudio-笔记.md",text.toString());
     }
-    private void write(String title,String ext,String name,String contents){
+    void write(String title,String ext,String name,String contents){
         var f=files(title,ext,name).showSaveDialog(window);if(f==null)return;
         workers.submit(()->{
             try{
@@ -718,6 +743,7 @@ public final class AlgoStudio extends Application {
         saveAll();restoring=true;root.setDisable(true);
         if(current()!=null)current().pause();
         if(interview!=null)interview.suspend();
+        if(companiesView!=null)companiesView.suspend();
         workers.submit(()->{
             try{
                 store.restore(f.toPath());
@@ -725,7 +751,7 @@ public final class AlgoStudio extends Application {
                     initializing=true;
                     if(lab!=null)lab.close();if(comparison!=null)comparison.close();
                     for(Tab tab:tabs.values())((StudyView)tab.getUserData()).abandon();
-                    tabs.clear();documents.getTabs().clear();lab=null;comparison=null;plan=null;interview=null;navHidden=false;
+                    tabs.clear();documents.getTabs().clear();lab=null;comparison=null;plan=null;interview=null;companiesView=null;navHidden=false;
                     screen=ScreenMode.LEARN;restoring=false;store.put("prefs","running",true);
                     setup();root.setDisable(false);toast("已恢复学习数据，旧数据安全副本在本地数据目录。");
                 });
@@ -748,6 +774,7 @@ public final class AlgoStudio extends Application {
         if(store==null||closing)return;
         saveClock.stop();pulse.stop();account();saveAll();closing=true;
         if(interview!=null)interview.suspend();
+        if(companiesView!=null)companiesView.suspend();
         for(Tab t:tabs.values())((StudyView)t.getUserData()).close();
         if(lab!=null)lab.close();if(comparison!=null)comparison.close();
         workers.shutdownNow();store.put("prefs","running",false);store.close();

@@ -1,0 +1,255 @@
+{
+  "prompt": "一个 Redis Hash 有很多字段，部分值还是很长的文本。怎样找到这种大键，判断该拆分字段还是压缩值，并在迁移期间继续提供读取？",
+  "idea": "先按分片低速扫描，redis-cli --bigkeys 帮助找成员多的集合，--memkeys 或 MEMORY USAGE 估算内存，结合 HLEN 和采样值长度区分字段多与单值过大。再对照网络带宽和慢命令。内存大小、整体读取耗时和访问频率要分开看，不存在通用的安全字节阈值。",
+  "proof": "字段多就按字段散列成多个独立键，避免所有桶落到同一个槽。大文本可只压缩单个字段，保留编码标志，短值不划算就原样保存。迁移时先记录增量，再用 HSCAN 分批搬迁，按版本幂等回放更新及删除。追平后抽样比对，逐步切读，保留回退期再用 UNLINK 清理旧键。",
+  "complexity": "输入正桶数和多组无空格的“字段 值”，同名以最后一次为准。演示执行真实压缩、分桶、解压和逐字节校验，输出字段、桶号、原始字节数、格式与校验结果，最后一行列出各桶元素数。固定压缩配置下处理成本随输入总字节量增长，原始数据占 L 字节，示例为校验保留全量，空间 O(L + B)，B 为桶数。",
+  "boundary": "演示没有连接 Redis，字节数只计算 UTF-8 载荷，实际内存还包括对象和索引开销。压缩会占用 CPU，且单个超大字段不会因分桶自动变小。在线迁移要限速，处理扫描重复和并发修改，避免一次取出整个大集合或直接同步删除。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/memory-usage/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.io.*;\nimport java.util.zip.*;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    record Value(boolean zipped, byte[] bytes) {}\n\n    static Value pack(byte[] raw) throws IOException {\n        var buffer = new ByteArrayOutputStream();\n        try (var zip = new DeflaterOutputStream(buffer)) {\n            zip.write(raw);\n        }\n        byte[] encoded = buffer.toByteArray();\n        if (encoded.length < raw.length) return new Value(true, encoded);\n        return new Value(false, raw);\n    }\n\n    static byte[] unpack(Value value) throws IOException {\n        if (!value.zipped()) return value.bytes();\n        var source = new ByteArrayInputStream(value.bytes());\n        try (var zip = new InflaterInputStream(source)) {\n            return zip.readAllBytes();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        var old = new LinkedHashMap<String, String>();\n        while (in.hasNext()) old.put(in.next(), in.next());\n        var buckets = new ArrayList<Map<String, Value>>();\n        for (int i = 0; i < n; i++) buckets.add(new HashMap<>());\n        for (var entry : old.entrySet()) {\n            String field = entry.getKey();\n            byte[] raw = entry.getValue().getBytes(StandardCharsets.UTF_8);\n            int b = Math.floorMod(field.hashCode(), n);\n            buckets.get(b).put(field, pack(raw));\n            Value saved = buckets.get(b).get(field);\n            boolean same = Arrays.equals(raw, unpack(saved));\n            System.out.println(field + \" \" + b + \" \" + raw.length + \" \"\n                + (saved.zipped() ? \"DEFLATE\" : \"RAW\") + \" \" + same);\n        }\n        var sizes = new StringBuilder(\"SIZES\");\n        for (var bucket : buckets) sizes.append(\" \").append(bucket.size());\n        System.out.println(sizes);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 31,
+          "title": "先确认字段数量",
+          "text": "第一组含三个字段，a 是重复文本，b 是很短的英文，c 是两个汉字。",
+          "picture": {
+            "caption": "先确认字段数量",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "字段数",
+                "active": true
+              },
+              {
+                "value": "a",
+                "detail": "长文本",
+                "active": false
+              },
+              {
+                "value": "b、c",
+                "detail": "短文本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "建立三个独立桶",
+          "text": "将来线上用三个不同的 Redis 键承载。示例用 Map 模拟每个桶的字段集合。",
+          "picture": {
+            "caption": "建立三个独立桶",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "桶 0",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "桶 1",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "桶 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "按字节估算值大小",
+          "text": "a 的内容为 64 个相同的 ASCII 字符。对 c 要计 UTF-8 字节数，两个汉字共占 6 字节。",
+          "picture": {
+            "caption": "按字节估算值大小",
+            "cards": [
+              {
+                "value": "64",
+                "detail": "a 字节数",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "c 字节数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "选择稳定位置",
+          "text": "a 的 Java 字符串哈希值为 97，除以 3 余 1。读写双方都要使用同一个分桶规则。",
+          "picture": {
+            "caption": "选择稳定位置",
+            "cards": [
+              {
+                "value": "97",
+                "detail": "哈希值",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "目标桶",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "压缩单个字段",
+          "text": "将原始字节写入压缩流，关闭流后才取得完整载荷，不需要把整张表打成一个压缩包。",
+          "picture": {
+            "caption": "压缩单个字段",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "压缩对象",
+                "active": true
+              },
+              {
+                "value": "64",
+                "detail": "原始字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "比较压缩收益",
+          "text": "a 压缩后更短，记录 DEFLATE 标志。b 和 c 压缩反而更长，保存原始字节。",
+          "picture": {
+            "caption": "比较压缩收益",
+            "cards": [
+              {
+                "value": "DEFLATE",
+                "detail": "字段 a",
+                "active": true
+              },
+              {
+                "value": "RAW",
+                "detail": "字段 b",
+                "active": false
+              },
+              {
+                "value": "RAW",
+                "detail": "字段 c",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "写入一个桶",
+          "text": "以原字段名存入目标桶。后续单字段更新只需重算该字段的编码。",
+          "picture": {
+            "caption": "写入一个桶",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "桶号",
+                "active": true
+              },
+              {
+                "value": "a",
+                "detail": "字段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "根据标志读取",
+          "text": "a 需要解压才能恢复。b 和 c 直接返回未压缩字节。",
+          "picture": {
+            "caption": "根据标志读取",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "执行解压",
+                "active": true
+              },
+              {
+                "value": "b、c",
+                "detail": "原样返回",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "逐字节核对",
+          "text": "Arrays.equals 检查读出的值与原始字节是否一致。压缩率不能代替内容正确性。",
+          "picture": {
+            "caption": "逐字节核对",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "校验结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "检查分桶结果",
+          "text": "b 进入桶 2，c 进入桶 0。每个桶恰有一个字段，实际数据还要对照各桶的字节量。",
+          "picture": {
+            "caption": "检查分桶结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "桶 0",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "桶 1",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "桶 2",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 a xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx b Hi c 中文\n",
+          "output": "a 1 64 DEFLATE true\nb 2 2 RAW true\nc 0 6 RAW true\nSIZES 1 1 1\n"
+        },
+        {
+          "input": "2 a first a xy c ok\n",
+          "output": "a 1 2 RAW true\nc 1 2 RAW true\nSIZES 0 2\n"
+        },
+        {
+          "input": "1 z 字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字\n",
+          "output": "z 0 120 DEFLATE true\nSIZES 1\n"
+        },
+        {
+          "input": "3\n",
+          "output": "SIZES 0 0 0\n"
+        },
+        {
+          "input": "2 b hello\n",
+          "output": "b 0 5 RAW true\nSIZES 1 0\n"
+        }
+      ]
+    }
+  ]
+}

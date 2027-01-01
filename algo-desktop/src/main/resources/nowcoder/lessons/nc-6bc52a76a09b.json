@@ -1,0 +1,242 @@
+{
+  "prompt": "实现首页搜索框时，怎样让联想词和输入同步？本例用 Java 回放前端事件。首行输入防抖毫秒数 d 和事件数 n，接着是时间与输入词，减号表示清空。输入时间不递减。最后是非负词典大小 m 和 m 组「词 条目数」。词唯一且不含空格，返回匹配前缀的前三个词，按条目数降序、同分按字典序。每次有效发出请求时输出 SEND 和版本。最终展示时输出 SHOW、版本和逗号分隔的建议，空集用减号。演示规定奇数版本延迟 300 毫秒，偶数版本延迟 30 毫秒。",
+  "idea": "输入立刻递增版本并清空旧建议。为非空词设置计时器，只让仍为最新版本的定时事件发请求，回复时再校验一次版本。优先队列把输入、定时到期、回复按时间排序，同一时刻先处理全部输入，再处理定时与回复。词典采用有序映射，从前缀的下界开始扫，按热度维护至多三项。",
+  "proof": "若一次输入被替代，旧计时器过期时版本已落后，未发出的请求会被省掉。已在路上的请求即使无法取消，旧回复也无法通过第二次校验。用户从 a 改成 ab 再改回 a 时，第一次的 a 和最后一次仍有不同版本号。",
+  "complexity": "共 O(n) 个事件，调度 O(n log(n+1))。词典构建 O(m log(m+1))。一次有效回复访问 O(log(m+1)+匹配词数) 个节点，另计字符串比较。额外空间 O(n+m)。大词典可用前缀索引预存热门候选。",
+  "boundary": "事件数和词条数各至多 1 万，时间和延迟取 0 至 10⁹ 毫秒。真实界面在中文合成结束时再请求，处理键盘选择、焦点、无结果及失败状态，按文本渲染建议。可取消旧请求以节省资源，结果写入仍需核对版本。清空会让旧回复失效，本例不额外打印清空事件。没有发出任何请求时输出 EMPTY。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Event(long at, int type, int rev, String word) {}\n\n    static String suggestions(TreeMap<String, Integer> dict, String prefix) {\n        var best = new ArrayList<Map.Entry<String, Integer>>();\n        var byRank = Map.Entry.<String, Integer>comparingByValue()\n                .reversed().thenComparing(Map.Entry.comparingByKey());\n        for (var entry : dict.tailMap(prefix).entrySet()) {\n            if (!entry.getKey().startsWith(prefix)) break;\n            best.add(entry);\n            best.sort(byRank);\n            if (best.size() > 3) best.remove(3);\n        }\n        return best.isEmpty() ? \"-\" : String.join(\",\",\n                best.stream().map(Map.Entry::getKey).toList());\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        long delay = in.nextLong();\n        int n = in.nextInt();\n        var events = new PriorityQueue<>(Comparator.comparingLong(Event::at)\n                .thenComparingInt(Event::type).thenComparingInt(Event::rev));\n        for (int i = 1; i <= n; i++)\n            events.add(new Event(in.nextLong(), 0, i, in.next()));\n        int m = in.nextInt();\n        var dict = new TreeMap<String, Integer>();\n        for (int i = 0; i < m; i++) dict.put(in.next(), in.nextInt());\n        int active = 0, sent = 0;\n        while (!events.isEmpty()) {\n            Event e = events.remove();\n            if (e.type() == 0) {\n                active = e.rev();\n                if (!e.word().equals(\"-\"))\n                    events.add(new Event(e.at() + delay, 1, active, e.word()));\n            } else if (e.rev() != active) {\n                continue;\n            } else if (e.type() == 1) {\n                sent++;\n                System.out.println(\"SEND \" + active);\n                long latency = active % 2 == 1 ? 300 : 30;\n                events.add(new Event(e.at() + latency, 2, active, e.word()));\n            } else {\n                String words = suggestions(dict, e.word());\n                System.out.println(\"SHOW \" + active + \" \" + words);\n            }\n        }\n        if (sent == 0) System.out.println(\"EMPTY\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 25,
+          "title": "按逻辑时间回放",
+          "text": "防抖 100 毫秒，0 毫秒输入 a，120 毫秒输入 ab。",
+          "picture": {
+            "caption": "按逻辑时间回放",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "输入 a",
+                "active": true
+              },
+              {
+                "value": "120",
+                "detail": "输入 ab",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "第一次输入",
+          "text": "当前查询版本为 1，旧建议立即清空。",
+          "picture": {
+            "caption": "第一次输入",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "a",
+                "detail": "前缀",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "留出输入时间",
+          "text": "100 毫秒内没有再次输入，允许发出第一次请求。",
+          "picture": {
+            "caption": "留出输入时间",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "定时到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "第一次请求",
+          "text": "记录 SEND 1。",
+          "picture": {
+            "caption": "第一次请求",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "版本",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "发出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "排入回复事件",
+          "text": "服务端延迟 300 毫秒，回复时间是 400。",
+          "picture": {
+            "caption": "排入回复事件",
+            "cards": [
+              {
+                "value": "400",
+                "detail": "预计返回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "用户继续输入",
+          "text": "120 毫秒时版本变成 2，旧回复已不能更新界面。",
+          "picture": {
+            "caption": "用户继续输入",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "ab",
+                "detail": "前缀",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "第二次请求",
+          "text": "220 毫秒发出，延迟 30 毫秒，所以比第一次更早返回。",
+          "picture": {
+            "caption": "第二次请求",
+            "cards": [
+              {
+                "value": "220",
+                "detail": "发出",
+                "active": false
+              },
+              {
+                "value": "250",
+                "detail": "返回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "选择最相关的候选",
+          "text": "只保留 ab 开头的词，按条目数排列。",
+          "picture": {
+            "caption": "选择最相关的候选",
+            "cards": [
+              {
+                "value": "abc",
+                "detail": "9 条",
+                "active": true
+              },
+              {
+                "value": "ab",
+                "detail": "4 条",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "展示新结果",
+          "text": "当前版本和回复相等，界面采用 abc,ab。",
+          "picture": {
+            "caption": "展示新结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "显示版本",
+                "active": true
+              },
+              {
+                "value": "abc,ab",
+                "detail": "建议",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "舍弃迟到的旧结果",
+          "text": "400 毫秒时版本 1 的回复到来，界面不再变化。",
+          "picture": {
+            "caption": "舍弃迟到的旧结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "过期回复",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前版本",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "100 2\n0 a\n120 ab\n3\nab 4\nabc 9\nax 50\n",
+          "output": "SEND 1\nSEND 2\nSHOW 2 abc,ab\n"
+        },
+        {
+          "input": "100 2\n0 b\n70 be\n1\nbeer 4\n",
+          "output": "SEND 2\nSHOW 2 beer\n"
+        },
+        {
+          "input": "0 2\n0 a\n0 -\n0\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "100 2\n0 a\n100 b\n0\n",
+          "output": "SEND 2\nSHOW 2 -\n"
+        },
+        {
+          "input": "0 2\n0 a\n300 -\n1\na 5\n",
+          "output": "SEND 1\n"
+        },
+        {
+          "input": "20 3\n0 a\n50 ab\n51 a\n5\nac 2\nad 3\naa 2\nab 2\nabc 2\n",
+          "output": "SEND 1\nSEND 3\nSHOW 3 ad,aa,ab\n"
+        },
+        {
+          "input": "0 1\n0 牛\n2\n牛客 8\n牛奶 7\n",
+          "output": "SEND 1\nSHOW 1 牛客,牛奶\n"
+        },
+        {
+          "input": "0 0\n0\n",
+          "output": "EMPTY\n"
+        }
+      ]
+    }
+  ]
+}

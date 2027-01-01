@@ -1,0 +1,300 @@
+{
+  "prompt": "用 IM 的消息撤回需求举例，你会怎样从一句业务描述写出能执行、能判定的测试用例？假定只允许发送者在 W 秒内撤回，恰好 W 秒也有效。成功后最多产生一次撤回通知。如何覆盖越界、重试和多端重复操作？",
+  "idea": "先补齐规则。只讨论已存在的消息，发送者均为 alice，时间以服务端收到请求时的消息年龄为准。先判断操作者，非发送者返回 DENIED。本人对已撤回消息重试返回 REPEAT，即使已经超时。本人的首次请求在期限内返回 OK，超过期限返回 EXPIRED。失败不能改变消息或新增通知。",
+  "proof": "按操作者、初始状态和时间分组。取 W−1、W、W+1 三个年龄分别测试不同的原始消息，再对同一条消息重复操作。记录前置数据、操作顺序、预期返回值、双方可见状态和通知次数。并发时还要检查多端结果最终一致、离线重连不恢复原文、同一业务通知不会重复生效。",
+  "complexity": "Java 根据规则独立推导预期，再核对离线观察值。首行给正整数 W，每行是消息编号、操作者、非负年龄、实际返回码、实际撤回标志和实际累计通知数。标志用 0 或 1。n 次请求涉及 m 条消息，哈希集合使总期望时间为 O(n)，额外空间 O(m)。",
+  "boundary": "每条消息的样本按服务端顺序排列，初始均未撤回。通知数按异步处理完成后的逻辑通知计。本例即使发现错误，也继续按期望状态推演，便于定位首个偏差。示例不连接真实服务，不能替代并发调度、弱网重试和客户端显示验证。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Observation(String code, int withdrawn, int notifications) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long limit = in.nextLong();\n        Set<String> withdrawn = new HashSet<>();\n        int cases = 0, errors = 0;\n        while (in.hasNext()) {\n            String id = in.next(), actor = in.next();\n            long age = in.nextLong();\n            Observation got = new Observation(in.next(), in.nextInt(), in.nextInt());\n            String code;\n            if (!actor.equals(\"alice\")) code = \"DENIED\";\n            else if (withdrawn.contains(id)) code = \"REPEAT\";\n            else if (age > limit) code = \"EXPIRED\";\n            else {\n                withdrawn.add(id);\n                code = \"OK\";\n            }\n            int flag = withdrawn.contains(id) ? 1 : 0;\n            Observation expected = new Observation(code, flag, flag);\n            cases++;\n            if (!expected.equals(got)) {\n                errors++;\n                System.out.printf(\"case %d %s expected %s %d %d%n\", cases, id, code, flag, flag);\n            }\n        }\n        System.out.printf(\"checked %d mismatches %d%n\", cases, errors);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "给出明确的边界",
+          "text": "W 为 120，先把“以内”解释成包含等号。三条独立消息分别在第 119、120、121 秒操作。",
+          "picture": {
+            "caption": "给出明确的边界",
+            "cards": [
+              {
+                "value": "119",
+                "detail": "边界前",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "恰好到点",
+                "active": true
+              },
+              {
+                "value": "121",
+                "detail": "越界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "分离原始状态与观察值",
+          "text": "测试开始时没有消息被撤回。预期状态单独维护，不能根据被测端的实际输出倒推预期。",
+          "picture": {
+            "caption": "分离原始状态与观察值",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已撤回条数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "执行第一条正常用例",
+          "text": "发送者在第 119 秒撤回消息 a，满足条件。",
+          "picture": {
+            "caption": "执行第一条正常用例",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "消息",
+                "active": false
+              },
+              {
+                "value": "alice",
+                "detail": "发送者",
+                "active": false
+              },
+              {
+                "value": "119",
+                "detail": "年龄",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "记录首次成功",
+          "text": "消息 a 加入集合。后续同一条消息再次请求时，不再产生新通知。",
+          "picture": {
+            "caption": "记录首次成功",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "已撤回",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "通知数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "验证等号",
+          "text": "消息 b 是新的原始消息。120 大于 120 不成立，仍应成功。",
+          "picture": {
+            "caption": "验证等号",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "年龄",
+                "active": true
+              },
+              {
+                "value": "120",
+                "detail": "期限",
+                "active": false
+              },
+              {
+                "value": "OK",
+                "detail": "预期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "观察刚过期的响应",
+          "text": "消息 c 在第 121 秒收到 EXPIRED，观察到的标志和通知数均为零。",
+          "picture": {
+            "caption": "观察刚过期的响应",
+            "cards": [
+              {
+                "value": "121",
+                "detail": "年龄",
+                "active": true
+              },
+              {
+                "value": "EXPIRED",
+                "detail": "实际响应",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "优先检查操作者",
+          "text": "bob 在一秒时请求撤回 d。时间很短也不能代替发送者身份，应保持未撤回。",
+          "picture": {
+            "caption": "优先检查操作者",
+            "cards": [
+              {
+                "value": "bob",
+                "detail": "操作者",
+                "active": true
+              },
+              {
+                "value": "DENIED",
+                "detail": "预期",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "通知",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "测试另一个终端重试",
+          "text": "本人到第 130 秒重试 b。它在期限内已撤回，按约定先返回 REPEAT。",
+          "picture": {
+            "caption": "测试另一个终端重试",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "已撤回",
+                "active": true
+              },
+              {
+                "value": "130",
+                "detail": "当前年龄",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "把副作用写成断言",
+          "text": "首次成功和之后的合法重试都应保留撤回标志一，累计逻辑通知只能有一条。",
+          "picture": {
+            "caption": "把副作用写成断言",
+            "cards": [
+              {
+                "value": "REPEAT",
+                "detail": "返回码",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "标志",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "预期通知",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "捕获只看返回码会漏掉的问题",
+          "text": "最后一条记录的返回码正确，通知数却是二。比较整个记录能识别这次重复生效。",
+          "picture": {
+            "caption": "捕获只看返回码会漏掉的问题",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "预期",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "实际",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "报告第一个偏差",
+          "text": "第五个样本对应消息 b。输出预期三项，拿到观察记录就能复现问题。",
+          "picture": {
+            "caption": "报告第一个偏差",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "用例序号",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "消息编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "汇总测试结果",
+          "text": "共检查五次请求，发现一处不一致。修复后保留这个重试场景作为回归用例。",
+          "picture": {
+            "caption": "汇总测试结果",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "已核对",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "不一致",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "120\na alice 119 OK 1 1\nb alice 120 OK 1 1\nc alice 121 EXPIRED 0 0\nd bob 1 DENIED 0 0\nb alice 130 REPEAT 1 2\n",
+          "output": "case 5 b expected REPEAT 1 1\nchecked 5 mismatches 1\n"
+        },
+        {
+          "input": "10\nx bob 0 DENIED 0 0\nx alice 10 OK 1 1\nx alice 10 REPEAT 1 1\nx bob 11 DENIED 1 1\n",
+          "output": "checked 4 mismatches 0\n"
+        },
+        {
+          "input": "3\na alice 3 EXPIRED 0 0\na alice 4 REPEAT 1 1\n",
+          "output": "case 1 a expected OK 1 1\nchecked 2 mismatches 1\n"
+        },
+        {
+          "input": "5\ny alice 6 OK 1 1\nz bob 10 EXPIRED 0 0\n",
+          "output": "case 1 y expected EXPIRED 0 0\ncase 2 z expected DENIED 0 0\nchecked 2 mismatches 2\n"
+        },
+        {
+          "input": "5\n",
+          "output": "checked 0 mismatches 0\n"
+        }
+      ]
+    }
+  ]
+}

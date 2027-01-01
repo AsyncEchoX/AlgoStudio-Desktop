@@ -1,0 +1,186 @@
+{
+  "prompt": "输入一串整数。首项用于挂载，后续每项是分开执行的一次赋值，每次赋值后都等待一次刷新，最后卸载。父组件 P 把该整数传给同步子组件 C，两者都在模板中使用它。输出简化的钩子顺序以及本轮最终显示的值，重复赋同一值时记录 skip。",
+  "idea": "在 setup 中同步注册钩子。onBeforeMount 时已建立响应式状态，组件的 DOM 还未创建。挂载父组件时会挂载同步子组件，子组件的 onMounted 先执行，父组件的 onMounted 运行时自己的 DOM 已插入父容器。异步子组件的完成时间需要另行处理。",
+  "proof": "父状态变化时，onBeforeUpdate 可检查更新前的 DOM。此例父更新带动子组件的 props 改变，子组件的 onUpdated 早于父组件。如果只关心某次写入后的界面，可在该次写入之后 await nextTick()，避免无条件在 onUpdated 中改状态造成更新循环。",
+  "complexity": "卸载前用 onBeforeUnmount 访问仍可用的实例。子组件卸载、相关响应式作用停止后，父组件才进入 onUnmounted，适合清除手动注册的计时器或外部监听。一次同步批量修改不保证触发多轮更新钩子。",
+  "boundary": "Java 用递归展示单链组件树的前后顺序，beforeMount 等代表对应的 onBeforeMount 等钩子。只考虑客户端、普通同步子组件和已变化的原始值，省略缓存组件、服务端渲染及异步边界。输入至少一个整数。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/api/composition-api-lifecycle.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Component(String name, Component child) {\n        void visit(String action, String completed) {\n            System.out.print(name + \".before\" + action + \" \");\n            if (child != null) child.visit(action, completed);\n            String hook = Character.toLowerCase(completed.charAt(0)) + completed.substring(1);\n            System.out.print(name + \".\" + hook + \" \");\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int value = in.nextInt();\n        var parent = new Component(\"P\", new Component(\"C\", null));\n        parent.visit(\"Mount\", \"Mounted\");\n        System.out.println(value);\n        while (in.hasNextInt()) {\n            int next = in.nextInt();\n            if (value == next) {\n                System.out.println(\"skip \" + value);\n                continue;\n            }\n            value = next;\n            parent.visit(\"Update\", \"Updated\");\n            System.out.println(value);\n        }\n        parent.visit(\"Unmount\", \"Unmounted\");\n        System.out.println(\"-\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "设置初值",
+          "text": "以 2 挂载，后面有两次请求写入 5。",
+          "picture": {
+            "caption": "设置初值",
+            "cards": [
+              {
+                "value": "初值",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "待写",
+                "detail": "5 5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "建立层次",
+          "text": "P 是父组件，C 是唯一同步子组件。",
+          "picture": {
+            "caption": "建立层次",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "父",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "子",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "开始挂载",
+          "text": "从父组件开始，进入 beforeMount 时还没有自己的 DOM。",
+          "picture": {
+            "caption": "开始挂载",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "beforeMount",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "进入子组件",
+          "text": "子组件先完成挂载，随后才轮到父组件的 mounted。",
+          "picture": {
+            "caption": "进入子组件",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "mounted",
+                "active": true
+              },
+              {
+                "value": "P",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "回到父组件",
+          "text": "现在父子同步挂载都完成了，第一行末尾显示 2。",
+          "picture": {
+            "caption": "回到父组件",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "完成",
+                "active": false
+              },
+              {
+                "value": "P",
+                "detail": "mounted",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "处理第一次修改",
+          "text": "P 先进入更新，C 接到新值。C.updated 在 P.updated 前执行，行末显示 5。",
+          "picture": {
+            "caption": "处理第一次修改",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "updated",
+                "active": false
+              },
+              {
+                "value": "P",
+                "detail": "updated",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "处理相同的值",
+          "text": "再写一次 5 时，本例没有其他依赖发生变化。",
+          "picture": {
+            "caption": "处理相同的值",
+            "cards": [
+              {
+                "value": "skip",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "卸载整棵树",
+          "text": "先进入 P 的卸载前钩子，再处理 C。最后执行 P.unmounted。",
+          "picture": {
+            "caption": "卸载整棵树",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "已卸载",
+                "active": false
+              },
+              {
+                "value": "P",
+                "detail": "已卸载",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 5 5\n",
+          "output": "P.beforeMount C.beforeMount C.mounted P.mounted 2\nP.beforeUpdate C.beforeUpdate C.updated P.updated 5\nskip 5\nP.beforeUnmount C.beforeUnmount C.unmounted P.unmounted -\n"
+        },
+        {
+          "input": "7\n",
+          "output": "P.beforeMount C.beforeMount C.mounted P.mounted 7\nP.beforeUnmount C.beforeUnmount C.unmounted P.unmounted -\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "P.beforeMount C.beforeMount C.mounted P.mounted 0\nskip 0\nP.beforeUnmount C.beforeUnmount C.unmounted P.unmounted -\n"
+        },
+        {
+          "input": "1 -1 0\n",
+          "output": "P.beforeMount C.beforeMount C.mounted P.mounted 1\nP.beforeUpdate C.beforeUpdate C.updated P.updated -1\nP.beforeUpdate C.beforeUpdate C.updated P.updated 0\nP.beforeUnmount C.beforeUnmount C.unmounted P.unmounted -\n"
+        }
+      ]
+    }
+  ]
+}

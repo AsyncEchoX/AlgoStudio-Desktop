@@ -1,0 +1,296 @@
+{
+  "prompt": "一个程序返回了一组单词的最长公共前缀。请设计用例并编写独立校验器，检查程序的输出。输入 n、待检验的答案和 n 个单词，各项用空格分隔，单词仅含小写英文字母，一个短横线表示空串。全体为空或 n 为 0 时约定答案为空。若答案并非公共前缀输出 INVALID，若是共同前缀却仍可延长输出 SHORT，否则输出 OK。",
+  "idea": "把题目的两个条件拆开测试。先检查每个单词是否以答案开头。都通过后，再比较紧接答案的那个字符。若有词已到末尾，或者下一个字符不一致，答案就无法再延长。空输入按题目约定单独处理。",
+  "proof": "如果还存在一个更长的公共前缀，则每个词必定都能在当前答案后再取一个字符，且取到的字符必须相同。反过来，只要这个字符存在且一致，就已经找到了一个更长的公共前缀。因此只用检查下一位，不必再实现一遍求解程序。",
+  "complexity": "设全部字符总数为 S，答案长度为 L。连同输入，每个词至多再做一次前缀比较，总时间 O(S + L + n)，存单词需要 O(S + n) 空间。核对阶段只使用常数个额外变量。",
+  "boundary": "用 abacus、abandon 测 ab 和 aba，前者合法但偏短，后者恰好最长。把短词放在最后能抓到只看前两个词的错误。再覆盖单词完全相同、一个词本身是另一词前缀、公共片段只出现在中间、首字母不同、单个词、空串和空集合。还可打乱单词顺序或复制任一单词，正确答案应保持不变。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html#startsWith(java.lang.String)",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "公共性和最大性分开验收",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String decode(String word) {\n        return word.equals(\"-\") ? \"\" : word;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        String answer = decode(in.next());\n        String[] words = new String[n];\n        for (int i = 0; i < n; i++) words[i] = decode(in.next());\n        if (n == 0) {\n            System.out.println(answer.isEmpty() ? \"OK\" : \"INVALID\");\n            return;\n        }\n        for (String word : words) {\n            if (!word.startsWith(answer)) {\n                System.out.println(\"INVALID\");\n                return;\n            }\n        }\n        int p = answer.length();\n        int next = -1;\n        for (String word : words) {\n            if (word.length() == p) {\n                System.out.println(\"OK\");\n                return;\n            }\n            char c = word.charAt(p);\n            if (next != -1 && next != c) {\n                System.out.println(\"OK\");\n                return;\n            }\n            next = c;\n        }\n        System.out.println(\"SHORT\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "选两个开头很像的词",
+          "text": "用 abacus 和 abandon 作输入。两个词不仅开头一样，第四个字符才开始分叉。",
+          "picture": {
+            "caption": "选两个开头很像的词",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "单词数",
+                "active": true
+              },
+              {
+                "value": "abacus",
+                "detail": "第一个",
+                "active": false
+              },
+              {
+                "value": "abandon",
+                "detail": "第二个",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "注入一个看似可行的答案",
+          "text": "待测程序返回 ab。只检查是不是公共前缀，会遗漏这一类错误。",
+          "picture": {
+            "caption": "注入一个看似可行的答案",
+            "cards": [
+              {
+                "value": "ab",
+                "detail": "程序输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "保留输入次序",
+          "text": "校验器先验证所有单词，再检查长度是否足够。只用一个词推断最长容易漏掉后面的反例。",
+          "picture": {
+            "caption": "保留输入次序",
+            "cards": [
+              {
+                "value": "abacus",
+                "detail": "首词",
+                "active": true
+              },
+              {
+                "value": "abandon",
+                "detail": "末词",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "验证第一个词的开头",
+          "text": "abacus 的头两个字母是 ab，第一次检查通过。",
+          "picture": {
+            "caption": "验证第一个词的开头",
+            "cards": [
+              {
+                "value": "ab",
+                "detail": "已匹配",
+                "active": true
+              },
+              {
+                "value": "acus",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "验证第二个词的开头",
+          "text": "abandon 也以 ab 开始。可以确认它是公共前缀了。",
+          "picture": {
+            "caption": "验证第二个词的开头",
+            "cards": [
+              {
+                "value": "ab",
+                "detail": "已匹配",
+                "active": true
+              },
+              {
+                "value": "andon",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "确定下一位下标",
+          "text": "答案长度为 2，下一位是从零开始的下标 2，即第三个字母。",
+          "picture": {
+            "caption": "确定下一位下标",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "b",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "待检查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "检查能否继续",
+          "text": "两个词都超过两个字符，当前没有任何一个词迫使前缀停在这里。",
+          "picture": {
+            "caption": "检查能否继续",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "第一个词长",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "第二个词长",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "答案长",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "读取第一处扩展",
+          "text": "abacus 的下标 2 是 a。保留它与下一个词比较。",
+          "picture": {
+            "caption": "读取第一处扩展",
+            "cards": [
+              {
+                "value": "ab",
+                "detail": "已有",
+                "active": false
+              },
+              {
+                "value": "a",
+                "detail": "可追加",
+                "active": true
+              },
+              {
+                "value": "cus",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "再看另一个词",
+          "text": "abandon 的下标 2 也是 a，所以 aba 仍是两个词的共同开头。",
+          "picture": {
+            "caption": "再看另一个词",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "首词",
+                "active": false
+              },
+              {
+                "value": "a",
+                "detail": "末词",
+                "active": true
+              },
+              {
+                "value": "aba",
+                "detail": "反例",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "指出遗漏的一位",
+          "text": "既然 ab 还能延长，校验器返回 SHORT。若把待测答案改为 aba，下一位分别为 c、n，此时会返回 OK。",
+          "picture": {
+            "caption": "指出遗漏的一位",
+            "cards": [
+              {
+                "value": "SHORT",
+                "detail": "本次结果",
+                "active": true
+              },
+              {
+                "value": "aba",
+                "detail": "更长前缀",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 ab abacus abandon\n",
+          "output": "SHORT\n"
+        },
+        {
+          "input": "2 aba abacus abandon\n",
+          "output": "OK\n"
+        },
+        {
+          "input": "2 ab cab dab\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "2 - apple berry\n",
+          "output": "OK\n"
+        },
+        {
+          "input": "2 - apple apple\n",
+          "output": "SHORT\n"
+        },
+        {
+          "input": "2 apple apple apple\n",
+          "output": "OK\n"
+        },
+        {
+          "input": "2 a a apple\n",
+          "output": "OK\n"
+        },
+        {
+          "input": "3 apple apple apples app\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1 pear pear\n",
+          "output": "OK\n"
+        },
+        {
+          "input": "1 pea pear\n",
+          "output": "SHORT\n"
+        },
+        {
+          "input": "2 - - hello\n",
+          "output": "OK\n"
+        },
+        {
+          "input": "2 a a b\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "0 -\n",
+          "output": "OK\n"
+        },
+        {
+          "input": "0 a\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

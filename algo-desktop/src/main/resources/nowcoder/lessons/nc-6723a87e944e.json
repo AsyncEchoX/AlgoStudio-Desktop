@@ -1,0 +1,271 @@
+{
+  "prompt": "OpenJDK 7 与 8 的 HashMap 在冲突链插入和扩容迁移上有何变化？输入 1 至 6 个互不相同的非负整数作为已计算好的哈希值，要求除以 4 的余数都是 1。先比较普通 put 添加新节点的顺序，再单独比较同一条旧链从容量 4 迁到 8 的顺序。",
+  "idea": "在普通链表桶里，7u 的典型实现把新节点放到链头，8u 的普通 put 在确认没有重复键后把新节点接到链尾。8u 还引入红黑树处理某些严重冲突的桶，并调整了哈希扰动。达到树化条件时若表过小，会优先尝试扩容。",
+  "proof": "比较迁移必须控制旧链顺序。两种版本都从相同输入顺序的旧链起步。例中不改变原哈希，7u 取新掩码得到目标桶并头插。8u 检查哈希中对应旧容量的那一位，拆成留在原下标与移动到原下标加旧容量的两条链，各自保持原相对顺序。",
+  "complexity": "一次迁移需要处理旧表和现有节点。普通链表桶的查找开销随桶长增长，平衡树在哈希或键比较能够指引查找方向时可以减少比较。键的哈希分布与可比较性仍有影响，不能把每次冲突查找一律写成 O(log n)。",
+  "boundary": "这是 Java 21 中按两版源码规则编写的模型。前两行是插入实验，后两行把输入当作给定的旧链做迁移实验，并不把两个实验串起来。省略自动扩容阈值、树桶和 7u 可选的哈希重算。实际 HashMap 不承诺迭代顺序，两个版本均不适合无保护的并发修改。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/8/docs/technotes/guides/collections/changes8.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        List<Integer> source = new ArrayList<>();\n        while (in.hasNextInt()) {\n            int h = in.nextInt();\n            if ((h & 3) != 1) throw new IllegalArgumentException(\"bucket must be 1\");\n            source.add(h);\n        }\n        Deque<Integer> put7 = new ArrayDeque<>(), put8 = new ArrayDeque<>();\n        for (int h : source) {\n            put7.addFirst(h);\n            put8.addLast(h);\n        }\n        System.out.println(\"put7 \" + put7);\n        System.out.println(\"put8 \" + put8);\n\n        Deque<Integer> low7 = new ArrayDeque<>(), high7 = new ArrayDeque<>();\n        Deque<Integer> low8 = new ArrayDeque<>(), high8 = new ArrayDeque<>();\n        for (int h : source) {\n            int newIndex = h & 7;\n            (newIndex == 1 ? low7 : high7).addFirst(h);\n            boolean stays = (h & 4) == 0;\n            (stays ? low8 : high8).addLast(h);\n        }\n        System.out.println(\"move7 \" + low7 + \" \" + high7);\n        System.out.println(\"move8 \" + low8 + \" \" + high8);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "限定同一个旧桶",
+          "text": "输入 1 5 9 13。四个数与掩码 3 按位与都得到 1，容量为 4 时它们都进入下标 1 的桶。",
+          "picture": {
+            "caption": "看最低两位",
+            "cards": [
+              {
+                "value": "01",
+                "detail": "四项共同低位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "模拟旧版普通插入",
+          "text": "先放 1，再放 5。头插会让新节点 5 成为链头，1 跟在后面。",
+          "picture": {
+            "caption": "7u 的前两步",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "链头",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "原节点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "换成新版普通插入",
+          "text": "依次放入相同的 1 和 5。链尾接入新节点，链头仍然是 1。",
+          "picture": {
+            "caption": "8u 的前两步",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原节点",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "链尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "看完四个输入",
+          "text": "前两行分别是 put7 [13, 9, 5, 1] 与 put8 [1, 5, 9, 13]。这里只隔离观察插入位置。",
+          "picture": {
+            "caption": "两个链头",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "头插",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "尾插",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "重新设定相同旧链",
+          "text": "第二个实验直接给定旧链 1、5、9、13。不要拿刚才两条不同顺序的链作起点，否则会把两种规则的影响混在一起。",
+          "picture": {
+            "caption": "迁移的共同起点",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧链头",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "第二",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "第三",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "第四",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "先计算新版容量的掩码",
+          "text": "容量变为 8，新掩码是 7。四个哈希依次对应桶 1、5、1、5。",
+          "picture": {
+            "caption": "目标只可能有两个",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原桶",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "原桶加 4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "按 7u 的迁移规则头插",
+          "text": "1 和 9 落入同一桶。先处理 1，再遇到 9 时将它插到前面，形成 9、1。另一桶同理成了 13、5。",
+          "picture": {
+            "caption": "目标桶内部反向",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "桶 1 的新链头",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "后续节点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "8u 只需检查多出的一位",
+          "text": "对哈希与旧容量 4 做按位与。1 和 9 得到 0，5 和 13 得到 4，所以后两者移动到桶 5。",
+          "picture": {
+            "caption": "判断是否需要移动",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "留在桶 1",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "移到桶 5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "分组内按原顺序追加",
+          "text": "留在原桶的链先接 1 再接 9，移动的链先接 5 再接 13。每个组的相对顺序都被保留。",
+          "picture": {
+            "caption": "两条链的头尾",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "低组头",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "低组尾",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "高组头",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "高组尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "读取 7u 模型结果",
+          "text": "第三行是 move7 [9, 1] [13, 5]。两个列表依次表示下标 1 和 5 的桶。",
+          "picture": {
+            "caption": "同组内头插",
+            "cards": [
+              {
+                "value": "9, 1",
+                "detail": "桶 1",
+                "active": true
+              },
+              {
+                "value": "13, 5",
+                "detail": "桶 5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "对照 8u 模型",
+          "text": "最后一行 move8 [1, 9] [5, 13]。两版把键送入相同的目标桶，但链内顺序不同。",
+          "picture": {
+            "caption": "保留每组相对次序",
+            "cards": [
+              {
+                "value": "1, 9",
+                "detail": "桶 1",
+                "active": true
+              },
+              {
+                "value": "5, 13",
+                "detail": "桶 5",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 5 9 13\n",
+          "output": "put7 [13, 9, 5, 1]\nput8 [1, 5, 9, 13]\nmove7 [9, 1] [13, 5]\nmove8 [1, 9] [5, 13]\n"
+        },
+        {
+          "input": "5 13\n",
+          "output": "put7 [13, 5]\nput8 [5, 13]\nmove7 [] [13, 5]\nmove8 [] [5, 13]\n"
+        },
+        {
+          "input": "9\n",
+          "output": "put7 [9]\nput8 [9]\nmove7 [9] []\nmove8 [9] []\n"
+        },
+        {
+          "input": "13 9 1\n",
+          "output": "put7 [1, 9, 13]\nput8 [13, 9, 1]\nmove7 [1, 9] [13]\nmove8 [9, 1] [13]\n"
+        }
+      ]
+    }
+  ]
+}

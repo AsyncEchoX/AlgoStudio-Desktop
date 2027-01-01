@@ -1,0 +1,196 @@
+{
+  "prompt": "两个子组件都显示父组件持有的数量。输入非负初值，随后输入多组来源 A 或 B 与整数增量。父组件拒绝会让数量变负的请求。每次输出来源、处理结果和两个子组件各自看到的值。",
+  "idea": "父组件通过 props 下发数量，子组件通过 emit 说明变更意图。直接父组件监听事件并决定是否更新，再给两个孩子发新值。组件自定义事件不会像 DOM 事件那样自动向远处祖先冒泡。",
+  "proof": "把唯一可修改的数量放在共同父组件里，两个子组件接收同一份结果，拒绝更新时也不会各自残留一个错误值。兄弟间无需相互查找实例。props 只读不等于嵌套对象深冻结，仍要约定由谁修改。",
+  "complexity": "层级很深时，可用 provide 和 inject 传递响应式状态与修改函数。跨页面共享可考虑 Pinia。需要父组件主动让子组件聚焦，可通过模板引用调用子组件公开的方法。插槽适合交由父组件提供内容。",
+  "boundary": "Java 的只读记录和回调分别模拟子组件输入与事件，显式重建两份展示结果。没有运行 Vue 的更新队列，输出对应刷新后的稳定值。每次只处理两个子组件，整数运算限定在 int 范围内。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/components/events.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.IntPredicate;\n\npublic class Main {\n    record Child(int value, IntPredicate listener) {\n        boolean request(int delta) {\n            return listener.test(delta);\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int[] total = {in.nextInt()};\n        IntPredicate parent = delta -> {\n            if (total[0] + delta < 0) return false;\n            total[0] += delta;\n            return true;\n        };\n        Child a = new Child(total[0], parent);\n        Child b = new Child(total[0], parent);\n        while (in.hasNext()) {\n            String from = in.next();\n            Child child = from.equals(\"A\") ? a : b;\n            boolean ok = child.request(in.nextInt());\n            a = new Child(total[0], parent);\n            b = new Child(total[0], parent);\n            System.out.println(from + \" \" + (ok ? \"ok\" : \"no\") + \" \"\n                    + a.value() + \" \" + b.value());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "决定归属",
+          "text": "输入 2 A 3 B -6 B -1。两个孩子都需要数量，初值由父组件持有。",
+          "picture": {
+            "caption": "决定归属",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "向下传值",
+          "text": "A 和 B 得到相同初值，还拿到一个可以上报变化的入口。",
+          "picture": {
+            "caption": "向下传值",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "A 请求增加",
+          "text": "A 只报告增量 3，自己没有提前改显示值。",
+          "picture": {
+            "caption": "A 请求增加",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "请求加 3",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "通知监听者",
+          "text": "执行父组件给出的回调，模拟自定义事件。",
+          "picture": {
+            "caption": "通知监听者",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "+3",
+                "active": false
+              },
+              {
+                "value": "父",
+                "detail": "待判断",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "由父组件更新",
+          "text": "2 加 3 是 5，符合非负约束。",
+          "picture": {
+            "caption": "由父组件更新",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "重新下发",
+          "text": "两份输入都取自最新值，打印 A ok 5 5。",
+          "picture": {
+            "caption": "重新下发",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "5",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "5",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "B 的请求越界",
+          "text": "从 5 减去 6 会变成负数。父组件拒绝，A 和 B 继续显示 5。",
+          "picture": {
+            "caption": "B 的请求越界",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "请求减 6",
+                "active": true
+              },
+              {
+                "value": "父",
+                "detail": "保留 5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "再试一次",
+          "text": "B 改为请求减 1，校验通过。最终两边都显示 4。",
+          "picture": {
+            "caption": "再试一次",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 A 3 B -6 B -1\n",
+          "output": "A ok 5 5\nB no 5 5\nB ok 4 4\n"
+        },
+        {
+          "input": "0 B -1\n",
+          "output": "B no 0 0\n"
+        },
+        {
+          "input": "3 A -3 B 0\n",
+          "output": "A ok 0 0\nB ok 0 0\n"
+        },
+        {
+          "input": "1 B 5 A -4\n",
+          "output": "B ok 6 6\nA ok 2 2\n"
+        }
+      ]
+    }
+  ]
+}

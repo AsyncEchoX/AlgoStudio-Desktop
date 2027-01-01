@@ -1,0 +1,241 @@
+{
+  "prompt": "订单列表按门店和客户姓名精确查询，支持按编号或下单时间倒序。输入三行，先给已获授权的门店编号，再给排序选项 ID 或 TIME，最后给客户姓名，保留原始标点与空格。请设计 MyBatis 查询，解释两种占位符的差别。Java 练习输出交给数据库驱动的查询模板，以及两行依次标有位置、类型和值的参数清单。未知排序选项只输出 REJECT。",
+  "idea": "在默认的预处理语句模式下，MyBatis 中的 #{shop} 和 #{buyer} 代表绑定值。映射层生成问号并记录参数映射，再由类型处理器向 JDBC 语句设置整数和字符串。以美元符号开头的 ${name} 占位符执行文本替换，不能用来接收未经约束的外部值。排序列属于 SQL 结构，适合通过 XML 的 choose 和 when 或 Java 枚举选择固定分支。",
+  "proof": "把可用结构限制为两种预先写好的 ORDER BY 子句，就能逐一检查它们是否合法。姓名无论包含多少个字符，始终占用第 2 个数据位置，不会改变 SQL 模板。程序把模板和参数清单分开打印，仅用于观察这一区别，实际项目应使用框架的类型绑定。",
+  "complexity": "固定模板和两个排序选项只需常数次选择。设输入字符串合计 L 个字符，读入和展示参数清单需要 O(L) 时间与 O(L) 空间。该示例不访问数据库，实际查询成本还取决于索引、过滤率及结果行数。",
+  "boundary": "参数化只解决数据值如何传递的问题。门店范围仍需依据登录身份做授权。不要记录真实客户姓名等敏感参数，练习使用虚构数据。若按时间排序，加入唯一编号作为同一时刻的次级排序键。需要新增选项时先在程序中加入固定规则，并为非法选项保留拒绝测试。",
+  "form": "解答要点",
+  "reference": "https://mybatis.org/mybatis-3/sqlmap-xml.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "区分参数值和排序选项",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Binding(int index, String type, Object value) {}\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int shop = Integer.parseInt(in.nextLine());\n        String option = in.nextLine();\n        String buyer = in.nextLine();\n        String ordering = switch (option) {\n            case \"ID\" -> \"id DESC\";\n            case \"TIME\" -> \"created_at DESC, id DESC\";\n            default -> null;\n        };\n        if (ordering == null) {\n            System.out.println(\"REJECT\");\n            return;\n        }\n        String base = \"SELECT id FROM orders WHERE shop = ? AND buyer = ?\";\n        String query = base + \" ORDER BY \" + ordering;\n        List<Binding> argsToBind = List.of(\n                new Binding(1, \"INTEGER\", shop),\n                new Binding(2, \"VARCHAR\", buyer));\n        System.out.println(query);\n        for (Binding entry : argsToBind) {\n            System.out.println(entry.index() + \" \" + entry.type()\n                    + \" \" + entry.value());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "确定查询范围",
+          "text": "在权限校验已经通过的前提下，查询第 7 号门店的订单。",
+          "picture": {
+            "caption": "确定查询范围",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "门店",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "参数位置",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "识别排序选项",
+          "text": "客户端表达的是按时间查看的意图，程序只识别有限的排序选项。",
+          "picture": {
+            "caption": "识别排序选项",
+            "cards": [
+              {
+                "value": "ID",
+                "detail": "按编号",
+                "active": false
+              },
+              {
+                "value": "TIME",
+                "detail": "按时间",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "保留完整姓名",
+          "text": "O'Brien 里的撇号是普通姓名字符。读入后保留原有拼写。",
+          "picture": {
+            "caption": "保留完整姓名",
+            "cards": [
+              {
+                "value": "O'Brien",
+                "detail": "客户姓名",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "选中固定排序",
+          "text": "先按时间倒序，再按唯一编号倒序。两个订单即使时间相同也有明确顺序。",
+          "picture": {
+            "caption": "选中固定排序",
+            "cards": [
+              {
+                "value": "created_at",
+                "detail": "第一关键字",
+                "active": true
+              },
+              {
+                "value": "id",
+                "detail": "第二关键字",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "核对选项合法性",
+          "text": "当前选项匹配到已定义分支。若没有匹配到，立刻拒绝请求，不生成 SQL。",
+          "picture": {
+            "caption": "核对选项合法性",
+            "cards": [
+              {
+                "value": "TIME",
+                "detail": "已匹配",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "合法选项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "观察模板中的两个参数位",
+          "text": "对应的 MyBatis 写法是 shop = #{shop} 和 buyer = #{buyer}。模板保留两个问号。",
+          "picture": {
+            "caption": "观察模板中的两个参数位",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "门店",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "姓名",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "仅选择固定语句片段",
+          "text": "ORDER BY 后面只能出现事先列出的排序表达式。用户姓名不会出现在这行 SQL 字符串里。",
+          "picture": {
+            "caption": "仅选择固定语句片段",
+            "cards": [
+              {
+                "value": "TIME",
+                "detail": "固定分支",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "数据参数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "建立整数绑定",
+          "text": "第一个参数对应门店，声明整数类型，值为 7。",
+          "picture": {
+            "caption": "建立整数绑定",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "位置",
+                "active": true
+              },
+              {
+                "value": "INTEGER",
+                "detail": "类型",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "建立字符串绑定",
+          "text": "第二个参数仍保留原始姓名。真实 JDBC 使用相应的类型处理器设置字符串。",
+          "picture": {
+            "caption": "建立字符串绑定",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "位置",
+                "active": true
+              },
+              {
+                "value": "VARCHAR",
+                "detail": "类型",
+                "active": false
+              },
+              {
+                "value": "O'Brien",
+                "detail": "值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "区分显示与执行",
+          "text": "练习分别展示模板和两行绑定值。实际执行时由驱动处理参数，日志中要对个人信息脱敏。",
+          "picture": {
+            "caption": "区分显示与执行",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "固定查询",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "绑定值",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\nTIME\nO'Brien\n",
+          "output": "SELECT id FROM orders WHERE shop = ? AND buyer = ? ORDER BY created_at DESC, id DESC\n1 INTEGER 7\n2 VARCHAR O'Brien\n"
+        },
+        {
+          "input": "10\nID\nChen Wei\n",
+          "output": "SELECT id FROM orders WHERE shop = ? AND buyer = ? ORDER BY id DESC\n1 INTEGER 10\n2 VARCHAR Chen Wei\n"
+        },
+        {
+          "input": "4\nDATE\nLin\n",
+          "output": "REJECT\n"
+        },
+        {
+          "input": "0\nID\n小林\n",
+          "output": "SELECT id FROM orders WHERE shop = ? AND buyer = ? ORDER BY id DESC\n1 INTEGER 0\n2 VARCHAR 小林\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,392 @@
+{
+  "prompt": "输入两行字符串，求同时出现在两者中的最长连续子串。按 Unicode 码点比较，区分大小写，不忽略空格。长度相同优先选择在第一行起点最靠前的片段。输出最大长度，若长度大于零，下一行再输出该片段。任一行可为空，缺少的行按空串处理，建议两行各不超过 5000 个码点。",
+  "idea": "以较短字符串为列，每个 dp[j] 是处理完当前行时，两段前缀在末尾连续相同的长度。两个末尾字符相等时，沿上一行左上角加一。不同则清零。列从右往左更新，读取的 dp[j−1] 仍是上一行的值。每次更新都要比较全局最优解。",
+  "proof": "任意非空公共子串都有确定的两个结束位置。若这两个字符不同，以它们同时结尾的公共子串只能为空。若相同，删掉末尾一个字符，就得到前一对位置的公共后缀，反过来也能追加该字符。枚举所有末尾即可找到最大值。对相同长度比较在第一行的真实起点，即使交换行列也保持约定。",
+  "complexity": "设两行长度为 m 和 n。总时间 O(mn+m+n)，动态规划表只用 O(min(m,n)) 额外空间。示例还会把两行转成码点数组，共用 O(m+n) 空间。",
+  "boundary": "子串要求连续。若不相等时继承左方或上方的长度，求出的就可能是非连续的公共子序列。示例不会把代理对拆成两个字符，但未做 Unicode 规范化或组合字素归并。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.io.*;\n\npublic class Main {\n    record Match(int start, int length) {}\n    static Match solve(int[] a, int[] b) {\n        boolean transposed = a.length < b.length;\n        int[] rows = transposed ? b : a;\n        int[] cols = transposed ? a : b;\n        int[] dp = new int[cols.length + 1];\n        int start = 0, best = 0;\n        for (int i = 1; i <= rows.length; ++i) {\n            for (int j = cols.length; j >= 1; --j) {\n                if (rows[i - 1] != cols[j - 1]) {\n                    dp[j] = 0;\n                    continue;\n                }\n                dp[j] = dp[j - 1] + 1;\n                int from = (transposed ? j : i) - dp[j];\n                if (dp[j] > best || (dp[j] == best && from < start)) {\n                    best = dp[j];\n                    start = from;\n                }\n            }\n        }\n        return new Match(start, best);\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new BufferedReader(new InputStreamReader(System.in));\n        String first = in.readLine(), second = in.readLine();\n        int[] a = (first == null ? \"\" : first).codePoints().toArray();\n        int[] b = (second == null ? \"\" : second).codePoints().toArray();\n        Match best = solve(a, b);\n        System.out.println(best.length());\n        if (best.length() > 0) {\n            System.out.println(new String(a, best.start(), best.length()));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 30,
+          "title": "先确定坐标",
+          "text": "第一行为 xab，第二行为 zab。下标从 0 开始，表中前缀长度从 1 开始。",
+          "picture": {
+            "caption": "先确定坐标",
+            "cards": [
+              {
+                "value": "xab",
+                "detail": "第一行",
+                "active": true
+              },
+              {
+                "value": "zab",
+                "detail": "第二行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "建一行状态",
+          "text": "第 0 列表示空前缀，其余列对应 z、a、b。",
+          "picture": {
+            "caption": "建一行状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空前缀",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "z",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "比较第一行的 x",
+          "text": "与 b、a、z 均不相等，所有位置保持为零。",
+          "picture": {
+            "caption": "比较第一行的 x",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空前缀",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "z",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "第二行先看最右列",
+          "text": "字符 a 与 b 不同，先清零第 3 列。",
+          "picture": {
+            "caption": "第二行先看最右列",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空前缀",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "z",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "b",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "匹配 a",
+          "text": "取上一行左上角的零加一，变成 1。",
+          "picture": {
+            "caption": "匹配 a",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空前缀",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "z",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "记下第一个非空匹配",
+          "text": "第一行前缀长度 2 减匹配长度 1，得到起点 1。",
+          "picture": {
+            "caption": "记下第一个非空匹配",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "当前答案",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "完成第二行",
+          "text": "a 与 z 不相等，左边一列仍为零。",
+          "picture": {
+            "caption": "完成第二行",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空前缀",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "z",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "第三行匹配 b",
+          "text": "先处理最右列，左上角 a 留下的 1 还在，因此连续长度变成 2。",
+          "picture": {
+            "caption": "第三行匹配 b",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空前缀",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "z",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "上一行的 a",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前 b",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "更新全局最优",
+          "text": "3 减 2 得到起点 1。",
+          "picture": {
+            "caption": "更新全局最优",
+            "cards": [
+              {
+                "value": "ab",
+                "detail": "当前答案",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "清零不匹配的位置",
+          "text": "此时清零第 2 列，右边的 2 已经算完，不会受影响。",
+          "picture": {
+            "caption": "清零不匹配的位置",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空前缀",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "z",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "输出长度",
+          "text": "所有结束位置都比较过，最大长度为 2。",
+          "picture": {
+            "caption": "输出长度",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "最大长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "从第一行取出片段",
+          "text": "从下标 1 取两个码点。",
+          "picture": {
+            "caption": "从第一行取出片段",
+            "cards": [
+              {
+                "value": "x",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "a",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "末尾",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "xab\nzab\n",
+          "output": "2\nab\n"
+        },
+        {
+          "input": "abc\naXbc\n",
+          "output": "2\nbc\n"
+        },
+        {
+          "input": "abxxcd\ncdyyab\n",
+          "output": "2\nab\n"
+        },
+        {
+          "input": "abc\ncabcd\n",
+          "output": "3\nabc\n"
+        },
+        {
+          "input": "aaaa\naa\n",
+          "output": "2\naa\n"
+        },
+        {
+          "input": "ab\nca\n",
+          "output": "1\na\n"
+        },
+        {
+          "input": "abc\nDEF\n",
+          "output": "0\n"
+        },
+        {
+          "input": "abc\n",
+          "output": "0\n"
+        },
+        {
+          "input": "",
+          "output": "0\n"
+        },
+        {
+          "input": "z🙂好\n🙂好呀\n",
+          "output": "2\n🙂好\n"
+        },
+        {
+          "input": "xxab\ncdab00xx\n",
+          "output": "2\nxx\n"
+        },
+        {
+          "input": "123X56\nY3X5Z\n",
+          "output": "3\n3X5\n"
+        },
+        {
+          "input": "a\nbaaa\n",
+          "output": "1\na\n"
+        }
+      ]
+    }
+  ]
+}

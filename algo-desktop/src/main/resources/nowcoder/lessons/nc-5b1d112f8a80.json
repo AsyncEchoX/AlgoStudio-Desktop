@@ -1,0 +1,283 @@
+{
+  "prompt": "有一串可能装不进内存的 32 位整数。第一行给出非负整数 k，其余各行是空格分隔的数据。找出最大 k 个值，按降序返回，保留重复。若数据不足 k 个就返回所有值。假定内存足够容纳 k 个候选。",
+  "idea": "维护容量为 k 的最小堆。未满时直接插入，已满时只替换小于当前输入的堆顶。对多台机器，先在各自的分片上运行，再从各分片的候选中挑选全局前 k 项。",
+  "proof": "每次更新后，堆恰好保存当前前缀中最大的 min(k, 已读长度) 项。堆满时，较小的输入不优于任一候选，较大的输入恰好挤掉最小候选。一个分片里落选的元素已有至少 k 个同分片的值不小于它，故二次归并仍然正确。",
+  "complexity": "令 h = min(k,n)。单遍最小堆的最坏时间为 O(n log(h + 1))，结果整理 O(h log(h + 1))，额外空间 O(h)。k = 0 直接返回。若可批处理，允许缓存约 2k 项时，可分块线性选择并保留前 k，再排序输出。",
+  "boundary": "分片要互不重叠。相同值允许占多个名次，若改为去重或按频率排名，需修改聚合规则。若要输出原始记录，在比较键上增加稳定的唯一编号。",
+  "form": "流式解法",
+  "reference": "",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static List<Integer> top(BufferedReader reader, int k) throws IOException {\n        if (k < 0) throw new IllegalArgumentException();\n        var best = new PriorityQueue<Integer>();\n        if (k == 0) return List.of();\n        var in = new StreamTokenizer(reader);\n        while (in.nextToken() != StreamTokenizer.TT_EOF) {\n            int x = (int) in.nval;\n            if (best.size() < k) {\n                best.add(x);\n            } else if (x > best.element()) {\n                best.remove();\n                best.add(x);\n            }\n        }\n        var sorted = new ArrayList<>(best);\n        sorted.sort(Comparator.reverseOrder());\n        return sorted;\n    }\n    public static void main(String[] args) throws IOException {\n        var r = new BufferedReader(new InputStreamReader(System.in));\n        int k = Integer.parseInt(r.readLine().trim());\n        System.out.println(top(r, k));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "只留三个名额",
+          "text": "输入首行 k = 3，后面的数据只能从前往后读。最小堆的根是已选元素中最小的值，它决定下一个数能否入选。",
+          "picture": {
+            "caption": "容量 k = 3",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "堆大小",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "空位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "先读入 7、1、5",
+          "text": "名额还没用完时，元素都入堆。下图按值从小到大展示候选，堆只保证根最小。",
+          "picture": {
+            "caption": "前三个数构成最小堆",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "堆顶",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "候选",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "读到 −2，保留原堆",
+          "text": "已有三个值都不小于 −2。丢掉 −2 后，前三大的值不会变。",
+          "picture": {
+            "caption": "门槛是 1",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "堆顶",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "−2",
+                "detail": "跳过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "读到 9，比较后确定淘汰项",
+          "text": "9 大于堆顶 1，淘汰当前最小值。先取出最小值，再把 9 加入堆。",
+          "picture": {
+            "caption": "1 对应的名额让给 9",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "淘汰",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "待加入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "恢复堆序",
+          "text": "堆里的数是 5、7、9。下一个最大候选需要严格超过新的门槛 5，才能改变前三大的值。",
+          "picture": {
+            "caption": "门槛上升到 5",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "新堆顶",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "候选",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "最后又读到 7",
+          "text": "出现两次的 7 来自两个位置，可以同时保留。这里按值挑选，不按频次排行。",
+          "picture": {
+            "caption": "比较 7 和 5",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "堆顶",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "已有",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "候选",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "7 替换堆顶 5",
+          "text": "所有输入都已处理。若有多个分片，先让每个分片产生候选，再对合并后的候选流执行同样的过程。",
+          "picture": {
+            "caption": "最小堆中有三项",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "堆顶",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "按从大到小输出",
+          "text": "只对最终候选做降序排列，最多处理 K 个元素。",
+          "picture": {
+            "caption": "降序",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "第 1",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "第 2",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "第 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "交出前三大的值",
+          "text": "每个输入都最多入堆一次。若只求第 k 大，可在输入结束且堆满时直接看堆顶。",
+          "picture": {
+            "caption": "最终结果",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "保留",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n7 1 5 -2 9 7\n",
+          "output": "[9, 7, 7]\n"
+        },
+        {
+          "input": "0\n1 2 3\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "2\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "4\n-1 -1 -2\n",
+          "output": "[-1, -1, -2]\n"
+        },
+        {
+          "input": "1\n-2147483648 2147483647 2\n",
+          "output": "[2147483647]\n"
+        },
+        {
+          "input": "3\n5 4 3 2 1\n",
+          "output": "[5, 4, 3]\n"
+        },
+        {
+          "input": "3\n3 3 3 4 5 6 7\n",
+          "output": "[7, 6, 5]\n"
+        }
+      ]
+    }
+  ]
+}

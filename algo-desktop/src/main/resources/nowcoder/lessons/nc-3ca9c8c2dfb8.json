@@ -1,0 +1,181 @@
+{
+  "prompt": "把基础通知、站内消息和邮件分别记为 base、chat 和 mail。输入一串通知种类，程序始终通过基类引用调用同名发送方法，每次输出实际选择的实现。",
+  "idea": "C++ 在基类的非静态成员函数上写 virtual，派生类可以用签名匹配的实现覆盖它。通过基类指针或引用发起普通虚调用时，运行期对象决定最终执行哪个覆盖版本。建议派生类加 override，让编译器发现签名偏差。",
+  "proof": "把发送动作放在各个实现中，调用方只需执行同一个方法。增加新的通知渠道时，可以扩展一个派生类，已有调度逻辑仍然有效。常见实现借助虚函数表完成分派，标准没有要求固定内存布局。",
+  "complexity": "C++ 若按基类的值接收派生对象，会发生对象切片。用限定名显式调用基类方法会绕过虚派发。需要通过基类指针删除派生对象时，通常应给基类提供虚析构函数。",
+  "boundary": "Java 普通可覆盖实例方法默认支持动态分派，用 @Override 检查签名。静态方法和构造器没有这种覆盖行为。例中只演示构造完成以后的调用，避免把 Java 与 C++ 的构造期间派发规则混为一谈。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.virtual",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Notice {\n        String send() { return \"log\"; }\n    }\n    static class Chat extends Notice {\n        @Override String send() { return \"inbox\"; }\n    }\n    static class Mail extends Notice {\n        @Override String send() { return \"email\"; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String kind = in.next();\n            Notice notice = switch (kind) {\n                case \"chat\" -> new Chat();\n                case \"mail\" -> new Mail();\n                case \"base\" -> new Notice();\n                default -> throw new IllegalArgumentException();\n            };\n            String channel = notice.send();\n            System.out.println(channel);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "读取第一种通知",
+          "text": "第一个输入 chat 要构造站内消息对象。",
+          "picture": {
+            "caption": "读取第一种通知",
+            "cards": [
+              {
+                "value": "输入",
+                "detail": "chat",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "保留基类视角",
+          "text": "引用类型固定为 Notice，指向的实例是 Chat。",
+          "picture": {
+            "caption": "保留基类视角",
+            "cards": [
+              {
+                "value": "声明",
+                "detail": "Notice",
+                "active": false
+              },
+              {
+                "value": "实际",
+                "detail": "Chat",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "发起普通实例调用",
+          "text": "调用点没有根据类别判断输出，接收者决定选中哪个实现。",
+          "picture": {
+            "caption": "发起普通实例调用",
+            "cards": [
+              {
+                "value": "调用",
+                "detail": "send",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "进入覆盖版本",
+          "text": "Chat 的实现返回 inbox。",
+          "picture": {
+            "caption": "进入覆盖版本",
+            "cards": [
+              {
+                "value": "返回",
+                "detail": "inbox",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "打印首行",
+          "text": "调度代码只负责使用返回结果。",
+          "picture": {
+            "caption": "打印首行",
+            "cards": [
+              {
+                "value": "第一行",
+                "detail": "inbox",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "切换接收者",
+          "text": "同一个 Notice 引用位置这次绑定 Mail。",
+          "picture": {
+            "caption": "切换接收者",
+            "cards": [
+              {
+                "value": "声明",
+                "detail": "Notice",
+                "active": false
+              },
+              {
+                "value": "实际",
+                "detail": "Mail",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "进入邮件实现",
+          "text": "虽然调用点相同，这次执行的是 Mail 的实现。",
+          "picture": {
+            "caption": "进入邮件实现",
+            "cards": [
+              {
+                "value": "返回",
+                "detail": "email",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "构造基类对象",
+          "text": "最后一个通知直接使用基础类型。",
+          "picture": {
+            "caption": "构造基类对象",
+            "cards": [
+              {
+                "value": "实际",
+                "detail": "Notice",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "采用默认行为",
+          "text": "基类方法返回 log，三行结果依次为 inbox、email、log。",
+          "picture": {
+            "caption": "采用默认行为",
+            "cards": [
+              {
+                "value": "返回",
+                "detail": "log",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "chat mail base\n",
+          "output": "inbox\nemail\nlog\n"
+        },
+        {
+          "input": "base\n",
+          "output": "log\n"
+        },
+        {
+          "input": "mail chat\n",
+          "output": "email\ninbox\n"
+        },
+        {
+          "input": "chat chat\n",
+          "output": "inbox\ninbox\n"
+        }
+      ]
+    }
+  ]
+}

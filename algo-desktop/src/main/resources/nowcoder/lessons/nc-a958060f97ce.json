@@ -1,0 +1,231 @@
+{
+  "prompt": "聊天列表要生成消息预览。原实现对撤回状态、文本、图片和文件逐层判断。怎样拆开这些条件并验证结果一致？每行输入消息类型、是否撤回和内容，如 text 0 hello。类型包括 text、image、file，也可以输入未知类型。",
+  "idea": "先保留旧实现作对照，把规则分成有优先级的判断与互斥分类。撤回状态优先，无论消息类型是什么都返回 removed。只有其他消息才按类型选择唯一的格式化策略。",
+  "proof": "新实现先用守卫语句处理撤回，再查找映射表。单一键恰好命中一个策略时，这种分派能把新增类型的改动限制在一个处理器和注册位置。未知类型显式使用默认策略。",
+  "complexity": "每一条样例同时运行两份逻辑并比较。除了常见消息，还要覆盖未知类型、撤回与未知类型同时出现等交叉条件。旧实现本身也可能有错，因此还要和业务预期核对。",
+  "boundary": "只连接内存中的纯函数，不会发送消息。少量稳定的枚举分支用 switch 往往更直观。若多个条件可以同时成立且必须按顺序执行，优先考虑有序规则列表或责任链。查表不负责表达这些先后依赖。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.Function;\n\npublic class Main {\n    record Msg(String type, boolean removed, String body) {}\n\n    static String legacy(Msg msg) {\n        if (!msg.removed()) {\n            if (msg.type().equals(\"text\")) return msg.body();\n            else if (msg.type().equals(\"image\")) return \"[image]\" + msg.body();\n            else if (msg.type().equals(\"file\")) return \"[file]\" + msg.body();\n            else return \"unsupported\";\n        } else {\n            return \"removed\";\n        }\n    }\n\n    static final Map<String, Function<String, String>> formats = Map.of(\n            \"text\", s -> s,\n            \"image\", s -> \"[image]\" + s,\n            \"file\", s -> \"[file]\" + s);\n\n    static String preview(Msg msg) {\n        if (msg.removed()) return \"removed\";\n        var render = formats.getOrDefault(msg.type(), s -> \"unsupported\");\n        return render.apply(msg.body());\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            Msg msg = new Msg(in.next(), in.nextInt() == 1, in.next());\n            String original = legacy(msg);\n            String updated = preview(msg);\n            if (!original.equals(updated)) throw new AssertionError(msg.type());\n            System.out.println(updated);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "把互斥类型排成表",
+          "text": "注册三种格式化函数。表内只处理消息类型，撤回规则仍单独保留。",
+          "picture": {
+            "caption": "业务分类",
+            "cards": [
+              {
+                "value": "text",
+                "detail": "文本",
+                "active": true
+              },
+              {
+                "value": "image",
+                "detail": "图片",
+                "active": false
+              },
+              {
+                "value": "file",
+                "detail": "文件",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "读主例第一行",
+          "text": "第一条是 image 0 sea，内容不含空格。",
+          "picture": {
+            "caption": "一条数据",
+            "cards": [
+              {
+                "value": "image",
+                "detail": "类型",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "未撤回",
+                "active": false
+              },
+              {
+                "value": "sea",
+                "detail": "内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "执行旧逻辑",
+          "text": "未撤回，再比较 text 和 image，最终返回 [image]sea。保留这份结果用于对照。",
+          "picture": {
+            "caption": "原行为",
+            "cards": [
+              {
+                "value": "[image]sea",
+                "detail": "预期预览",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "进入新实现",
+          "text": "对同一个不可变消息调用 preview。",
+          "picture": {
+            "caption": "复用同一输入",
+            "cards": [
+              {
+                "value": "image",
+                "detail": "控制变量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "先处理优先级",
+          "text": "本条未撤回，继续选择类型。撤回时应当在此返回，不允许任何消息格式化。",
+          "picture": {
+            "caption": "判断先后",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "继续",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "直接结束",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "查找处理器",
+          "text": "image 对应拼接图片标识的函数，此时还没有处理内容。",
+          "picture": {
+            "caption": "查表",
+            "cards": [
+              {
+                "value": "image",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "other",
+                "detail": "默认函数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "执行选中的策略",
+          "text": "把 sea 交给函数，结果同样是 [image]sea。",
+          "picture": {
+            "caption": "输出构造",
+            "cards": [
+              {
+                "value": "[image]",
+                "detail": "标识",
+                "active": false
+              },
+              {
+                "value": "sea",
+                "detail": "内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "验证两份实现",
+          "text": "字符串相同，通过断言。改变优先级时，下一个交叉样例能暴露常见回归。",
+          "picture": {
+            "caption": "旧值与新值",
+            "cards": [
+              {
+                "value": "相同",
+                "detail": "可以输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查条件重叠",
+          "text": "第二条是 emoji 1 star。类型未知且消息撤回，先返回 removed，不执行回退函数。",
+          "picture": {
+            "caption": "守卫优先",
+            "cards": [
+              {
+                "value": "removed",
+                "detail": "隐藏内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "再测未知类型",
+          "text": "最后一条 emoji 0 star 没有撤回，查不到类型，返回 unsupported。",
+          "picture": {
+            "caption": "三条结论",
+            "cards": [
+              {
+                "value": "[image]sea",
+                "detail": "命中",
+                "active": false
+              },
+              {
+                "value": "removed",
+                "detail": "优先",
+                "active": false
+              },
+              {
+                "value": "unsupported",
+                "detail": "回退",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "image 0 sea\nemoji 1 star\nemoji 0 star\n",
+          "output": "[image]sea\nremoved\nunsupported\n"
+        },
+        {
+          "input": "text 0 hi\nfile 0 report\n",
+          "output": "hi\n[file]report\n"
+        },
+        {
+          "input": "text 1 x\nfile 1 x\n",
+          "output": "removed\nremoved\n"
+        },
+        {
+          "input": "video 0 film\n",
+          "output": "unsupported\n"
+        }
+      ]
+    }
+  ]
+}

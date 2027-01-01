@@ -1,0 +1,156 @@
+{
+  "prompt": "输入一个非负整数 n，表示同步脚本先登记编号 1 到 n 的微任务，每一项运行时再登记自己的后续微任务。随后输入两个不同动作 frame 和 timer，顺序由题目给定。frame 表示浏览器安排一次渲染更新并执行已登记的动画帧回调，timer 表示选择一个到期定时器任务。两者内部都会再排一个微任务。",
+  "idea": "执行当前脚本期间，登记的回调不会中途抢占同步代码。栈清空进入微任务检查点后，按入队次序处理，追加的项放到队尾。一轮清空之后浏览器才有机会选择其他任务或在合适时机更新渲染。",
+  "proof": "requestAnimationFrame 回调发生在相应更新的绘制前。这个回调返回且执行栈为空时，也可能进入微任务检查点。本题约定单个回调产生的微任务在本次绘制前清空，因此会出现 raf、rafMicro、paint 的顺序。",
+  "complexity": "渲染机会取决于刷新节奏、页面可见性和调度。不能仅凭 setTimeout 的零延迟就推断它必在动画帧之前或之后，也不能认为每个普通任务后一定绘制一帧。可交换两个动作，观察哪些顺序依旧不变。",
+  "boundary": "Java 使用队列模拟已指定的浏览器调度，假定 n 不超过 20，只有一次有效渲染和一个动画帧回调。忽略其他文档、回调与强制布局。输出是条件化的日志，不能推广到 Node.js 的阶段模型。",
+  "form": "解答要点",
+  "reference": "https://html.spec.whatwg.org/multipage/webappapis.html#event-loop-processing-model",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        var log = new ArrayList<String>();\n        var q = new ArrayDeque<Runnable>();\n        log.add(\"script\");\n        for (int i = 1; i <= n; i++) {\n            int id = i;\n            q.add(() -> {\n                log.add(\"m\" + id);\n                q.add(() -> log.add(\"next\" + id));\n            });\n        }\n        while (!q.isEmpty()) q.remove().run();\n        while (in.hasNext()) {\n            boolean frame = in.next().equals(\"frame\");\n            String name = frame ? \"raf\" : \"timer\";\n            log.add(name);\n            q.add(() -> log.add(name + \"Micro\"));\n            while (!q.isEmpty()) q.remove().run();\n            if (frame) log.add(\"paint\");\n        }\n        System.out.println(log);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "运行脚本",
+          "text": "输入 2 frame timer，先把两个微任务放入队列。",
+          "picture": {
+            "caption": "运行脚本",
+            "cards": [
+              {
+                "value": "队列",
+                "detail": "m1 m2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "执行 m1",
+          "text": "m2 之前就已入队，仍然排在前面。",
+          "picture": {
+            "caption": "执行 m1",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "m1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "追加后续项",
+          "text": "next1 进入队尾，随后 m2 运行并追加 next2。",
+          "picture": {
+            "caption": "追加后续项",
+            "cards": [
+              {
+                "value": "队尾",
+                "detail": "next1 next2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "处理到队列为空",
+          "text": "先后得到 m1、m2、next1、next2。",
+          "picture": {
+            "caption": "处理到队列为空",
+            "cards": [
+              {
+                "value": "待处理",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "读取题设安排",
+          "text": "本次给定 frame 先于 timer。",
+          "picture": {
+            "caption": "读取题设安排",
+            "cards": [
+              {
+                "value": "选择",
+                "detail": "frame",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "运行动画帧回调",
+          "text": "记录 raf，并安排后续微任务。",
+          "picture": {
+            "caption": "运行动画帧回调",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "rafMicro",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "处理续项",
+          "text": "rafMicro 在本例的绘制前执行。",
+          "picture": {
+            "caption": "处理续项",
+            "cards": [
+              {
+                "value": "执行",
+                "detail": "rafMicro",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "完成更新",
+          "text": "记录 paint。随后才轮到题设中的 timer 与 timerMicro。",
+          "picture": {
+            "caption": "完成更新",
+            "cards": [
+              {
+                "value": "尾部",
+                "detail": "paint timer timerMicro",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 frame timer\n",
+          "output": "[script, m1, m2, next1, next2, raf, rafMicro, paint, timer, timerMicro]\n"
+        },
+        {
+          "input": "1 timer frame\n",
+          "output": "[script, m1, next1, timer, timerMicro, raf, rafMicro, paint]\n"
+        },
+        {
+          "input": "0 frame timer\n",
+          "output": "[script, raf, rafMicro, paint, timer, timerMicro]\n"
+        },
+        {
+          "input": "0 timer frame\n",
+          "output": "[script, timer, timerMicro, raf, rafMicro, paint]\n"
+        }
+      ]
+    }
+  ]
+}

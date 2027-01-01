@@ -1,0 +1,224 @@
+{
+  "prompt": "多个 goroutine 访问同一个普通 map，两个键分别保存待处理数与已完成数。写者要从前一个键减一，给后一个键加一。只要各自访问不同的键就安全吗？读取两项合计时应怎样同步？",
+  "idea": "普通 Go map 在安全发布且无人修改时可并发读取。只要有写入或删除与其他访问并发，就要协调同一张表的访问，即使涉及不同键也不能依赖内部布局互不干扰。可用同一把 sync.RWMutex 保护读写，或让单个 goroutine 持有表并通过通道收发请求。",
+  "proof": "Java 示例用 ReentrantReadWriteLock 类比整个协议。写者持写锁一次完成两键更新，读者持读锁一次读完两个值。两个写者各搬走一项，读者即使在前后任一时点读取，总量都为 3。",
+  "complexity": "只读阶段可先构建好数据再安全发布。需要维护跨键约束时，用普通映射配合同一把锁便于表达。Go 的 sync.Map 适合特定模式，但两个独立键的操作不会自动组成一次原子事务。",
+  "boundary": "这里没有运行 Go，也不靠实际触发运行时错误来验证风险。Go 的数据竞争不保证每次都被检测到。Java 的可重入读写锁与 Go 的 RWMutex 在重入和排队规则上有差异，不能将 Java 的嵌套加锁写法直接搬过去。",
+  "form": "解答要点",
+  "reference": "https://go.dev/blog/maps",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.locks.ReentrantReadWriteLock;\n\npublic class Main {\n    static final Map<String, Integer> counts = new HashMap<>(Map.of(\"todo\", 3, \"done\", 0));\n    static final ReentrantReadWriteLock guard = new ReentrantReadWriteLock();\n\n    static void move() {\n        guard.writeLock().lock();\n        try {\n            int left = counts.get(\"todo\");\n            if (left == 0) return;\n            counts.put(\"todo\", left - 1);\n            counts.put(\"done\", counts.get(\"done\") + 1);\n        } finally {\n            guard.writeLock().unlock();\n        }\n    }\n\n    static int total() {\n        guard.readLock().lock();\n        try {\n            return counts.get(\"todo\") + counts.get(\"done\");\n        } finally {\n            guard.readLock().unlock();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        try (var pool = Executors.newFixedThreadPool(3)) {\n            var first = pool.submit(Main::move);\n            var observed = pool.submit(Main::total);\n            var second = pool.submit(Main::move);\n            first.get();\n            second.get();\n            System.out.println(observed.get());\n        }\n        System.out.println(counts.get(\"todo\") + \" \" + counts.get(\"done\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "初始化两个键",
+          "text": "待处理为 3，已完成为 0。例中所有并发访问都使用同一个锁对象的读写视图。",
+          "picture": {
+            "caption": "两键总量不变",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "待处理",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已完成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "提交第一项转移",
+          "text": "先看第一位写者率先获得写锁的执行顺序，实际调度也可以不同。",
+          "picture": {
+            "caption": "第一个写者",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "申请写入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "持有写锁",
+          "text": "两个键在同一个修改范围内，其他遵守规则的读写者都不能进入。",
+          "picture": {
+            "caption": "写入开始",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "独占访问",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先减少待处理数",
+          "text": "当前待处理已经变为 2，已完成尚为 0。这是不能暴露给读者的中间状态。",
+          "picture": {
+            "caption": "临时总和只有二",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "待处理",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已完成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "再增加已完成数",
+          "text": "在同一把锁内把完成数加到 1，总和恢复到 3。",
+          "picture": {
+            "caption": "第一次转移完成",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "待处理",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "已完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "写者释放锁",
+          "text": "两项更新都完成后才允许其他线程读取。",
+          "picture": {
+            "caption": "可以读取一致状态",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "总量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "提交合计查询",
+          "text": "本轮假设读者在两次转移之间运行，读取期间持有读锁。",
+          "picture": {
+            "caption": "读者到达",
+            "cards": [
+              {
+                "value": "读锁",
+                "detail": "申请",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "一次临界区内读两个键",
+          "text": "读取 2 和 1 并相加。若在第一笔之前或第二笔之后运行，总量仍相同。",
+          "picture": {
+            "caption": "两个键属于同一时点",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "待处理",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "已完成",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "总量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "第二次转移",
+          "text": "另一个写者遵守相同规则，把待处理数降到 1，完成数加到 2。",
+          "picture": {
+            "caption": "最终映射",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "待处理",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "已完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "读取并发查询结果",
+          "text": "等所有任务结束后收集查询值。三个可能的读取时点都给出 3。",
+          "picture": {
+            "caption": "第一行输出",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "一致总量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "检查最终分布",
+          "text": "此时已无更新者，主线程可以安全读取并输出两个最终值 1 和 2。",
+          "picture": {
+            "caption": "两次转移",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "待处理",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已完成",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "3\n1 2\n"
+        }
+      ]
+    }
+  ]
+}

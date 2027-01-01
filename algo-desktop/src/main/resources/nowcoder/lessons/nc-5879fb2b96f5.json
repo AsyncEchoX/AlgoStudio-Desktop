@@ -1,0 +1,269 @@
+{
+  "prompt": "上游预留一个活动名额并异步发券。下游可能已经发券但回执丢失，也可能在写券前就失败。单靠消息重试无法决定这个名额能否退回，如何让两边最终一致？",
+  "idea": "以发放单号贯穿预留、事件、发券和回执。上游在一个本地事务里写预留状态及待发事件，下游用同一发放单号唯一约束，将处理结果和发券效果放入自己的事务。成功处理后才确认消费，重复事件返回已有结果，下游回执也要能可靠补发。",
+  "proof": "临时故障可限次退避重试。RocketMQ 推送消费失败后可进入等待重试，到达上限后进入死信处理。RabbitMQ 中也要区分发布确认与消费确认。消息进入死信、等待超时或者查不到记录，都不能单独证明下游永久失败。",
+  "complexity": "对超期预留主动查下游权威记录，已发券则补记成功，已明确拒绝且能阻止迟到执行时才按原单号补偿。上游用条件更新保证预留只会被结算一次。仍不确定就继续核查并告警。延时时间到了也要先查当前业务状态，不能无条件重放旧动作。",
+  "boundary": "Java 以一次预留和一份独立发券账本模拟。输入 lost、retry、reject、unknown 或 ok，再输入 0 至 3 次额外尝试。lost 丢失所有回执，retry 首次写入前失败，reject 持久记录终止拒绝。每次账本写入视作一个成功的下游本地事务，不模拟具体中间件的重试日程。",
+  "form": "解答要点",
+  "reference": "https://rocketmq.apache.org/docs/featureBehavior/10consumerretrypolicy/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String mode = in.next();\n        int retries = in.nextInt();\n        if (!Set.of(\"lost\", \"retry\", \"reject\", \"unknown\", \"ok\").contains(mode)\n                || retries < 0 || retries > 3) throw new IllegalArgumentException();\n        String grant = \"G7\";\n        Map<String, String> ledger = new HashMap<>();\n        String reply = null;\n        int attempts = 0;\n        while (attempts < 1 + retries && reply == null) {\n            attempts++;\n            if (mode.equals(\"unknown\") || (mode.equals(\"retry\") && attempts == 1))\n                continue;\n            String result = ledger.computeIfAbsent(grant, key ->\n                mode.equals(\"reject\") ? \"REJECTED\" : \"ISSUED\");\n            if (!mode.equals(\"lost\")) reply = result;\n        }\n        System.out.println(attempts + \" \" + (reply == null ? \"PENDING\" : reply));\n        String truth = reply == null ? ledger.get(grant) : reply;\n        String state = switch (truth) {\n            case \"ISSUED\" -> \"DONE\";\n            case \"REJECTED\" -> \"RELEASED\";\n            case null -> \"REVIEW\";\n            default -> throw new IllegalStateException();\n        };\n        int coupons = Collections.frequency(ledger.values(), \"ISSUED\");\n        int returned = state.equals(\"RELEASED\") ? 1 : 0;\n        System.out.println(state + \" \" + coupons + \" \" + returned);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "让成功回执连续丢失",
+          "text": "输入 lost 1。除第一次外最多重试一次，两次回执都不会被上游收到。",
+          "picture": {
+            "caption": "请求预算",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "最多尝试",
+                "active": true
+              },
+              {
+                "value": "lost",
+                "detail": "无回执",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "给这次预留固定身份",
+          "text": "发放单号 G7 对应一个已占用的活动名额，每次尝试都沿用它。",
+          "picture": {
+            "caption": "已预留",
+            "cards": [
+              {
+                "value": "G7",
+                "detail": "发放单号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "占用名额",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "确定能否继续投递",
+          "text": "未收到结果且仍有预算，进入第一次尝试。",
+          "picture": {
+            "caption": "重试条件",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已尝试",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "下游第一次提交发券",
+          "text": "业务账本没有 G7，新增一条 ISSUED，表示券与成功记录已经一起生效。",
+          "picture": {
+            "caption": "下游事实",
+            "cards": [
+              {
+                "value": "G7",
+                "detail": "已发券",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "券数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "丢失返回结果",
+          "text": "上游收不到这次成功响应，不能根据超时就释放已预留的名额。",
+          "picture": {
+            "caption": "两端状态不同",
+            "cards": [
+              {
+                "value": "PENDING",
+                "detail": "上游",
+                "active": true
+              },
+              {
+                "value": "ISSUED",
+                "detail": "下游",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第二次请求命中原结果",
+          "text": "同单号命中已提交的成功记录，不会再发一张。第二次回执仍会丢失。",
+          "picture": {
+            "caption": "重试的效果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "仍只有一张",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "记录对账前状态",
+          "text": "第一行输出 2 PENDING。耗尽发送预算只代表此刻仍需核查。",
+          "picture": {
+            "caption": "上游视角",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "尝试次数",
+                "active": false
+              },
+              {
+                "value": "PENDING",
+                "detail": "尚未确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "沿业务号查权威账本",
+          "text": "从 G7 查到 ISSUED。若只是读取超时或者还没找到终态，则保留不确定状态。",
+          "picture": {
+            "caption": "主动查询",
+            "cards": [
+              {
+                "value": "ISSUED",
+                "detail": "已有结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "按回查结果补记成功",
+          "text": "将上游的待确认预留结算为 DONE，下游不用重新执行。",
+          "picture": {
+            "caption": "状态收敛",
+            "cards": [
+              {
+                "value": "DONE",
+                "detail": "上游",
+                "active": true
+              },
+              {
+                "value": "ISSUED",
+                "detail": "下游",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "按账本统计实际发放量",
+          "text": "账本中 G7 只占一个条目，实际发出一张。",
+          "picture": {
+            "caption": "发券事实",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "张",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "只允许明确的终止拒绝释放名额",
+          "text": "此处已经成功，不补偿。输入 unknown 时也暂不释放，防止迟到的发券重复占用。",
+          "picture": {
+            "caption": "本次释放",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "名额",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "对照明确拒绝和未知",
+          "text": "第二行输出 DONE 1 0。reject 1 的末行是 RELEASED 0 1，unknown 1 的末行是 REVIEW 0 0。",
+          "picture": {
+            "caption": "最终状态",
+            "cards": [
+              {
+                "value": "DONE",
+                "detail": "已结算",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "券",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "释放数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "lost 1\n",
+          "output": "2 PENDING\nDONE 1 0\n"
+        },
+        {
+          "input": "retry 1\n",
+          "output": "2 ISSUED\nDONE 1 0\n"
+        },
+        {
+          "input": "reject 1\n",
+          "output": "1 REJECTED\nRELEASED 0 1\n"
+        },
+        {
+          "input": "unknown 1\n",
+          "output": "2 PENDING\nREVIEW 0 0\n"
+        },
+        {
+          "input": "retry 0\n",
+          "output": "1 PENDING\nREVIEW 0 0\n"
+        },
+        {
+          "input": "ok 2\n",
+          "output": "1 ISSUED\nDONE 1 0\n"
+        }
+      ]
+    }
+  ]
+}

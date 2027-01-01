@@ -1,0 +1,263 @@
+{
+  "prompt": "测试人员遇到异常，开发人员没有复现，或对期望结果理解不同。怎样确认问题、达成处理决定并跟进？把双方的复测记录放在同一个可比较的条件下，输出下一步最值得做的核查。",
+  "idea": "先引用双方认可的需求版本和验收例子，写清实际结果与影响。用最少的重现步骤、经过脱敏的输入、环境配置和时间线建立同一份复测材料。需求含糊时找产品或业务负责人确认预期并补进验收用例。复现有分歧时先一起跑同一用例，再分别改变一个条件，比较日志、请求顺序和依赖结果。",
+  "proof": "按影响范围、数据损失风险与绕行成本讨论严重程度，结合发布计划和修复代价讨论处理优先级。已确认却暂缓的缺陷要留下风险接受人、缓解措施、复审日期和触发条件。重大争议提交负责人评审。修复后用原始复现步骤确认并回归相邻功能，按结论关闭或重新打开记录。",
+  "complexity": "输入给定标准环境标识、期望结果、记录数 N，随后每条为来源 QA 或 DEV、环境标识、实际结果。字段是短字符串，问号代表期望待确认。环境标识汇总版本、配置、数据和操作步骤。只统计标准环境中各方的复测次数及不符合预期的次数。单次遍历时间 O(N)，额外空间 O(1)。",
+  "boundary": "先输出 QA 和 DEV 各自的异常数与可比较总数，以及跳过的记录数。期望不明确时，只输出 SPEC。缺一方记录报 ALIGN，双方都未观察到异常报 RETEST，有正常也有异常报 TRACE，两方在标准条件下次次异常报 REVIEW。模型只整理证据，不能自动确认根因、指派责任或替团队决定是否延期。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按同一验收标准核对双方复测证据",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        String target = in.next(), expected = in.next();\n        int n = in.nextInt();\n        if (expected.equals(\"?\")) {\n            System.out.println(\"SPEC\");\n            return;\n        }\n        int[] runs = new int[2], mismatch = new int[2];\n        int skipped = 0;\n        for (int i = 0; i < n; i++) {\n            int team = in.next().equals(\"QA\") ? 0 : 1;\n            String env = in.next(), got = in.next();\n            if (!env.equals(target)) {\n                skipped++;\n                continue;\n            }\n            runs[team]++;\n            if (!got.equals(expected)) mismatch[team]++;\n        }\n        System.out.printf(\"QA %d/%d DEV %d/%d skipped %d%n\",\n            mismatch[0], runs[0], mismatch[1], runs[1], skipped);\n        int bad = mismatch[0] + mismatch[1];\n        if (runs[0] == 0 || runs[1] == 0) System.out.println(\"ALIGN\");\n        else if (bad == 0) System.out.println(\"RETEST\");\n        else if (bad < runs[0] + runs[1]) System.out.println(\"TRACE\");\n        else System.out.println(\"REVIEW\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "先确定预期",
+          "text": "约定操作完成后应返回 SAVED。若这里填问号，双方没有一致的判据，应先澄清需求。",
+          "picture": {
+            "caption": "先确定预期",
+            "cards": [
+              {
+                "value": "SAVED",
+                "detail": "预期",
+                "active": true
+              },
+              {
+                "value": "C1",
+                "detail": "标准条件",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "分别记录复测来源",
+          "text": "第一次复测由测试方执行，使用下标 0。开发方对应下标 1，后面可以看清两组各有多少证据。",
+          "picture": {
+            "caption": "分别记录复测来源",
+            "cards": [
+              {
+                "value": "QA",
+                "detail": "第一条",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "数组下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "纳入同条件运行",
+          "text": "第一条使用 C1，满足比较条件。测试方的有效复测次数从 0 变为 1。",
+          "picture": {
+            "caption": "纳入同条件运行",
+            "cards": [
+              {
+                "value": "C1",
+                "detail": "匹配",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "有效复测",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "保存首次差异",
+          "text": "实际返回 LOST，与 SAVED 不符。在报告中要保留脱敏后的操作过程和实际响应。",
+          "picture": {
+            "caption": "保存首次差异",
+            "cards": [
+              {
+                "value": "SAVED",
+                "detail": "预期",
+                "active": false
+              },
+              {
+                "value": "LOST",
+                "detail": "实际",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "排除环境差异",
+          "text": "第二条开发方记录来自 C2。即使返回正确，也不能用这个结果推翻 C1 的异常。",
+          "picture": {
+            "caption": "排除环境差异",
+            "cards": [
+              {
+                "value": "C1",
+                "detail": "标准",
+                "active": false
+              },
+              {
+                "value": "C2",
+                "detail": "待单独分析",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对双方在同条件下的观测",
+          "text": "开发方改用 C1 后观察到一次正常、一次异常。测试方第二次仍异常。",
+          "picture": {
+            "caption": "核对双方在同条件下的观测",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "测试方异常",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "开发方异常",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "先量化复现情况",
+          "text": "测试方两次都观察到异常，开发方两次中有一次异常，另有一条不在标准条件下。",
+          "picture": {
+            "caption": "先量化复现情况",
+            "cards": [
+              {
+                "value": "2/2",
+                "detail": "QA",
+                "active": false
+              },
+              {
+                "value": "1/2",
+                "detail": "DEV",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "跳过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "合并符合条件的证据",
+          "text": "四次有效复测中发现三次差异。这个比例仅描述给定的复测样本，不代表线上用户遇到故障的概率。",
+          "picture": {
+            "caption": "合并符合条件的证据",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "异常",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "总次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "检查是否缺少一方的证据",
+          "text": "两方均有 C1 的记录，可以进一步区分从未复现、偶尔复现与每次复现。",
+          "picture": {
+            "caption": "检查是否缺少一方的证据",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "QA",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "DEV",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "排除本轮未复现",
+          "text": "异常总数大于零，因此接下来要比较成功与失败记录。即便某轮没有复现，也应保留早先的证据。",
+          "picture": {
+            "caption": "排除本轮未复现",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已发现差异",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "选择下一步",
+          "text": "同一标识下同时出现正常与异常，优先比对请求时序、缓存状态和后端依赖，必要时细化环境标识。",
+          "picture": {
+            "caption": "选择下一步",
+            "cards": [
+              {
+                "value": "TRACE",
+                "detail": "对照成功和失败",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "C1 SAVED 5\nQA C1 LOST\nDEV C2 SAVED\nDEV C1 SAVED\nQA C1 LOST\nDEV C1 LOST\n",
+          "output": "QA 2/2 DEV 1/2 skipped 1\nTRACE\n"
+        },
+        {
+          "input": "v1 ? 1\nQA v1 NO\n",
+          "output": "SPEC\n"
+        },
+        {
+          "input": "env DONE 2\nQA env FAIL\nDEV other DONE\n",
+          "output": "QA 1/1 DEV 0/0 skipped 1\nALIGN\n"
+        },
+        {
+          "input": "env DONE 2\nQA env DONE\nDEV env DONE\n",
+          "output": "QA 0/1 DEV 0/1 skipped 0\nRETEST\n"
+        },
+        {
+          "input": "B OK 3\nQA B ERR\nDEV B ERR\nDEV B MISS\n",
+          "output": "QA 1/1 DEV 2/2 skipped 0\nREVIEW\n"
+        },
+        {
+          "input": "test PASS 0\n",
+          "output": "QA 0/0 DEV 0/0 skipped 0\nALIGN\n"
+        },
+        {
+          "input": "X ON 2\nDEV X OFF\nQA X ON\n",
+          "output": "QA 0/1 DEV 1/1 skipped 0\nTRACE\n"
+        }
+      ]
+    }
+  ]
+}

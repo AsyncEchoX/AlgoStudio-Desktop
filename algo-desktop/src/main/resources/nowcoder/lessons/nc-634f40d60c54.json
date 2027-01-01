@@ -1,0 +1,247 @@
+{
+  "prompt": "即时通讯系统里，未读数原来为 3。先收到一批新消息，再收到标记已读请求。怎样让两个调用方分别知道操作之后的未读数，且不会相互覆盖？",
+  "idea": "Go 可用通道发送带操作参数和回信通道的请求，由单个协程维护该会话的未读数。另一条路径是让多个协程访问同一个计数对象，以同一把互斥锁包住更新和取得返回值的全过程。单一计数的简单加减也可考虑原子操作。",
+  "proof": "请求和应答解决不同的问题。请求送达只说明有人接收或缓冲有空间，处理者在完成更新后再回信才表示结果可用。每个请求带自己的回信地址，就不必猜哪条结果属于哪个请求。通道传递引用时，发送方仍要停止并发修改引用指向的内容，或另行同步。",
+  "complexity": "有明确顺序的会话可让一个处理者串行维护状态。若只是短小独立的共享操作，加锁路径往往更直接。多个发送方并发提交的先后需要业务序号等约定。等待请求和回信都需考虑超时、取消及处理者退出。",
+  "boundary": "Java 用有界队列和一次性结果对象类比两类 Go 通道，按确定顺序提交两项请求，第二行用同步方法复核。示例约定同一时段只处理这两项，读过的数量超过当前未读数时归零。每次增减量为 0 到 1000。",
+  "form": "解答要点",
+  "reference": "https://go.dev/doc/effective_go#concurrency",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    record Request(int delta, CompletableFuture<Integer> reply) {}\n    static class Counter {\n        private int unread = 3;\n        synchronized int change(int delta) {\n            unread = Math.max(0, unread + delta);\n            return unread;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int add = in.nextInt(), read = in.nextInt();\n        if (add < 0 || add > 1000 || read < 0 || read > 1000)\n            throw new IllegalArgumentException();\n        var inbox = new ArrayBlockingQueue<Request>(2);\n        var a = new Request(add, new CompletableFuture<>());\n        var b = new Request(-read, new CompletableFuture<>());\n        inbox.add(a);\n        inbox.add(b);\n        var owner = new FutureTask<Void>(() -> {\n            int unread = 3;\n            for (int i = 0; i < 2; i++) {\n                Request msg = inbox.remove();\n                unread = Math.max(0, unread + msg.delta());\n                msg.reply().complete(unread);\n            }\n            return null;\n        });\n        Thread.startVirtualThread(owner);\n        owner.get(4, TimeUnit.SECONDS);\n        System.out.println(a.reply().join() + \" \" + b.reply().join());\n        var shared = new Counter();\n        System.out.println(shared.change(add) + \" \" + shared.change(-read));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "分开两种操作",
+          "text": "输入 5 和 6，代表新增 5 条、标记 6 条已读。",
+          "picture": {
+            "caption": "操作参数",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "新增",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "已读",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "留出两个队列位置",
+          "text": "这轮只会有两条命令，可以在处理者启动前放齐。",
+          "picture": {
+            "caption": "请求队列",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "容量",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "分配独立的回信对象",
+          "text": "第一项携带正数，第二项携带负数。每项都保留自己的结果对象。",
+          "picture": {
+            "caption": "各自收信",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "加五",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "减六",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "按约定顺序排队",
+          "text": "队列里先是 A 后是 B。此时尚未执行任何未读数变更。",
+          "picture": {
+            "caption": "已送达队列",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "队首",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "队尾",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "处理者取得初始值",
+          "text": "未读数在处理者内部维护，调用者不能直接写这份变量。",
+          "picture": {
+            "caption": "单方维护",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "初始未读",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "处理新增消息",
+          "text": "取出 A，将本地计数从 3 加到 8。",
+          "picture": {
+            "caption": "第一项更新",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "原值",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "保存第一份结果",
+          "text": "回信 A 记录数值 8。稍后修改本地变量不会改动已经发出的整数结果。",
+          "picture": {
+            "caption": "A 的回执",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "已完成",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "待处理",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "处理已读请求",
+          "text": "再取 B，8 减去 6 还剩 2。",
+          "picture": {
+            "caption": "第二项更新",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "原值",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "回信给第二位调用者",
+          "text": "回信 B 得到 2，处理者完成约定的两项工作。",
+          "picture": {
+            "caption": "回执到齐",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "回信A",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "回信B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "分别取回整数",
+          "text": "两项都已经完成，按请求顺序输出 8 2。",
+          "picture": {
+            "caption": "通道方案",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "第二项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "核对共享状态方案",
+          "text": "同步方法把加减和读取结果放在一把锁内。以相同顺序调用也得到 8 2。",
+          "picture": {
+            "caption": "共享计数",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "第一项",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "第二项",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 6\n",
+          "output": "8 2\n8 2\n"
+        },
+        {
+          "input": "0 7\n",
+          "output": "3 0\n3 0\n"
+        },
+        {
+          "input": "1 0\n",
+          "output": "4 4\n4 4\n"
+        }
+      ]
+    }
+  ]
+}

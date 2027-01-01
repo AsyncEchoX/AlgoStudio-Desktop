@@ -1,0 +1,186 @@
+{
+  "prompt": "一万张图纵向排列。用户从首屏直接跳到第六屏，要不要把途中所有图都请求一遍？输入图片数、固定行高、视口高度、上下预加载距离，再给若干次非负滚动位置。每次输出新发起的图片编号，从 0 开始。",
+  "idea": "优先为图片保留宽高或宽高比。非关键图片可使用原生 loading 的 lazy 模式。需要自定观察范围时，IntersectionObserver 可结合 rootMargin 提前触发，命中后填入真实资源地址并取消观察。首屏关键图应及时加载。",
+  "proof": "模拟只关心最终采样时与扩展视口有正面积交集的行。对上边界向下取整，对下边界向上取整，就能得到左闭右开的候选下标范围。用集合标记已经请求过的编号，回滚时不重复提交。",
+  "complexity": "每次只遍历候选行，额外集合最多保存图片数个编号。提前量越大，快速滚动时越不容易看见空白，但也可能多下载。真实业务可延迟确认、限制并发，结合可取消的加载方式和重试机制。",
+  "boundary": "Java 只记录首次请求，假定请求都成功。输入为非负小整数，行高和视口高度大于零。原生懒加载的阈值由浏览器决定，观察器也可能已经通知过中间位置，不能保证真实浏览器一定跳过途中各图。未模拟实际网络和 DOM。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), row = in.nextInt();\n        int height = in.nextInt(), margin = in.nextInt();\n        Set<Integer> sent = new HashSet<>();\n        while (in.hasNextInt()) {\n            int y = in.nextInt();\n            int lo = Math.max(0, y - margin) / row;\n            int hi = Math.min(n, Math.ceilDiv(y + height + margin, row));\n            var requests = new ArrayList<Integer>();\n            for (int i = lo; i < hi; i++) {\n                if (sent.add(i)) requests.add(i);\n            }\n            System.out.println(requests);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "建立长列表",
+          "text": "输入 12 100 200 0 0 1000 900 0。12 行图片，每行高 100，视口能正好装下 2 行。",
+          "picture": {
+            "caption": "列表",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "总行数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "可见行数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "标记已请求的图片",
+          "text": "初始集合为空。它记录已发起的工作，防止回滚时重复。",
+          "picture": {
+            "caption": "去重",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "尚未请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第一个起点",
+          "text": "第一次滚动位置为 0，预加载距离也为 0，起始下标为 0。",
+          "picture": {
+            "caption": "上边界",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "求排他上界",
+          "text": "下边界为 200，除以 100 得到 2。恰好从 200 开始的图片暂时不算。",
+          "picture": {
+            "caption": "首屏范围",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "请求",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "请求",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "未进入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "打印首屏",
+          "text": "输出 [0, 1]。",
+          "picture": {
+            "caption": "首次请求",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "新",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "新",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "跳过中间屏",
+          "text": "下一次直接读到 1000。范围为第 10 到第 11 项，不逐屏补发。",
+          "picture": {
+            "caption": "第六屏",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "新",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "新",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "小幅回滚",
+          "text": "到 900 时能看到 9 和 10。编号 10 已经请求过，所以只输出 [9]。",
+          "picture": {
+            "caption": "回滚去重",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "新",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "已发",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "回到起点",
+          "text": "仍然遍历 0 和 1，但都不再新增。最后一行输出 []。",
+          "picture": {
+            "caption": "请求增量",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "全部已发",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "12 100 200 0 0 1000 900 0\n",
+          "output": "[0, 1]\n[10, 11]\n[9]\n[]\n"
+        },
+        {
+          "input": "6 100 100 20 0 100\n",
+          "output": "[0, 1]\n[2]\n"
+        },
+        {
+          "input": "2 50 200 10 0\n",
+          "output": "[0, 1]\n"
+        },
+        {
+          "input": "6 100 100 0 50 250\n",
+          "output": "[0, 1]\n[2, 3]\n"
+        }
+      ]
+    }
+  ]
+}

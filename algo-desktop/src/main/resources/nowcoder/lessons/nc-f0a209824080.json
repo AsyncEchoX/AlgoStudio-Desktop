@@ -1,0 +1,146 @@
+{
+  "prompt": "输入一个仓库名称和一条消息编号。memory 表示内存仓库，disk 表示文件仓库。容器先注册工厂，再为消息服务装配它需要的仓库。输出最终路由，未注册的名称输出 missing。",
+  "idea": "如果服务在方法内部直接创建特定仓库，替换存储方式就要改业务代码。通过控制反转，服务声明所需的 Repository 接口，由容器读取组件定义并组织对象的创建、装配与生命周期。",
+  "proof": "在 Spring 中，配置类和组件扫描等方式可以提供 Bean 定义。容器创建服务时查找符合依赖条件的候选，获取其对象，再通过构造器等途径注入。依赖注入是实现控制反转的一种方式。",
+  "complexity": "本例用名称与工厂函数的映射模拟定义。只有找到对应工厂才创建仓库，服务仅依赖接口。观察服务内部，在 memory 与 disk 两次运行之间，它的代码保持不变。",
+  "boundary": "示例只计算路由字符串，不进行磁盘读写。真实容器还需处理类型匹配、多个候选、作用域和初始化回调等情形。本题只处理单次创建与缺少定义的分支。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/introduction.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.*;\n\npublic class Main {\n    interface Repository {\n        String path(String id);\n    }\n\n    record MessageService(Repository repo) {\n        String route(String id) {\n            return repo.path(id);\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String name = in.next(), id = in.next();\n        Map<String, Supplier<Repository>> definitions = new HashMap<>();\n        definitions.put(\"memory\", () -> x -> \"ram/\" + x);\n        definitions.put(\"disk\", () -> x -> \"file/\" + x);\n        Supplier<Repository> factory = definitions.get(name);\n        if (factory == null) {\n            System.out.println(\"missing\");\n            return;\n        }\n        Repository repo = factory.get();\n        MessageService service = new MessageService(repo);\n        System.out.println(service.route(id));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "读取配置",
+          "text": "本次消息编号为 m7，要求使用 disk。",
+          "picture": {
+            "caption": "读取配置",
+            "cards": [
+              {
+                "value": "定义",
+                "detail": "disk",
+                "active": true
+              },
+              {
+                "value": "消息",
+                "detail": "m7",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "登记内存仓库",
+          "text": "先保存创建内存仓库的工厂。",
+          "picture": {
+            "caption": "登记内存仓库",
+            "cards": [
+              {
+                "value": "定义数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "登记文件仓库",
+          "text": "再加入另一种实现，尚未为服务选择仓库。",
+          "picture": {
+            "caption": "登记文件仓库",
+            "cards": [
+              {
+                "value": "定义数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "按名解析依赖",
+          "text": "通过 disk 找到文件仓库的工厂。",
+          "picture": {
+            "caption": "按名解析依赖",
+            "cards": [
+              {
+                "value": "工厂",
+                "detail": "disk",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "实例化仓库",
+          "text": "调用选中的工厂，得到实现 Repository 的对象。",
+          "picture": {
+            "caption": "实例化仓库",
+            "cards": [
+              {
+                "value": "仓库",
+                "detail": "file",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "注入业务组件",
+          "text": "将已创建的仓库传给服务的构造器。",
+          "picture": {
+            "caption": "注入业务组件",
+            "cards": [
+              {
+                "value": "服务",
+                "detail": "已装配",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "运行服务",
+          "text": "服务经由接口计算消息的存储位置。",
+          "picture": {
+            "caption": "运行服务",
+            "cards": [
+              {
+                "value": "输出",
+                "detail": "file/m7",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "disk m7\n",
+          "output": "file/m7\n"
+        },
+        {
+          "input": "memory k\n",
+          "output": "ram/k\n"
+        },
+        {
+          "input": "db 100\n",
+          "output": "missing\n"
+        },
+        {
+          "input": "memory m7\n",
+          "output": "ram/m7\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,294 @@
+{
+  "prompt": "服务所在机器的 CPU 到底忙不忙？写出 Linux 上查看整机和各逻辑 CPU 的方式，再从两次累计计数求出采样窗口中实际执行、空闲、等待 I/O 与被宿主机占用的比例。",
+  "idea": "top 的 CPU 汇总行里，us、ni、sy、hi、si 分别对应用户态、调整过 nice 的用户态、内核态、硬中断和软中断。id 是一般空闲，wa 是 I/O 等待，st 是虚拟 CPU 被占用的时间。连续观察几次刷新。装有 sysstat 时可用 mpstat -P ALL 1 3 比较整机与每个逻辑 CPU。",
+  "proof": "演示读入两行模拟的 /proc/stat 整机计数，每行是 cpu 和八个累计值，顺序为 user、nice、system、idle、iowait、irq、softirq、steal。只取这八列，避免再加 guest 等重叠字段。用第二次减第一次，各列增量之和作为分母，按时间加权汇总所有核心。",
+  "complexity": "本题的执行占比只计用户、内核与中断时间，另外三项各自列出。单算 100% 减 id 会把 wa 和 st 也计入。两次输入各固定八项，时间与额外空间均为 O(1)。Java 示例只处理手工输入的非负整数，假定合计可用 long 表示，不读取系统文件。",
+  "boundary": "同一台机器、相同计量单位和可比的核心集合是前提。若出现负增量或总增量为零，示例要求重新采样。Linux 的 iowait 计数有局限，某些情况下还会下降。wa 高时结合设备等待、队列和吞吐继续查。负载平均值也不能直接当成 CPU 使用率。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man5/proc_stat.5.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long[] base = new long[8], delta = new long[8];\n        long total = 0;\n        boolean bad = false;\n        for (int row = 0; row < 2; row++) {\n            if (!in.hasNextLine()) { bad = true; break; }\n            String[] fields = in.nextLine().trim().split(\"\\\\s+\");\n            if (fields.length != 9 || !fields[0].equals(\"cpu\")) {\n                bad = true;\n                break;\n            }\n            for (int i = 0; i < 8; i++) {\n                long x = Long.parseLong(fields[i + 1]);\n                if (row == 0) base[i] = x;\n                else {\n                    delta[i] = x - base[i];\n                    if (delta[i] < 0) bad = true;\n                    total += delta[i];\n                }\n            }\n        }\n        if (bad || total <= 0) {\n            System.out.println(\"resample\");\n            return;\n        }\n        long work = delta[0] + delta[1] + delta[2] + delta[5] + delta[6];\n        double scale = 100.0 / total;\n        System.out.printf(Locale.ROOT, \"work %.1f%% idle %.1f%% \", work * scale, delta[3] * scale);\n        System.out.printf(Locale.ROOT, \"iowait %.1f%% steal %.1f%%%n\", delta[4] * scale, delta[7] * scale);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "对齐整机计数",
+          "text": "只接收 cpu 汇总行和八个计数。cpu0 代表单个核心，不能拿来与整机行相减。",
+          "picture": {
+            "caption": "对齐整机计数",
+            "cards": [
+              {
+                "value": "cpu",
+                "detail": "整机",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "计数列数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "记录起点",
+          "text": "第一行只是历史累计量。先保存各列，暂不计算占比。",
+          "picture": {
+            "caption": "记录起点",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "用户态",
+                "active": true
+              },
+              {
+                "value": "40",
+                "detail": "内核态",
+                "active": false
+              },
+              {
+                "value": "500",
+                "detail": "空闲",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "只保留窗口增量",
+          "text": "用户态从 120 增到 200。其余列同样逐项求差，不把系统启动以来的计数当成本次读数。",
+          "picture": {
+            "caption": "只保留窗口增量",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "终点",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "增量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "先确认样本可比",
+          "text": "两次观测中 iowait 从 5 变为 25，增量为正。任何一列回退都让这组对照失效。",
+          "picture": {
+            "caption": "先确认样本可比",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "25",
+                "detail": "终点",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "等待增量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "累加八列",
+          "text": "前三项共 110，一般空闲 60，等待 20，两种中断共 10，steal 为零，合计 200。",
+          "picture": {
+            "caption": "累加八列",
+            "cards": [
+              {
+                "value": "110",
+                "detail": "用户与内核",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "空闲",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "中断",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "总增量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "核对分母",
+          "text": "两行的字段都合法，总增量大于零，可以计算比例。计数完全不变时应延长采样间隔。",
+          "picture": {
+            "caption": "核对分母",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "样本行数",
+                "active": true
+              },
+              {
+                "value": "200",
+                "detail": "分母",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "算出执行时间",
+          "text": "两类用户时间 80 和 10，加内核 20、硬中断 2、软中断 8，共执行 120 个计量单位。",
+          "picture": {
+            "caption": "算出执行时间",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "两类用户",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "内核",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "中断",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "统一换算比例",
+          "text": "分母是所有核心在这个窗口中的总计数增量。每个计量单位对应 0.5 个百分点。",
+          "picture": {
+            "caption": "统一换算比例",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "百分制",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "分母",
+                "active": false
+              },
+              {
+                "value": "0.5",
+                "detail": "换算倍率",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "比较执行与空闲",
+          "text": "执行占 60%，一般空闲为 30%。差额需要继续分解。",
+          "picture": {
+            "caption": "比较执行与空闲",
+            "cards": [
+              {
+                "value": "60.0%",
+                "detail": "执行",
+                "active": true
+              },
+              {
+                "value": "30.0%",
+                "detail": "一般空闲",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "拆出等待与被占用时间",
+          "text": "剩下的 10% 属于 I/O 等待。若直接按 100 减 30 回答，会把这段等待一并算入。",
+          "picture": {
+            "caption": "拆出等待与被占用时间",
+            "cards": [
+              {
+                "value": "10.0%",
+                "detail": "等待",
+                "active": true
+              },
+              {
+                "value": "0.0%",
+                "detail": "steal",
+                "active": false
+              },
+              {
+                "value": "100%",
+                "detail": "四项合计",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "cpu 120 10 40 500 5 5 20 0\ncpu 200 20 60 560 25 7 28 0\n",
+          "output": "work 60.0% idle 30.0% iowait 10.0% steal 0.0%\n"
+        },
+        {
+          "input": "cpu 0 0 0 0 0 0 0 0\ncpu 0 0 0 10 0 0 0 0\n",
+          "output": "work 0.0% idle 100.0% iowait 0.0% steal 0.0%\n"
+        },
+        {
+          "input": "cpu 3 0 2 9 1 2 4 0\ncpu 3 0 2 9 1 2 5 3\n",
+          "output": "work 25.0% idle 0.0% iowait 0.0% steal 75.0%\n"
+        },
+        {
+          "input": "cpu 0 0 0 0 0 0 0 0\ncpu 0 0 0 0 0 0 0 0\n",
+          "output": "resample\n"
+        },
+        {
+          "input": "cpu 5 2 0 0 2 0 0 0\ncpu 6 2 0 1 1 0 0 0\n",
+          "output": "resample\n"
+        },
+        {
+          "input": "cpu 12 2\n",
+          "output": "resample\n"
+        }
+      ]
+    }
+  ]
+}

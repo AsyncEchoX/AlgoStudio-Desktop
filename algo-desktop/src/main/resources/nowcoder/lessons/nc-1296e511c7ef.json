@@ -1,0 +1,284 @@
+{
+  "prompt": "新版本发布后，有人仍然看到旧页面，还有人打开旧页面时加载不到脚本。怎样给 HTML、JS、CSS 和图片分配缓存时间？对照相邻两次发布的资源信息，找出承诺了内容不变却在原 URL 上替换了文件的情况。",
+  "idea": "先看内容能否共享、同一 URL 的内容会不会变、业务可容忍多长时间看到旧内容。公开入口 HTML 通常用 no-cache 配合 ETag，重新访问时验证入口，拿到新资源地址。文件名含内容版本、每次变更都会换 URL 的公开 JS、CSS 和图片可设置长 max-age 与 immutable。一年是常用示例，缓存实现仍可能提前逐出。普通图片若 URL 不变，按可容忍的陈旧时间设较短时长，不能仅凭扩展名决定。",
+  "proof": "按用户变化的可缓存响应限制为 private，并在复用前验证。禁止保存的响应设 no-store。按语言等请求头返回不同内容时正确设置 Vary。上线先上传新版本资源，再切换入口，旧文件保留到旧页面和回滚窗口结束。如果曾承诺旧路径长期不变，却又覆盖其内容，只改服务器上的响应头无法让仍在新鲜期内的客户端立即回来验证，应改 URL 并同步更新引用。",
+  "complexity": "输入资源数 N，随后每条给类型、旧 URL 标识、旧内容编号、新 URL 标识、新内容编号、可容忍的陈旧秒数。标识与编号为短单词，秒数在零至十亿间。ENTRY 为公开入口，FIXED 为承诺地址随内容变化的公开静态资源，OPEN 为其他可变公开资源，USER 为个人响应，SECRET 为禁止保存的响应。逐条检查，时间 O(N)，额外空间 O(1)。",
+  "boundary": "逐行输出新 URL 标识和建议的 Cache-Control 值。FIXED 若同址异内容则输出 CHANGE_URL，其他 FIXED 用一年。OPEN 的示例上限取 3600 秒，与业务容忍值取较小者，零时要求验证。Java 只审查发布清单，假定已正确配置验证器和缓存键，不读浏览器状态，也不清理任何缓存。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "依据相邻发布清单选择响应缓存策略",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            String type = in.next(), oldUrl = in.next(), oldBody = in.next();\n            String newUrl = in.next(), newBody = in.next();\n            int tolerance = in.nextInt();\n            boolean overwritten = oldUrl.equals(newUrl) && !oldBody.equals(newBody);\n            String policy;\n            switch (type) {\n                case \"ENTRY\" -> policy = \"no-cache\";\n                case \"FIXED\" -> {\n                    if (overwritten) policy = \"CHANGE_URL\";\n                    else policy = \"public, max-age=31536000, immutable\";\n                }\n                case \"OPEN\" -> {\n                    int ttl = Math.min(3600, tolerance);\n                    policy = ttl == 0 ? \"no-cache\" : \"public, max-age=\" + ttl + \", must-revalidate\";\n                }\n                case \"USER\" -> policy = \"private, no-cache\";\n                case \"SECRET\" -> policy = \"no-store\";\n                default -> throw new IllegalArgumentException(type);\n            }\n            System.out.println(newUrl + \" \" + policy);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "逐项审查发布清单",
+          "text": "八条记录里有网页入口、脚本、样式、图片和用户数据。先看用途，再决定是否能够复用。",
+          "picture": {
+            "caption": "逐项审查发布清单",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "资源记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "检查入口文件",
+          "text": "index 的内容从 h1 变成 h2，URL 没变。入口本来就承担发现新版本的职责。",
+          "picture": {
+            "caption": "检查入口文件",
+            "cards": [
+              {
+                "value": "index",
+                "detail": "地址",
+                "active": true
+              },
+              {
+                "value": "h1",
+                "detail": "旧版",
+                "active": false
+              },
+              {
+                "value": "h2",
+                "detail": "新版",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "让入口在复用前验证",
+          "text": "给 index 建议 no-cache。内容没变时可用验证器避免再次下载完整 HTML。",
+          "picture": {
+            "caption": "让入口在复用前验证",
+            "cards": [
+              {
+                "value": "no-cache",
+                "detail": "入口策略",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "给版本化脚本设置长缓存",
+          "text": "脚本从 app1 换为 app2，新入口会引用新地址。旧页面仍可能请求 app1，发布时先保留它。",
+          "picture": {
+            "caption": "给版本化脚本设置长缓存",
+            "cards": [
+              {
+                "value": "app1",
+                "detail": "旧地址",
+                "active": false
+              },
+              {
+                "value": "app2",
+                "detail": "新地址",
+                "active": true
+              },
+              {
+                "value": "一年",
+                "detail": "示例时长",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "发现样式的同址覆盖",
+          "text": "style 仍是同一 URL，但内容从 c1 变成 c2。旧客户端可能继续直接用 c1。",
+          "picture": {
+            "caption": "发现样式的同址覆盖",
+            "cards": [
+              {
+                "value": "style",
+                "detail": "相同地址",
+                "active": true
+              },
+              {
+                "value": "c1",
+                "detail": "旧内容",
+                "active": false
+              },
+              {
+                "value": "c2",
+                "detail": "新内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "先修复发布规则",
+          "text": "不能继续给这个 URL 承诺长期不变。给新样式换地址，同时修改入口引用。",
+          "picture": {
+            "caption": "先修复发布规则",
+            "cards": [
+              {
+                "value": "CHANGE_URL",
+                "detail": "需要换址",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "约束普通图片的陈旧时间",
+          "text": "banner 最多允许旧 90 秒，低于站点设的 3600 秒上限，选择 90。",
+          "picture": {
+            "caption": "约束普通图片的陈旧时间",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "业务容忍",
+                "active": false
+              },
+              {
+                "value": "3600",
+                "detail": "上限",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "对长期可接受陈旧的资源设上限",
+          "text": "poster 的容忍值是 7200 秒，示例规则将新鲜期限制在一小时。过期后必须验证才能再复用。",
+          "picture": {
+            "caption": "对长期可接受陈旧的资源设上限",
+            "cards": [
+              {
+                "value": "7200",
+                "detail": "允许值",
+                "active": false
+              },
+              {
+                "value": "3600",
+                "detail": "采用值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "不允许短时间陈旧",
+          "text": "avatar 的容忍值为零，即使后缀是图片也应在复用前验证。",
+          "picture": {
+            "caption": "不允许短时间陈旧",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "容忍秒数",
+                "active": true
+              },
+              {
+                "value": "no-cache",
+                "detail": "策略",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "限制共享缓存",
+          "text": "profile 属于用户个人页面，允许浏览器私有缓存保存，但复用时要重新验证。",
+          "picture": {
+            "caption": "限制共享缓存",
+            "cards": [
+              {
+                "value": "private",
+                "detail": "仅私有",
+                "active": true
+              },
+              {
+                "value": "no-cache",
+                "detail": "先验证",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "禁止保存敏感响应",
+          "text": "receipt 标明不得保存，直接选择 no-store。它不能替代访问控制。",
+          "picture": {
+            "caption": "禁止保存敏感响应",
+            "cards": [
+              {
+                "value": "no-store",
+                "detail": "禁止保存",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "核对发布决策",
+          "text": "八项规则中有一个需要先修复地址。把这项拦在发布前，再验证旧入口与新入口都能找到对应文件。",
+          "picture": {
+            "caption": "核对发布决策",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "换址项",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "策略建议",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8\nENTRY index h1 index h2 0\nFIXED app1 j1 app2 j2 0\nFIXED style c1 style c2 300\nOPEN banner b1 banner b2 90\nOPEN poster p1 poster p1 7200\nOPEN avatar a1 avatar a2 0\nUSER profile u1 profile u2 80\nSECRET receipt r1 receipt r2 0\n",
+          "output": "index no-cache\napp2 public, max-age=31536000, immutable\nstyle CHANGE_URL\nbanner public, max-age=90, must-revalidate\nposter public, max-age=3600, must-revalidate\navatar no-cache\nprofile private, no-cache\nreceipt no-store\n"
+        },
+        {
+          "input": "1\nFIXED font3 f3 font3 f3 0\n",
+          "output": "font3 public, max-age=31536000, immutable\n"
+        },
+        {
+          "input": "2\nOPEN i a i b 3600\nOPEN j c j d 3601\n",
+          "output": "i public, max-age=3600, must-revalidate\nj public, max-age=3600, must-revalidate\n"
+        },
+        {
+          "input": "2\nSECRET x1 a x2 b 900\nUSER y1 c y2 d 0\n",
+          "output": "x2 no-store\ny2 private, no-cache\n"
+        },
+        {
+          "input": "2\nFIXED a f b f 1\nENTRY page1 p page2 q 1000\n",
+          "output": "b public, max-age=31536000, immutable\npage2 no-cache\n"
+        },
+        {
+          "input": "2\nOPEN p0 a p0 a 1\nFIXED named one named two 0\n",
+          "output": "p0 public, max-age=1, must-revalidate\nnamed CHANGE_URL\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,323 @@
+{
+  "prompt": "聊天服务能连接到模型，但迟迟收不到首个字，或生成到一半就断开。用户正在等待，新的请求还在进入。单次请求可以重试几次，什么情况下直接给出降级提示，怎样判断主模型已经恢复？",
+  "idea": "设置整次请求的截止时间，并分别约束连接、首个字和流式输出的空闲时间。超时就停止等待，尽力取消下游调用并释放本地资源。未输出内容的暂时性故障，只有剩余时间够退避和再试一次才重试。连续两次问答失败就暂停访问该模型，冷却结束放行一次探测。已经推送过文字时明确标记回答中断，避免将重新生成的内容直接拼在后面。",
+  "proof": "重试预算限制单个请求消耗，熔断器根据多次请求的结果控制后续流量。两次尝试都失败只算一次问答失败。熔断期间直接返回静态提示，不继续对故障服务施压。探测成功清零计数，失败就重新冷却。参数无效、权限不足等请求错误应直接说明原因，不计入模型故障。工具已执行的业务操作另行核对执行结果，不能因模型超时便重放整条链路。",
+  "complexity": "示例每次请求处理时间和状态空间均为 O(1)。实际按模型和服务端点分开统计超时率、首字延迟和降级比例，结合负载调整阈值。并发探测需要原子地取得限额。若有符合数据权限要求且预算充足的备用模型，可切换并告知用户。否则返回明确提示，或只显示已核实的资料链接。",
+  "boundary": "输入正整数冷却时长，之后每组为非递减的非负整数时刻、剩余预算允许的调用次数 0 到 2、两字符结果串。S 表示完成，F 表示未输出就暂时失败，P 表示输出后服务中断。两字符依次模拟首次及重试的结果，未调用的字符忽略。每组输出 OK、STATIC 或 PARTIAL 及实际调用次数，分别代表完整回答、静态提示或已标记的中断回答。按顺序模拟瞬时决策，冷却从失败所在时刻开始。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/architecture/patterns/retry",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long cooldown = in.nextInt();\n        int failures = 0;\n        long until = -1;\n        while (in.hasNextInt()) {\n            long now = in.nextInt();\n            int budget = in.nextInt();\n            String trace = in.next();\n            if (budget == 0 || now < until) {\n                System.out.println(\"STATIC 0\");\n                continue;\n            }\n            boolean probe = until >= 0;\n            int calls = 1;\n            char result = trace.charAt(0);\n            if (result == 'F' && budget == 2 && !probe) {\n                result = trace.charAt(1);\n                calls++;\n            }\n            if (result == 'S') {\n                failures = 0;\n                until = -1;\n            } else {\n                failures++;\n                if (probe || failures >= 2) {\n                    until = now + cooldown;\n                    failures = 0;\n                }\n            }\n            String route = switch (result) {\n                case 'S' -> \"OK\";\n                case 'P' -> \"PARTIAL\";\n                default -> \"STATIC\";\n            };\n            System.out.println(route + \" \" + calls);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "熔断器初始关闭",
+          "text": "暂停截止时刻为负，主模型可以接收请求。连续失败次数从零开始。",
+          "picture": {
+            "caption": "熔断器初始关闭",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "失败次数",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "冷却时长",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第一次没有收到内容",
+          "text": "时刻 0 的首次调用返回 F。当前还没有向用户推送文字，允许评估重试。",
+          "picture": {
+            "caption": "第一次没有收到内容",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "时刻",
+                "active": false
+              },
+              {
+                "value": "F",
+                "detail": "首次结果",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可调次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "用掉剩余机会",
+          "text": "本次预算允许两次调用，第二次仍然失败，不能继续循环。",
+          "picture": {
+            "caption": "用掉剩余机会",
+            "cards": [
+              {
+                "value": "F",
+                "detail": "首次",
+                "active": false
+              },
+              {
+                "value": "F",
+                "detail": "重试",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "只记一次问答失败",
+          "text": "两次调用服务于同一个用户请求，连续失败计数只加一。",
+          "picture": {
+            "caption": "只记一次问答失败",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "调用数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "失败问答",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "给用户明确反馈",
+          "text": "结果是 STATIC 2。应用应告知服务暂时不可用，不编造回答。",
+          "picture": {
+            "caption": "给用户明确反馈",
+            "cards": [
+              {
+                "value": "STATIC",
+                "detail": "响应",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "调用数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "时刻 1 没有重试预算",
+          "text": "这次也在输出前失败。即使结果串的第二位是 S，预算只够尝试一次。",
+          "picture": {
+            "caption": "时刻 1 没有重试预算",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "时刻",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "预算",
+                "active": true
+              },
+              {
+                "value": "F",
+                "detail": "首次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "连续失败触发熔断",
+          "text": "已有两次问答失败，暂停到时刻 1 加 4。触发熔断的请求实际只调用了一次。",
+          "picture": {
+            "caption": "连续失败触发熔断",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "时刻",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "冷却",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "探测时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "时刻 2 提前返回",
+          "text": "新请求预算足够，但还处在暂停窗口，结果串不会被使用。",
+          "picture": {
+            "caption": "时刻 2 提前返回",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "当前时刻",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "暂停截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "零次调用",
+          "text": "直接展示静态提示，既不占用模型连接，也不因拦截又延长冷却时间。",
+          "picture": {
+            "caption": "零次调用",
+            "cards": [
+              {
+                "value": "STATIC",
+                "detail": "响应",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "调用数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "到期放行一次探测",
+          "text": "时刻 5 刚好到达边界。半开时即使有两次预算，也只尝试一次。",
+          "picture": {
+            "caption": "到期放行一次探测",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "到期",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "探测上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "探测成功",
+          "text": "收到完整回答，清空失败记录，后续请求恢复正常策略。",
+          "picture": {
+            "caption": "探测成功",
+            "cards": [
+              {
+                "value": "S",
+                "detail": "探测结果",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "连续失败",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "时刻 6 允许重试",
+          "text": "服务已经恢复，首次失败且预算充足。第二次得到 S。",
+          "picture": {
+            "caption": "时刻 6 允许重试",
+            "cards": [
+              {
+                "value": "F",
+                "detail": "首次",
+                "active": false
+              },
+              {
+                "value": "S",
+                "detail": "重试",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "记录实际调用量",
+          "text": "最后输出 OK 2。统计时应区分一次问答与两次后端调用。",
+          "picture": {
+            "caption": "记录实际调用量",
+            "cards": [
+              {
+                "value": "OK",
+                "detail": "响应",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "调用数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 0 2 FF 1 1 FS 2 2 SS 5 2 SS 6 2 FS\n",
+          "output": "STATIC 2\nSTATIC 1\nSTATIC 0\nOK 1\nOK 2\n"
+        },
+        {
+          "input": "2 0 2 PS 1 2 FP 2 2 FS\n",
+          "output": "PARTIAL 1\nPARTIAL 2\nSTATIC 0\n"
+        },
+        {
+          "input": "3 1 1 FS 2 1 FS 5 2 FS 7 2 SS 8 1 SS\n",
+          "output": "STATIC 1\nSTATIC 1\nSTATIC 1\nSTATIC 0\nOK 1\n"
+        },
+        {
+          "input": "2 0 0 SS 0 1 SS 1 2 FS\n",
+          "output": "STATIC 0\nOK 1\nOK 2\n"
+        },
+        {
+          "input": "1 1 1 FF 2 2 FS 3 1 FF 4 1 SS\n",
+          "output": "STATIC 1\nOK 2\nSTATIC 1\nOK 1\n"
+        },
+        {
+          "input": "1 1 1 FF 1 1 FF 2 0 SS 2 2 FS 2 1 SS 3 1 SS\n",
+          "output": "STATIC 1\nSTATIC 1\nSTATIC 0\nSTATIC 1\nSTATIC 0\nOK 1\n"
+        },
+        {
+          "input": "100 2147483647 1 FF 2147483647 1 FF 2147483647 1 SS\n",
+          "output": "STATIC 1\nSTATIC 1\nSTATIC 0\n"
+        }
+      ]
+    }
+  ]
+}

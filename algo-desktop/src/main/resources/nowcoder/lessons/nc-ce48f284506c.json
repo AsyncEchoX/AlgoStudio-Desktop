@@ -1,0 +1,364 @@
+{
+  "prompt": "实现有容量上限的 get 和 put。读取命中也要刷新使用顺序。并发读写怎样避免链表损坏、容量超限和删除错误的键？按键分片后还能保证全局最近最少使用吗？",
+  "idea": "手写时用哈希表把键定位到双向链表节点，链首最旧、链尾最新。命中后摘下节点并移到尾部。写入时更新并移动已有节点，新增时插到尾部，超过容量就同时删除链首节点与对应映射。Java 可用按访问顺序排列的 LinkedHashMap 完成这两种结构的协调。",
+  "proof": "让 get、写入、越界淘汰和快照各自在同一把互斥锁下完成。get 命中可能重排链表，不能只拿共享读锁。单独换成 ConcurrentHashMap 也无法让查表与移动链表自动成为一个原子动作。这里禁止空值，使 null 明确表示未命中，快照复制后再交给外部。",
+  "complexity": "不同分片各有自己的锁、链表和容量，独立键可能并行，热点片仍会竞争。同样的总容量下，局部淘汰可能踢掉比别片更近使用的键，还可能出现一片已满而另一片有空位。严格全局顺序仍需跨片协调。Redis 的 LRU 策略还使用抽样近似，与这里的精确链表不同。",
+  "boundary": "Java 输入偶数总容量 0 至 8、先访问的键和最后探测的键。初始依次放入 0 到容量减一，值为键加 100。两个分片按键奇偶各占一半容量。插入新键后先复制全局顺序，再由两个线程同时尝试读取同一个探测键。查找和更新平均常数时间，复制快照与总容量成正比。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static final class Lru {\n        private final int capacity;\n        private final LinkedHashMap<Integer, Integer> items =\n            new LinkedHashMap<>(16, 0.75f, true);\n\n        Lru(int capacity) {\n            if (capacity < 0) throw new IllegalArgumentException();\n            this.capacity = capacity;\n        }\n        synchronized Integer get(int key) {\n            return items.get(key);\n        }\n        synchronized Integer put(int key, int value) {\n            items.put(key, value);\n            return items.size() > capacity ? items.pollFirstEntry().getKey() : null;\n        }\n        synchronized List<Integer> keys() {\n            return List.copyOf(items.keySet());\n        }\n    }\n    record Seen(Integer global, Integer sharded) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int limit = in.nextInt(), touch = in.nextInt(), probe = in.nextInt();\n        if (limit < 0 || limit > 8 || limit % 2 != 0)\n            throw new IllegalArgumentException();\n        Lru global = new Lru(limit);\n        Lru[] parts = {new Lru(limit / 2), new Lru(limit / 2)};\n        for (int k = 0; k < limit; k++) {\n            global.put(k, 100 + k);\n            parts[k & 1].put(k, 100 + k);\n        }\n        Integer hit = global.get(touch);\n        if (!Objects.equals(hit, parts[touch & 1].get(touch)))\n            throw new AssertionError();\n        Integer first = global.put(limit, 100 + limit);\n        Integer second = parts[limit & 1].put(limit, 100 + limit);\n        List<Integer> beforeProbe = global.keys();\n        System.out.println(hit + \" \" + first + \" \" + second);\n        var gate = new CyclicBarrier(2);\n        Callable<Seen> read = () -> {\n            gate.await(3, TimeUnit.SECONDS);\n            return new Seen(global.get(probe), parts[probe & 1].get(probe));\n        };\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            Future<Seen> a = pool.submit(read), b = pool.submit(read);\n            Seen one = a.get(4, TimeUnit.SECONDS), two = b.get(4, TimeUnit.SECONDS);\n            System.out.println(beforeProbe);\n            System.out.println(one.global() + \" \" + one.sharded() + \" \" + one.equals(two));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "安排一次能分清两种策略的读取",
+          "text": "输入 4 0 1。先把键 0 变成最新，最终再查键 1。",
+          "picture": {
+            "caption": "访问计划",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "总容量",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "先读",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "最后探测",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "为两种策略分配相同总预算",
+          "text": "全局缓存有四个名额，奇偶两片各有两个名额，每个 Lru 对象都有独立的监视器。",
+          "picture": {
+            "caption": "容量分配",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "全局",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "偶数片",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "奇数片",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "按编号递增写入",
+          "text": "全局从旧到新为 0、1、2、3。偶数片从旧到新为 0、2，奇数片为 1、3。",
+          "picture": {
+            "caption": "写满四项",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "最旧",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "较旧",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "较新",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "最新",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "命中也会改写顺序",
+          "text": "get 取到 100，同时把键 0 移到全局尾部。键 1 现在是最旧的。",
+          "picture": {
+            "caption": "全局从旧到新",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "最旧",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "第二",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "第三",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "最新",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "检查局部链表",
+          "text": "在偶数片读取 0 后，2 成为本片最旧项。奇数片没有被这次读取触及。",
+          "picture": {
+            "caption": "分片各自排序",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "偶片最旧",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "偶片最新",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "奇片最旧",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "奇片最新",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "插入新键并在锁内淘汰",
+          "text": "全局插入键 4 后超过容量，用 pollFirstEntry 移除最旧的键 1，退出锁之前就恢复为四项。",
+          "picture": {
+            "caption": "全局淘汰",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "被移除",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "新加入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "同一次写入在偶数片淘汰",
+          "text": "新键 4 只能占偶数片的名额。局部链首是 2，尽管另一片的 1 更久没有访问，也只能移除 2。",
+          "picture": {
+            "caption": "局部淘汰",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "被移除",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "新加入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "在探测之前复制顺序",
+          "text": "全局现在是 2、3、0、4。快照由锁内复制得到，后续读取不会改变这份列表。",
+          "picture": {
+            "caption": "探测前的全局链",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "最旧",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "第二",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "第三",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "最新",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "核对相同操作的分歧",
+          "text": "第一行输出 100 1 2，依次为读取值、全局淘汰键和分片淘汰键。",
+          "picture": {
+            "caption": "淘汰对象不同",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "首次命中",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "全局淘汰",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "分片淘汰",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "发出两个相同的探测请求",
+          "text": "两名读者通过屏障后竞争访问缓存。测试不依赖哪一方先获得锁。",
+          "picture": {
+            "caption": "并发探测",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "读者 A 查键",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "读者 B 查键",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "分别查询键 1",
+          "text": "全局缓存已经移除键 1。奇数片仍保留该键及其值 101，首次命中还会更新奇数片顺序。",
+          "picture": {
+            "caption": "两种读取结果",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "全局未命中",
+                "active": true
+              },
+              {
+                "value": "101",
+                "detail": "分片命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "检查外部快照",
+          "text": "第二行仍输出 [2, 3, 0, 4]。如果把探测键改为 2，实时全局顺序会改变，之前的快照仍然保留。",
+          "picture": {
+            "caption": "复制后的顺序",
+            "cards": [
+              {
+                "value": "2,3,0,4",
+                "detail": "未受影响",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "核对两名读者",
+          "text": "末行输出 null 101 true，两人的观察一致。改用 4 0 2 则输出 102 null true，这次只有全局缓存命中。",
+          "picture": {
+            "caption": "结果比较",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "全局",
+                "active": true
+              },
+              {
+                "value": "101",
+                "detail": "分片",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "两人一致",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 0 1\n",
+          "output": "100 1 2\n[2, 3, 0, 4]\nnull 101 true\n"
+        },
+        {
+          "input": "4 0 2\n",
+          "output": "100 1 2\n[2, 3, 0, 4]\n102 null true\n"
+        },
+        {
+          "input": "4 9 4\n",
+          "output": "null 0 0\n[1, 2, 3, 4]\n104 104 true\n"
+        },
+        {
+          "input": "4 1 3\n",
+          "output": "101 0 0\n[2, 3, 1, 4]\n103 103 true\n"
+        },
+        {
+          "input": "2 0 0\n",
+          "output": "100 1 0\n[0, 2]\n100 null true\n"
+        },
+        {
+          "input": "0 0 0\n",
+          "output": "null 0 0\n[]\nnull null true\n"
+        }
+      ]
+    }
+  ]
+}

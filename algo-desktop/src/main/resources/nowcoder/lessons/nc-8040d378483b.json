@@ -1,0 +1,191 @@
+{
+  "prompt": "一个容器中有 service 和 repository 两个单例，service 通过构造器需要 repository。输入三个开关，依次表示 service 是否懒加载、repository 是否懒加载、刷新后是否请求 service。每项为 1 或 0。输出两阶段的创建记录。",
+  "idea": "典型应用上下文刷新时会准备 Bean 工厂、处理定义、执行工厂后置处理器，再注册负责处理实例的 Bean 后置处理器。之后初始化事件等基础设施，完成剩余非懒单例的创建，最后发布上下文刷新完成事件。",
+  "proof": "创建一个普通单例时要解析依赖、构造对象、填充属性、执行初始化回调和后置处理。若 service 立即创建，它的直接依赖即使标记为 lazy，也必须先就绪，才能交给 service 的构造器。",
+  "complexity": "当两个组件都允许懒加载且没有其他直接依赖时，刷新期间都可推迟创建。第一次取 service 时才按依赖顺序构建。若 repository 已经存在，第二阶段会复用缓存的实例。",
+  "boundary": "Java 只记录会改变这个依赖图的阶段。假定没有延迟代理、循环依赖和额外初始化逻辑。每行显示对应阶段新创建的 Bean，若没有则显示空列表。实际容器中无依赖关系的 Bean 不应依靠示例的遍历顺序。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-lazy-init.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final List<String> log = new ArrayList<>();\n    static boolean hasRepo, hasService;\n\n    static void repository() {\n        if (hasRepo) return;\n        log.add(\"repository\");\n        hasRepo = true;\n    }\n\n    static void service() {\n        if (hasService) return;\n        repository();\n        log.add(\"service\");\n        hasService = true;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean lazyService = in.nextInt() == 1, lazyRepo = in.nextInt() == 1;\n        boolean requested = in.nextInt() == 1;\n        if (!lazyRepo) repository();\n        if (!lazyService) service();\n        System.out.println(\"refresh \" + log);\n        log.clear();\n        if (requested) service();\n        System.out.println(\"lookup \" + log);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "读取两个定义",
+          "text": "service 在启动时创建，repository 自身允许懒加载。",
+          "picture": {
+            "caption": "读取两个定义",
+            "cards": [
+              {
+                "value": "服务",
+                "detail": "立即",
+                "active": true
+              },
+              {
+                "value": "仓库",
+                "detail": "懒加载",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "暂缓独立创建",
+          "text": "lazyRepo 为真，暂时跳过仓库实例。",
+          "picture": {
+            "caption": "暂缓独立创建",
+            "cards": [
+              {
+                "value": "创建记录",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "准备服务",
+          "text": "当前服务是非懒单例，必须在刷新阶段完成初始化。",
+          "picture": {
+            "caption": "准备服务",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "service",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "解析依赖",
+          "text": "service 需要现成的 repository。",
+          "picture": {
+            "caption": "解析依赖",
+            "cards": [
+              {
+                "value": "依赖",
+                "detail": "repository",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "创建仓库",
+          "text": "由于被直接依赖，仓库必须提前创建。",
+          "picture": {
+            "caption": "创建仓库",
+            "cards": [
+              {
+                "value": "记录",
+                "detail": "repository",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "创建服务",
+          "text": "此时已有仓库实例，可以完成服务构造。",
+          "picture": {
+            "caption": "创建服务",
+            "cards": [
+              {
+                "value": "记录",
+                "detail": "仓库 服务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "查看刷新结果",
+          "text": "两个实例都在第一阶段创建。",
+          "picture": {
+            "caption": "查看刷新结果",
+            "cards": [
+              {
+                "value": "实例数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "单独清理日志",
+          "text": "清空创建记录，已经存在的实例状态仍保留。",
+          "picture": {
+            "caption": "单独清理日志",
+            "cards": [
+              {
+                "value": "记录",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "显式查询",
+          "text": "service 已经存在，直接返回。",
+          "picture": {
+            "caption": "显式查询",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "核对第二行",
+          "text": "lookup 后为空列表，说明没有重复创建。",
+          "picture": {
+            "caption": "核对第二行",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "[]",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "0 1 1\n",
+          "output": "refresh [repository, service]\nlookup []\n"
+        },
+        {
+          "input": "1 1 1\n",
+          "output": "refresh []\nlookup [repository, service]\n"
+        },
+        {
+          "input": "1 0 1\n",
+          "output": "refresh [repository]\nlookup [service]\n"
+        },
+        {
+          "input": "1 1 0\n",
+          "output": "refresh []\nlookup []\n"
+        }
+      ]
+    }
+  ]
+}

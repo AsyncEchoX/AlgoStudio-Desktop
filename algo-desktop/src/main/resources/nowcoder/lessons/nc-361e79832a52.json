@@ -1,0 +1,284 @@
+{
+  "prompt": "同一个 Runnable，直接调用平台线程对象的 run 和调用 start 有什么不同？线程结束后能否再次启动？再让一个 Java 21 虚拟线程执行带返回值的任务，观察结果如何回到主线程。",
+  "idea": "Runnable 描述无返回值的任务，Callable 可以返回结果并抛出受检异常。可以把 Runnable 交给 Thread，或继承 Thread 改写 run。调用 start 才会安排新线程执行。也可以把任务交给执行器，由执行器决定如何运行它。",
+  "proof": "本例先直接调用平台线程对象的 run，任务仍在主线程中执行。随后 start 才真正启动该线程。等它结束后再次 start 会抛出 IllegalThreadStateException。FutureTask 既能作为 Runnable 传给新线程，又能让调用方通过 get 取得 Callable 的结果。",
+  "complexity": "通常把任务与启动方式分开，便于复用和测试。需要并发限制时可用有界执行器。Java 21 可用 Thread.ofVirtual().start 启动一个虚拟线程处理阻塞型工作，稀缺资源仍需单独限流。",
+  "boundary": "join 等待线程结束，get 获取任务结果并可报告任务异常。已经启动过的线程无法重启，可以让新线程执行同一个可复用任务。直接调用虚拟线程对象的 run 不会执行它的任务，不能把平台线程的实验照搬过去。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Thread origin = Thread.currentThread();\n        Runnable report = () -> {\n            boolean same = Thread.currentThread() == origin;\n            System.out.println(same ? \"caller\" : \"worker\");\n        };\n        Thread worker = new Thread(report, \"report\");\n        worker.run();\n        worker.start();\n        worker.join();\n        try {\n            worker.start();\n        } catch (IllegalThreadStateException e) {\n            System.out.println(\"already started\");\n        }\n        Callable<String> inspect = () -> Thread.currentThread().isVirtual()\n                ? \"virtual\" : \"platform\";\n        var result = new FutureTask<>(inspect);\n        Thread virtual = Thread.ofVirtual().start(result);\n        System.out.println(result.get());\n        virtual.join();\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "保存调用者身份",
+          "text": "保存主线程对象，稍后用对象身份判断任务运行在哪个线程上。",
+          "picture": {
+            "caption": "身份比较的基准",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "调用者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "创建平台线程对象",
+          "text": "把 report 交给构造器。此刻任务还没有被调用，线程也未启动。",
+          "picture": {
+            "caption": "线程处于新建状态",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "report",
+                "detail": "尚未启动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "直接调用 run",
+          "text": "这是一次普通方法调用，主线程沿着调用栈进入 report。",
+          "picture": {
+            "caption": "沿调用者的栈执行",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "调用 run",
+                "active": true
+              },
+              {
+                "value": "report",
+                "detail": "未启动",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "第一次检查身份",
+          "text": "当前线程仍然是 origin，比较结果为 true。",
+          "picture": {
+            "caption": "当前线程就是调用者",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "同一线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "输出 caller",
+          "text": "任务执行完返回主线程，线程对象的启动机会仍在。",
+          "picture": {
+            "caption": "第一次执行结束",
+            "cards": [
+              {
+                "value": "caller",
+                "detail": "第一行",
+                "active": true
+              },
+              {
+                "value": "report",
+                "detail": "未启动",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "真正启动线程",
+          "text": "start 安排 report 在线程 worker 中执行。主线程随后等待它结束。",
+          "picture": {
+            "caption": "调度新线程",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "report",
+                "detail": "已启动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "第二次检查身份",
+          "text": "这次执行任务的是新线程，和此前记录的 origin 不同。",
+          "picture": {
+            "caption": "当前线程已改变",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "同一线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "输出 worker",
+          "text": "同一个 Runnable 的第二次执行留下不同的身份标记。",
+          "picture": {
+            "caption": "第二次执行结束",
+            "cards": [
+              {
+                "value": "worker",
+                "detail": "第二行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "等待线程结束",
+          "text": "join 返回后，线程已终止，可以确定第二行已经输出。",
+          "picture": {
+            "caption": "终止状态不可逆",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "继续执行",
+                "active": false
+              },
+              {
+                "value": "report",
+                "detail": "已结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "尝试再次启动",
+          "text": "对同一个已结束的 Thread 对象再次调用 start。",
+          "picture": {
+            "caption": "同一对象的第二次启动",
+            "cards": [
+              {
+                "value": "report",
+                "detail": "重复启动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "捕获状态异常",
+          "text": "启动次数已经用完。异常被主线程捕获，任务没有第三次执行。",
+          "picture": {
+            "caption": "调用者收到异常",
+            "cards": [
+              {
+                "value": "异常",
+                "detail": "重复启动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "定义有返回值的任务",
+          "text": "Callable 会在实际执行时检查执行线程是否为虚拟线程。",
+          "picture": {
+            "caption": "任务的返回类型",
+            "cards": [
+              {
+                "value": "字符串",
+                "detail": "返回类型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "把任务包装为 FutureTask",
+          "text": "包装后的对象既可以作为可运行任务，也保存最终的返回值。",
+          "picture": {
+            "caption": "执行与结果的两个接口",
+            "cards": [
+              {
+                "value": "任务",
+                "detail": "交给线程",
+                "active": true
+              },
+              {
+                "value": "结果",
+                "detail": "交给主线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "用虚拟线程运行",
+          "text": "新建并启动虚拟线程，执行包装好的任务。",
+          "picture": {
+            "caption": "一次独立启动",
+            "cards": [
+              {
+                "value": "虚拟线程",
+                "detail": "执行任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "由主线程取回结果",
+          "text": "get 读到虚拟线程返回的字符串 virtual。接着用 join 等它结束。",
+          "picture": {
+            "caption": "返回值已可读取",
+            "cards": [
+              {
+                "value": "虚拟线程",
+                "detail": "产生结果",
+                "active": false
+              },
+              {
+                "value": "virtual",
+                "detail": "主线程输出",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "caller\nworker\nalready started\nvirtual\n"
+        }
+      ]
+    }
+  ]
+}

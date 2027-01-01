@@ -1,0 +1,176 @@
+{
+  "prompt": "同一资源在不同语言和编码下如何避免误用旧内容？每行输入版本号、语言、内容编码、客户端持有的标签。标签用 版本-语言-编码 表示，- 代表没有旧标签。程序生成带引号的 ETag，并给出普通 GET 的结果。",
+  "idea": "HTTP 不规定唯一生成算法。服务器为选定的表示生成不透明标识，可以使用可靠的修订号。要充当强验证器，内容字节发生变化就必须换标签。同一修订号若对应多种语言或压缩方式，还得区分这些表示。",
+  "proof": "这里要求每个版本和变体的字节固定，且字段仅含字母数字。服务器组合三个字段作为标签。实际响应中的 ETag 含双引号。客户端下次在 If-None-Match 中带回该标签，命中则返回 304，否则返回 200。",
+  "complexity": "用修订号生成标签快，前提是所有会改变最终表示的更新都能改变标识。仅用秒级时间或长度可能漏掉同秒同长的改动。按请求头协商语言、编码时还需正确设置 Vary 让缓存区分响应。",
+  "boundary": "Java 模拟同一 URL 和每次一个强标签。对于 GET，If-None-Match 使用弱比较。这里没有弱标签、通配符、标签列表或范围请求。实际同一资源的弱标签可表示语义等价，不能推断字节完全相同。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/ETag",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String version = in.next();\n            String language = in.next();\n            String encoding = in.next();\n            String previous = in.next();\n            String opaque = String.join(\"-\", version, language, encoding);\n            String etag = \"\\\"\" + opaque + \"\\\"\";\n            int status = opaque.equals(previous) ? 304 : 200;\n            System.out.println(etag + \" \" + status);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "从修订号开始",
+          "text": "首行 7 zh gzip 7-zh-gzip。7 是发布版本，不是标签的全部内容。",
+          "picture": {
+            "caption": "版本",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "当前修订",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "选定语言",
+          "text": "选中的正文是中文。换成 en 可能包含完全不同的字节。",
+          "picture": {
+            "caption": "内容协商",
+            "cards": [
+              {
+                "value": "zh",
+                "detail": "中文",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "再选内容编码",
+          "text": "gzip 与 identity 的编码后字节通常不同，强标签需能区分它们。",
+          "picture": {
+            "caption": "变体",
+            "cards": [
+              {
+                "value": "gzip",
+                "detail": "压缩",
+                "active": true
+              },
+              {
+                "value": "identity",
+                "detail": "原样",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "查看旧标识",
+          "text": "客户端持有 7-zh-gzip，输入约定省略外层引号。",
+          "picture": {
+            "caption": "条件",
+            "cards": [
+              {
+                "value": "7-zh-gzip",
+                "detail": "旧版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "构造无歧义标识",
+          "text": "三段不含分隔符，依次组合得到 7-zh-gzip。",
+          "picture": {
+            "caption": "服务端生成",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "版本",
+                "active": false
+              },
+              {
+                "value": "zh",
+                "detail": "语言",
+                "active": false
+              },
+              {
+                "value": "gzip",
+                "detail": "编码",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "补上引号",
+          "text": "在线上传输实体标签需要引号。示例输出的第一列是 \"7-zh-gzip\"。",
+          "picture": {
+            "caption": "ETag",
+            "cards": [
+              {
+                "value": "\"7-zh-gzip\"",
+                "detail": "完整标签",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "判断能否复用",
+          "text": "新旧标识一致，服务器可返回 304，不必重复发送正文。",
+          "picture": {
+            "caption": "首行结果",
+            "cards": [
+              {
+                "value": "304",
+                "detail": "继续复用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "只改编码",
+          "text": "下一行 7 zh identity 7-zh-gzip。版本号没动，但结果为 \"7-zh-identity\" 200。",
+          "picture": {
+            "caption": "不同表示",
+            "cards": [
+              {
+                "value": "gzip",
+                "detail": "旧",
+                "active": false
+              },
+              {
+                "value": "identity",
+                "detail": "重新发送",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 zh gzip 7-zh-gzip\n7 zh identity 7-zh-gzip\n",
+          "output": "\"7-zh-gzip\" 304\n\"7-zh-identity\" 200\n"
+        },
+        {
+          "input": "8 zh gzip 7-zh-gzip\n",
+          "output": "\"8-zh-gzip\" 200\n"
+        },
+        {
+          "input": "7 en gzip 7-zh-gzip\n",
+          "output": "\"7-en-gzip\" 200\n"
+        },
+        {
+          "input": "4 en identity -\n",
+          "output": "\"4-en-identity\" 200\n"
+        }
+      ]
+    }
+  ]
+}

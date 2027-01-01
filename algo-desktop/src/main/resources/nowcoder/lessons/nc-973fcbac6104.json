@@ -1,0 +1,146 @@
+{
+  "prompt": "给出一个基准地址和若干个目标地址。每个地址拆成四个单词，依次为协议、主机、端口、路径。协议只取 http 或 https，端口写 - 表示未指定，主机为普通 ASCII 域名。逐个输出与基准是否同源，以及哪些比较项不同。",
+  "idea": "普通 HTTP 地址按协议、主机和有效端口判断。主机比较时先规范大小写，省略端口时按协议补齐，http 用 80，https 用 443。路径、查询参数和片段不参与这个判断。共享上级域名也不代表主机相同。",
+  "proof": "同源策略限制一个源中的脚本读取另一个源的受保护资源，典型例子是读取跨源窗口的文档和跨源请求的响应。它不意味着所有跨源资源都无法加载。同站点与同源也是不同判断，不能混用。",
+  "complexity": "需要共享受许可的响应时，服务端可按实际调用来源配置 CORS，浏览器再依据响应和请求类型决定脚本能否访问，部分请求还需预检。更改 URL 路径本身不能把两个不同源变成同源。",
+  "boundary": "Java 只比较拆好的地址字段，完全离线。省略国际化域名、相对 URL、特殊协议、不透明源和完整浏览器 URL 解析。结果中的 scheme、host、port 是不同项的名字，程序不据此发送任何请求。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Origin(String scheme, String host, int port) {}\n    static Origin read(Scanner in) {\n        String protocol = in.next().toLowerCase(Locale.ROOT);\n        String host = in.next().toLowerCase(Locale.ROOT);\n        String port = in.next();\n        in.next();\n        int fallback = protocol.equals(\"https\") ? 443 : 80;\n        return new Origin(protocol, host, port.equals(\"-\") ? fallback : Integer.parseInt(port));\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Origin base = read(in);\n        while (in.hasNext()) {\n            Origin target = read(in);\n            var differences = new StringJoiner(\",\");\n            if (!base.scheme().equals(target.scheme())) differences.add(\"scheme\");\n            if (!base.host().equals(target.host())) differences.add(\"host\");\n            if (base.port() != target.port()) differences.add(\"port\");\n            System.out.println(differences.length() == 0 ? \"same\" : \"different \" + differences);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "取基准",
+          "text": "https 和 app.test 作为协议、主机，端口缺省。",
+          "picture": {
+            "caption": "取基准",
+            "cards": [
+              {
+                "value": "主机",
+                "detail": "app.test",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "还原默认端口",
+          "text": "https 补成 443，路径 /home 不进入三元组。",
+          "picture": {
+            "caption": "还原默认端口",
+            "cards": [
+              {
+                "value": "端口",
+                "detail": "443",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第一项只改路径",
+          "text": "APP.test 转小写后相同，显式 443 也一样，返回 same。",
+          "picture": {
+            "caption": "第一项只改路径",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "same",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "第二项换子域",
+          "text": "api.test 与 app.test 是两个主机。",
+          "picture": {
+            "caption": "第二项换子域",
+            "cards": [
+              {
+                "value": "不同",
+                "detail": "host",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "第三项换端口",
+          "text": "8443 不等于基准 443。",
+          "picture": {
+            "caption": "第三项换端口",
+            "cards": [
+              {
+                "value": "不同",
+                "detail": "port",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "最后一项换协议",
+          "text": "http 同时让缺省端口变为 80。",
+          "picture": {
+            "caption": "最后一项换协议",
+            "cards": [
+              {
+                "value": "协议",
+                "detail": "http",
+                "active": true
+              },
+              {
+                "value": "端口",
+                "detail": "80",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对末行",
+          "text": "同时输出 scheme 和 port 两项差异。",
+          "picture": {
+            "caption": "核对末行",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "两项",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "https app.test - /home https APP.test 443 /other https api.test - / https app.test 8443 / http app.test - /\n",
+          "output": "same\ndifferent host\ndifferent port\ndifferent scheme,port\n"
+        },
+        {
+          "input": "http a.test - / http a.test 80 /x\n",
+          "output": "same\n"
+        },
+        {
+          "input": "https a.test 80 / http a.test - /\n",
+          "output": "different scheme\n"
+        },
+        {
+          "input": "http a.test 81 / https b.test 443 /\n",
+          "output": "different scheme,host,port\n"
+        }
+      ]
+    }
+  ]
+}

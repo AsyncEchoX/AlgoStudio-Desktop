@@ -1,0 +1,294 @@
+{
+  "prompt": "线上接口开始报警，新版本只接收少量流量。给定同一时间窗、同一接口下多个实例的请求数据，按版本判断先调查哪边。先读行数 n、每版最低请求数 m、错误率阈值 b，单位是基点，100 基点等于 1%。随后每行输入版本号 0 或 1、请求数、失败数。0 是旧版，1 是新版。任一版样本少于 m 输出 INSUFFICIENT。否则按错误率大于等于阈值，输出 BOTH、NEW、OLD 或 CLEAR。各版累计请求量至多一万亿，失败数不超过请求数，m 为正，b 在 1 至 10000 之间。",
+  "idea": "先确认报警时间、真实用户影响、接口及地域范围，保留代表性请求的跟踪编号。故障扩大时按预案先止损，记录每次操作的时刻与指标。结合近期发布、配置和依赖变化提出可验证的假设。本题先比较两个版本的错误率。新版单独越线时优先检查变更，两版同时越线时还要查数据库、缓存、网络等公共依赖。",
+  "proof": "同一版本可有多个实例。先将失败数和请求数各自求和，才能让每条请求权重相同。比较失败数乘 10000 与请求数乘基点数即可避免除法舍入。样本足够时两版各自只有是否越线两种情况，四种组合互斥且完整。这个结果只提供排查方向，无法单独证明故障根因。",
+  "complexity": "逐行读取 n 条记录只需 O(n) 时间，固定两个版本累计四个量，额外空间 O(1)。题目给定的上界保证交叉乘法可以用 long 精确计算。",
+  "boundary": "避免把不同接口、不同机房或不同流量类型的样本直接混在一起。错误率正常时仍要看延迟分位数、吞吐量、资源饱和与业务成功率。确认影响后，用安全的对照或受控回退检验假设，观察恢复是否持续。复盘需写清时间线、触发条件、处置效果和防复发测试，分配后续责任与检查日期。",
+  "form": "解答要点",
+  "reference": "https://sre.google/workbook/canarying-releases/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按版本对照错误率",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        long minimum = in.nextLong(), bp = in.nextLong();\n        long[] calls = new long[2], errors = new long[2];\n        for (int i = 0; i < n; i++) {\n            int v = in.nextInt();\n            calls[v] += in.nextLong();\n            errors[v] += in.nextLong();\n        }\n        if (calls[0] < minimum || calls[1] < minimum) {\n            System.out.println(\"INSUFFICIENT\");\n            return;\n        }\n        boolean oldBad = errors[0] * 10000 >= calls[0] * bp;\n        boolean newBad = errors[1] * 10000 >= calls[1] * bp;\n        if (oldBad && newBad) System.out.println(\"BOTH\");\n        else if (newBad) System.out.println(\"NEW\");\n        else if (oldBad) System.out.println(\"OLD\");\n        else System.out.println(\"CLEAR\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "明确本次告警条件",
+          "text": "同一个接口的每个版本至少要有 100 次请求。错误率达到 200 基点，也就是 2%，即视为越线。",
+          "picture": {
+            "caption": "明确本次告警条件",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "最低请求",
+                "active": true
+              },
+              {
+                "value": "200",
+                "detail": "基点",
+                "active": false
+              },
+              {
+                "value": "2%",
+                "detail": "错误率",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "将两个版本分开",
+          "text": "新版只承担少量流量，若只看全站平均值，就可能低估这部分用户的影响。",
+          "picture": {
+            "caption": "将两个版本分开",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "旧版",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "新版",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "读第一个旧版实例",
+          "text": "先登记旧版的 900 次请求和 9 次失败。第一行的失败率为 1%。",
+          "picture": {
+            "caption": "读第一个旧版实例",
+            "cards": [
+              {
+                "value": "900",
+                "detail": "请求",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "错误",
+                "active": false
+              },
+              {
+                "value": "1%",
+                "detail": "错误率",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "记录新版第一组",
+          "text": "新版实例收到 20 次请求，有 3 次失败。此时样本还不够，先不作判断。",
+          "picture": {
+            "caption": "记录新版第一组",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "新版请求",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "新版错误",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "最低请求",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "合并第二个旧版实例",
+          "text": "另一个旧版实例有 100 次请求和 1 次失败。旧版累计 1000 次请求和 10 次失败。",
+          "picture": {
+            "caption": "合并第二个旧版实例",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "累计请求",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "累计错误",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "算出完整新版样本",
+          "text": "新版又有 80 次请求，其中 1 次失败。合并后是 100 次里的 4 次，不能将两个实例的百分比直接取平均。",
+          "picture": {
+            "caption": "算出完整新版样本",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "首组",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "第二组",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "总错误",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "确认可以比较",
+          "text": "旧版 1000 次，新版恰好 100 次，都符合最低样本数要求。",
+          "picture": {
+            "caption": "确认可以比较",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "旧版",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "新版",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "下限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检查旧版",
+          "text": "10 乘 10000 得到 100000，小于 1000 乘 200 得到的 200000，旧版未越线。",
+          "picture": {
+            "caption": "检查旧版",
+            "cards": [
+              {
+                "value": "1%",
+                "detail": "旧版",
+                "active": true
+              },
+              {
+                "value": "2%",
+                "detail": "阈值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "检查新版",
+          "text": "4 次失败占 100 次请求的 4%，已经达到告警条件。",
+          "picture": {
+            "caption": "检查新版",
+            "cards": [
+              {
+                "value": "4%",
+                "detail": "新版",
+                "active": true
+              },
+              {
+                "value": "2%",
+                "detail": "阈值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "对照全站数据",
+          "text": "总计 1100 次请求、14 次失败，全站错误率约为 1.27%。这一平均值掩盖了新版问题。",
+          "picture": {
+            "caption": "对照全站数据",
+            "cards": [
+              {
+                "value": "1%",
+                "detail": "旧版",
+                "active": false
+              },
+              {
+                "value": "4%",
+                "detail": "新版",
+                "active": true
+              },
+              {
+                "value": "1.27%",
+                "detail": "全站",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "确定下一步验证方向",
+          "text": "输出 NEW。优先比较新旧版本的变更、错误日志和依赖调用，再通过受控处置检查指标能否恢复。",
+          "picture": {
+            "caption": "确定下一步验证方向",
+            "cards": [
+              {
+                "value": "NEW",
+                "detail": "先查新版",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "新版失败",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 100 200\n0 900 9\n1 20 3\n0 100 1\n1 80 1\n",
+          "output": "NEW\n"
+        },
+        {
+          "input": "2 10 1000\n1 10 1\n0 10 1\n",
+          "output": "BOTH\n"
+        },
+        {
+          "input": "2 100 1000\n0 100 100\n1 99 99\n",
+          "output": "INSUFFICIENT\n"
+        },
+        {
+          "input": "0 1 1\n",
+          "output": "INSUFFICIENT\n"
+        },
+        {
+          "input": "2 1 10000\n0 1 1\n1 1 0\n",
+          "output": "OLD\n"
+        },
+        {
+          "input": "3 1 1\n1 1 1\n1 999999999999 0\n0 1000000000000 0\n",
+          "output": "CLEAR\n"
+        }
+      ]
+    }
+  ]
+}

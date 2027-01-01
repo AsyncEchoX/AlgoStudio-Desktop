@@ -1,0 +1,320 @@
+{
+  "prompt": "为一个整数服务设计远程调用框架。用 Java 在进程内模拟客户端、两个服务实例及一个共享计数器。输入为多行请求，每行依次为 READ 或 ADD、整数 x、总预算毫秒、两个实例各自的状态与耗时。READ 返回当前计数加 x，不修改计数，ADD 将 x 加入计数并返回新值。计数初始为 0。每次先找主选实例，再考虑备选实例。状态 OK 正常应答，DOWN 代表未送达，LOST 代表已执行但响应丢失，OTHER 代表收到了别的请求的响应。时间单位为毫秒，取 0 到 1000000，每行分配一次递增的调用号。",
+  "idea": "客户端把方法号、调用号与整数参数编码成固定长度请求帧。服务端只按允许的方法号分派，响应同样带调用号。只对 READ 的临时失败尝试下一台，并扣除已消耗的预算。一次超出剩余预算的调用不再开始下一轮，模拟中视为请求未送达，客户端仍对可能已发出的写操作保守地报告 UNKNOWN。返回 OK 和数值、UNAVAILABLE、TIMEOUT 或 UNKNOWN。",
+  "proof": "两个实例共用同一份状态。调用号匹配才能完成本次请求。重试只读方法不会重复修改计数，写入遇到已知未送达返回 UNAVAILABLE，响应不可信或丢失则返回 UNKNOWN，禁止无条件重发。这样使用总预算限制了等待时间，同时保留了让业务查询最终写入状态的机会。",
+  "complexity": "设有 m 个备选实例，最坏需要 O(m) 次尝试。示例固定为两台，单次固定长报文的编解码和匹配用 O(1) 时间和额外空间。真正的多路复用连接需要按调用号维护待处理请求表，空间随并发调用数增长。",
+  "boundary": "示例按行串行执行，令每行 x 的绝对值不超过十亿，最多十万行。恰好耗尽预算时已收到的有效结果可用，预算为 0 时不发起请求。真实实现还要定义服务、版本和消息长度，限制帧大小，做服务发现、健康检查、负载均衡、身份和权限校验、连接复用与可观测性。客户端超时不代表服务端中止。要跨实例安全地重试写操作，应把业务幂等号与业务结果一起持久化。",
+  "form": "解答要点",
+  "reference": "https://grpc.io/docs/what-is-grpc/core-concepts/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.nio.ByteBuffer;\nimport java.util.Scanner;\n\npublic class Main {\n    record Node(String state, int millis) {}\n    static final class Counter {\n        long value;\n        byte[] handle(byte[] frame) {\n            if (frame.length != 12) throw new IllegalArgumentException();\n            ByteBuffer in = ByteBuffer.wrap(frame);\n            int id = in.getInt(), op = in.getInt(), x = in.getInt();\n            long result = switch (op) {\n                case 0 -> value + x;\n                case 1 -> value += x;\n                default -> throw new IllegalArgumentException();\n            };\n            return ByteBuffer.allocate(12).putInt(id).putLong(result).array();\n        }\n    }\n    static String call(Counter server, Node[] nodes, int id, String method,\n                       int x, int left) {\n        int op = switch (method) {\n            case \"READ\" -> 0;\n            case \"ADD\" -> 1;\n            default -> throw new IllegalArgumentException();\n        };\n        byte[] req = ByteBuffer.allocate(12).putInt(id).putInt(op).putInt(x).array();\n        for (Node node : nodes) {\n            if (left == 0) return \"TIMEOUT\";\n            if (node.millis() > left) return op == 1 ? \"UNKNOWN\" : \"TIMEOUT\";\n            left -= node.millis();\n            if (node.state().equals(\"DOWN\")) {\n                if (op == 1) return \"UNAVAILABLE\";\n                continue;\n            }\n            ByteBuffer res = ByteBuffer.wrap(server.handle(req));\n            if (node.state().equals(\"LOST\")) {\n                if (op == 1) return \"UNKNOWN\";\n                continue;\n            }\n            if (node.state().equals(\"OTHER\")) res.putInt(0, id - 1);\n            if (res.getInt() == id) return \"OK \" + res.getLong();\n            if (op == 1) return \"UNKNOWN\";\n        }\n        return \"UNAVAILABLE\";\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var service = new Counter();\n        int id = 0;\n        while (in.hasNext()) {\n            String method = in.next();\n            int x = in.nextInt();\n            int budget = in.nextInt();\n            Node[] directory = {\n                new Node(in.next(), in.nextInt()),\n                new Node(in.next(), in.nextInt())\n            };\n            System.out.println(call(service, directory, ++id, method, x, budget));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 50,
+          "title": "两个实例访问一份状态",
+          "text": "服务初始计数为 0。输入三次调用，第一次加 7，第二次读值，第三次尝试加 3。",
+          "picture": {
+            "caption": "两个实例访问一份状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 56,
+          "title": "获取有序的候选实例",
+          "text": "第一次写入的首选实例耗时 3 毫秒，响应会丢失。",
+          "picture": {
+            "caption": "获取有序的候选实例",
+            "cards": [
+              {
+                "value": "LOST",
+                "detail": "首选",
+                "active": true
+              },
+              {
+                "value": "OK",
+                "detail": "备选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "编码写请求",
+          "text": "三个整数按调用号、方法号和参数的顺序写成 12 字节。",
+          "picture": {
+            "caption": "编码写请求",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "调用号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "ADD",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "参数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "首次尝试",
+          "text": "预算从 10 减到 7 毫秒。",
+          "picture": {
+            "caption": "首次尝试",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "剩余毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "服务端按方法号分派",
+          "text": "读取到方法号 1，服务端只接受已经定义的方法。",
+          "picture": {
+            "caption": "服务端按方法号分派",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "方法号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先发生业务写入",
+          "text": "计数从 0 变成 7，此时响应还没有交给客户端。",
+          "picture": {
+            "caption": "先发生业务写入",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "服务端",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "客户端没有拿到结果",
+          "text": "返回 UNKNOWN，写请求不会无条件转发给第二台。",
+          "picture": {
+            "caption": "客户端没有拿到结果",
+            "cards": [
+              {
+                "value": "未知",
+                "detail": "对调用方",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "真实计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "第二次请求只读",
+          "text": "调用号为 2，READ 的参数 0 表示直接读取当前值。",
+          "picture": {
+            "caption": "第二次请求只读",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "调用号",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "READ",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "首选实例暂不可用",
+          "text": "这次预算 6，已经用掉 2。只读操作可以试另一台。",
+          "picture": {
+            "caption": "首选实例暂不可用",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "剩余毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "备选实例正好用完预算",
+          "text": "第二台在剩余的 4 毫秒内给出结果。",
+          "picture": {
+            "caption": "备选实例正好用完预算",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "响应携带请求号",
+          "text": "响应写入调用号和长整数 7。",
+          "picture": {
+            "caption": "响应携带请求号",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "调用号",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "匹配当前请求",
+          "text": "响应中的调用号 2 与等待的调用号相同，返回 OK 7。",
+          "picture": {
+            "caption": "匹配当前请求",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "匹配",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "零预算不再发送",
+          "text": "第三次请求预算为 0，ADD 不会再次进入服务端。",
+          "picture": {
+            "caption": "零预算不再发送",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "毫秒",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "计数未变",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 60,
+          "title": "检查三条响应",
+          "text": "第一次写操作结果未知，第二次查询看到 7，最后一次没有开始。",
+          "picture": {
+            "caption": "检查三条响应",
+            "cards": [
+              {
+                "value": "UNKNOWN",
+                "detail": "调用1",
+                "active": false
+              },
+              {
+                "value": "OK 7",
+                "detail": "调用2",
+                "active": true
+              },
+              {
+                "value": "TIMEOUT",
+                "detail": "调用3",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ADD 7 10 LOST 3 OK 1\nREAD 0 6 DOWN 2 OK 4\nADD 3 0 OK 0 OK 0\n",
+          "output": "UNKNOWN\nOK 7\nTIMEOUT\n"
+        },
+        {
+          "input": "READ -3 4 OK 4 DOWN 1\n",
+          "output": "OK -3\n"
+        },
+        {
+          "input": "READ 1 3 DOWN 2 OK 2\n",
+          "output": "TIMEOUT\n"
+        },
+        {
+          "input": "ADD 1 4 DOWN 2 OK 1\nREAD 0 3 OK 2 OK 1\n",
+          "output": "UNAVAILABLE\nOK 0\n"
+        },
+        {
+          "input": "READ 9 5 OTHER 1 OK 2\n",
+          "output": "OK 9\n"
+        },
+        {
+          "input": "READ 8 10 LOST 3 DOWN 3\n",
+          "output": "UNAVAILABLE\n"
+        },
+        {
+          "input": "ADD 12 10 OTHER 2 OK 3\nREAD 0 1 OK 0 OK 0\n",
+          "output": "UNKNOWN\nOK 12\n"
+        },
+        {
+          "input": "ADD 9 1 OK 2 OK 0\nREAD 0 1 OK 1 OK 1\n",
+          "output": "UNKNOWN\nOK 0\n"
+        },
+        {
+          "input": "ADD 1000000000 5 OK 0 OK 1\nADD 1000000000 5 OK 0 OK 1\nADD 1000000000 5 OK 1 OK 1\n",
+          "output": "OK 1000000000\nOK 2000000000\nOK 3000000000\n"
+        },
+        {
+          "input": "READ 1 4 LOST 4 OK 0\n",
+          "output": "TIMEOUT\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "prompt": "多个线程同时请求尚未缓存的同一份数据，希望只初始化一次。随后两个更新者都依据旧值 7 尝试修改缓存，如何避免过期更新覆盖新结果？",
+  "idea": "以 OpenJDK 21 为例，普通读取依靠具有可见性保证的表槽和节点字段。put 遇到空桶可通过 CAS 安装节点，已占用的普通桶在更新时可锁住桶首并复核，扩容另有迁移协调。对同一个键可以直接用原子方法表示业务条件。",
+  "proof": "computeIfAbsent 把检查缺失和计算安装放在一次操作里。本例初始为空，加载成功返回 7，期间没有移除，所以两个调用只触发一次计算。随后 replace 只有在当前值仍符合预期时才能成功。",
+  "complexity": "读取一般无须等待写锁。相同键或落入同一桶的写入仍可能互相等待，映射函数要短，避免在里面执行长时间外部调用或递归修改同一张表。",
+  "boundary": "原子保证有明确范围。返回 null、抛异常或键被移除后，后续请求仍可能重新加载。多个键之间的一致快照，以及值对象内部的并发修改，都需要另外处理。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    static final ConcurrentHashMap<String, Integer> cache = new ConcurrentHashMap<>();\n    static final AtomicInteger loads = new AtomicInteger();\n    static final CyclicBarrier start = new CyclicBarrier(2);\n\n    static int lookup() throws Exception {\n        start.await(3, TimeUnit.SECONDS);\n        return cache.computeIfAbsent(\"room\", key -> {\n            loads.incrementAndGet();\n            return 7;\n        });\n    }\n\n    public static void main(String[] args) throws Exception {\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var a = pool.submit(Main::lookup);\n            var b = pool.submit(Main::lookup);\n            System.out.println(a.get() + \" \" + b.get());\n        }\n        System.out.println(loads.get());\n        System.out.println(cache.replace(\"room\", 7, 8));\n        System.out.println(cache.replace(\"room\", 7, 9));\n        System.out.println(cache.get(\"room\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "起初没有缓存",
+          "text": "创建一张并发表，并把加载计数放在另一个独立的原子变量里。",
+          "picture": {
+            "caption": "请求到达之前",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "room",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "加载次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "提交第一个请求",
+          "text": "任务甲需要键 room，进入公共起点等待另一个请求。",
+          "picture": {
+            "caption": "两项针对同一键",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "请求中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "提交第二个请求",
+          "text": "两个任务均到达后继续。无论谁先开始计算，本例结果相同。",
+          "picture": {
+            "caption": "两项准备完毕",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "就绪",
+                "active": true
+              },
+              {
+                "value": "乙",
+                "detail": "就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "在一个操作内判断缺失",
+          "text": "假设甲先得到计算机会，它发现键还没有值，执行映射函数。",
+          "picture": {
+            "caption": "首个请求",
+            "cards": [
+              {
+                "value": "缺失",
+                "detail": "room",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "记录实际加载",
+          "text": "加载计数加一。函数成功返回 7，计算完成后建立映射。",
+          "picture": {
+            "caption": "首次成功安装",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "加载次数",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "room",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第二项复用结果",
+          "text": "另一个调用取得同一个非空值 7，无须再运行映射函数。",
+          "picture": {
+            "caption": "两次调用一次计算",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "命中值",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "加载次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "汇总两个结果",
+          "text": "主线程按提交顺序读取，得到 7 和 7。",
+          "picture": {
+            "caption": "两个调用的返回值",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "甲",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "乙",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "验证计算次数",
+          "text": "两次调用均结束，计数恰好是 1。",
+          "picture": {
+            "caption": "加载次数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "实际计算",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "提交带条件的更新",
+          "text": "约定旧值 7 才能换到 8，当前条件成立，返回 true。",
+          "picture": {
+            "caption": "首次条件写入",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "预期",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "拒绝过期更新",
+          "text": "第二个更新者也期望 7，当前已为 8，操作返回 false，9 没有写入。",
+          "picture": {
+            "caption": "旧值不再匹配",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "预期",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "更新结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "复查缓存",
+          "text": "从同一键读回 8，确认未被旧请求覆盖。",
+          "picture": {
+            "caption": "保留成功的更新",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "room",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "7 7\n1\ntrue\nfalse\n8\n"
+        }
+      ]
+    }
+  ]
+}

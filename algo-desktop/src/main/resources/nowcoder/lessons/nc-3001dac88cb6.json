@@ -1,0 +1,170 @@
+{
+  "prompt": "构造初始容量 64、默认负载因子的 HashMap，把一组非负整数当作键依次写入，值取该键最后一次出现的位置。依次输出容量、映射数、非空桶数，再按桶号输出节点数和桶内形态。为什么这些数通常不相等？",
+  "idea": "以 OpenJDK 21 为例，外层 table 是数组，每个位置是空引用或桶的入口。普通节点保存扰动后的哈希、键、值和下一节点的引用。不同键可能落在同一个桶里，短链沿 next 查找，树化后还会维护父子链接和红黑颜色信息。",
+  "proof": "同一个键再次写入只更新值，因此用真实表的 keySet 来统计不同键。非空的桶有几个取决于这些键在表中的分布。本例限定桶数组不扩容、只调用普通 put，不同键进入同桶时，第九个节点插入会使该桶转为树。",
+  "complexity": "良好分布下，查询通常只检查很少的节点。长链会增加比较次数，树节点则要多占一些空间。这里为展示分布扫描真实表并另外存放一个按桶计数的数组，遍历代价与表长和映射数之和有关。",
+  "boundary": "输入 1 到 48 个整数，每个不超过一百万。第一次 put 后表长为 64，没有删除和并发访问。Java 按 OpenJDK 21 源码推算桶内形态，没有反射读取私有字段。容量、阈值和树化时机属于实现细节，其他版本不能直接照搬。",
+  "form": "解答要点",
+  "reference": "https://github.com/openjdk/jdk/blob/jdk-21-ga/src/java.base/share/classes/java/util/HashMap.java",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int capacity = 64;\n        var map = new HashMap<Integer, Integer>(capacity);\n        int index = 0;\n        while (in.hasNextInt()) {\n            map.put(in.nextInt(), ++index);\n        }\n        int[] count = new int[capacity];\n        int used = 0;\n        for (int key : map.keySet()) {\n            int hash = key ^ (key >>> 16);\n            int bucket = (capacity - 1) & hash;\n            if (count[bucket]++ == 0) used++;\n        }\n        System.out.println(capacity + \" \" + map.size() + \" \" + used);\n        for (int i = 0; i < capacity; i++) {\n            if (count[i] == 0) continue;\n            String form = count[i] == 1 ? \"single\" : count[i] <= 8 ? \"list\" : \"tree\";\n            System.out.println(i + \" \" + count[i] + \" \" + form);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "设置容量",
+          "text": "构造时指定 64，第一次写入才分配桶数组。",
+          "picture": {
+            "caption": "设置容量",
+            "cards": [
+              {
+                "value": "表长",
+                "detail": "64",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "区分覆盖和插入",
+          "text": "键 1 在位置 1 和 4 都出现，最后只保留从 1 到 4 的一条映射。",
+          "picture": {
+            "caption": "区分覆盖和插入",
+            "cards": [
+              {
+                "value": "键 1",
+                "detail": "值 4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "枚举实际映射",
+          "text": "共写入 5 次，拿到 1、65、2、129 四个不同键，枚举顺序无关紧要。",
+          "picture": {
+            "caption": "枚举实际映射",
+            "cards": [
+              {
+                "value": "映射数",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "计算桶号",
+          "text": "这组整数的高 16 位都是 0，1、65、129 取低六位都是 1。",
+          "picture": {
+            "caption": "计算桶号",
+            "cards": [
+              {
+                "value": "桶 1",
+                "detail": "三个节点",
+                "active": true
+              },
+              {
+                "value": "桶 2",
+                "detail": "一个节点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "统计非空入口",
+          "text": "只对每个桶的第一个节点增加 used，得到 2。",
+          "picture": {
+            "caption": "统计非空入口",
+            "cards": [
+              {
+                "value": "非空桶",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "空桶",
+                "detail": "62",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "查看统计",
+          "text": "第一行依次是 64、4、2，分别对应表长、映射数、非空桶数。",
+          "picture": {
+            "caption": "查看统计",
+            "cards": [
+              {
+                "value": "表长",
+                "detail": "64",
+                "active": true
+              },
+              {
+                "value": "映射",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "非空",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "识别桶内结构",
+          "text": "桶 1 的三个节点构成短链，桶 2 只有单个节点。",
+          "picture": {
+            "caption": "识别桶内结构",
+            "cards": [
+              {
+                "value": "桶 1",
+                "detail": "list",
+                "active": true
+              },
+              {
+                "value": "桶 2",
+                "detail": "single",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 65 2 1 129\n",
+          "output": "64 4 2\n1 3 list\n2 1 single\n"
+        },
+        {
+          "input": "7 7 7\n",
+          "output": "64 1 1\n7 1 single\n"
+        },
+        {
+          "input": "0 64 128 192 256 320 384 448\n",
+          "output": "64 8 1\n0 8 list\n"
+        },
+        {
+          "input": "0 64 128 192 256 320 384 448 512\n",
+          "output": "64 9 1\n0 9 tree\n"
+        },
+        {
+          "input": "65536 1 2\n",
+          "output": "64 3 2\n1 2 list\n2 1 single\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "prompt": "C++ 引用 r 与指针 p 都从 a 开始。执行 r = b 和 p = &b 后，再给 *p 加一。a、b 和 r 分别是多少？输入两个绝对值不超过 100 的整数，用 Java 的可变整数对象对比改值与改指向。",
+  "idea": "普通左值引用建立后就绑定到原对象。给引用赋值是在给它引用的对象赋值。指针变量保存地址，可以在类型允许时改指向，也可以取空值。通过指针访问目标需要解引用。",
+  "proof": "r = b 把 b 当前的值复制到 a。p = &b 则改变了 p 保存的地址。随后给 *p 加一只改动 b。比较 &r 和 &a 可以确认 r 始终是 a 的别名。",
+  "complexity": "函数要求调用者提供有效对象且不需要空状态时，可以用引用。不修改目标可以传 const 引用。目标可选时常用可空指针，并明确是否转移所有权。",
+  "boundary": "Java 的 final 引用只限制变量重新赋值。示例将 r 绑定到非空 Cell，显式修改字段来模拟 C++ 给引用所指整数赋值。C++ 引用没有合法的空状态，仍可能因目标寿命结束而悬垂。Java 引用也不支持 C++ 的取地址或指针算术。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/dcl.init.ref",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Cell {\n        int value;\n        Cell(int n) { value = n; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Cell a = new Cell(in.nextInt()), b = new Cell(in.nextInt());\n        final Cell r = a;\n        Cell p = a;\n        r.value = b.value;\n        System.out.println(a.value + \" \" + b.value);\n        p = b;\n        p.value++;\n        System.out.println(a.value + \" \" + b.value + \" \" + r.value);\n        System.out.println((r == a) + \" \" + (p == b));\n        p = null;\n        System.out.println((p == null) + \" \" + b.value);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "初始化别名",
+          "text": "输入 3 8，建立 r 时把它绑定到 a。此时读 r 和读 a 都得到 3。",
+          "picture": {
+            "caption": "同一个整数的两个名字",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "a 与 r",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "记录地址",
+          "text": "C++ 中 p 保存 a 的地址，对应 Java 中 p 引用 a。此刻通过 r 或 *p 都能修改 a。",
+          "picture": {
+            "caption": "两条路径指向同一对象",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "r 的目标",
+                "active": false
+              },
+              {
+                "value": "a",
+                "detail": "p 的目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "给引用赋值",
+          "text": "C++ 的 r = b 对应 r.value = b.value，修改的是 a 的内容，a 和 b 现在都等于 8。",
+          "picture": {
+            "caption": "赋值后仍然有两个对象",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "改变指针目标",
+          "text": "把 p 改为指向 b，在 Java 中写成 p = b。r 的绑定不受这个操作影响。",
+          "picture": {
+            "caption": "两条路径开始分开",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "r 的目标",
+                "active": false
+              },
+              {
+                "value": "b",
+                "detail": "p 的目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "修改所指整数",
+          "text": "++*p 相当于给 b 加一，指针本身没有做地址运算。",
+          "picture": {
+            "caption": "只有 b 改变",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "b",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "读回三个名字",
+          "text": "输出 8 9 8。若 r 已经改绑到 b，最后一个数字才会是 9。",
+          "picture": {
+            "caption": "第二行结果",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "b",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "r",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "检查身份关系",
+          "text": "C++ 中 &r 就是被引用对象的地址，这里用 Java 的引用身份比较。两次比较都为 true。",
+          "picture": {
+            "caption": "引用和指针当前的目标",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "r 对应 a",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "p 对应 b",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "处理空状态",
+          "text": "让 p 变为空之后不再解引用它。b 是独立的局部变量，仍然保存 9。",
+          "picture": {
+            "caption": "最后一行",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "指针为空",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "b 仍存在",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 8\n",
+          "output": "8 8\n8 9 8\ntrue true\ntrue 9\n"
+        },
+        {
+          "input": "5 5\n",
+          "output": "5 5\n5 6 5\ntrue true\ntrue 6\n"
+        },
+        {
+          "input": "2 -1\n",
+          "output": "-1 -1\n-1 0 -1\ntrue true\ntrue 0\n"
+        }
+      ]
+    }
+  ]
+}

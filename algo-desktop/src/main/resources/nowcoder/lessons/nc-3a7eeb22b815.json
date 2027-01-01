@@ -1,0 +1,225 @@
+{
+  "prompt": "设计登录入口，同时说明如何接入注册、二次确认和异常处理。用离线程序模拟已经由身份服务判定的事件，输出对外结果、会话变更以及是否需要记录审计。程序不读取或验证真实密码。",
+  "idea": "先分清注册和登录的任务。前者做格式检查及归属验证后按唯一约束写入，后者交给受信身份服务。统一收敛失败响应，只有已完成全部认证的成功事件允许轮换会话。限流和暂时性故障单独反馈。",
+  "proof": "对外结果只依赖验证流程需要的下一步。不存在、证明无效、受限账户都走通用失败。需要附加证明时只能进入受限的验证流程，不能提前获得业务会话。任何未识别的情况也不会变成成功。",
+  "complexity": "峰值按请求率、身份服务并发上限和尾延迟评估。收紧单次调用的时间预算，避免无界排队、盲目重试和认证服务异常时的放行。分别监测成功、拒绝、二次确认、超时与限流量。审计只记录必要的脱敏状态。",
+  "boundary": "这些枚举来自内部受信组件，绝不能由客户端自己声明。真实系统还需要加密传输、服务端状态、会话失效与安全 Cookie。注册要避免泄露账户是否存在。统一文案还应配合状态码和可观测耗时的一致性检查。",
+  "form": "解答要点",
+  "reference": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    // 演示内部决策，不是对外接收状态或处理凭据的接口。\n    record Reply(String result, boolean rotate, boolean audit) {}\n\n    static Reply next(String state) {\n        return switch (state) {\n            case \"VERIFIED\" -> new Reply(\"SIGNED_IN\", true, true);\n            case \"STEP_UP\" -> new Reply(\"CHALLENGE\", false, true);\n            case \"REGISTERED\", \"ALREADY_USED\" -> new Reply(\"CHECK_INBOX\", false, true);\n            case \"UNKNOWN_USER\", \"REJECTED\", \"RESTRICTED\" ->\n                new Reply(\"TRY_AGAIN\", false, true);\n            case \"LIMITED\" -> new Reply(\"SLOW_DOWN\", false, true);\n            case \"BUSY\" -> new Reply(\"LATER\", false, true);\n            default -> new Reply(\"UNAVAILABLE\", false, true);\n        };\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int rotations = 0;\n        while (in.hasNext()) {\n            String event = in.next();\n            Reply reply = next(event);\n            if (reply.rotate()) rotations++;\n            System.out.println(reply.result() + \" \" + rotations + \" \" + reply.audit());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "演示三个独立请求",
+          "text": "输入 STEP_UP VERIFIED BUSY，它们是身份服务传来的可信结果。记录本次演示里应轮换会话的次数。",
+          "picture": {
+            "caption": "演示三个独立请求",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "轮换次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "第一条要求补充验证",
+          "text": "身份服务尚未给出最终成功状态，当前只能发起二次确认。",
+          "picture": {
+            "caption": "第一条要求补充验证",
+            "cards": [
+              {
+                "value": "STEP_UP",
+                "detail": "状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "用状态决定下一步",
+          "text": "这里不返回内部错误，也不让用户提交“我已通过验证”作为可信结果。",
+          "picture": {
+            "caption": "用状态决定下一步",
+            "cards": [
+              {
+                "value": "受信输入",
+                "detail": "服务器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "只发挑战",
+          "text": "返回 CHALLENGE，不能进入受保护的业务页面。",
+          "picture": {
+            "caption": "只发挑战",
+            "cards": [
+              {
+                "value": "CHALLENGE",
+                "detail": "下一步",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "轮换次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "保持未登录",
+          "text": "这次没有收到完整的认证成功事件，不计会话轮换。",
+          "picture": {
+            "caption": "保持未登录",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "轮换次数",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "记审计",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "第二条已经全部通过",
+          "text": "身份服务返回 VERIFIED。认证有效期和完整验证流程必须由服务端保障。",
+          "picture": {
+            "caption": "第二条已经全部通过",
+            "cards": [
+              {
+                "value": "VERIFIED",
+                "detail": "状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "成功后轮换会话",
+          "text": "响应要求创建新会话并使旧标识失效，防止沿用登录前的会话标识。",
+          "picture": {
+            "caption": "成功后轮换会话",
+            "cards": [
+              {
+                "value": "SIGNED_IN",
+                "detail": "下一步",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "统计一次",
+          "text": "这里只统计应执行的动作。实际应用要确认会话存储成功后才向调用方返回登录成功。",
+          "picture": {
+            "caption": "统计一次",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "轮换次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "第三条是依赖过载",
+          "text": "后端服务暂不可用，需要客户端稍后再试。",
+          "picture": {
+            "caption": "第三条是依赖过载",
+            "cards": [
+              {
+                "value": "BUSY",
+                "detail": "状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "返回可重试状态",
+          "text": "返回 LATER，并保持会话不变。它和认证失败不同。",
+          "picture": {
+            "caption": "返回可重试状态",
+            "cards": [
+              {
+                "value": "LATER",
+                "detail": "下一步",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "轮换次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "检查最终结果",
+          "text": "三次只有一次要求更换会话。输入 UNKNOWN_USER 和 REJECTED 可核对两个失败结果一致。",
+          "picture": {
+            "caption": "检查最终结果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "请求",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "会话轮换",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "STEP_UP VERIFIED BUSY\n",
+          "output": "CHALLENGE 0 true\nSIGNED_IN 1 true\nLATER 1 true\n"
+        },
+        {
+          "input": "UNKNOWN_USER REJECTED RESTRICTED\n",
+          "output": "TRY_AGAIN 0 true\nTRY_AGAIN 0 true\nTRY_AGAIN 0 true\n"
+        },
+        {
+          "input": "BOUNDARY REGISTERED ALREADY_USED\n",
+          "output": "UNAVAILABLE 0 true\nCHECK_INBOX 0 true\nCHECK_INBOX 0 true\n"
+        },
+        {
+          "input": "LIMITED BUSY\n",
+          "output": "SLOW_DOWN 0 true\nLATER 0 true\n"
+        },
+        {
+          "input": "VERIFIED STEP_UP VERIFIED\n",
+          "output": "SIGNED_IN 1 true\nCHALLENGE 1 true\nSIGNED_IN 2 true\n"
+        }
+      ]
+    }
+  ]
+}

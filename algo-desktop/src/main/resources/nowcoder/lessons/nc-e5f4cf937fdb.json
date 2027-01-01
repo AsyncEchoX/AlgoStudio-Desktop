@@ -1,0 +1,161 @@
+{
+  "prompt": "一个 Activity 在同一 FragmentManager 上为键 pick 注册监听。初始生命周期未到 STARTED。start 表示到达 STARTED，stop 表示退回未启动，send 接一个单词表示 Fragment 提交一次结果。输出实际交付的结果列表和最后待处理的一项，没有则输出横杠。",
+  "idea": "一次性选择结果可以用 Fragment Result API。发送方把结果装进 Bundle，用相同的请求键提交。接收方要在正确的 FragmentManager 上注册，并绑定合适的 LifecycleOwner。嵌套 Fragment 应先核对用的是父级管理器还是子级管理器。",
+  "proof": "接收者已处于 STARTED 或更活跃时可立即回调。否则同一键只保留最新的待交付结果。交付后清空待处理项。若每次选择都必须送达，应另外维护业务事件队列。",
+  "complexity": "需要共享并持续观察的页面状态，更适合 Activity 作用域的 ViewModel，Fragment 通过相同宿主拿到同一实例。观察界面更新应使用视图生命周期，避免旧视图被长期持有。初始参数可通过 arguments 传入。",
+  "boundary": "Java 模拟一个键、一个已经注册且从未被销毁的 Activity 接收者。start 和 stop 只表示生命周期阈值，不直接代表 Android 回调执行。没有运行 Android、进程重建或持久化。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/guide/fragments/communicate",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean started = false;\n        String pending = null;\n        var delivered = new ArrayList<String>();\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"start\")) started = true;\n            else if (op.equals(\"stop\")) started = false;\n            else pending = in.next();\n            if (started && pending != null) {\n                delivered.add(pending);\n                pending = null;\n            }\n        }\n        System.out.println(delivered);\n        System.out.println(pending == null ? \"-\" : pending);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "已注册",
+          "text": "Activity 还没到 STARTED，尚不能交付。",
+          "picture": {
+            "caption": "已注册",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "连续发送",
+          "text": "先收到 A，再收到 B，同一个键的待处理值变成 B。",
+          "picture": {
+            "caption": "连续发送",
+            "cards": [
+              {
+                "value": "待处理",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "页面启动",
+          "text": "start 让监听者达到可接收状态。",
+          "picture": {
+            "caption": "页面启动",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "交付最新结果",
+          "text": "只收到 B，A 已经被覆盖。",
+          "picture": {
+            "caption": "交付最新结果",
+            "cards": [
+              {
+                "value": "已交付",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "清空待处理",
+          "text": "B 已送达，重复 start 不会重发。",
+          "picture": {
+            "caption": "清空待处理",
+            "cards": [
+              {
+                "value": "待处理",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "再发送 C",
+          "text": "此时接收者仍活跃，C 直接被交付。",
+          "picture": {
+            "caption": "再发送 C",
+            "cards": [
+              {
+                "value": "已交付",
+                "detail": "B C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "页面停止",
+          "text": "stop 后又来 D，暂时无法交付。",
+          "picture": {
+            "caption": "页面停止",
+            "cards": [
+              {
+                "value": "待处理",
+                "detail": "D",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "查看结果",
+          "text": "最终已交付列表是 [B, C]，留待下次启动的是 D。",
+          "picture": {
+            "caption": "查看结果",
+            "cards": [
+              {
+                "value": "已交付",
+                "detail": "B C",
+                "active": true
+              },
+              {
+                "value": "待处理",
+                "detail": "D",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "send A send B start send C stop send D\n",
+          "output": "[B, C]\nD\n"
+        },
+        {
+          "input": "start send A send B\n",
+          "output": "[A, B]\n-\n"
+        },
+        {
+          "input": "send X start stop start\n",
+          "output": "[X]\n-\n"
+        },
+        {
+          "input": "send A send B\n",
+          "output": "[]\nB\n"
+        }
+      ]
+    }
+  ]
+}

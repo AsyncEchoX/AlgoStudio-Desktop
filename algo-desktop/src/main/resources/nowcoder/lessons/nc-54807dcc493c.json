@@ -1,0 +1,257 @@
+{
+  "prompt": "Go 能否用 new 创建 map 类型的变量？为什么拿到非空指针后仍不能马上写入键值？输入一个绝对值不超过 100 的整数，用 Java 的 Box 和 HashMap 区分变量、零值和可写映射。",
+  "idea": "当参数是类型 T 时，new(T) 返回指向 T 零值变量的 *T。map 和切片的零值都是 nil。make 用于初始化切片、映射和通道，直接返回相应类型的值，可以指定长度、容量或初始空间等参数。",
+  "proof": "new(map[string]int) 得到的指针本身非空，解引用才得到 nil 映射。读缺失键可得到零值与 false，直接写入会触发 panic。把 make 产生的映射赋给该变量后，经由它写入的更新也能从原映射变量读出。",
+  "complexity": "只需要一张可写映射时，直接使用 make 或映射字面量。需要可选指针或希望被调用者替换变量本身时，再考虑传指针。make 给映射的大小是空间提示，给切片的长度则决定当前可访问范围。",
+  "boundary": "Java 读取空引用需要判空，read 明确模拟 Go 对 nil 映射的读取。这里讨论 Go 的 new(T) 形式。Go 1.26 起 new 还可接收表达式并用其值初始化。不能根据 new 或 make 就断言一定在堆上分配。这里只编译 Java 对照程序。",
+  "form": "解答要点",
+  "reference": "https://go.dev/ref/spec#Allocation",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    // Box 代表可经指针访问的变量，null 只用于模拟 Go 的 nil。\n    static class Box<T> { T value; }\n    record Slice(int[] array, int len) {}\n\n    static String read(Map<String, Integer> m) {\n        // Go 允许读取 nil map。Java 中必须先判断空引用。\n        if (m == null || !m.containsKey(\"k\")) return \"0 false\";\n        return m.get(\"k\") + \" true\";\n    }\n\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        Box<Map<String, Integer>> p = new Box<>();\n        int count = p.value == null ? 0 : p.value.size();\n        System.out.println((p != null) + \" \" + (p.value == null) + \" \" + count);\n        System.out.println(read(p.value));\n\n        var m = new HashMap<String, Integer>(1);\n        m.put(\"k\", n);\n        System.out.println(read(m));\n        p.value = m;\n        p.value.compute(\"k\", (key, value) -> value + 1);\n        System.out.println(m.get(\"k\") + \" \" + p.value.size());\n\n        Box<Slice> q = new Box<>();\n        Slice s = new Slice(new int[2], 0);\n        System.out.println((q.value == null) + \" \" + (s == null) + \" \" + s.len + \" \" + s.array.length);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "先创建映射变量",
+          "text": "输入 8。Go 中 p 的类型是 *map[string]int。这里用 Box 的 value 表示它指向的变量。",
+          "picture": {
+            "caption": "两层值",
+            "cards": [
+              {
+                "value": "p",
+                "detail": "指向变量",
+                "active": true
+              },
+              {
+                "value": "p 的目标",
+                "detail": "映射变量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "分开检查两个 nil",
+          "text": "第一行是 true true 0。指针存在，被指向的映射值仍是 nil，长度为 0。",
+          "picture": {
+            "caption": "非空指针和空映射可以并存",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "p 非空",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "映射为 nil",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "元素数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "只读缺失键",
+          "text": "读取键 k 安全，返回 0 false。第二个值说明键不存在。",
+          "picture": {
+            "caption": "暂时不能写入",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "int 零值",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "不存在",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "初始化可写映射",
+          "text": "这里的 HashMap 表示 Go 中 make 返回的可写映射。大小提示 1 并没有凭空创建一条记录。",
+          "picture": {
+            "caption": "此时尚无键",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前长度",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "空间提示",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "写入输入值",
+          "text": "以 k 为键写入 8。第三行打印 8 true，换成输入 0 也会得到 true。",
+          "picture": {
+            "caption": "值为零和键不存在需区分",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "键值",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "存在",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "让变量指向同一映射",
+          "text": "将 m 的值赋给 *p 后，两处都能访问已初始化的同一张映射。",
+          "picture": {
+            "caption": "赋值不复制映射内容",
+            "cards": [
+              {
+                "value": "m",
+                "detail": "第一个入口",
+                "active": true
+              },
+              {
+                "value": "p 的目标",
+                "detail": "第二个入口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "通过指针更新键值",
+          "text": "通过 p.value 取键 k，给它加一，8 变成 9。",
+          "picture": {
+            "caption": "更改的是同一张映射",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "键 k",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "从原入口再次读取",
+          "text": "第四行输出 9 1。现有键的值改变，映射长度不变。",
+          "picture": {
+            "caption": "读取更新后的内容",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "新值",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "键数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "检查切片的零值",
+          "text": "Go 中 q 指向保存 nil 切片的变量，Java 用空的 Box.value 来表示。",
+          "picture": {
+            "caption": "指针本身已可用",
+            "cards": [
+              {
+                "value": "nil",
+                "detail": "切片值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "建立零长度切片",
+          "text": "对应 Go 的 make，s 非 nil，当前可读长度为 0，预留两个位置。",
+          "picture": {
+            "caption": "准备追加",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "长度",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "比较两种空状态",
+          "text": "最后一行是 true false 0 2。空切片的长度都可能为 0，只有其中一个等于 nil。",
+          "picture": {
+            "caption": "nil 与已初始化的空切片",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "q 的目标为 nil",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "s 为 nil",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "s 长度",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "s 容量",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8\n",
+          "output": "true true 0\n0 false\n8 true\n9 1\ntrue false 0 2\n"
+        },
+        {
+          "input": "0\n",
+          "output": "true true 0\n0 false\n0 true\n1 1\ntrue false 0 2\n"
+        },
+        {
+          "input": "-1\n",
+          "output": "true true 0\n0 false\n-1 true\n0 1\ntrue false 0 2\n"
+        }
+      ]
+    }
+  ]
+}

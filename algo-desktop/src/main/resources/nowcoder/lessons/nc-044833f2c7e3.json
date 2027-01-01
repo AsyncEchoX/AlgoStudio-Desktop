@@ -1,0 +1,218 @@
+{
+  "prompt": "准备一个带 Runnable 的线程对象，先直接调用 run，再调用 start，任务分别在哪条线程执行？第一次 run 后还能正式启动吗？把对象改成虚拟线程又怎样？",
+  "idea": "对带任务的平台线程直接调用 run，是调用者执行一个普通方法，不会创建执行流，也不消耗启动机会。start 才会安排该线程独立执行任务。Java 21 的虚拟线程有特别规定，外部直接调用它的 run 不执行任务。",
+  "proof": "程序用线程对象的身份进行比较，不依赖名字或日志顺序。主线程直接调用平台线程的 run 后对象仍为 NEW，计入一次调用者执行。随后真正启动并成功 join，任务在新线程运行，线程对象变为 TERMINATED。",
+  "complexity": "需要并发时调用 start 或向执行器提交任务，只想复用逻辑就直接调用独立的 Runnable。start 之前的写入对新线程可见，成功等到线程终止后可读取其工作结果。",
+  "boundary": "同一个线程对象只能启动一次，即使已经终止，再次 start 也会抛 IllegalThreadStateException。需要重跑时可用同一 Runnable 新建另一个线程。不能用 start 后立即读取状态的方式断言它一定处于 RUNNABLE。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.time.Duration;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        boolean virtual = new Scanner(System.in).nextBoolean();\n        Thread caller = Thread.currentThread();\n        int[] count = new int[2];\n        Runnable task = () -> count[Thread.currentThread() == caller ? 0 : 1]++;\n        Thread worker = virtual ? Thread.ofVirtual().unstarted(task)\n                                : Thread.ofPlatform().unstarted(task);\n        worker.run();\n        System.out.println(worker.getState() + \" \" + count[0] + \" \" + count[1]);\n        worker.start();\n        if (!worker.join(Duration.ofSeconds(3))) throw new IllegalStateException();\n        System.out.println(worker.getState() + \" \" + count[0] + \" \" + count[1]);\n        try {\n            worker.start();\n        } catch (IllegalThreadStateException e) {\n            System.out.println(\"rejected\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "选择线程种类",
+          "text": "输入 false 检查平台线程。改为 true 则观察虚拟线程的直接调用语义。",
+          "picture": {
+            "caption": "主样例",
+            "cards": [
+              {
+                "value": "平台",
+                "detail": "线程类型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "保存调用方身份",
+          "text": "记录当前线程对象，之后直接比较引用，即使两条线程重名也不影响判断。",
+          "picture": {
+            "caption": "对照基准",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "调用者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "设置两个计数槽",
+          "text": "若执行者是主线程就写槽 0，否则写槽 1。两次执行之间按程序顺序和启动、汇合关系隔开。",
+          "picture": {
+            "caption": "尚未执行",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "调用者",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "其他线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "只创建不启动",
+          "text": "构造带任务的线程对象，此时没有执行任务。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "NEW",
+                "detail": "线程状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "调用普通方法",
+          "text": "主线程进入平台线程对象的 run，内部 Runnable 看到当前线程仍是调用者。",
+          "picture": {
+            "caption": "第一次执行",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "调用者",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "其他线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查线程尚未启动",
+          "text": "第一行状态为 NEW，两个计数是 1 和 0。虚拟线程用例的计数则都是零。",
+          "picture": {
+            "caption": "直接调用之后",
+            "cards": [
+              {
+                "value": "NEW",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "调用者",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "其他线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "正式启动",
+          "text": "start 安排该线程独立运行。此处不预测新线程与主线程谁先获得执行时间。",
+          "picture": {
+            "caption": "启动机会已用",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "启动次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "确认终止后再读取",
+          "text": "成功等待后可见任务写入。限时 join 若未等到终止会返回 false。",
+          "picture": {
+            "caption": "完成确认",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "已终止",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查新执行者",
+          "text": "第二次任务由新线程执行，所以槽 1 加一。主样例第二行状态为 TERMINATED。",
+          "picture": {
+            "caption": "真正启动之后",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "调用者",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "其他线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "尝试重启同一对象",
+          "text": "目标已经终止，不能再次 start。",
+          "picture": {
+            "caption": "无法重新启动",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余机会",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "捕获重复启动错误",
+          "text": "捕获到预期异常后输出 rejected，不会产生第三次执行。",
+          "picture": {
+            "caption": "结束",
+            "cards": [
+              {
+                "value": "rejected",
+                "detail": "再次启动",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "false\n",
+          "output": "NEW 1 0\nTERMINATED 1 1\nrejected\n"
+        },
+        {
+          "input": "true\n",
+          "output": "NEW 0 0\nTERMINATED 0 1\nrejected\n"
+        }
+      ]
+    }
+  ]
+}

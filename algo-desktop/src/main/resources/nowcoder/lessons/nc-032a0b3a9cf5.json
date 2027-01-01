@@ -1,0 +1,206 @@
+{
+  "prompt": "页面上有收藏计数和一个清空按钮。初始计数为 0，计数大于 0 时按钮启用。对输入的 add、remove、clear 逐个处理，每次打印传统控件模型和声明式模型的显示结果。remove 在 0 时保持为 0。",
+  "idea": "传统 View 可以从 XML 创建控件树，也可以在代码中创建控件。常见做法是持有控件引用，事件发生后给文本和按钮属性分别赋值。把更新集中在一个绑定方法里，能降低漏改某个属性的风险。",
+  "proof": "Compose 用可组合函数按状态描述界面。读取的可观察状态变化时，框架安排相关范围重组，允许跳过不需要更新的部分。业务事件向上反馈，新的状态向下传递。不要依赖每次重组都执行某个副作用。",
+  "complexity": "两种方式都能使用同一个状态源。只要每次都把计数显示成当前值，并让启用状态等价于计数大于 0，两个结果就一致。此处比较的是状态表达方式，不能从示例的执行次数推断真实渲染性能。",
+  "boundary": "Java 以可变字段演示传统 View 属性，以不可变记录表示由状态计算出的界面。Android Compose 原生通常用 Kotlin 编写。示例没有 Android 运行时，也没有模拟布局和绘制。最多处理一万次操作。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/develop/ui/compose/mental-model",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class ViewFields {\n        String text = \"0\";\n        boolean enabled;\n    }\n\n    record Screen(String text, boolean enabled) {}\n\n    static Screen render(int count) {\n        return new Screen(Integer.toString(count), count > 0);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int count = 0;\n        ViewFields view = new ViewFields();\n        while (in.hasNext()) {\n            String action = in.next();\n            count = switch (action) {\n                case \"add\" -> count + 1;\n                case \"remove\" -> Math.max(0, count - 1);\n                case \"clear\" -> 0;\n                default -> throw new IllegalArgumentException();\n            };\n            view.text = Integer.toString(count);\n            view.enabled = count > 0;\n            Screen screen = render(count);\n            System.out.println(view.text + \" \" + view.enabled + \" | \" +\n                               screen.text() + \" \" + screen.enabled());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "持有控件字段",
+          "text": "左侧保存可变的计数标签和清空按钮属性。",
+          "picture": {
+            "caption": "持有控件字段",
+            "cards": [
+              {
+                "value": "计数",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "按钮",
+                "detail": "禁用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "接收收藏动作",
+          "text": "事件先改变业务状态，界面随后跟随。",
+          "picture": {
+            "caption": "接收收藏动作",
+            "cards": [
+              {
+                "value": "动作",
+                "detail": "add",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "增加收藏数",
+          "text": "状态从 0 变为 1。",
+          "picture": {
+            "caption": "增加收藏数",
+            "cards": [
+              {
+                "value": "计数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "更新标签",
+          "text": "传统控件先把文本改为 1。",
+          "picture": {
+            "caption": "更新标签",
+            "cards": [
+              {
+                "value": "文本",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "更新按钮",
+          "text": "计数大于 0，清空按钮应当启用。",
+          "picture": {
+            "caption": "更新按钮",
+            "cards": [
+              {
+                "value": "按钮",
+                "detail": "启用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "计算声明式结果",
+          "text": "相同的计数作为输入，同时给出文本与启用条件。",
+          "picture": {
+            "caption": "计算声明式结果",
+            "cards": [
+              {
+                "value": "文本",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "按钮",
+                "detail": "启用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "对照第一行",
+          "text": "两处都显示 1，两个按钮都可按。",
+          "picture": {
+            "caption": "对照第一行",
+            "cards": [
+              {
+                "value": "左侧",
+                "detail": "1 true",
+                "active": true
+              },
+              {
+                "value": "右侧",
+                "detail": "1 true",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "处理清空",
+          "text": "第二个事件把计数复位为 0。",
+          "picture": {
+            "caption": "处理清空",
+            "cards": [
+              {
+                "value": "计数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "重算显示状态",
+          "text": "传统属性也已更新。声明式结果中 enabled 自动随条件变为 false。",
+          "picture": {
+            "caption": "重算显示状态",
+            "cards": [
+              {
+                "value": "按钮",
+                "detail": "禁用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "验证变化一致",
+          "text": "计数和按钮一同复位，两种表达仍相符。",
+          "picture": {
+            "caption": "验证变化一致",
+            "cards": [
+              {
+                "value": "左侧",
+                "detail": "0 false",
+                "active": true
+              },
+              {
+                "value": "右侧",
+                "detail": "0 false",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "add clear\n",
+          "output": "1 true | 1 true\n0 false | 0 false\n"
+        },
+        {
+          "input": "remove\n",
+          "output": "0 false | 0 false\n"
+        },
+        {
+          "input": "add add remove\n",
+          "output": "1 true | 1 true\n2 true | 2 true\n1 true | 1 true\n"
+        },
+        {
+          "input": "clear clear\n",
+          "output": "0 false | 0 false\n0 false | 0 false\n"
+        }
+      ]
+    }
+  ]
+}

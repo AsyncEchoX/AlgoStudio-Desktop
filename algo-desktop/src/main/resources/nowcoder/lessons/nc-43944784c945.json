@@ -1,0 +1,215 @@
+{
+  "prompt": "输入原列表、重排后列表及编辑过的记录标识。每串由互不重复的大写英文字母组成，一个字母代表一行。只有被编辑行的输入框保留未提交草稿。分别用稳定标识和下标匹配旧节点，输出新列表中哪一行带着草稿。没有则输出 -。",
+  "idea": "相同类型的兄弟节点之间，稳定的 key 能让渲染器认出同一条业务记录。下标只表示当前所处的位置，排序和头插都会改变记录对应的下标。缺少 key 时，原地更新也可能复用位置上的局部状态。",
+  "proof": "把旧行的草稿挂在旧节点身份上。再按新列表计算身份。找得到同一个节点就保留草稿，找不到就创建干净节点。删除后不应把已删行的草稿送给下一行。",
+  "complexity": "示例用哈希表匹配，平均耗时与两次列表长度之和成正比，旧列表占线性空间。真实渲染还要比较类型、决定移动与卸载。加入 key 的价值首先是身份正确，未必减少所有工作。",
+  "boundary": "Java 模拟同一父节点下同一类型的非受控输入框。受控值若每次由模型覆盖，视觉结果可能不同。key 应在兄弟中唯一且跨重排稳定，不要每次生成随机值。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/essentials/list.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String oldRows = in.next(), newRows = in.next();\n        char edited = in.next().charAt(0);\n        for (boolean stable : new boolean[]{true, false}) {\n            Map<Integer, Boolean> draft = new HashMap<>();\n            for (int i = 0; i < oldRows.length(); i++) {\n                char id = oldRows.charAt(i);\n                int k = stable ? id : i;\n                draft.put(k, id == edited);\n            }\n            char holder = '-';\n            for (int i = 0; i < newRows.length(); i++) {\n                char id = newRows.charAt(i);\n                int k = stable ? id : i;\n                if (draft.getOrDefault(k, false)) holder = id;\n            }\n            System.out.println((stable ? \"id \" : \"index \") + holder);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先标出草稿",
+          "text": "输入 ABC CAB B，旧列表第二行 B 正在编辑。",
+          "picture": {
+            "caption": "先标出草稿",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "草稿",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "先用业务标识",
+          "text": "使用行的字母当键，列表顺序变化不会改变键。",
+          "picture": {
+            "caption": "先用业务标识",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "键 A",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "键 B",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "键 C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "保存局部状态",
+          "text": "旧节点 B 的草稿标记为真，其他为假。",
+          "picture": {
+            "caption": "保存局部状态",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "否",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "是",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "否",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检查新第一行",
+          "text": "新第一行是 C，仍去查旧 C，取回空输入框。",
+          "picture": {
+            "caption": "检查新第一行",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "空",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "待查",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "待查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "找回旧节点",
+          "text": "新第三行 B 匹配旧 B，草稿跟到了第三行。",
+          "picture": {
+            "caption": "找回旧节点",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "草稿",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "再用下标",
+          "text": "第二次循环用位置当键，草稿被记录到位置 1。",
+          "picture": {
+            "caption": "再用下标",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "C",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "对照结果",
+          "text": "排序后位置 1 对应 A。输出 id B 和 index A，揭示下标复用错误。",
+          "picture": {
+            "caption": "对照结果",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "草稿",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ABC CAB B\n",
+          "output": "id B\nindex A\n"
+        },
+        {
+          "input": "ABC AC B\n",
+          "output": "id -\nindex C\n"
+        },
+        {
+          "input": "AB XAB A\n",
+          "output": "id A\nindex X\n"
+        },
+        {
+          "input": "ABC ABC C\n",
+          "output": "id C\nindex C\n"
+        },
+        {
+          "input": "AB A B\n",
+          "output": "id -\nindex -\n"
+        }
+      ]
+    }
+  ]
+}

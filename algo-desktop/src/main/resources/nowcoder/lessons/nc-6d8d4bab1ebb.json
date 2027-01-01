@@ -1,0 +1,156 @@
+{
+  "prompt": "每个操作先输入动词和查询键。ask 获取当前在途请求，已有则复用，没有则新建并分配递增编号。cancel 取消该键正在进行的查询。done 还需输入完成的编号。每步输出处理结果。假定每个键只有一个业务使用方，可由它统一取消。",
+  "idea": "防抖减少一定时间窗口内的触发，在途去重则针对当前还没有结束的相同请求。可把规范化的方法、路径、查询参数以及必要的上下文组成键。命中时复用同一个 Promise，未命中才发出请求并做登记。",
+  "proof": "用 AbortController 为新请求分配独立取消信号。界面卸载、搜索条件变化或用户主动停止时可取消。清理时要确认表中仍指向同一轮请求，迟到的旧回调不能删除新请求或把过期结果写回界面。",
+  "complexity": "在途表平均查找为常数时间，空间与不同的在途键数相关。若多个消费者复用同一请求，可让某个消费者仅取消自己的订阅。取消客户端等待不保证后端操作撤回，写操作要另行明确幂等和业务去重规则。",
+  "boundary": "Java 使用 Map 和递增编号模拟共享查询、取消与回调，没有发起真实请求。输入键已区分业务上下文，单个 done 代表成功或失败后统一清理的时机。复用不等于持久缓存，完成后下一次查询可重新发起。",
+  "form": "解答要点",
+  "reference": "https://axios-http.com/docs/cancellation",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var active = new HashMap<String, Integer>();\n        int next = 0;\n        while (in.hasNext()) {\n            String op = in.next(), key = in.next();\n            Integer id = active.get(key);\n            if (op.equals(\"ask\")) {\n                if (id != null) System.out.println(\"reuse \" + id);\n                else {\n                    active.put(key, ++next);\n                    System.out.println(\"start \" + next);\n                }\n            } else if (op.equals(\"cancel\")) {\n                active.remove(key);\n                System.out.println(id == null ? \"idle\" : \"cancel \" + id);\n            } else {\n                int finished = in.nextInt();\n                boolean current = active.remove(key, finished);\n                System.out.println((current ? \"accept \" : \"stale \") + finished);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "定位查询",
+          "text": "首次 ask A，在途表中没有 A。",
+          "picture": {
+            "caption": "定位查询",
+            "cards": [
+              {
+                "value": "键",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "启动请求",
+          "text": "分配编号 1，记录 A 对应 1。",
+          "picture": {
+            "caption": "启动请求",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "复用",
+          "text": "第二次 ask A 不需要再发一次请求。",
+          "picture": {
+            "caption": "复用",
+            "cards": [
+              {
+                "value": "复用",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "主动取消",
+          "text": "删除 A 的旧记录，通知这一轮请求取消。",
+          "picture": {
+            "caption": "主动取消",
+            "cards": [
+              {
+                "value": "取消",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "再次查询",
+          "text": "新的 ask A 分到编号 2。",
+          "picture": {
+            "caption": "再次查询",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "旧完成回调到达",
+          "text": "done A 1 只能移除匹配编号 1 的项，当前是 2，所以跳过。",
+          "picture": {
+            "caption": "旧完成回调到达",
+            "cards": [
+              {
+                "value": "旧回调",
+                "detail": "stale 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查残留",
+          "text": "再次 ask A 仍能复用编号 2。",
+          "picture": {
+            "caption": "检查残留",
+            "cards": [
+              {
+                "value": "复用",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "接收当前结果",
+          "text": "最后的 done A 2 成功清理这轮查询。",
+          "picture": {
+            "caption": "接收当前结果",
+            "cards": [
+              {
+                "value": "完成",
+                "detail": "accept 2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ask A ask A cancel A ask A done A 1 ask A done A 2\n",
+          "output": "start 1\nreuse 1\ncancel 1\nstart 2\nstale 1\nreuse 2\naccept 2\n"
+        },
+        {
+          "input": "ask x done x 1 ask x\n",
+          "output": "start 1\naccept 1\nstart 2\n"
+        },
+        {
+          "input": "cancel y done y 1\n",
+          "output": "idle\nstale 1\n"
+        },
+        {
+          "input": "ask A ask B done A 1 ask B\n",
+          "output": "start 1\nstart 2\naccept 1\nreuse 2\n"
+        }
+      ]
+    }
+  ]
+}

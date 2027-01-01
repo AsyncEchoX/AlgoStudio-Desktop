@@ -1,0 +1,263 @@
+{
+  "prompt": "即时通讯系统把送达事件写成日志，在线告警和离线报表分别消费。报表服务停机半小时，重启时既要补历史，又要处理不断到来的新事件。当前并发量不高，采用 Kafka 有什么理由？先算哪些数字？",
+  "idea": "选择 Kafka 的理由可以是同一份事件流被多个消费组独立读取、在保留期内重放、按键在分区内有序处理。先问是否真的需要这些能力，再看负载、吞吐、延迟与运维成本。量小且只处理一次的内部任务也能使用更简单的持久化任务表。",
+  "proof": "设每分钟写入 r，消费组暂停 d 分钟，初始积压为 r 乘 d。恢复后的消费能力 c 要先覆盖新流量，只有 c 大于 r 才能缩小积压。按先旧后新的理想连续模型，若恢复时最老数据还在且消费比写入快，待读数据年龄随后会下降。追赶总用时可以超过保留窗口。",
+  "complexity": "做容量预算时，先用写入速率乘保留时长得到单份数据，再乘副本数。按分区检查热点与下游写入上限，预留扩容、复制及故障转移空间。只盯集群平均流量容易漏掉永远追不上的热分区。上线后核对实际最早可读位点与消费位点。",
+  "boundary": "输入每分钟写入量、暂停分钟、恢复后每分钟消费量、计划保留分钟，均为一至一万，容量单位 MiB。假设稳定写入、三副本、按时间删除、无压缩和其他容量限制。窗口等于暂停时长就按有风险处理。Kafka 按段删除，真实保留范围不精确到单条记录。输出为容量估算和风险判断。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/41/getting-started/introduction/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long rate = in.nextLong(), outage = in.nextLong();\n        long capacity = in.nextLong(), retention = in.nextLong();\n        long backlog = rate * outage;\n        long storage = rate * retention * 3;\n        long margin = capacity - rate;\n        boolean atRisk = outage >= retention;\n        System.out.println(backlog + \" \" + storage);\n        if (atRisk) {\n            System.out.println(\"CHECK_HISTORY\");\n        } else if (margin <= 0) {\n            System.out.println(\"NO_CATCHUP\");\n        } else {\n            long minutes = (backlog + margin - 1) / margin;\n            System.out.println(\"CATCHUP \" + minutes);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "记录输入流量",
+          "text": "每分钟写入 12 MiB。仅报表组暂停 30 分钟，消息源继续发送。",
+          "picture": {
+            "caption": "各组独立维护进度",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "每分钟写入",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "暂停分钟",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "核对消费与保留能力",
+          "text": "报表组恢复后一分钟处理 18 MiB，计划保留 45 分钟。",
+          "picture": {
+            "caption": "两个限制分开算",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "每分钟处理",
+                "active": true
+              },
+              {
+                "value": "45",
+                "detail": "窗口分钟",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "累计未读数据",
+          "text": "三十分钟共写入三百六十 MiB。在线告警组读过这些记录，不会替报表组推进位点。",
+          "picture": {
+            "caption": "欠下的数据",
+            "cards": [
+              {
+                "value": "360",
+                "detail": "积压",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "估算三份存储",
+          "text": "写入量乘四十五分钟，再乘三份副本。暂不计索引和段头等额外成本。",
+          "picture": {
+            "caption": "估算各副本合计容量",
+            "cards": [
+              {
+                "value": "540",
+                "detail": "单份",
+                "active": false
+              },
+              {
+                "value": "1620",
+                "detail": "三份",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "只留净消费能力",
+          "text": "每分钟处理十八，其中十二要抵消持续流入。积压每分钟只能净减少六。",
+          "picture": {
+            "caption": "追赶速度",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "处理",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "新流量",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "净减少",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "确认历史风险",
+          "text": "目前最老待办的年龄三十分钟，小于四十五分钟的窗口。",
+          "picture": {
+            "caption": "留出十五分钟余量",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "最老年龄",
+                "active": true
+              },
+              {
+                "value": "45",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "显示积压和容量",
+          "text": "积压量只算报表组未处理的一份事件。存储预算包含三份副本。",
+          "picture": {
+            "caption": "不能把积压也乘三",
+            "cards": [
+              {
+                "value": "360",
+                "detail": "未读",
+                "active": true
+              },
+              {
+                "value": "1620",
+                "detail": "存储",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "先排除历史缺口",
+          "text": "若暂停达到四十五分钟，旧段可能已被清理。应先检查数据是否完整，不能仅凭消费速度宣称可恢复。",
+          "picture": {
+            "caption": "本例继续",
+            "cards": [
+              {
+                "value": "足够",
+                "detail": "窗口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "确认能否收敛",
+          "text": "净处理能力为正。如果把十八改成十二，积压将一直保持，无法回到实时进度。",
+          "picture": {
+            "caption": "仅能维持流量还不够",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "净减少",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "向上取整追赶用时",
+          "text": "三百六十除以六为六十。若有余数，仍需多算一分钟才能覆盖。",
+          "picture": {
+            "caption": "六十分钟追上",
+            "cards": [
+              {
+                "value": "360",
+                "detail": "积压",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "净减少",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "分钟",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "解释看似矛盾的时间",
+          "text": "六十分钟大于保留的四十五分钟，却仍可能追上。最早一批会先被读取，后续记录等待时间逐渐缩短。",
+          "picture": {
+            "caption": "从最旧记录开始追赶",
+            "cards": [
+              {
+                "value": "CATCHUP",
+                "detail": "判断",
+                "active": true
+              },
+              {
+                "value": "60",
+                "detail": "追赶分钟",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "12 30 18 45\n",
+          "output": "360 1620\nCATCHUP 60\n"
+        },
+        {
+          "input": "12 30 12 45\n",
+          "output": "360 1620\nNO_CATCHUP\n"
+        },
+        {
+          "input": "12 30 10 45\n",
+          "output": "360 1620\nNO_CATCHUP\n"
+        },
+        {
+          "input": "12 45 60 45\n",
+          "output": "540 1620\nCHECK_HISTORY\n"
+        },
+        {
+          "input": "12 60 12 45\n",
+          "output": "720 1620\nCHECK_HISTORY\n"
+        },
+        {
+          "input": "3 5 7 10\n",
+          "output": "15 90\nCATCHUP 4\n"
+        },
+        {
+          "input": "1 1 10000 2\n",
+          "output": "1 6\nCATCHUP 1\n"
+        }
+      ]
+    }
+  ]
+}

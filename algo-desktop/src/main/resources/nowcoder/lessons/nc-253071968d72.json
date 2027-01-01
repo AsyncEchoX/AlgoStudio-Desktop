@@ -1,0 +1,352 @@
+{
+  "prompt": "业务与待发事件已经一起提交。定时任务如何避免多个实例同时捞到同一行？发送后怎样更新状态？如果消息服务已接收，数据库却没来得及记录成功，能否安全删除这行？",
+  "idea": "为每行保存唯一事件号、内容、状态、下次可领取时间和领取代次。短事务里按状态和时间找少量到期行，可利用 MySQL InnoDB 的 FOR UPDATE SKIP LOCKED 跳过其他事务已锁定的行。更新领取期限与代次后提交，再在事务之外调用消息服务，避免长时间占用行锁。",
+  "proof": "收到明确确认后，用事件号、发送中状态和领取代次做条件更新。旧工作者迟到时不能覆盖新领取者的状态。已知失败可退避重试，结果未知或进程退出则让记录到期后重新可领。发送和本地更新之间仍有空隙，同一事件可能送达两次，消费端须将去重记录与业务变更一起提交。",
+  "complexity": "领取期限要覆盖通常的处理时长，耗时任务可续期。持续失败要有限次重试和告警，转人工核对或补偿。可以保留已发状态和确认时间，待对账、回放与审计期限满足后分批归档或清理。未决记录不能仅因发起过网络调用就删掉，去重凭据的保留期还须覆盖可能的重放。",
+  "boundary": "Java 在虚拟时刻 0 到给定上限逐次扫描一条记录。输入首次结果 late、fail、crash、ok 及观察上限 0 到 20。late 表示消息已接收且回执在新一轮领取后到达，fail 明确未发送，crash 在发出前退出。重试均成功。输出领取时刻、队列收到的份数、有效消费次数、忽略的旧回执数及最终状态。示例在确认五个单位后归档，表中方法代表短事务内的条件更新。",
+  "form": "解答要点",
+  "reference": "https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Event {\n        final String id;\n        String state = \"READY\";\n        int generation, visible, confirmed;\n        Event(String id) { this.id = id; }\n\n        boolean claim(int now) {\n            if (state.equals(\"SENT\") || now < visible) return false;\n            state = \"SENDING\";\n            generation++;\n            visible = now + 5;\n            return true;\n        }\n\n        boolean confirm(int ticket, int now) {\n            if (!state.equals(\"SENDING\") || generation != ticket) return false;\n            state = \"SENT\";\n            confirmed = now;\n            return true;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String mode = in.next();\n        int until = in.nextInt();\n        if (!Set.of(\"late\", \"fail\", \"crash\", \"ok\").contains(mode)\n                || until < 0 || until > 20) throw new IllegalArgumentException();\n        Event row = new Event(\"E7\");\n        var times = new StringJoiner(\",\");\n        Set<String> applied = new HashSet<>();\n        int copies = 0, ignored = 0;\n        for (int t = 0; t <= until; t++) {\n            if (!row.claim(t)) continue;\n            int ticket = row.generation;\n            times.add(Integer.toString(t));\n            if (ticket == 1 && mode.equals(\"crash\")) continue;\n            if (ticket == 1 && mode.equals(\"fail\")) {\n                row.state = \"READY\";\n                row.visible = t + 3;\n                continue;\n            }\n            if (ticket > 1 && mode.equals(\"late\") && !row.confirm(1, t)) ignored++;\n            copies++;\n            applied.add(row.id);\n            if (ticket == 1 && mode.equals(\"late\")) continue;\n            if (!row.confirm(ticket, t)) throw new IllegalStateException();\n        }\n        if (row.state.equals(\"SENT\") && until >= row.confirmed + 5) row.state = \"ARCHIVED\";\n        System.out.println(times + \" \" + copies + \" \" + applied.size() + \" \"\n                + ignored + \" \" + row.state);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "设置一个晚到的回执",
+          "text": "输入 late 5。第一次发布能到达队列，但扫描到时刻 5 才会处理它的旧回执。",
+          "picture": {
+            "caption": "观察期限",
+            "cards": [
+              {
+                "value": "late",
+                "detail": "回执晚到",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "末时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "找到已提交的待发事件",
+          "text": "事件号 E7 在整个重试过程中保持不变。初始状态为 READY，可以立即领取。",
+          "picture": {
+            "caption": "初始行",
+            "cards": [
+              {
+                "value": "E7",
+                "detail": "事件号",
+                "active": true
+              },
+              {
+                "value": "READY",
+                "detail": "状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "时刻零领取成功",
+          "text": "领取事务写入发送中状态，并把再次可领取的时间设为 5。之后才发消息。",
+          "picture": {
+            "caption": "领取后释放行锁",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "领取时刻",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "带上本轮代次",
+          "text": "领取代次从零加到 1，稍后只能凭这次的代次确认对应工作。",
+          "picture": {
+            "caption": "确认凭据",
+            "cards": [
+              {
+                "value": "E7",
+                "detail": "事件",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "代次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "消息服务已接收",
+          "text": "消息服务收到第一份 E7。还没等到确认，本地状态仍是发送中。",
+          "picture": {
+            "caption": "首次到达",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "入队份数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "记录第一次消费",
+          "text": "用集合模拟按事件号提交一次业务效果。当前只有 E7 这个键。",
+          "picture": {
+            "caption": "已处理集合",
+            "cards": [
+              {
+                "value": "E7",
+                "detail": "首次生效",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "暂时没有得到回执",
+          "text": "第一轮跳过本地确认。接下来扫描时，只能看到仍在发送中的 E7。",
+          "picture": {
+            "caption": "未决记录",
+            "cards": [
+              {
+                "value": "SENDING",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "可重领",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "时刻一至四不能再领",
+          "text": "虽然事务早已释放行锁，但领取期限还未到。其他扫描者应跳过这行。",
+          "picture": {
+            "caption": "领取期限有效",
+            "cards": [
+              {
+                "value": "1至4",
+                "detail": "观察时刻",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "时刻五接管工作",
+          "text": "上一轮到期，领取事务将代次增加到 2。新工作者准备再次发送 E7。",
+          "picture": {
+            "caption": "重新领取",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "新代次",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "新到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "对照新旧代次",
+          "text": "旧回执携带 1，行内代次已是 2。条件更新失败，忽略计数增加到 1。",
+          "picture": {
+            "caption": "不覆盖新状态",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧代次",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "现行代次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "第二次发布同一事件",
+          "text": "结果不确定时的重试使队列实际收到两份 E7。按领取代次去重会误把两份当作不同事件。",
+          "picture": {
+            "caption": "重复发布",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "队列收到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "再做一次业务去重",
+          "text": "两份交付使用同一个事件号，第二次插入集合不改变集合大小。",
+          "picture": {
+            "caption": "一次业务效果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "队列收到",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "有效处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "记录新一轮成功",
+          "text": "代次 2 与当前行匹配，写入已发状态和确认时刻 5，扫描者不会再领取。",
+          "picture": {
+            "caption": "完成确认",
+            "cards": [
+              {
+                "value": "SENT",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "确认时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "检查是否已到归档期",
+          "text": "在时刻 5 刚刚确认，最早到时刻 10 才归档。若首轮明确失败，则时刻 3 就会重试。",
+          "picture": {
+            "caption": "保留对账依据",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "可归档",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "对照份数与实际效果",
+          "text": "输出 0,5 2 1 1 SENT。把观察上限改为 4，只有一次发送且状态仍为 SENDING。",
+          "picture": {
+            "caption": "本轮结论",
+            "cards": [
+              {
+                "value": "0和5",
+                "detail": "领取时刻",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "发布",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "生效",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "旧回执",
+                "active": false
+              },
+              {
+                "value": "SENT",
+                "detail": "已确认",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "late 5\n",
+          "output": "0,5 2 1 1 SENT\n"
+        },
+        {
+          "input": "late 4\n",
+          "output": "0 1 1 0 SENDING\n"
+        },
+        {
+          "input": "late 10\n",
+          "output": "0,5 2 1 1 ARCHIVED\n"
+        },
+        {
+          "input": "fail 2\n",
+          "output": "0 0 0 0 READY\n"
+        },
+        {
+          "input": "fail 3\n",
+          "output": "0,3 1 1 0 SENT\n"
+        },
+        {
+          "input": "crash 5\n",
+          "output": "0,5 1 1 0 SENT\n"
+        },
+        {
+          "input": "ok 0\n",
+          "output": "0 1 1 0 SENT\n"
+        },
+        {
+          "input": "ok 5\n",
+          "output": "0 1 1 0 ARCHIVED\n"
+        }
+      ]
+    }
+  ]
+}

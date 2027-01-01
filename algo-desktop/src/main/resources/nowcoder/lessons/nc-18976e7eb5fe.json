@@ -1,0 +1,283 @@
+{
+  "prompt": "服务提示没有足够空间写入日志，但根目录所在的磁盘尚有空闲。怎样确认目标文件系统还剩多少可用空间？根据挂载快照，判断普通用户写入指定大小的数据并新增若干文件时，会在哪一项上遇到容量限制。",
+  "idea": "先对实际写入目录执行 df -h 路径，核对挂载点和 Avail。用 df -i 路径看空闲 inode 数，大量小文件也可能让创建失败。du -sh 目录 汇总目录树下文件的用量。两者范围不同，若差距很大，可检查子挂载、权限不足、已经删除却仍被进程打开的文件等情况。free -h 查看内存，无法回答磁盘空间问题。",
+  "proof": "每个挂载点必须等于目标路径或覆盖它的完整祖先目录。嵌套挂载时选择匹配最长的路径。每轮保留已读记录里最深的匹配，后续更浅的祖先无法替换它。总量减全部空闲得到已用量，全部空闲减普通用户可用量得到差额，可能包括保留空间。实际比较使用普通用户可用量，并且单独比较 inode。",
+  "complexity": "输入 N、目标路径、新增 KiB 和所需 inode 数。随后 N 行依次给出挂载点、总 KiB、全部空闲 KiB、普通用户可用 KiB、空闲 inode 数。路径是规范的无空格绝对路径，只有根以斜杠结尾，挂载点唯一且包含根。N 为 1 至十万，其余数值为零至一万亿的整数，可用量不超过空闲量，空闲量不超过总量。输入共 B 个字符，最长路径长 L，时间 O(B)，额外空间 O(L)。",
+  "boundary": "输出挂载点、已用 KiB、普通用户可用 KiB、空闲与可用的差额 KiB、空闲 inode 数和结论。SPACE、INODES、BOTH 分别代表空间不足、inode 不足和两者均不足，OK 表示两项均够。Java 仅读取模拟快照，假设所需量已计入分配开销，不处理符号链接、配额、只读挂载或并发写入。真实写入还需核对这些因素。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/df.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "识别目标挂载点并分别检查可用空间和 inode",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        String path = in.next();\n        long need = in.nextLong(), files = in.nextLong();\n        String mount = \"\";\n        long used = 0, available = 0, gap = 0, inodes = 0;\n        for (int i = 0; i < n; i++) {\n            String dir = in.next();\n            long total = in.nextLong(), free = in.nextLong();\n            long avail = in.nextLong(), nodes = in.nextLong();\n            boolean covers = dir.equals(\"/\") || path.equals(dir)\n                    || path.startsWith(dir + \"/\");\n            if (!covers || dir.length() <= mount.length()) continue;\n            mount = dir;\n            used = total - free;\n            available = avail;\n            gap = free - avail;\n            inodes = nodes;\n        }\n        boolean shortSpace = need > available;\n        boolean shortNodes = files > inodes;\n        String verdict = shortSpace ? (shortNodes ? \"BOTH\" : \"SPACE\")\n                                   : (shortNodes ? \"INODES\" : \"OK\");\n        System.out.println(mount + \" \" + used + \" \" + available + \" \"\n                + gap + \" \" + inodes + \" \" + verdict);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "找到真正写入的目录",
+          "text": "服务向 /apps/log/day 写入。即使根目录有空闲，子目录也可能挂载了独立的文件系统。",
+          "picture": {
+            "caption": "找到真正写入的目录",
+            "cards": [
+              {
+                "value": "/apps/log/day",
+                "detail": "写入路径",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "把两项需求分开",
+          "text": "计划写入共 120 KiB，还需 2 个 inode。大小与文件数量是不同维度的约束。",
+          "picture": {
+            "caption": "把两项需求分开",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "新增 KiB",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "所需 inode",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "先保留根挂载",
+          "text": "根目录覆盖所有绝对路径。它的 800 KiB 可用量只是当前候选。",
+          "picture": {
+            "caption": "先保留根挂载",
+            "cards": [
+              {
+                "value": "/",
+                "detail": "当前挂载点",
+                "active": true
+              },
+              {
+                "value": "800",
+                "detail": "可用 KiB",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "排除相似的目录名",
+          "text": "第二条的 /app 只匹配了几个开头字符。目标在 /apps 下，不能按 /app 的数值计算。",
+          "picture": {
+            "caption": "排除相似的目录名",
+            "cards": [
+              {
+                "value": "/app",
+                "detail": "不匹配",
+                "active": true
+              },
+              {
+                "value": "/apps",
+                "detail": "完整目录名",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "读取更深的挂载",
+          "text": "/apps/log 对应总量 500 KiB、空闲 150 KiB、普通用户可用 100 KiB，并有 2 个空闲 inode。",
+          "picture": {
+            "caption": "读取更深的挂载",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "总 KiB",
+                "active": true
+              },
+              {
+                "value": "150",
+                "detail": "空闲 KiB",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "可用 KiB",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "空闲 inode",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "切换到日志分区",
+          "text": "/apps/log 是完整祖先目录，比根目录更深。后续计算全部使用这条记录。",
+          "picture": {
+            "caption": "切换到日志分区",
+            "cards": [
+              {
+                "value": "/apps/log",
+                "detail": "当前挂载点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "求出已用空间",
+          "text": "500 减 150 等于 350 KiB。用可用量 100 去减会把普通用户暂不可用的空闲空间算进已用量。",
+          "picture": {
+            "caption": "求出已用空间",
+            "cards": [
+              {
+                "value": "350",
+                "detail": "已用 KiB",
+                "active": true
+              },
+              {
+                "value": "150",
+                "detail": "空闲 KiB",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "找出不可用的空闲部分",
+          "text": "150 减 100 得到 50 KiB。不能把这 50 KiB 计入普通用户可写入的预算。",
+          "picture": {
+            "caption": "找出不可用的空闲部分",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "差额 KiB",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查剩下的父目录",
+          "text": "最后的 /apps 也覆盖目标路径，但它比 /apps/log 浅，当前候选保持不变。",
+          "picture": {
+            "caption": "检查剩下的父目录",
+            "cards": [
+              {
+                "value": "/apps",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "/apps/log",
+                "detail": "保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "比较写入大小",
+          "text": "要写 120 KiB，当前可用只有 100 KiB，差 20 KiB。",
+          "picture": {
+            "caption": "比较写入大小",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "需要 KiB",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "可用 KiB",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "比较可用文件节点",
+          "text": "需要 2 个，恰好剩下 2 个。按题设，数量相等就能容纳。",
+          "picture": {
+            "caption": "比较可用文件节点",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "需要",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "汇报限制项",
+          "text": "输出 /apps/log 350 100 50 2 SPACE。空间这一项不足，继续检查该挂载点下的用量。",
+          "picture": {
+            "caption": "汇报限制项",
+            "cards": [
+              {
+                "value": "SPACE",
+                "detail": "空间不足",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "空闲 inode",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 /apps/log/day 120 2\n/ 1000 900 800 20\n/app 300 0 0 0\n/apps/log 500 150 100 2\n/apps 800 500 400 9\n",
+          "output": "/apps/log 350 100 50 2 SPACE\n"
+        },
+        {
+          "input": "2 /data 10 1\n/data 90 15 10 1\n/ 120 0 0 0\n",
+          "output": "/data 75 10 5 1 OK\n"
+        },
+        {
+          "input": "3 /apps/tmp 1 1\n/app 90 80 80 7\n/apps/tmp/cache 90 90 80 1\n/ 100 50 40 0\n",
+          "output": "/ 50 40 10 0 INODES\n"
+        },
+        {
+          "input": "1 / 1 1\n/ 100 0 0 0\n",
+          "output": "/ 100 0 0 0 BOTH\n"
+        },
+        {
+          "input": "1 / 0 0\n/ 0 0 0 0\n",
+          "output": "/ 0 0 0 0 OK\n"
+        },
+        {
+          "input": "2 /img/a 500000000000 4000000000\n/ 1 0 0 0\n/img 1000000000000 600000000000 500000000000 4000000000\n",
+          "output": "/img 400000000000 500000000000 100000000000 4000000000 OK\n"
+        },
+        {
+          "input": "2 /log 10 1\n/ 800 500 300 8\n/log 100 100 0 1\n",
+          "output": "/log 0 0 100 1 SPACE\n"
+        }
+      ]
+    }
+  ]
+}

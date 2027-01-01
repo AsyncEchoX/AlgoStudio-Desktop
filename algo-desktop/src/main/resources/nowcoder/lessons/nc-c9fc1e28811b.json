@@ -1,0 +1,309 @@
+{
+  "prompt": "知序正在生成回答。浏览器订阅后，服务端先给状态提示，再不断推送正文片段，最后通知生成完毕。为什么只监听默认消息会漏正文？服务端需要用哪个请求头告诉浏览器不要结束连接吗？",
+  "idea": "原生 EventSource 用 GET 发起订阅，客户端可以用 Accept 表达期望。服务端成功时返回 HTTP 200，响应的 Content-Type 是 text/event-stream，保持响应体开放并逐段写入 UTF-8 文本。请求头不能替服务端维持输出。Spring MVC 可以从控制器返回 SseEmitter，按事件发送数据，在完成、超时或出错时清理。",
+  "proof": "解析器按空行划出完整事件。未指定有效事件名时派发 message，指定了 delta 就按 delta 派发。浏览器的默认 onmessage 不会兜底接收所有自定义事件，需要给对应名字注册监听器。注释只参与传输，不会生成业务消息。",
+  "complexity": "可以让页面将 delta 追加到正在显示的回答，收到约定的 done 后主动关闭 EventSource。done 是应用定义，普通的 HTTP 响应结束可能引发重连。用户取消时还要让后端停止不再需要的生成，处理慢客户端，及时释放关联资源。用户输入通常另走普通请求。",
+  "boundary": "Java 模拟浏览器完成解析后的分派。输入是否订阅 delta 和一串动作。M 是无名状态消息，A 与 B 是命名为 delta 的文本，H 为只有注释的块，E 为带数据的 done。默认状态和结束监听器始终存在，关闭后不再处理剩余动作。没有模拟网络、鉴权或自动重连。",
+  "form": "解答要点",
+  "reference": "https://html.spec.whatwg.org/multipage/server-sent-events.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Event(String name, String data) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean listenDelta = in.nextBoolean();\n        String actions = in.next();\n        List<String> status = new ArrayList<>();\n        StringBuilder answer = new StringBuilder();\n        boolean closed = false;\n        for (char action : actions.toCharArray()) {\n            if (closed) break;\n            if (action == 'H') continue;\n            Event event = switch (action) {\n                case 'M' -> new Event(\"\", \"working\");\n                case 'A', 'B' -> new Event(\"delta\", String.valueOf(action));\n                case 'E' -> new Event(\"done\", \"ok\");\n                default -> throw new IllegalArgumentException();\n            };\n            String type = event.name().isEmpty() ? \"message\" : event.name();\n            switch (type) {\n                case \"message\" -> status.add(event.data());\n                case \"delta\" -> {\n                    if (listenDelta) answer.append(event.data());\n                }\n                case \"done\" -> closed = true;\n            }\n        }\n        System.out.println(status + \" [\" + answer + \"] \" + (closed ? \"CLOSED\" : \"OPEN\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "注册三个监听器",
+          "text": "第一个输入为真，页面在默认消息和 done 之外，还会订阅 delta。",
+          "picture": {
+            "caption": "监听器按名分开",
+            "cards": [
+              {
+                "value": "message",
+                "detail": "提示",
+                "active": false
+              },
+              {
+                "value": "delta",
+                "detail": "正文",
+                "active": true
+              },
+              {
+                "value": "done",
+                "detail": "结束",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "查看事件时间线",
+          "text": "M、A、H、B、E、A 分别表示状态、两段正文之间的一次心跳、结束和一个迟到片段。",
+          "picture": {
+            "caption": "一个订阅收到多段传输",
+            "cards": [
+              {
+                "value": "M",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "AHB",
+                "detail": "两段和心跳",
+                "active": false
+              },
+              {
+                "value": "E",
+                "detail": "结束",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "迟到",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "先接收无名事件",
+          "text": "M 表示包含 working 的完整事件，没有填写事件名。",
+          "picture": {
+            "caption": "名称留空",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "事件名",
+                "active": true
+              },
+              {
+                "value": "working",
+                "detail": "内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "使用默认名称",
+          "text": "空事件名对应 message。只有它会交给默认消息监听器。",
+          "picture": {
+            "caption": "按名称选择处理器",
+            "cards": [
+              {
+                "value": "message",
+                "detail": "派发类型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "保存状态提示",
+          "text": "页面可以显示正在处理的提示，回答区此时还没有文字。",
+          "picture": {
+            "caption": "提示和回答分开",
+            "cards": [
+              {
+                "value": "working",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "正文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "收到名为 delta 的事件",
+          "text": "服务端为 A 设置了事件名，因此这条数据不会走 message 分支。",
+          "picture": {
+            "caption": "查找自定义监听器",
+            "cards": [
+              {
+                "value": "delta",
+                "detail": "事件名",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "数据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "追加第一段",
+          "text": "订阅了 delta，页面把 A 写入回答区。若第一个输入为假，这段文字就不会出现。",
+          "picture": {
+            "caption": "首次正文更新",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "正文",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "忽略注释块",
+          "text": "H 表示只含注释的一次传输。没有数据事件，也无需新增一行空回答。",
+          "picture": {
+            "caption": "页面内容不变",
+            "cards": [
+              {
+                "value": "H",
+                "detail": "注释",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "正文",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "接上第二段",
+          "text": "B 仍通过 delta 监听器追加。状态区保存的 working 没有混入正文。",
+          "picture": {
+            "caption": "两个区域各自更新",
+            "cards": [
+              {
+                "value": "working",
+                "detail": "状态",
+                "active": false
+              },
+              {
+                "value": "AB",
+                "detail": "正文",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "识别应用的结束信号",
+          "text": "约定用带 ok 数据的 done 事件结束这一轮问答。只有事件名而完全没有 data 字段不会派发。",
+          "picture": {
+            "caption": "明确表达结束",
+            "cards": [
+              {
+                "value": "done",
+                "detail": "类型",
+                "active": true
+              },
+              {
+                "value": "ok",
+                "detail": "数据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "主动关闭订阅",
+          "text": "done 处理器关闭这条流，避免把本次问答结束误当成需要继续重连。",
+          "picture": {
+            "caption": "停止接收",
+            "cards": [
+              {
+                "value": "CLOSED",
+                "detail": "订阅",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "阻止后续更新",
+          "text": "已关闭的页面处理器不再追加迟到的 A。",
+          "picture": {
+            "caption": "保留完成时的正文",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "迟到",
+                "active": false
+              },
+              {
+                "value": "AB",
+                "detail": "保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "分别核对两类内容",
+          "text": "默认消息得到一条提示，命名监听器合成 AB，订阅状态为已关闭。",
+          "picture": {
+            "caption": "处理结果",
+            "cards": [
+              {
+                "value": "working",
+                "detail": "提示",
+                "active": false
+              },
+              {
+                "value": "AB",
+                "detail": "回答",
+                "active": true
+              },
+              {
+                "value": "CLOSED",
+                "detail": "订阅",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true MAHBEA\n",
+          "output": "[working] [AB] CLOSED\n"
+        },
+        {
+          "input": "false MAHBEA\n",
+          "output": "[working] [] CLOSED\n"
+        },
+        {
+          "input": "true HHH\n",
+          "output": "[] [] OPEN\n"
+        },
+        {
+          "input": "true EA\n",
+          "output": "[] [] CLOSED\n"
+        },
+        {
+          "input": "true MABM\n",
+          "output": "[working, working] [AB] OPEN\n"
+        },
+        {
+          "input": "false ABA\n",
+          "output": "[] [] OPEN\n"
+        }
+      ]
+    }
+  ]
+}

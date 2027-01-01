@@ -1,0 +1,283 @@
+{
+  "prompt": "第一行给数组个数 K。接下来每组先给长度，再给按非降序排列的有符号 32 位整数，允许空数组和重复值。将它们合并成一个非降序序列并打印。要求在保存输入之外，额外只用与数组个数成正比的工作空间。",
+  "idea": "每个非空数组把首项放入最小堆。取出堆顶时立刻输出它，再把同一数组的下一项放入堆中。堆元素记录值、数组编号与下标。数值相同时按数组编号决定先后，保证演示顺序稳定。用比较器比较数值，避免直接相减溢出。",
+  "proof": "每个尚有元素的数组恰有一个候选留在堆里，且它是该数组未处理的最小项。全局下一个值一定在这些候选中。每轮删掉其中最小的一个，并用其后继恢复这个条件。下标只增加不回退，因此每个元素刚好输出一次。",
+  "complexity": "总元素数为 N 时，每项至多入堆和出堆一次，时间 O(K + N log(K+1))。候选最多 K 个，使用 O(K) 额外空间。输入数组占 O(N+K)，用缓冲流直接写出结果。若输入本身是有序数据流，数组下标可以换成各自的迭代器。",
+  "boundary": "空数组不入堆。所有数组都空时输出 []。等值项全部保留；如果另有去重条件，可记住上次输出值。非递减是前提，不对每组重新排序。最大值和最小值可以同时出现。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    record Head(int value, int row, int at) {}\n    static void merge(int[][] a, PrintWriter out) {\n        var heap = new PriorityQueue<>(Comparator.comparingInt(Head::value)\n                .thenComparingInt(Head::row));\n        for (int r = 0; r < a.length; r++) {\n            if (a[r].length > 0) heap.add(new Head(a[r][0], r, 0));\n        }\n        out.print(\"[\");\n        boolean first = true;\n        while (!heap.isEmpty()) {\n            var h = heap.remove();\n            if (!first) out.print(\", \");\n            out.print(h.value());\n            first = false;\n            int r = h.row(), next = h.at() + 1;\n            if (next < a[r].length) {\n                heap.add(new Head(a[r][next], r, next));\n            }\n        }\n        out.println(\"]\");\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int k = in.nextInt();\n        int[][] a = new int[k][];\n        for (int row = 0; row < k; row++) {\n            a[row] = new int[in.nextInt()];\n            for (int j = 0; j < a[row].length; j++) a[row][j] = in.nextInt();\n        }\n        var out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(System.out)));\n        merge(a, out);\n        out.flush();\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "读四个数组",
+          "text": "数据依次是 [1,4,7]、[]、[1,5] 和 [2,2,9]。下面的数组编号从 0 开始。",
+          "picture": {
+            "caption": "读四个数组",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "数组数",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "总元素",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "决定谁先出来",
+          "text": "先比较值，再比较数组编号。两个 1 中数组 0 的先出来。",
+          "picture": {
+            "caption": "决定谁先出来",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "数组 0",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "数组 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "先放各行首项",
+          "text": "数组 1 为空，跳过。下方按比较次序展示候选。",
+          "picture": {
+            "caption": "先放各行首项",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "数组 0",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "数组 2",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "数组 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "选出最小候选",
+          "text": "取出数组 0 的 1，堆里暂时少了这个数组的候选。",
+          "picture": {
+            "caption": "选出最小候选",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "取出",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "数组 2",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "数组 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "直接写出",
+          "text": "写出第一项，不必另建一个保存全部结果的数组。",
+          "picture": {
+            "caption": "直接写出",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "补上同一行的后继",
+          "text": "将 4 放回堆。它比另外两个候选都大。",
+          "picture": {
+            "caption": "补上同一行的后继",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "数组 2",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "数组 3",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "数组 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "相同值仍要取",
+          "text": "取出数组 2 的 1，再补入 5。",
+          "picture": {
+            "caption": "相同值仍要取",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "数组 2",
+                "active": true
+              },
+              {
+                "value": "1 1",
+                "detail": "输出",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "同一数组也能有重复值",
+          "text": "接着从数组 3 取出 2，后继仍为 2，仍然放回，不能跳过。",
+          "picture": {
+            "caption": "同一数组也能有重复值",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "数组 3",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "数组 0",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "数组 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "归并余项",
+          "text": "依次输出第二个 2、4、5、7、9。每行用尽后不再补入。",
+          "picture": {
+            "caption": "归并余项",
+            "cards": [
+              {
+                "value": "1 1 2 2",
+                "detail": "前四项",
+                "active": false
+              },
+              {
+                "value": "4 5 7 9",
+                "detail": "后四项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "全部候选已用完",
+          "text": "堆为空时，每个数组都已经处理完。",
+          "picture": {
+            "caption": "全部候选已用完",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "堆大小",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "结果长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "核对一次输出",
+          "text": "得到 [1, 1, 2, 2, 4, 5, 7, 9]。",
+          "picture": {
+            "caption": "核对一次输出",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "保留项",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "丢失",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\n3 1 4 7\n0\n2 1 5\n3 2 2 9\n",
+          "output": "[1, 1, 2, 2, 4, 5, 7, 9]\n"
+        },
+        {
+          "input": "0\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "3 0 0 0\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "2 1 2147483647 1 -2147483648\n",
+          "output": "[-2147483648, 2147483647]\n"
+        },
+        {
+          "input": "1 4 -7 0 0 9\n",
+          "output": "[-7, 0, 0, 9]\n"
+        },
+        {
+          "input": "3 1 1 1 1 1 1\n",
+          "output": "[1, 1, 1]\n"
+        },
+        {
+          "input": "2 1 5 4 2 2 4 4\n",
+          "output": "[2, 2, 4, 4, 5]\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,353 @@
+{
+  "prompt": "某城区平面图已把位置换算成整数米。先读商户数 n、查询数 q、固定半径 r 和最多返回数 k，再读 n 行互异的正整数商户编号及其 x、y 坐标，随后 q 行给出用户位置。一行输出一次查询的商户编号，距离从近到远，同距离按编号升序，半径边界算在内。没有结果时输出 NONE。坐标绝对值与半径至多一亿，k 可为 0，编号在 int 正数范围内。",
+  "idea": "将边长设为 max(1,r)，按向下取整得到格子坐标。查询时先找中心格及其八个相邻格，逐个用距离平方做精确筛选。只保留 k 个最优候选，令堆顶始终是当前入选者中距离最远、同距时编号最大的一个。最后把入选者按题目顺序输出。",
+  "proof": "半径内目标在两个坐标轴上分别相差至多 r，因此格子编号在每个方向上相差至多 1。r 为 0 时相同位置也会落在同一格。九格覆盖所有可能结果，距离平方再剔除圆外的点。每次加入后若人数超过 k，删除最差者，处理完任意前缀时堆内都留有这段前缀的前 k 名或全部可用候选。",
+  "complexity": "在散列表均匀分布的假设下，建索引花费 O(n) 时间和空间。若某次查询的九格共命中 c 个点，m 为实际返回数，含结果排序的时间为 O(1 + c log(min(c,k) + 2))，附加空间 O(m + 1)。热点区域所有商户落在一格时仍会检查 n 个点。",
+  "boundary": "经纬度不能直接当米相减。线上使用 Redis GEO 时，可先用 GEOADD 维护位置，再以 GEOSEARCH 的 FROMLONLAT 和 BYRADIUS 搜索，按 ASC 返回距离，必要时用 WITHDIST 取距离。要求严格挑最近者时避免 COUNT ANY。若业务还要按同距编号、营业状态或配送范围筛选，先召回足够候选再精排，截断前要处理边界并列。移动目标还需及时更新位置并清退过期记录。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/geosearch/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "网格召回后挑出最近的商户",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Cell(int x, int y) {}\n    record Shop(int id, int x, int y) {}\n    record Hit(int id, long d2) {}\n\n    static Cell locate(int x, int y, int w) {\n        return new Cell(Math.floorDiv(x, w), Math.floorDiv(y, w));\n    }\n\n    static String find(Map<Cell, List<Shop>> grid, int width, int r,\n                       int k, int x, int y) {\n        if (k == 0) return \"NONE\";\n        Cell c = locate(x, y, width);\n        Comparator<Hit> order = Comparator.comparingLong(Hit::d2)\n                .thenComparingInt(Hit::id);\n        var best = new PriorityQueue<>(order.reversed());\n        for (int a = c.x() - 1; a <= c.x() + 1; a++) {\n            for (int b = c.y() - 1; b <= c.y() + 1; b++) {\n                for (Shop s : grid.getOrDefault(new Cell(a, b), List.of())) {\n                    long dx = (long) s.x() - x, dy = (long) s.y() - y;\n                    long d2 = dx * dx + dy * dy;\n                    if (d2 > (long) r * r) continue;\n                    best.add(new Hit(s.id(), d2));\n                    if (best.size() > k) best.remove();\n                }\n            }\n        }\n        if (best.isEmpty()) return \"NONE\";\n        var hits = new ArrayList<>(best);\n        hits.sort(order);\n        StringJoiner ids = new StringJoiner(\" \");\n        for (Hit h : hits) ids.add(Integer.toString(h.id()));\n        return ids.toString();\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), q = in.nextInt();\n        int r = in.nextInt(), k = in.nextInt();\n        int width = Math.max(1, r);\n        Map<Cell, List<Shop>> grid = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            Shop s = new Shop(in.nextInt(), in.nextInt(), in.nextInt());\n            Cell cell = locate(s.x(), s.y(), width);\n            grid.computeIfAbsent(cell, unused -> new ArrayList<>()).add(s);\n        }\n        for (int i = 0; i < q; i++) {\n            int x = in.nextInt(), y = in.nextInt();\n            System.out.println(find(grid, width, r, k, x, y));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 40,
+          "title": "先建索引再复用",
+          "text": "一共有 6 家商户、3 个用户位置。三次查询共享同一张位置表。",
+          "picture": {
+            "caption": "先建索引再复用",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "商户",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "查询",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "用查询半径确定格宽",
+          "text": "半径为 5 米，每格宽度也取 5 米。此次只返回最近的 3 家。",
+          "picture": {
+            "caption": "用查询半径确定格宽",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "格宽",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "最多返回",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "负坐标要向下取整",
+          "text": "编号 40 的坐标为 (−1,0)。横坐标除以 5 后向下取整得到 −1，它在原点左侧的格子。",
+          "picture": {
+            "caption": "负坐标要向下取整",
+            "cards": [
+              {
+                "value": "−1",
+                "detail": "原坐标",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "格宽",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "横向格号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "把所有商户放入格子",
+          "text": "40、10 在 (−1,0) 格，20、30、7 在 (0,0) 格，4 在 (1,0) 格。",
+          "picture": {
+            "caption": "把所有商户放入格子",
+            "cards": [
+              {
+                "value": "40 10",
+                "detail": "左格",
+                "active": false
+              },
+              {
+                "value": "20 30 7",
+                "detail": "中格",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "右格",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "处理第一位用户",
+          "text": "用户位于 (−1,0)，恰好与编号 40 的商户重合。",
+          "picture": {
+            "caption": "处理第一位用户",
+            "cards": [
+              {
+                "value": "−1，0",
+                "detail": "用户",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "半径",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "只访问中心格附近",
+          "text": "横向格号从 −2 到 0。编号 4 所在格号为 1，不会成为这次查询的候选。",
+          "picture": {
+            "caption": "只访问中心格附近",
+            "cards": [
+              {
+                "value": "−2",
+                "detail": "左界",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "中心",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "右界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "计算距离平方",
+          "text": "编号 40 的距离为 0。编号 10 横向相差 3 米，纵向相差 4 米，平方和为 25。",
+          "picture": {
+            "caption": "计算距离平方",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "横向平方",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "纵向平方",
+                "active": false
+              },
+              {
+                "value": "25",
+                "detail": "总和",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "保留圆周上的两家",
+          "text": "编号 10 与 20 到用户的距离平方都为 25，恰好等于半径平方。此时堆中有 40、10、20。",
+          "picture": {
+            "caption": "保留圆周上的两家",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "距离零",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "边界",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "边界",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "去掉格内圆外的点",
+          "text": "编号 30 横向相差 5 米，纵向相差 4 米，平方和 41 大于 25。",
+          "picture": {
+            "caption": "去掉格内圆外的点",
+            "cards": [
+              {
+                "value": "41",
+                "detail": "实际平方",
+                "active": true
+              },
+              {
+                "value": "25",
+                "detail": "允许上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "更新最近三家",
+          "text": "编号 7 的距离平方只有 4。堆暂时有四家，最远的 10 与 20 同距，编号更大的 20 排在堆顶。",
+          "picture": {
+            "caption": "更新最近三家",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "零",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "四",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "二十五",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "待移除",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "移除当前最差者",
+          "text": "删除 20 后剩余三个候选。同距离的两个商户中，编号较小的 10 留了下来。",
+          "picture": {
+            "caption": "移除当前最差者",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "仍入选",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "淘汰",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "按展示次序排序",
+          "text": "堆只保证能快速找到最差者。输出前按照距离平方、编号这两级规则重新排列。",
+          "picture": {
+            "caption": "按展示次序排序",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "最近",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "其次",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "最后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "用同一张网格再查两次",
+          "text": "用户移动到 (8,0) 后只有编号 4 符合。移动到 (18,0) 后，半径内没有商户。",
+          "picture": {
+            "caption": "用同一张网格再查两次",
+            "cards": [
+              {
+                "value": "40 7 10",
+                "detail": "查询一",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "查询二",
+                "active": false
+              },
+              {
+                "value": "NONE",
+                "detail": "查询三",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 3 5 3\n40 -1 0\n20 2 4\n10 -4 4\n30 4 4\n7 1 0\n4 8 0\n-1 0\n8 0\n18 0\n",
+          "output": "40 7 10\n4\nNONE\n"
+        },
+        {
+          "input": "3 2 0 5\n8 -1 -1\n1 -1 -1\n2 0 0\n-1 -1\n0 0\n",
+          "output": "1 8\n2\n"
+        },
+        {
+          "input": "0 1 30 4\n0 3\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "1 1 9 0\n2 8 8\n8 8\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "3 1 100000000 2\n1 -100000000 0\n2 100000000 0\n3 0 -100000000\n0 0\n",
+          "output": "1 2\n"
+        },
+        {
+          "input": "2 1 5 2\n2 0 -5\n3 -10 0\n-5 0\n",
+          "output": "3\n"
+        },
+        {
+          "input": "2 1 5 2\n6 0 0\n5 -10 0\n-5 0\n",
+          "output": "5 6\n"
+        }
+      ]
+    }
+  ]
+}

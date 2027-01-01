@@ -1,0 +1,269 @@
+{
+  "prompt": "库存是五件。订单甲想买三件，订单乙也想买三件，网络重试又把甲的请求发了一遍。怎样保证库存不会变成负数？如果甲第二次把三件改成两件，是否还能当普通重试？",
+  "idea": "为扣减操作指定唯一业务号，核对同号请求的商品和数量。把写入扣减流水和带条件的更新放入同一事务。例如按商品主键执行 UPDATE goods SET stock=stock-? WHERE id=? AND stock>=?，两个数量参数取同一正数。确认恰好更新一行才记录成功并提交，失败则按业务规则保存拒绝结果或回滚。",
+  "proof": "并发执行普通查询再覆盖余量，两个调用都可能看到五件。条件更新会在受保护的记录上判断余量。设已成功的不同业务号对应购买总量为 s，初始量为 t，每次成功使库存与 t 减 s 同步变化。重复、冲突和失败都不改变 s，故始终非负。",
+  "complexity": "Java 在同一个库存对象上同步处理，查表平均 O(1)，保存 u 条成功流水占 O(u)。数据库要让所有实例访问同一权威记录，唯一约束冲突后先回滚再读取已提交的结果。多个商品按固定顺序访问，整笔失败时回滚，死锁后使用原业务号有限重试。",
+  "boundary": "输入一种商品的非负库存，随后是订单号与 int 购买量。非正数返回 INVALID，成功号改量返回 CONFLICT，原量重放返回 REPLAY。库存不足不保存成功流水。末行是剩余量。示例仅保护单个 JVM 中的一个实例，不能用 Java 监视器协调多台机器。",
+  "form": "解答要点",
+  "reference": "https://dev.mysql.com/doc/refman/8.4/en/innodb-locks-set.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Stock {\n        int left;\n        final Map<String, Integer> success = new HashMap<>();\n\n        Stock(int initial) {\n            left = initial;\n        }\n\n        synchronized String take(String order, int amount) {\n            if (amount <= 0) return \"INVALID\";\n            Integer previous = success.get(order);\n            if (previous != null) {\n                return previous == amount ? \"REPLAY\" : \"CONFLICT\";\n            }\n            if (left < amount) {\n                return \"SHORT\";\n            }\n            left -= amount;\n            success.put(order, amount);\n            return \"OK\";\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Stock stock = new Stock(in.nextInt());\n        while (in.hasNext()) {\n            String order = in.next();\n            int amount = in.nextInt();\n            System.out.println(stock.take(order, amount));\n        }\n        System.out.println(\"LEFT \" + stock.left);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "创建一个库存对象",
+          "text": "初始有五件，所有调用通过同一个对象检查库存与成功流水。",
+          "picture": {
+            "caption": "创建一个库存对象",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "库存",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "成功订单",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "甲首次购买三件",
+          "text": "订单 A 的操作需要独占当前对象，其他调用只能在这一整段操作之外观察结果。",
+          "picture": {
+            "caption": "甲首次购买三件",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "订单",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "查找同号流水",
+          "text": "购买量为正，A 还没有成功的记录。",
+          "picture": {
+            "caption": "查找同号流水",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "旧数量",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "申请",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检查当前余量",
+          "text": "五件足以满足本单，库存检查和写入之间不会放入另一条操作。",
+          "picture": {
+            "caption": "检查当前余量",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "需扣",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "扣除三件",
+          "text": "余量从五降至二。要保持扣减与登记处在同一临界区。",
+          "picture": {
+            "caption": "扣除三件",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "登记 A 的购买量",
+          "text": "之后遇到同号时，依据原数量区分重放和新的业务意图。",
+          "picture": {
+            "caption": "登记 A 的购买量",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已扣3件",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "乙无法购买三件",
+          "text": "订单 B 在 A 完成后只见到两件。拒绝请求，不写成功流水。",
+          "picture": {
+            "caption": "乙无法购买三件",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "B需购",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "识别原量重放",
+          "text": "A 再次提交三件，直接返回已成功。即便库存已不足三件，也应先找原凭据。",
+          "picture": {
+            "caption": "识别原量重放",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "订单",
+                "active": false
+              },
+              {
+                "value": "REPLAY",
+                "detail": "同数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "拒绝同号改量",
+          "text": "A 的新申请改成两件，旧流水记录的却是三件。调用方必须明确发起新的业务操作。",
+          "picture": {
+            "caption": "拒绝同号改量",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "旧数量",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新数量",
+                "active": false
+              },
+              {
+                "value": "CONFLICT",
+                "detail": "拒绝",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "丙买走剩余两件",
+          "text": "C 没有旧记录，正好满足边界条件，扣减与记录均完成。",
+          "picture": {
+            "caption": "丙买走剩余两件",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "已扣2件",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "核对总量",
+          "text": "A 和 C 分别买走三件和两件，重复请求没有计入销量。",
+          "picture": {
+            "caption": "核对总量",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "C",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 A 3 B 3 A 3 A 2 C 2\n",
+          "output": "OK\nSHORT\nREPLAY\nCONFLICT\nOK\nLEFT 0\n"
+        },
+        {
+          "input": "0 A 1\n",
+          "output": "SHORT\nLEFT 0\n"
+        },
+        {
+          "input": "5 A -2 B 0 A 5\n",
+          "output": "INVALID\nINVALID\nOK\nLEFT 0\n"
+        },
+        {
+          "input": "2147483647 C 2147483647 C 2147483647\n",
+          "output": "OK\nREPLAY\nLEFT 0\n"
+        },
+        {
+          "input": "4 A 8 A 4\n",
+          "output": "SHORT\nOK\nLEFT 0\n"
+        },
+        {
+          "input": "7\n",
+          "output": "LEFT 7\n"
+        }
+      ]
+    }
+  ]
+}

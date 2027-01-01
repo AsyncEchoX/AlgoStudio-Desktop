@@ -1,0 +1,146 @@
+{
+  "prompt": "有一个外部强持有者和一个弱观察者。输入 clear、check、lock、use 或 drop。clear 释放外部持有，check 查询是否过期，lock 尝试取得一份本地强引用，use 只通过本地强引用访问，drop 释放本地引用。每步输出动作结果和剩余强计数。",
+  "idea": "weak_ptr 不延长对象生存期。expired 返回未过期只能说明检查那一刻仍有强引用，不能让后续访问自动安全。直接尝试 lock，检查返回的 shared_ptr，并在整个使用期间持有它。",
+  "proof": "lock 原子地尝试升级。成功时增加一个强持有者，失败返回空指针且不能复活已经销毁的对象。临时强引用若在真正使用前就销毁，保护也会提前结束。",
+  "complexity": "保持对象存活不等于对其字段读写做了同步。多线程访问共享可变状态仍须遵守同步规则。弱观察者还能使控制信息在对象销毁之后继续存在。",
+  "boundary": "Java 单线程重放两种执行顺序，用布尔量表示两个持有者。重复 lock 替换本地那一份，稳定后最多一份本地引用。没有实现真实原子计数或用 Java 弱引用代替 C++ 所有权。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/util.smartptr.weak.obs",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean external = true, local = false;\n        while (in.hasNext()) {\n            String op = in.next(), result;\n            switch (op) {\n                case \"clear\" -> { external = false; result = \"clear\"; }\n                case \"drop\" -> { local = false; result = \"drop\"; }\n                case \"check\" -> result = external || local ? \"alive\" : \"expired\";\n                case \"lock\" -> {\n                    local = external || local;\n                    result = local ? \"held\" : \"empty\";\n                }\n                default -> result = local ? \"read\" : \"skip\";\n            }\n            System.out.println(result + \" \" + ((external ? 1 : 0) + (local ? 1 : 0)));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "固定初始值",
+          "text": "外部一份强引用，弱观察者不计入强持有。",
+          "picture": {
+            "caption": "固定初始值",
+            "cards": [
+              {
+                "value": "强计数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "先读状态",
+          "text": "check 只返回 alive，计数没有增加。",
+          "picture": {
+            "caption": "先读状态",
+            "cards": [
+              {
+                "value": "检查",
+                "detail": "alive",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "成功提升",
+          "text": "lock 在外部持有者离开前执行，得到本地强引用。",
+          "picture": {
+            "caption": "成功提升",
+            "cards": [
+              {
+                "value": "外部",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "本地",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "外部退出",
+          "text": "clear 后还有本地的一份，计数为 1。",
+          "picture": {
+            "caption": "外部退出",
+            "cards": [
+              {
+                "value": "本地",
+                "detail": "保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "读取对象",
+          "text": "use 持有有效引用，输出 read 1。",
+          "picture": {
+            "caption": "读取对象",
+            "cards": [
+              {
+                "value": "使用",
+                "detail": "安全",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "释放本地",
+          "text": "最后一份强持有也结束，计数归零。",
+          "picture": {
+            "caption": "释放本地",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "已销毁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再次尝试",
+          "text": "最后一次 lock 只能得到 empty 0。交换首次 lock 和 clear 的顺序再看。",
+          "picture": {
+            "caption": "再次尝试",
+            "cards": [
+              {
+                "value": "升级",
+                "detail": "失败",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "check lock clear use drop lock\n",
+          "output": "alive 1\nheld 2\nclear 1\nread 1\ndrop 0\nempty 0\n"
+        },
+        {
+          "input": "check clear lock use\n",
+          "output": "alive 1\nclear 0\nempty 0\nskip 0\n"
+        },
+        {
+          "input": "use lock use\n",
+          "output": "skip 1\nheld 2\nread 2\n"
+        },
+        {
+          "input": "lock lock drop clear check\n",
+          "output": "held 2\nheld 2\ndrop 1\nclear 0\nexpired 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,231 @@
+{
+  "prompt": "创建 A、B 两个计数器。输入一个只含 A 和 B 的非空字符串，每个字符表示对应实例接收一次事件。依次打印 A 的事件数、B 的事件数，以及从类方法读取的总事件数。",
+  "idea": "static 字段属于定义它的类，同一个运行时类的多个实例访问同一份状态。普通字段随每个对象分别存在。实例方法可以同时读取两类字段，本例每次触发都更新两个计数。",
+  "proof": "静态方法适合无需特定实例的计算或查询，没有隐式 this，若想读取实例字段就要明确提供对象。静态嵌套类不需要外部实例，顶层类则不能用 static 修饰。static 初始化块在类初始化时执行。",
+  "complexity": "运行时还要区分类定义与类实例。JVM 规范的方法区描述类级结构和方法信息，现代 HotSpot 中静态字段值与堆中的类镜像对象相关，方法元数据由元空间管理。不同定义类加载器可能形成独立的运行时类。",
+  "boundary": "例子按顺序处理最多一千个字符。每次恰有一个实例计数加一，总数也加一，因此始终满足 A 与 B 的和等于总数。多线程同时更新时还要另行保证原子性。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.1.1",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Counter {\n        int own;\n        static int shared;\n        void hit() {\n            own++;\n            shared++;\n        }\n        static int total() { return shared; }\n    }\n\n    public static void main(String[] args) {\n        String events = new Scanner(System.in).next();\n        Counter a = new Counter(), b = new Counter();\n        for (char event : events.toCharArray()) {\n            Counter current = event == 'A' ? a : b;\n            current.hit();\n        }\n        int sum = Counter.total();\n        System.out.println(a.own + \" \" + b.own + \" \" + sum);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "读入顺序",
+          "text": "三次事件依次分给 A、B、A。",
+          "picture": {
+            "caption": "读入顺序",
+            "cards": [
+              {
+                "value": "输入",
+                "detail": "ABA",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "创建两个实例",
+          "text": "每个 own 都是 0，共享字段也从 0 开始。",
+          "picture": {
+            "caption": "创建两个实例",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "共享",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "选择 A",
+          "text": "第一次调用在 A 上执行。",
+          "picture": {
+            "caption": "选择 A",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "调用实例方法",
+          "text": "hit 可以访问接收对象和类成员。",
+          "picture": {
+            "caption": "调用实例方法",
+            "cards": [
+              {
+                "value": "调用",
+                "detail": "hit",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "更新当前实例",
+          "text": "只增加 A 的 own。",
+          "picture": {
+            "caption": "更新当前实例",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "更新共享字段",
+          "text": "第一次事件使类计数变成 1。",
+          "picture": {
+            "caption": "更新共享字段",
+            "cards": [
+              {
+                "value": "共享",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "切换到 B",
+          "text": "B 自己收到一条消息，共享计数变成 2。",
+          "picture": {
+            "caption": "切换到 B",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "共享",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "再处理 A",
+          "text": "A 收到第二次事件，共享计数变成 3。",
+          "picture": {
+            "caption": "再处理 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "共享",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "通过类取总数",
+          "text": "直接调用 Counter.total 即可。",
+          "picture": {
+            "caption": "通过类取总数",
+            "cards": [
+              {
+                "value": "总数",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对不变量",
+          "text": "两个实例的计数之和为 3。",
+          "picture": {
+            "caption": "核对不变量",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "总数",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ABA\n",
+          "output": "2 1 3\n"
+        },
+        {
+          "input": "B\n",
+          "output": "0 1 1\n"
+        },
+        {
+          "input": "AAAA\n",
+          "output": "4 0 4\n"
+        },
+        {
+          "input": "ABBA\n",
+          "output": "2 2 4\n"
+        }
+      ]
+    }
+  ]
+}

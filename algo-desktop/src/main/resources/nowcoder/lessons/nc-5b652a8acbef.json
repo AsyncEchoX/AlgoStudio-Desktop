@@ -1,0 +1,306 @@
+{
+  "prompt": "同一线程的两个 ThreadLocal 键映射到相同位置。表尾碰撞要往哪里找？如果前面的键被清理，后面的键明明还在，为什么会查不到？",
+  "idea": "OpenJDK 21 的 ThreadLocalMap 使用开放寻址。专用散列值和长度减一按位与得到起点，当前槽的键按对象身份匹配。碰撞后逐格向前探测，表尾绕回下标 0。查找遇到真正的空槽就可以停止。",
+  "proof": "连续探测要求从起点到实际位置之间没有截断搜索的空槽。键的弱引用被清空时，槽里仍有条目。清理过程会断开过期值的引用，并沿连续区间重新安放受影响的存活条目，直到遇到空槽。",
+  "complexity": "示例用 4 格表和人为指定的散列值复现环形探测。A 从下标 3 开始，B 也从 3 开始时绕回 0。比较删掉 A 就结束的错误版本与补做重排的版本，后者仍能找到 B。",
+  "boundary": "输入是 B 的散列值。若 B 原本从下标 0 开始，删除 3 无须移动 B，两种结果可能相同。真实实现还处理过期键替换、启发式清理和扩容。长探测区间会增加查找和清理代价，不能指望垃圾回收立即清掉线程所持的值。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ThreadLocal.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    record Key(int hash) {}\n\n    static void put(Key[] table, Key key) {\n        int i = key.hash() & 3;\n        while (table[i] != null && table[i] != key) {\n            i = (i + 1) & 3;\n        }\n        table[i] = key;\n    }\n\n    static int locate(Key[] table, Key key) {\n        int i = key.hash() & 3;\n        while (table[i] != null) {\n            if (table[i] == key) return i;\n            i = (i + 1) & 3;\n        }\n        return -1;\n    }\n\n    public static void main(String[] args) throws Exception {\n        int hash = new Scanner(System.in).nextInt();\n        Key a = new Key(3);\n        Key b = new Key(hash);\n        Key[] table = new Key[4];\n        put(table, a);\n        put(table, b);\n        int initial = locate(table, b);\n        table[3] = null;\n        int broken = locate(table, b);\n        int slot = 0;\n        while (table[slot] != null) {\n            Key live = table[slot];\n            table[slot] = null;\n            put(table, live);\n            slot = (slot + 1) & 3;\n        }\n        System.out.println(initial + \" \" + broken + \" \" + locate(table, b));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "设定第二个散列值",
+          "text": "输入 7，低两位与 3 相同。两个不同对象可以有同一个起始下标。",
+          "picture": {
+            "caption": "两个键",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "A的散列",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "B的散列",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "构造四格环",
+          "text": "下标从 0 到 3，掩码 3 既用于求起点，也能在探测越过表尾时回绕。",
+          "picture": {
+            "caption": "初始表",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "槽零",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "槽一",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "槽二",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "槽三",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "先放 A",
+          "text": "A 的起点是 3，该槽为空，直接放入。",
+          "picture": {
+            "caption": "表尾已占用",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "槽零",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "槽一",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "槽二",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "槽三",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "再放 B",
+          "text": "B 从槽 3 开始，此处有另一个对象 A，不能覆盖。",
+          "picture": {
+            "caption": "发生碰撞",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "B的起点",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "已有键",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "从表尾绕回",
+          "text": "探测下标加一再与 3 按位与，得到 0。此处正空，B 存在这里。",
+          "picture": {
+            "caption": "插入完成",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "槽零",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "槽一",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "槽二",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "槽三",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "从 B 的起点查找",
+          "text": "依次比较 A、B，第二格命中，首次查找返回下标 0。",
+          "picture": {
+            "caption": "查找路线",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "错误地只清空 A",
+          "text": "槽 3 空了，B 仍留在槽 0，起点与 B 之间的区间被截断。",
+          "picture": {
+            "caption": "误删造成空洞",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "槽零",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "槽一",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "槽二",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "槽三",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "搜索提前停止",
+          "text": "从 3 开始第一次检查就发现空槽，错误版本返回负一。",
+          "picture": {
+            "caption": "明明存在却查不到",
+            "cards": [
+              {
+                "value": "-1",
+                "detail": "搜索结果",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "实际位置",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "检查被删位置的下一格",
+          "text": "表尾的下一格为 0，先保存尚存的 B，暂时腾空原位置。",
+          "picture": {
+            "caption": "准备重排",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "待重放",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "从原起点重新插入",
+          "text": "B 重新计算起点得到 3，这次直接放入。探测到空槽 1 后停止处理。",
+          "picture": {
+            "caption": "恢复连续探测",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "槽零",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "槽一",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "槽二",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "槽三",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "对照三次查找",
+          "text": "初始在 0，错误删除时查不到，修正后在 3。输入 0 时三次都在 0。",
+          "picture": {
+            "caption": "三次返回下标",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "原始",
+                "active": false
+              },
+              {
+                "value": "-1",
+                "detail": "只删",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "重排",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\n",
+          "output": "0 -1 3\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 0 0\n"
+        },
+        {
+          "input": "2\n",
+          "output": "2 2 2\n"
+        },
+        {
+          "input": "-1\n",
+          "output": "0 -1 3\n"
+        }
+      ]
+    }
+  ]
+}

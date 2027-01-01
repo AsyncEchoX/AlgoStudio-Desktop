@@ -1,0 +1,299 @@
+{
+  "prompt": "一批记录已经写入 Kafka，生产者没等到确认。重试为什么有机会不再追加？同一生产者向另一个分区发送同样的序号会被挡下吗？消费者再次处理同一笔业务又该怎么办？",
+  "idea": "开启幂等生产后，批次携带生产者标识、生产者世代和起始序号。每个主题分区分别跟踪该生产者的状态。重试能匹配近期已写批次的首尾序号时，可识别为重复。两次独立调用即使键和值相同，也可能分到不同序号并各自写入。",
+  "proof": "固定一个生产者、同一世代与同一主题。空分区从序号零开始，接收两条后期待二。将同一批零和一重发，不推进期待值。另一个空分区的零仍是新记录。若先收到三，则二尚未接上，要报序号异常。代码分别维护两个进度，避免把它们混成一条总序列。",
+  "complexity": "Kafka 4.1 的幂等配置要求 acks 为 all、retries 大于零且每连接未确认请求数至多五。处理后未提交位点，消费者仍可能重读。Kafka 内部的读改写可以把输出和消费位点一并提交，并让下游读取已提交结果。外部写入还需业务唯一键、条件更新或下游幂等协议。",
+  "boundary": "Java 离线回放若干组分区号、批次起始序号、记录条数。分区为 0 或 1，序号非负，每批一至十条，每个分区至多写入五个批次且序号小于一万。正常重试保持相同批次。若故意把旧批次缩短，REVIEW 表示旧序号但范围不匹配，需进一步核实。示例不处理序号回绕、世代切换和状态过期，也不模拟客户端遇错后的恢复。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/41/implementation/message-format/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Batch(int first, int last) {}\n\n    static final class Partition {\n        private int next;\n        private final Set<Batch> written = new HashSet<>();\n\n        String append(Batch batch) {\n            if (written.contains(batch)) return \"RETRY\";\n            if (batch.first() > next) return \"GAP\";\n            if (batch.first() < next) return \"REVIEW\";\n            written.add(batch);\n            next = batch.last() + 1;\n            return \"WRITE\";\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        List<Partition> partitions = List.of(new Partition(), new Partition());\n        List<String> results = new ArrayList<>();\n        while (in.hasNextInt()) {\n            int id = in.nextInt(), first = in.nextInt(), count = in.nextInt();\n            if (first < 0 || first >= 10000 || count < 1 || count > 10)\n                throw new IllegalArgumentException();\n            Partition partition = partitions.get(id);\n            Batch batch = new Batch(first, first + count - 1);\n            results.add(partition.append(batch));\n        }\n        System.out.println(results);\n        System.out.println(partitions.get(0).next + \" \" + partitions.get(1).next);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "两个分区各记进度",
+          "text": "两个分区都是空的，同一个生产者在每个分区都从序号零开始。",
+          "picture": {
+            "caption": "两个期待值",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "分区零",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "分区一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "读入首批",
+          "text": "第一组三个数为 0、0、2，表示向分区零发送从序号零开始的两条记录。",
+          "picture": {
+            "caption": "输入按批次组织",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "分区",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "首序号",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "条数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "找到该分区的记录",
+          "text": "先选分区再查编号，否则两个分区的首批都会从零开始，引起误判。",
+          "picture": {
+            "caption": "分区零尚无已写记录",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "期待",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "已写范围",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "算最后一条的序号",
+          "text": "从零开始连续两条，范围是零到一。",
+          "picture": {
+            "caption": "起点加条数减一",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "终点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "以新批次接收",
+          "text": "已写集合里没有这个批次，起始序号刚好是期待值，登记这段范围。",
+          "picture": {
+            "caption": "首次追加",
+            "cards": [
+              {
+                "value": "0至1",
+                "detail": "已写批",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "推进期待值",
+          "text": "末序号是一，分区零的下一条应当是二。分区一尚无变化。",
+          "picture": {
+            "caption": "进度独立更新",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "分区零",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "分区一",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "收到原批次的重试",
+          "text": "第二组仍为 0、0、2。可以把它想成确认报文丢失后传回来的同一批。",
+          "picture": {
+            "caption": "先检查批次身份",
+            "cards": [
+              {
+                "value": "0至1",
+                "detail": "重试范围",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "期待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "只确认一次写入",
+          "text": "分区零能匹配首尾序号，返回 RETRY，期待值保持为二。",
+          "picture": {
+            "caption": "重试没有新进度",
+            "cards": [
+              {
+                "value": "RETRY",
+                "detail": "重复批次",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "期待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "换到另一个分区",
+          "text": "第三组是 1、0、1。分区一从未写过序号零，所以接收这一条。",
+          "picture": {
+            "caption": "相同序号可用于不同分区",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "分区零",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "分区一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "找出序号缺口",
+          "text": "第四组是 0、3、1。分区零还在等二，不能把三当作紧接着的一条。",
+          "picture": {
+            "caption": "拒绝越过缺口",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "收到",
+                "active": true
+              },
+              {
+                "value": "GAP",
+                "detail": "缺一条",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "核对每批决定",
+          "text": "四组判断中两次追加，一次识别重试，一次发现缺口。",
+          "picture": {
+            "caption": "状态按请求排列",
+            "cards": [
+              {
+                "value": "WRITE",
+                "detail": "首批",
+                "active": false
+              },
+              {
+                "value": "RETRY",
+                "detail": "重试",
+                "active": true
+              },
+              {
+                "value": "WRITE",
+                "detail": "另一分区",
+                "active": false
+              },
+              {
+                "value": "GAP",
+                "detail": "缺口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "检查分区内的进度",
+          "text": "只有真正接收的新批推进期待值。这个结果无法证明外部业务只执行了一次。",
+          "picture": {
+            "caption": "各自的下一个序号",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "分区零",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "分区一",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "0 0 2 0 0 2 1 0 1 0 3 1\n",
+          "output": "[WRITE, RETRY, WRITE, GAP]\n2 1\n"
+        },
+        {
+          "input": "1 0 3 1 3 1 1 0 3\n",
+          "output": "[WRITE, WRITE, RETRY]\n0 4\n"
+        },
+        {
+          "input": "0 0 2 0 0 1\n",
+          "output": "[WRITE, REVIEW]\n2 0\n"
+        },
+        {
+          "input": "1 1 1\n",
+          "output": "[GAP]\n0 0\n"
+        },
+        {
+          "input": "0 0 1 0 1 1 0 2 1\n",
+          "output": "[WRITE, WRITE, WRITE]\n3 0\n"
+        },
+        {
+          "input": "0 0 1 1 0 1 1 0 1\n",
+          "output": "[WRITE, WRITE, RETRY]\n1 1\n"
+        }
+      ]
+    }
+  ]
+}

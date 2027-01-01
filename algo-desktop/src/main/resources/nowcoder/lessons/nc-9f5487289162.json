@@ -1,0 +1,283 @@
+{
+  "prompt": "查询商品前，怎样用一张位图排除许多不存在的编号？为什么需要多个位置，所有位置都是一就能直接返回商品吗？口述时解释查询结论和适用条件，现场要求实现时再写出添加与查询方法。",
+  "idea": "准备 m 个初始为零的位。用固定的 k 个映射把一个编号定位到若干位，插入时全部设为一。查询沿用相同映射，只要任意一位为零，立即判为没有录入。若全部为一，只能说可能存在，仍需访问精确索引。Redis 中可用 BF.RESERVE 预留容量，BF.ADD 添加，BF.EXISTS 查询。",
+  "proof": "对于已经完整加入且未被破坏的过滤器，每个插入过的编号需要的位都保持为一。因此出现零位足以排除它。其他编号也可能分别设置了同一组位置，全部为一却无法证明这个编号真的被加入过。位图只保存位置，不保存原始编号。",
+  "complexity": "按每次映射 O(1) 计，插入和查询最坏都是 O(k)，位图需要 m 位，实际对象还包括对齐和元数据。本例使用两个便于心算的位置，取编号按 m 进制的最低两位。它们对有规律的编号可能分布很差，实际应用应选择分布良好的映射并估算容量。",
+  "boundary": "输入位数 m，范围为 1 至 1000000，随后 A 加整数编号表示添加，Q 加整数编号表示查询。按顺序输出 MAYBE 或 NO，末行显示置一位数。允许负编号和重复添加。使用 Java BitSet，单线程演示，不需要运行 Redis。若写入未同步、过滤器丢失或配置不同，不能拿排除结论直接判断数据库。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/data-types/probabilistic/bloom-filter/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Bloom {\n        private final int size;\n        private final BitSet bits;\n\n        Bloom(int size) {\n            this.size = size;\n            this.bits = new BitSet(size);\n        }\n\n        private int first(int key) {\n            return Math.floorMod(key, size);\n        }\n\n        private int second(int key) {\n            return Math.floorMod(Math.floorDiv(key, size), size);\n        }\n\n        void add(int key) {\n            bits.set(first(key));\n            bits.set(second(key));\n        }\n\n        boolean mightContain(int key) {\n            return bits.get(first(key)) && bits.get(second(key));\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Bloom filter = new Bloom(in.nextInt());\n        while (in.hasNext()) {\n            String op = in.next();\n            int key = in.nextInt();\n            if (op.equals(\"A\")) {\n                filter.add(key);\n            } else {\n                System.out.println(filter.mightContain(key) ? \"MAYBE\" : \"NO\");\n            }\n        }\n        System.out.println(\"SET \" + filter.bits.cardinality());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 33,
+          "title": "创建八位空表",
+          "text": "位置从 0 数到 7。现在还没有任何编号被加入。",
+          "picture": {
+            "caption": "创建八位空表",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "位数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已置一",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "先查编号 17",
+          "text": "17 除以 8 的余数为 1，商为 2。要检查的位置是 1 和 2。",
+          "picture": {
+            "caption": "先查编号 17",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "位置一",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "位置二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "第一处就是零",
+          "text": "Java 的逻辑与会短路。位置 1 已为零，不必再看位置 2。",
+          "picture": {
+            "caption": "第一处就是零",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第1位",
+                "active": true
+              },
+              {
+                "value": "NO",
+                "detail": "未录入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "开始添加编号 17",
+          "text": "添加和查询使用同一对位置。",
+          "picture": {
+            "caption": "开始添加编号 17",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "待添加",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "把位置 1 设为一",
+          "text": "第一个映射取非负余数。",
+          "picture": {
+            "caption": "把位置 1 设为一",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "位置1",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "位置2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "把位置 2 设为一",
+          "text": "第二个映射先做向下整除，再把得到的商映射到位图范围内。",
+          "picture": {
+            "caption": "把位置 2 设为一",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "位置1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "位置2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "复查刚插入的编号",
+          "text": "两个位置都为一。因此过滤器不会拦住 17，返回可能存在。",
+          "picture": {
+            "caption": "复查刚插入的编号",
+            "cards": [
+              {
+                "value": "MAYBE",
+                "detail": "编号17",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "接着添加编号 35",
+          "text": "35 除以 8 的余数是 3，商是 4，位置 3 和 4 被设为一。",
+          "picture": {
+            "caption": "接着添加编号 35",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "位置1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "位置2",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "位置3",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "位置4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "查看没有加入过的 33",
+          "text": "33 落在位置 1 与 4。它们分别由 17 和 35 设为一，组合起来骗过了本次检查。",
+          "picture": {
+            "caption": "查看没有加入过的 33",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "来自17",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "来自35",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "亲眼看到假阳性",
+          "text": "33 只得到 MAYBE。若直接据此返回商品存在，就错过了最重要的精确核验。",
+          "picture": {
+            "caption": "亲眼看到假阳性",
+            "cards": [
+              {
+                "value": "MAYBE",
+                "detail": "编号33",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "编号 40 可以排除",
+          "text": "40 的第一个位置是 0，仍未置一，所以可以立即排除。",
+          "picture": {
+            "caption": "编号 40 可以排除",
+            "cards": [
+              {
+                "value": "NO",
+                "detail": "编号40",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "统计位图占用",
+          "text": "实际插入两个不同编号，累计置一四位。置一数本身不能还原原始集合。",
+          "picture": {
+            "caption": "统计位图占用",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "置一位数",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "总位数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 Q 17 A 17 Q 17 A 35 Q 33 Q 40\n",
+          "output": "NO\nMAYBE\nMAYBE\nNO\nSET 4\n"
+        },
+        {
+          "input": "8 A 9 A 9 Q 9 Q 1\n",
+          "output": "MAYBE\nNO\nSET 1\n"
+        },
+        {
+          "input": "1 Q 0 A 1 Q 990\n",
+          "output": "NO\nMAYBE\nSET 1\n"
+        },
+        {
+          "input": "8 A -1 Q -1 Q 63 Q 0\n",
+          "output": "MAYBE\nMAYBE\nNO\nSET 1\n"
+        },
+        {
+          "input": "3 A 0 A 4 A 8 Q 100\n",
+          "output": "MAYBE\nSET 3\n"
+        },
+        {
+          "input": "1000000\n",
+          "output": "SET 0\n"
+        },
+        {
+          "input": "8 A -2147483648 Q -2147483648 Q 2147483647\n",
+          "output": "MAYBE\nNO\nSET 1\n"
+        }
+      ]
+    }
+  ]
+}

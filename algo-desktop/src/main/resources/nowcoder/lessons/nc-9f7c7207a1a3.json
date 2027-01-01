@@ -1,0 +1,141 @@
+{
+  "prompt": "在标准 JDK 21 的普通命令行环境下，输入 string、array、sql 或 main，分别选择 String、String 数组、java.sql.Driver 和本程序的 Main 类。打印定义该类型的加载器类别。",
+  "idea": "引导类加载器负责基础平台类型，Java 通过 null 表示它。平台类加载器负责部分其他平台模块。应用类加载器通常也就是默认系统类加载器，负责应用类路径上的类。",
+  "proof": "Java 9 引入模块系统后，平台类加载器取代了旧的扩展类加载器角色。并非所有以 java 开头的类都由引导加载器定义，所以程序直接检查运行时类对象，避免凭包名前缀猜测。",
+  "complexity": "引用类型的数组与其元素类型有相同的定义加载器。getClassLoader 返回 null 并不说明类型没有加载。自定义类加载器可产生本例以外的结果，程序将未识别的实例归为 custom。",
+  "boundary": "示例运行环境提供 java.sql 模块，并使用默认系统类加载器。定义加载器与最初发起加载请求的加载器可能不同，委派成功时尤为常见。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ClassLoader.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        String key = new Scanner(System.in).next();\n        Class<?> type = switch (key) {\n            case \"string\" -> String.class;\n            case \"array\" -> String[].class;\n            case \"sql\" -> java.sql.Driver.class;\n            case \"main\" -> Main.class;\n            default -> throw new IllegalArgumentException();\n        };\n        ClassLoader loader = type.getClassLoader();\n        String kind = \"custom\";\n        if (loader == null) kind = \"bootstrap\";\n        else if (loader == ClassLoader.getPlatformClassLoader()) kind = \"platform\";\n        else if (loader == ClassLoader.getSystemClassLoader()) kind = \"application\";\n        System.out.println(kind);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "选择平台类型",
+          "text": "输入 sql，准备检查数据库驱动接口。",
+          "picture": {
+            "caption": "选择平台类型",
+            "cards": [
+              {
+                "value": "选择",
+                "detail": "sql",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "得到类对象",
+          "text": "取 java.sql.Driver 的类字面量。",
+          "picture": {
+            "caption": "得到类对象",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "Driver",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "查询定义者",
+          "text": "读取该类记录的加载器对象。",
+          "picture": {
+            "caption": "查询定义者",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "有实例",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "保留兜底",
+          "text": "先预设为其他加载器。",
+          "picture": {
+            "caption": "保留兜底",
+            "cards": [
+              {
+                "value": "类别",
+                "detail": "custom",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查引导加载器",
+          "text": "当前值非空，跳过这一项。",
+          "picture": {
+            "caption": "检查引导加载器",
+            "cards": [
+              {
+                "value": "引导",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "对比平台加载器",
+          "text": "两个引用相同，确定归类。",
+          "picture": {
+            "caption": "对比平台加载器",
+            "cards": [
+              {
+                "value": "类别",
+                "detail": "platform",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "输出识别结果",
+          "text": "与 String 的 bootstrap 结果对照。",
+          "picture": {
+            "caption": "输出识别结果",
+            "cards": [
+              {
+                "value": "输出",
+                "detail": "platform",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "sql\n",
+          "output": "platform\n"
+        },
+        {
+          "input": "string\n",
+          "output": "bootstrap\n"
+        },
+        {
+          "input": "array\n",
+          "output": "bootstrap\n"
+        },
+        {
+          "input": "main\n",
+          "output": "application\n"
+        }
+      ]
+    }
+  ]
+}

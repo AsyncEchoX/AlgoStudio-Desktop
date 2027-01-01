@@ -1,0 +1,141 @@
+{
+  "prompt": "自定义 Profile 有公开的 display 方法和私有的 internal 方法。输入 display、internal 或任意一个未声明的无参方法名。先查看方法是否在该类声明，再使用仅具公开访问能力的查找器验证可调用性。分别输出 public、denied 或 absent。",
+  "idea": "getDeclaredMethod 可查询当前类声明的成员信息，包括非公开成员。知道成员的名称、签名及修饰符是一件事，获得调用该成员的权限是另一件事。默认反射调用仍要接受相应检查。",
+  "proof": "如果环境允许深度反射，代码可能读写原本隐藏的内部状态，绕过对象约束并增加实现耦合。现代 Java 模块系统区分导出公开 API 与开放包供深度反射，调用者不能假设所有包都已开放。",
+  "complexity": "为避免同一外部类下嵌套类的特殊访问关系，示例显式使用 publicLookup 检验公开访问能力。unreflect 在权限充分时返回对应的方法句柄，权限不足时抛出 IllegalAccessException。整个示例保持原有访问设置。",
+  "boundary": "成员不存在会更早在查询时失败。示例仅检查自有类的无参方法，不实际调用私有逻辑。业务设计应优先提供稳定的公开接口，让对象自行维护内部不变量。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/AccessibleObject.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.lang.invoke.MethodHandles;\n\npublic class Main {\n    public static class Profile {\n        public String display() { return \"profile\"; }\n        private String internal() { return \"detail\"; }\n    }\n\n    public static void main(String[] args) {\n        String name = new Scanner(System.in).next();\n        Class<?> type = Profile.class;\n        var lookup = MethodHandles.publicLookup();\n        String result;\n        try {\n            var method = type.getDeclaredMethod(name);\n            lookup.unreflect(method);\n            result = \"public\";\n        } catch (NoSuchMethodException absent) {\n            result = \"absent\";\n        } catch (IllegalAccessException denied) {\n            result = \"denied\";\n        }\n        System.out.println(result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "读取目标",
+          "text": "请求检查 internal 方法。",
+          "picture": {
+            "caption": "读取目标",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "internal",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "选择类",
+          "text": "只查询本例定义的 Profile。",
+          "picture": {
+            "caption": "选择类",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "Profile",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "明确权限",
+          "text": "使用仅具公开访问能力的查找器。",
+          "picture": {
+            "caption": "明确权限",
+            "cards": [
+              {
+                "value": "权限",
+                "detail": "public",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "读取声明",
+          "text": "internal 确实存在，能够得到方法元数据。",
+          "picture": {
+            "caption": "读取声明",
+            "cards": [
+              {
+                "value": "存在",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查可访问性",
+          "text": "该私有方法不满足公开访问条件。",
+          "picture": {
+            "caption": "检查可访问性",
+            "cards": [
+              {
+                "value": "权限检查",
+                "detail": "失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "分类失败",
+          "text": "捕获访问异常，记录 denied。",
+          "picture": {
+            "caption": "分类失败",
+            "cards": [
+              {
+                "value": "分类",
+                "detail": "denied",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "观察差异",
+          "text": "私有方法的声明存在，但公开查找器不能调用它。",
+          "picture": {
+            "caption": "观察差异",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "denied",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "internal\n",
+          "output": "denied\n"
+        },
+        {
+          "input": "display\n",
+          "output": "public\n"
+        },
+        {
+          "input": "missing\n",
+          "output": "absent\n"
+        },
+        {
+          "input": "Display\n",
+          "output": "absent\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,274 @@
+{
+  "prompt": "订票服务既要让出票通知跟本地事务结果一致，又要到期检查是否付款，还要把同一张票的行程变化按序交付。如何评估 RocketMQ 能否直接承担这些任务？给所有消息设相同的业务键就足够吗？",
+  "idea": "按业务动作拆分。出票事实可用事务消息，生产者要能稳定查到本地事务结果。到期检查使用定时消息，把到期时刻作为投递条件，消费时重新核实订单。行程变更采用顺序消息，同一票号作为消息组，发送和消费都遵守顺序约束。无需这些能力的普通通知可以单独发。",
+  "proof": "在 RocketMQ 5.x 启用消息类型校验时，同一主题按一种消息类型管理。事务半消息在提交前不可供普通消费者处理，二次确认丢失后由生产者提供回查结果。顺序消息要求同一组由单个生产者串行发送，接收端也要保持处理顺序。分主题后不能假定跨主题仍然有序。",
+  "complexity": "做选型时把这些要求和客户端版本、部署限制、延迟目标、积压处理及运维能力一起核对。需要网关同步返回订票是否成功时仍要查权威状态。消息服务不能替代库存并发控制。多生产者必须先协调顺序，或者引入业务版本和缺口处理，再评估是否适合。",
+  "boundary": "Java 离线审核计划。前三个布尔值表示本地结果可回查、同组单生产者串行发送、消费端顺序处理。后续为动作字母加票号，T 出票，D 到期检查，S 行程变更，N 普通通知。输出可用的主题安排、遇到的阻碍和整体是否待整改。定时投递假设所需时长在部署允许范围内，不能保证精确到点执行。",
+  "form": "解答要点",
+  "reference": "https://rocketmq.apache.org/docs/domainModel/02topic/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean canQuery = in.nextBoolean();\n        boolean singleWriter = in.nextBoolean(), orderedReader = in.nextBoolean();\n        List<String> routes = new ArrayList<>();\n        Set<String> blockers = new LinkedHashSet<>();\n        while (in.hasNext()) {\n            String request = in.next();\n            String ticket = request.substring(1);\n            switch (request.charAt(0)) {\n                case 'T' -> {\n                    if (canQuery) routes.add(\"TX:\" + ticket);\n                    else blockers.add(\"CHECKBACK\");\n                }\n                case 'D' -> routes.add(\"TIMER:\" + ticket);\n                case 'S' -> {\n                    if (!singleWriter) blockers.add(\"SERIAL_SEND\");\n                    if (!orderedReader) blockers.add(\"SERIAL_HANDLE\");\n                    if (singleWriter && orderedReader)\n                        routes.add(\"FIFO:\" + ticket);\n                }\n                case 'N' -> routes.add(\"NOTICE:\" + ticket);\n                default -> throw new IllegalArgumentException();\n            }\n        }\n        System.out.println(routes);\n        System.out.println(blockers);\n        System.out.println(blockers.isEmpty() ? \"READY\" : \"REVIEW\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "审核出票后能否回查",
+          "text": "第一个输入为真，假设出票结果和事务编号已在本地事务中一起提交，其他实例也能查。",
+          "picture": {
+            "caption": "回查有依据",
+            "cards": [
+              {
+                "value": "是",
+                "detail": "可回查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "审核顺序两端",
+          "text": "第二个输入为真，第三个为假。同组由唯一生产者串行发送，但消费端可能并发处理。",
+          "picture": {
+            "caption": "发送与处理分别验证",
+            "cards": [
+              {
+                "value": "是",
+                "detail": "串行发",
+                "active": false
+              },
+              {
+                "value": "否",
+                "detail": "按序处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "准备两份清单",
+          "text": "把能按要求投递的动作和需要整改的原因分开保存，避免默认改投普通主题。",
+          "picture": {
+            "caption": "先不发消息",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "路由",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "阻碍",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "读取第一项",
+          "text": "T7 表示票号 7 的出票动作。要求本地事务成功后才让下游看到。",
+          "picture": {
+            "caption": "业务动作决定要求",
+            "cards": [
+              {
+                "value": "T7",
+                "detail": "出票",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "提取票号",
+          "text": "票号用于定位业务记录或划分消息组。相同票号并不能让不同主题自动共享处理顺序。",
+          "picture": {
+            "caption": "跨主题只保留关联",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "业务标识",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "安排事务消息",
+          "text": "可回查，先把出票安排到事务主题。若本地结果只能保存在当前进程内，就需要先补可靠记录。",
+          "picture": {
+            "caption": "出票走事务主题",
+            "cards": [
+              {
+                "value": "TX:7",
+                "detail": "出票",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "安排到期检查",
+          "text": "D7 进入定时主题。即使和出票使用相同票号，也要独立配置投递时间。",
+          "picture": {
+            "caption": "到时检查实际状态",
+            "cards": [
+              {
+                "value": "TX:7",
+                "detail": "出票",
+                "active": false
+              },
+              {
+                "value": "TIMER:7",
+                "detail": "检查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查同组发送",
+          "text": "S7 要把票号 7 作为组标识。本例满足单生产者串行条件。",
+          "picture": {
+            "caption": "生产端通过",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "消息组",
+                "active": true
+              },
+              {
+                "value": "是",
+                "detail": "串行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "找到顺序漏洞",
+          "text": "处理端可能同时执行两项变更，后收到的事件反而先完成。记下处理端需要串行。",
+          "picture": {
+            "caption": "暂缓行程变更",
+            "cards": [
+              {
+                "value": "S7",
+                "detail": "被挡下",
+                "active": true
+              },
+              {
+                "value": "否",
+                "detail": "按序处理",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "普通通知独立安排",
+          "text": "N8 只需要普通异步投递，行程处理的缺口不影响它的主题安排。",
+          "picture": {
+            "caption": "普通主题单独收件",
+            "cards": [
+              {
+                "value": "NOTICE:8",
+                "detail": "普通通知",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "检查所有已安排动作",
+          "text": "T7、D7、N8 有合适路径。待整改的 S7 没有偷偷转到普通主题。",
+          "picture": {
+            "caption": "三个可行安排",
+            "cards": [
+              {
+                "value": "TX:7",
+                "detail": "出票",
+                "active": true
+              },
+              {
+                "value": "TIMER:7",
+                "detail": "到期",
+                "active": false
+              },
+              {
+                "value": "NOTICE:8",
+                "detail": "通知",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "列出待改问题",
+          "text": "处理端保持同组串行，做到前一项完成后再处理后一项。",
+          "picture": {
+            "caption": "缺一项顺序条件",
+            "cards": [
+              {
+                "value": "消费端",
+                "detail": "需要串行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "评估整体方案",
+          "text": "本例仍需整改。把第三个输入改成真，再运行即可看到新增 FIFO 路由。",
+          "picture": {
+            "caption": "整体仍未满足",
+            "cards": [
+              {
+                "value": "REVIEW",
+                "detail": "待整改",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true true false T7 D7 S7 N8\n",
+          "output": "[TX:7, TIMER:7, NOTICE:8]\n[SERIAL_HANDLE]\nREVIEW\n"
+        },
+        {
+          "input": "true true true T7 D7 S7 N8\n",
+          "output": "[TX:7, TIMER:7, FIFO:7, NOTICE:8]\n[]\nREADY\n"
+        },
+        {
+          "input": "false true true T8 S8\n",
+          "output": "[FIFO:8]\n[CHECKBACK]\nREVIEW\n"
+        },
+        {
+          "input": "false false false S7 S9 T7\n",
+          "output": "[]\n[SERIAL_SEND, SERIAL_HANDLE, CHECKBACK]\nREVIEW\n"
+        },
+        {
+          "input": "false false false D7 N9\n",
+          "output": "[TIMER:7, NOTICE:9]\n[]\nREADY\n"
+        },
+        {
+          "input": "true false true S2 D2\n",
+          "output": "[TIMER:2]\n[SERIAL_SEND]\nREVIEW\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,616 @@
+{
+  "prompt": "多台主机每秒合计需要十万个以上的编号。怎样保证不重复？如果面试官还要求自增，怎样区分全局严格递增、节点内递增和大致按时间有序？",
+  "idea": "要求全局按首次分配顺序严格递增时，用单个可靠的串行分配点，提交编号和请求映射后再响应。允许不同主机交错发号时，可批量领号段。另一种选择是雪花式编号，把相对时间、独占节点号和毫秒内序号放在互不重叠的位段中。按上方选项逐一对比。",
+  "proof": "领段时在同一事务中对发号记录 SELECT ... FOR UPDATE，推进下次起点并提交后才返回。互不重叠的号段保证唯一，崩溃后丢弃余号。雪花式方案要求节点号独占，租约失效的进程必须停止发号。序号用尽就等，时钟回退就拒发，重启或复用节点号前必须越过该节点已用的时间上界。",
+  "complexity": "示例在 Java 21 中按输入顺序模拟多台主机。发一个号通常 O(1)。段长 1000 时，每秒十万个号在充分利用号段的稳态下约需每秒领段 100 次。雪花式方案每节点每毫秒有 4096 个序号。两者空间随节点数增长，严格模式保存 R 个请求映射需 O(R)。这些是容量计算，实际吞吐需对多机批量接口压测。",
+  "boundary": "全局分配顺序与网络响应顺序不同。号段和雪花式都可能先返回大号再返回小号，且无法保证无间断。中心故障切换必须保住已提交的起点，不能回退。示例没有真实网络和持久化。严格模式演示请求幂等，另外两种只保证新发编号不重复，若重试仍要取同一号还需持久映射。",
+  "form": "解答要点",
+  "reference": "https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "全局递增",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Request(String client, String token) {}\n\n    static class Issuer {\n        private long last;\n        private final Map<Request, Long> replies = new HashMap<>();\n\n        synchronized long issue(Request request) {\n            Long old = replies.get(request);\n            if (old != null) return old;\n            last = Math.incrementExact(last);\n            replies.put(request, last);\n            return last;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var issuer = new Issuer();\n        while (in.hasNext()) {\n            Request request = new Request(in.next(), in.next());\n            long id = issuer.issue(request);\n            System.out.println(request.client() + \" \" + id);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "所有主机共用一个分配点",
+          "text": "输入多组“客户机 请求号”。这里用同步方法串行处理，线上可将发号与去重放在一个可靠的事务里。",
+          "picture": {
+            "caption": "所有主机共用一个分配点",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "上次编号",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已记录请求",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "识别第一次申请",
+          "text": "A 的请求 x 和 B 的请求 x 是不同申请，用客户机与请求号共同标识。",
+          "picture": {
+            "caption": "识别第一次申请",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "客户机",
+                "active": true
+              },
+              {
+                "value": "x",
+                "detail": "请求号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "先查是否已有应答",
+          "text": "第一次 A x 没有历史记录，允许推进计数器。",
+          "picture": {
+            "caption": "先查是否已有应答",
+            "cards": [
+              {
+                "value": "未命中",
+                "detail": "A x",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "上次编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "原子分配新编号",
+          "text": "A x 取得 1。B x 到达时只能从 1 继续，得到 2。",
+          "picture": {
+            "caption": "原子分配新编号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A x",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "B x",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "应答前记录申请",
+          "text": "线上需把编号及映射一起提交后才应答，避免响应丢失后重试又拿到新号。",
+          "picture": {
+            "caption": "应答前记录申请",
+            "cards": [
+              {
+                "value": "A x",
+                "detail": "编号 1",
+                "active": false
+              },
+              {
+                "value": "B x",
+                "detail": "编号 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "同请求只返回旧号",
+          "text": "A x 再次出现，直接返回原来的 1，计数器仍停在 2。",
+          "picture": {
+            "caption": "同请求只返回旧号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "重试结果",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "当前最大号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "核对顺序的含义",
+          "text": "A y 是第三份不同请求，取得 3。严格递增针对首次分配顺序，网络响应和重复查询都可能看到较小编号。",
+          "picture": {
+            "caption": "核对顺序的含义",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "新编号",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "不同请求",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A x B x A x A y\n",
+          "output": "A 1\nB 2\nA 1\nA 3\n"
+        },
+        {
+          "input": "K 1 K 1 K 1\n",
+          "output": "K 1\nK 1\nK 1\n"
+        },
+        {
+          "input": "B 9 A 9 B 10 A 10 B 9\n",
+          "output": "B 1\nA 2\nB 3\nA 4\nB 1\n"
+        }
+      ]
+    },
+    {
+      "language": "JAVA",
+      "variant": "批量领号段",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Source {\n        long next = 1, claims;\n\n        synchronized long reserve(long width) {\n            long start = next;\n            next = Math.addExact(next, width);\n            claims++;\n            return start;\n        }\n    }\n\n    static class Node {\n        long cursor, end;\n\n        synchronized long issue(Source source, long width) {\n            if (cursor == end) {\n                cursor = source.reserve(width);\n                end = cursor + width;\n            }\n            return cursor++;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long width = in.nextLong();\n        var source = new Source();\n        var nodes = new HashMap<String, Node>();\n        while (in.hasNext()) {\n            String name = in.next();\n            int count = in.nextInt();\n            if (count == 0) {\n                nodes.remove(name);\n                System.out.println(name + \" RESTART\");\n                continue;\n            }\n            var node = nodes.computeIfAbsent(name, k -> new Node());\n            long first = node.issue(source, width), last = first;\n            for (int i = 1; i < count; i++) last = node.issue(source, width);\n            System.out.println(name + \" \" + first + \" \" + last + \" \" + source.claims);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "先定每段大小",
+          "text": "输入正段长，随后每组为“节点 申请个数”，个数 0 表示该节点重启。第一组段长为 3。",
+          "picture": {
+            "caption": "先定每段大小",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "段长",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "首个可分编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "A 只向外发一个号",
+          "text": "第一批 A 需要一个号。本地没有可用段，先联系中心领一整段。",
+          "picture": {
+            "caption": "A 只向外发一个号",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "节点",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "本批需求",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "中心推进未分配起点",
+          "text": "中心把起点从 1 改到 4，A 独占 1、2、3。线上必须等新起点持久提交后才把这段交出去。",
+          "picture": {
+            "caption": "中心推进未分配起点",
+            "cards": [
+              {
+                "value": "1 至 3",
+                "detail": "A 的范围",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "下一起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "B 也要一段",
+          "text": "B 拿到从 4 到 6 的一段并发出 4。此时 A 仍有两个编号没有发出。",
+          "picture": {
+            "caption": "B 也要一段",
+            "cards": [
+              {
+                "value": "2、3",
+                "detail": "A 未用",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "B 本次发出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "本地分配无需再访问中心",
+          "text": "A 接着发出 2。注意它小于 B 刚发出的 4，所以跨节点的发放次序没有严格递增。",
+          "picture": {
+            "caption": "本地分配无需再访问中心",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A 当前发出",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "B 已发出",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "继续用完旧段",
+          "text": "A 本批还要一个号，继续得到 3。两台主机累计发出四个编号，只领了两段。",
+          "picture": {
+            "caption": "继续用完旧段",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "A 本批末号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "中心分配次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "B 重启时放弃余号",
+          "text": "B 丢弃 5 和 6。重启后向中心重新领段，从 7 发起，避免把可能已对外使用的号重新分配。",
+          "picture": {
+            "caption": "B 重启时放弃余号",
+            "cards": [
+              {
+                "value": "5、6",
+                "detail": "放弃",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "重新起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "核对中心访问次数",
+          "text": "每行列出节点、本批首号、末号、累计领段次数。A 的旧段耗尽，下一段从 10 开始，中心总计分配四段。",
+          "picture": {
+            "caption": "核对中心访问次数",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "A 新号",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "领段次数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 A 1 B 1 A 2 B 0 B 1 A 1\n",
+          "output": "A 1 1 1\nB 4 4 2\nA 2 3 2\nB RESTART\nB 7 7 3\nA 10 10 4\n"
+        },
+        {
+          "input": "1 A 2 B 1 A 1\n",
+          "output": "A 1 2 2\nB 3 3 3\nA 4 4 4\n"
+        },
+        {
+          "input": "1000 A 100001 B 999 A 999\n",
+          "output": "A 1 100001 101\nB 101001 101999 102\nA 100002 101000 102\n"
+        },
+        {
+          "input": "2 E 0 E 5 E 0 E 1\n",
+          "output": "E RESTART\nE 1 5 3\nE RESTART\nE 7 7 4\n"
+        }
+      ]
+    },
+    {
+      "language": "JAVA",
+      "variant": "雪花式编号",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Worker {\n        final int node;\n        long previous = -1;\n        int seq;\n\n        Worker(int node) { this.node = node; }\n\n        synchronized long issue(long ms) {\n            if (ms < previous) return -2;\n            if (ms != previous) {\n                previous = ms;\n                seq = 0;\n            } else if (seq == 4095) {\n                return -1;\n            } else {\n                seq++;\n            }\n            return (ms << 22) | ((long) node << 12) | seq;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var workers = new HashMap<Integer, Worker>();\n        while (in.hasNextLong()) {\n            long ms = in.nextLong();\n            int node = in.nextInt(), count = in.nextInt();\n            if (node < 0 || node >= 1024 || ms < 0 || ms >= (1L << 41) || count < 1) {\n                System.out.println(\"RANGE\");\n                continue;\n            }\n            Worker w = workers.computeIfAbsent(node, Worker::new);\n            long first = -1, last = -1;\n            String status = \"OK\";\n            int accepted = 0;\n            while (accepted < count) {\n                long id = w.issue(ms);\n                if (id < 0) {\n                    status = id == -1 ? \"WAIT\" : \"BACK\";\n                    break;\n                }\n                if (accepted == 0) first = id;\n                last = id;\n                accepted++;\n            }\n            System.out.println(status + \" \" + accepted + \" \" + first + \" \" + last);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 30,
+          "title": "逐批给出时间和需求",
+          "text": "输入多组“相对毫秒 节点号 申请个数”。第一组在第 1 毫秒，让节点 1 一次发两个号。",
+          "picture": {
+            "caption": "逐批给出时间和需求",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "相对毫秒",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "节点",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "需求",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "先检查位宽",
+          "text": "保留最高符号位，随后 41 位给时间、10 位给节点、12 位给序号。越界时直接返回 RANGE，防止位域重叠。",
+          "picture": {
+            "caption": "先检查位宽",
+            "cards": [
+              {
+                "value": "41",
+                "detail": "时间位",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "节点位",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "序号位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "新毫秒从零开始",
+          "text": "节点 1 的上一毫秒初值为 -1，第一次发号进入新毫秒，序号重置为 0。",
+          "picture": {
+            "caption": "新毫秒从零开始",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前毫秒",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "序号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "将三部分组合",
+          "text": "时间左移 22 位贡献 4194304，节点 1 左移 12 位贡献 4096，序号 0，合计 4198400。",
+          "picture": {
+            "caption": "将三部分组合",
+            "cards": [
+              {
+                "value": "4194304",
+                "detail": "时间部分",
+                "active": false
+              },
+              {
+                "value": "4096",
+                "detail": "节点部分",
+                "active": false
+              },
+              {
+                "value": "4198400",
+                "detail": "编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "同一毫秒只推进序号",
+          "text": "仍是第 1 毫秒、节点 1，第二次请求只把序号从 0 变为 1。",
+          "picture": {
+            "caption": "同一毫秒只推进序号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "序号",
+                "active": true
+              },
+              {
+                "value": "4198401",
+                "detail": "编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "不同节点持有独立状态",
+          "text": "第二批是节点 0，它可以使用序号 0，组合后的编号为 4194304，小于此前发出的编号。",
+          "picture": {
+            "caption": "不同节点持有独立状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "节点号",
+                "active": true
+              },
+              {
+                "value": "4194304",
+                "detail": "编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "数清第三批还能发多少",
+          "text": "节点 1 的序号 0 和 1 已用。从 2 到 4095 共 4094 个号，第三批申请 4095 个。",
+          "picture": {
+            "caption": "数清第三批还能发多少",
+            "cards": [
+              {
+                "value": "4095",
+                "detail": "需求",
+                "active": false
+              },
+              {
+                "value": "4094",
+                "detail": "可发",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "待重试",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "同毫秒序号已满",
+          "text": "下一个号不能把序号绕回 0。立即返回 WAIT，调用方等下一毫秒只重试尚未获得的数量。",
+          "picture": {
+            "caption": "同毫秒序号已满",
+            "cards": [
+              {
+                "value": "4095",
+                "detail": "最大序号",
+                "active": true
+              },
+              {
+                "value": "WAIT",
+                "detail": "本批状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "时钟回退也要拒绝",
+          "text": "节点 1 又看到了第 0 毫秒，早于已发号的时刻。BACK 表示本批不再发号，两个编号位置用 -1 占位。",
+          "picture": {
+            "caption": "时钟回退也要拒绝",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已发到",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "回退时刻",
+                "active": true
+              },
+              {
+                "value": "BACK",
+                "detail": "拒绝",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "正常向前后恢复",
+          "text": "最后一批时间变成 2，序号可安全重置。输出依次是状态、已发个数、本批首号和末号。",
+          "picture": {
+            "caption": "正常向前后恢复",
+            "cards": [
+              {
+                "value": "OK",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已发",
+                "active": false
+              },
+              {
+                "value": "8392704",
+                "detail": "首号与末号",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 1 2  1 0 1  1 1 4095  0 1 1  2 1 1\n",
+          "output": "OK 2 4198400 4198401\nOK 1 4194304 4194304\nWAIT 4094 4198402 4202495\nBACK 0 -1 -1\nOK 1 8392704 8392704\n"
+        },
+        {
+          "input": "0 0 1  0 0 4095  0 0 1  1 0 1\n",
+          "output": "OK 1 0 0\nOK 4095 1 4095\nWAIT 0 -1 -1\nOK 1 4194304 4194304\n"
+        },
+        {
+          "input": "2199023255551 1023 4096 2199023255552 0 1\n",
+          "output": "OK 4096 9223372036854771712 9223372036854775807\nRANGE\n"
+        },
+        {
+          "input": "1 1024 1  -1 0 1  1 -1 1  1 0 0\n",
+          "output": "RANGE\nRANGE\nRANGE\nRANGE\n"
+        },
+        {
+          "input": "5 7 1  4 7 1  5 7 1  6 7 1\n",
+          "output": "OK 1 21000192 21000192\nBACK 0 -1 -1\nOK 1 21000193 21000193\nOK 1 25194496 25194496\n"
+        }
+      ]
+    }
+  ]
+}

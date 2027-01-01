@@ -1,0 +1,272 @@
+{
+  "prompt": "预计存入十万个不同编号，位图只有八十万位。每个编号映射到十二处是否一定比映射到六处更准？如果额外空间充足，优先增加位数还是继续增加映射次数？实际线上怎样验证这个选择？",
+  "idea": "假设 n 个不同编号，每个编号的 k 次定位独立均匀，位图长 m。一位始终没被选中概率为 (1 - 1/m) 的 kn 次方。位图较大时近似为 exp(-kn/m)。再把查询位置视为独立，未插入编号全部命中的概率约为 (1 - exp(-kn/m)) 的 k 次方。",
+  "proof": "增加 k 会增加每次查询需同时满足的条件，也会更快填满位图。固定 m 和 n，理想连续最优值约为 (m/n) 乘 ln(2)。程序枚举可选整数，直接比较未舍入的概率。若目标仍达不到，就增加 m、减少每张表实际承载的不同编号数，或从有效记录重建。",
+  "complexity": "每种容量评估 32 个候选，时间与额外空间均为常数，不实际分配位图。线上应在已确认不属于集合的查询中统计误命中的比例，区分碰撞和过滤器更新延迟。查询本身不会把位图填满，但大量查询会放大额外回源量，仍需保护后端。Redis 自动扩展可用 BF.RESERVE 配置，多个子过滤器要另外考虑。",
+  "boundary": "输入不同编号数 n、原位数、当前映射次数、调整后位数。1 ≤ n ≤ 10 亿，位数在 n 至 32n 之间且调整后不小于原位数，k 为 1 至 32。先输出当前模型每百万次未录入查询的预计误命中数，再分别输出两种容量下的最优整数 k 和预计误命中数。四舍五入后为零仍可能误判。小位图时近似偏差尤其明显。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/bf.reserve/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static double rate(long n, long m, int k) {\n        double occupied = -StrictMath.expm1(-(double) k * n / m);\n        return StrictMath.pow(occupied, k);\n    }\n\n    static long ppm(double probability) {\n        return Math.round(probability * 1_000_000);\n    }\n\n    static void choose(long n, long m) {\n        int best = 1;\n        double lowest = rate(n, m, best);\n        for (int k = 2; k <= 32; k++) {\n            double p = rate(n, m, k);\n            if (p < lowest) {\n                best = k;\n                lowest = p;\n            }\n        }\n        System.out.println(best + \" \" + ppm(lowest));\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long n = in.nextLong(), bits = in.nextLong();\n        int current = in.nextInt();\n        long expanded = in.nextLong();\n        double initial = rate(n, bits, current);\n        System.out.println(ppm(initial));\n        choose(n, bits);\n        choose(n, expanded);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 28,
+          "title": "计算平均每个编号能分几位",
+          "text": "十万个不同编号共享八十万位，平均每个编号八位。",
+          "picture": {
+            "caption": "计算平均每个编号能分几位",
+            "cards": [
+              {
+                "value": "100000",
+                "detail": "编号数",
+                "active": true
+              },
+              {
+                "value": "800000",
+                "detail": "位数",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "位每项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "设定对照方案",
+          "text": "当前每项定位十二次。另一个方案把位数增加到一百六十万，编号数量保持不变。",
+          "picture": {
+            "caption": "设定对照方案",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "当前次数",
+                "active": false
+              },
+              {
+                "value": "1600000",
+                "detail": "新位数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "估计现有配置",
+          "text": "初始方案对每个未录入编号检查十二个位置。",
+          "picture": {
+            "caption": "估计现有配置",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "映射次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "估计已有多少位置为一",
+          "text": "每位平均承受一点五次定位，约百分之七十七点七的位已经置一。",
+          "picture": {
+            "caption": "估计已有多少位置为一",
+            "cards": [
+              {
+                "value": "0.7769",
+                "detail": "置一比例",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "计算全部命中的概率",
+          "text": "将置一比例取十二次方，得到约百分之四点八三的假阳性概率。",
+          "picture": {
+            "caption": "计算全部命中的概率",
+            "cards": [
+              {
+                "value": "0.048326",
+                "detail": "估计概率",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "换算成可理解的请求量",
+          "text": "一百万次真正不存在的查询，预计有四万八千三百二十六次需要额外核验。",
+          "picture": {
+            "caption": "换算成可理解的请求量",
+            "cards": [
+              {
+                "value": "48326",
+                "detail": "误命中数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "按原容量重新选次数",
+          "text": "理想连续值约为五点五五。依次比较一至三十二次的模型结果。",
+          "picture": {
+            "caption": "按原容量重新选次数",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "位每项",
+                "active": true
+              },
+              {
+                "value": "5.55",
+                "detail": "连续值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "比较相邻整数",
+          "text": "五次时每百万约误命中两万一千六百七十九次，六次时更少。",
+          "picture": {
+            "caption": "比较相邻整数",
+            "cards": [
+              {
+                "value": "21679",
+                "detail": "五次",
+                "active": false
+              },
+              {
+                "value": "21577",
+                "detail": "六次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "保存当前更优值",
+          "text": "第六次成为最佳。到了七次，误命中数反升到两万二千九百三十，保留六次。",
+          "picture": {
+            "caption": "保存当前更优值",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "最佳次数",
+                "active": true
+              },
+              {
+                "value": "22930",
+                "detail": "七次误判",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "输出原容量方案",
+          "text": "仅将映射次数从十二调低至六，预计假阳性就降为约百分之二点一六。",
+          "picture": {
+            "caption": "输出原容量方案",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "次数",
+                "active": true
+              },
+              {
+                "value": "21577",
+                "detail": "误命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "换成更大的位图",
+          "text": "每项预算增加到十六位，新最优次数也要重新计算，不能照搬原来六次。",
+          "picture": {
+            "caption": "换成更大的位图",
+            "cards": [
+              {
+                "value": "16",
+                "detail": "位每项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "观察空间带来的变化",
+          "text": "最佳值变为十一次，每百万预计四百五十九次误命中。若要更换现有位数或映射规则，要从原集合重建。",
+          "picture": {
+            "caption": "观察空间带来的变化",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "次数",
+                "active": true
+              },
+              {
+                "value": "459",
+                "detail": "误命中",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "100000 800000 12 1600000\n",
+          "output": "48326\n6 21577\n11 459\n"
+        },
+        {
+          "input": "100000 800000 1 1600000\n",
+          "output": "117503\n6 21577\n11 459\n"
+        },
+        {
+          "input": "1 1 1 2\n",
+          "output": "632121\n1 632121\n1 393469\n"
+        },
+        {
+          "input": "1000 10000 7 10000\n",
+          "output": "8194\n7 8194\n7 8194\n"
+        },
+        {
+          "input": "100 1600 1 3200\n",
+          "output": "60587\n11 459\n22 0\n"
+        },
+        {
+          "input": "1000000000 12000000000 3 24000000000\n",
+          "output": "10823\n8 3142\n17 10\n"
+        },
+        {
+          "input": "10 30 3 60\n",
+          "output": "252580\n2 236763\n4 56057\n"
+        },
+        {
+          "input": "100000000 1000000000 20 2000000000\n",
+          "output": "54570\n7 8194\n14 67\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,344 @@
+{
+  "prompt": "要把列表每一行的宽度调整为参照栏的宽度。为什么循环中反复读取参照栏的 offsetWidth 会卡顿？缓存读数能不能改变最终布局？减少重排会让重绘次数同步下降吗？",
+  "idea": "重排重新计算几何位置和尺寸。重绘更新受影响区域的绘制内容。改宽度可能影响相邻元素，改文字颜色通常只需重新绘制。浏览器能推迟和合并更新，但写入样式后立即读取依赖最新布局的几何属性，可能迫使浏览器在脚本执行中同步布局。",
+  "proof": "若参照宽度不受行宽改变影响，先读取一次再批量写入即可。若写入会改变参照栏，例如引发滚动条或影响父级自适应尺寸，缓存旧读数就可能改变语义。应先明确目标几何关系，能交给 CSS 布局完成的尽量交给浏览器。",
+  "complexity": "动画优先考虑不影响周围排版的 transform 或 opacity，符合分层条件时可能只需合成。确实要让其他元素重新排版时不能直接用平移替代。合并同一帧的更新，缩小受影响区域，用性能面板检查强制布局与绘制范围。把交错读写原样搬进 requestAnimationFrame 仍有风险。",
+  "boundary": "Java 输入固定参照宽度、行数和各行原宽度，均为正整数。假定初始布局有效，改动任一行会使后一次几何读取需要重新布局。若最后还有未处理变化，则在帧末统一布局。输出前两数为交错方案的同步次数与帧末次数，后两数为批量方案相应次数。真实浏览器可局部优化，这些次数只描述模型，不能推算实际绘制次数或耗时。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Page {\n        final int reference;\n        final int[] rows;\n        int sync, frame;\n        boolean dirty;\n        Page(int ref, int[] initial) {\n            reference = ref;\n            rows = initial.clone();\n        }\n        int measure() {\n            if (dirty) {\n                sync++;\n                dirty = false;\n            }\n            return reference;\n        }\n        void setWidth(int row, int width) {\n            if (rows[row] == width) return;\n            rows[row] = width;\n            dirty = true;\n        }\n        void finishFrame() {\n            if (dirty) frame++;\n            dirty = false;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int ref = in.nextInt(), n = in.nextInt();\n        int[] initial = new int[n];\n        for (int i = 0; i < n; i++) initial[i] = in.nextInt();\n        Page each = new Page(ref, initial);\n        Page batch = new Page(ref, initial);\n        for (int i = 0; i < n; i++) {\n            int width = each.measure();\n            each.setWidth(i, width);\n        }\n        each.finishFrame();\n        int cached = batch.measure();\n        for (int i = 0; i < n; i++) batch.setWidth(i, cached);\n        batch.finishFrame();\n        if (!Arrays.equals(each.rows, batch.rows))\n            throw new IllegalStateException(\"widths differ\");\n        System.out.println(each.sync + \" \" + each.frame + \" \"\n            + batch.sync + \" \" + batch.frame);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 35,
+          "title": "确认目标",
+          "text": "参照栏宽 120，四行原宽分别是 60、120、90、140。",
+          "picture": {
+            "caption": "全部对齐到 120",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "行一",
+                "active": true
+              },
+              {
+                "value": "120",
+                "detail": "行二",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "行三",
+                "active": true
+              },
+              {
+                "value": "140",
+                "detail": "行四",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "复制初始状态",
+          "text": "两份页面分别维护行宽和失效标记，第一种方案的修改不会影响第二种。",
+          "picture": {
+            "caption": "两份初始布局",
+            "cards": [
+              {
+                "value": "有效",
+                "detail": "交错",
+                "active": true
+              },
+              {
+                "value": "有效",
+                "detail": "批量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "首次读宽度",
+          "text": "布局原本有效，读取参照栏得到 120，无须同步布局。",
+          "picture": {
+            "caption": "读取现有几何值",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "参照栏",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "同步次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "改变第一行",
+          "text": "第一行从 60 改到 120，模型标记布局已经失效，暂时不重算。",
+          "picture": {
+            "caption": "等待重新布局",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "原宽",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "新宽",
+                "active": true
+              },
+              {
+                "value": "失效",
+                "detail": "布局",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第二次读取",
+          "text": "第二轮需要最新几何值，发现布局失效，先同步重算一次。",
+          "picture": {
+            "caption": "第一次同步布局",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "同步次数",
+                "active": true
+              },
+              {
+                "value": "有效",
+                "detail": "布局",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "跳过相等写入",
+          "text": "第二行已经是 120，未产生变化。第三轮读取可以直接复用现有布局。",
+          "picture": {
+            "caption": "不使布局失效",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "行二",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "同步次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "再次同步",
+          "text": "第三行从 90 改为 120。第四轮读取前再重算一次，随后将第四行改为 120。",
+          "picture": {
+            "caption": "第二次同步布局",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "行三原宽",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "同步次数",
+                "active": true
+              },
+              {
+                "value": "140",
+                "detail": "行四原宽",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "处理帧末更新",
+          "text": "第四行写入后没有继续读取，帧末还有一次待完成的布局。",
+          "picture": {
+            "caption": "交错方案结束",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "同步",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "帧末",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "只读一次",
+          "text": "从未修改的第二份页面取参照栏宽度。缓存这个在本次更新中保持不变的值。",
+          "picture": {
+            "caption": "先完成测量",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "缓存",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "同步",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "连续改行宽",
+          "text": "对四行循环写入，需要变化的三行都不再触发中途读取。",
+          "picture": {
+            "caption": "三行变更待合并",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "实际修改",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "额外读取",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "合并到帧末",
+          "text": "只需在帧末处理一次失效布局。",
+          "picture": {
+            "caption": "批量方案结束",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "同步",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "帧末",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "核对布局结果",
+          "text": "两份数组每一行都为 120。比较成本之前先确认行为一致。",
+          "picture": {
+            "caption": "行宽相同",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "行一",
+                "active": true
+              },
+              {
+                "value": "120",
+                "detail": "行二",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "行三",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "行四",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "比较两组次数",
+          "text": "中途同步布局从两次降为零。帧末各有一次，这个实验没有计量真正的像素绘制。",
+          "picture": {
+            "caption": "只比较布局",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "交错同步",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "交错帧末",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "批量同步",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "批量帧末",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "120 4 60 120 90 140\n",
+          "output": "2 1 0 1\n"
+        },
+        {
+          "input": "120 4 120 120 120 120\n",
+          "output": "0 0 0 0\n"
+        },
+        {
+          "input": "120 4 90 90 90 90\n",
+          "output": "3 1 0 1\n"
+        },
+        {
+          "input": "120 2 60 120\n",
+          "output": "1 0 0 1\n"
+        },
+        {
+          "input": "120 1 60\n",
+          "output": "0 1 0 1\n"
+        },
+        {
+          "input": "120 3 120 90 120\n",
+          "output": "1 0 0 1\n"
+        }
+      ]
+    }
+  ]
+}

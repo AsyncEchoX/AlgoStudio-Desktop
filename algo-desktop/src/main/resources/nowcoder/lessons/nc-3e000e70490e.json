@@ -1,0 +1,241 @@
+{
+  "prompt": "执行一次普通的 java 命令后，JVM 在哪里运行？每创建一个 Thread 都会启动新进程吗？输入 0 到 8 的线程数 n。每个工作线程记录进程号、Java 线程对象和局部计算结果。在主线程依次汇总，输出属于主进程的工作线程数、不同的工作线程数与累加值。",
+  "idea": "操作系统进程提供地址空间及资源，JVM 是在进程中执行 Java 程序的运行时。常规启动会在该进程中运行主线程，还可能有垃圾回收、编译等内部线程。工作线程各有自己的栈，却能共享堆上的对象。本例为每个线程分配独立槽位，在全部启动后再等待完成。",
+  "proof": "主线程和工作线程分别调用 ProcessHandle.current() 取得运行它们的进程。记录的 PID 应该相同。Java 线程有不同的身份，线程 i 在自己的局部变量里算 i+1 并写入共享数组第 i 格。成功 join 后，主线程能看见被等待线程结束前的写入，总和应为 n(n+1)/2。",
+  "complexity": "记录、启动与汇总按线程数做 O(n) 次操作，示例持有 O(n) 个对象引用和记录。实际调度耗时、线程栈等由运行时和操作系统决定。",
+  "boundary": "这里只统计明确创建的线程，不能将 n 当成 JVM 或系统的总线程数。嵌入式运行时、不同启动器等场景的进程组织可能不同。线程共享内存不保证并发写入自动安全。这里无共享槽位的竞争，主线程在 join 完成后才读。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ProcessHandle.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Seen(long pid, Thread owner, int value) {}\n\n    public static void main(String[] args) throws Exception {\n        int n = new Scanner(System.in).nextInt();\n        long pid = ProcessHandle.current().pid();\n        Thread[] workers = new Thread[n];\n        Seen[] slots = new Seen[n];\n        for (int i = 0; i < n; i++) {\n            int index = i;\n            workers[i] = Thread.ofPlatform().unstarted(() -> {\n                int value = index + 1;\n                slots[index] = new Seen(ProcessHandle.current().pid(),\n                        Thread.currentThread(), value);\n            });\n        }\n        for (Thread worker : workers) worker.start();\n        for (Thread worker : workers) worker.join();\n        Set<Thread> threads = new HashSet<>();\n        int same = 0, total = 0;\n        for (Seen s : slots) {\n            if (pid == s.pid()) same++;\n            threads.add(s.owner());\n            total += s.value();\n        }\n        System.out.println(same + \" \" + threads.size() + \" \" + total);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "读取主进程号",
+          "text": "输入 3。本次运行的进程号记为 P，实际数字每次可能变化。",
+          "picture": {
+            "caption": "读取主进程号",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "当前进程",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "工作线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "在堆上分配数组",
+          "text": "三个槽位会被三个线程共享，每个线程只写自己的位置。",
+          "picture": {
+            "caption": "在堆上分配数组",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "槽 0",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "槽 1",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "槽 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "启动工作线程",
+          "text": "这里只创建工作线程，没有启动另一个 Java 程序。",
+          "picture": {
+            "caption": "启动工作线程",
+            "cards": [
+              {
+                "value": "T0",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "T1",
+                "detail": "线程",
+                "active": false
+              },
+              {
+                "value": "T2",
+                "detail": "线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "观察其中一条执行路径",
+          "text": "以 T1 为例，局部变量 index 对应 1，计算结果为 2。其他线程可先完成。",
+          "picture": {
+            "caption": "观察其中一条执行路径",
+            "cards": [
+              {
+                "value": "T1",
+                "detail": "当前线程",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "局部结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "写入自己的槽位",
+          "text": "线程 T1 记录自己的进程号、线程对象与数值。",
+          "picture": {
+            "caption": "写入自己的槽位",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "进程",
+                "active": false
+              },
+              {
+                "value": "T1",
+                "detail": "线程",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "槽 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "等待完成",
+          "text": "只有所有 join 都返回后才开始汇总，不依赖线程的完成顺序。",
+          "picture": {
+            "caption": "等待完成",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "槽 0",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "槽 1",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "槽 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "比较进程号",
+          "text": "三个线程的记录都与主进程号相同。",
+          "picture": {
+            "caption": "比较进程号",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "主进程",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "同进程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "区分局部计算和共享输出",
+          "text": "三个不同的线程对象分别贡献了 1、2、3。",
+          "picture": {
+            "caption": "区分局部计算和共享输出",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "线程数",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "给出观察结果",
+          "text": "即使没有打印系统分配的标识，也能验证这些关系。",
+          "picture": {
+            "caption": "给出观察结果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "同进程",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "不同线程",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "和",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n",
+          "output": "3 3 6\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 0 0\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1 1 1\n"
+        },
+        {
+          "input": "8\n",
+          "output": "8 8 36\n"
+        }
+      ]
+    }
+  ]
+}

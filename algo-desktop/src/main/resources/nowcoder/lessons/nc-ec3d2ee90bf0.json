@@ -1,0 +1,280 @@
+{
+  "prompt": "一个有八个分区的主题已有八名消费者。第九名加入同一消费组，会不会触发重平衡？一定会有分区换人吗？消费者突然退出时怎样接手？",
+  "idea": "常规消费组使用订阅和自动分配时，新成员加入、成员退出或会话失效、订阅分区变化都可能引发分配调整。成员集合改变和某个分区实际换人是两件事。多出的成员可能仍然空闲，具体看协议、订阅范围和分配器。",
+  "proof": "经典协议可以用全量撤销再分配，也有协作式策略减少撤销。Kafka 4.0 起正式提供的 Consumer 协议使用服务端分配与增量协调，避免全组同步屏障。正常撤销时停止向相关分区派发新任务，妥善处理在途工作并提交连续完成进度。已丢失所有权时不可假设还能提交旧进度。",
+  "complexity": "按故障恢复目标配置会话与轮询时限，控制单次 poll 的工作量，监控重平衡频次、处理耗时和重复消费。静态成员标识有助于减少短暂重启造成的变动，但标识必须唯一，超时过长会拖慢真正故障的接管。恢复时从已提交进度继续，业务结果仍需幂等。",
+  "boundary": "Java 假设同一主题、相同订阅、成员顺序稳定，模拟轮流分配。输入分区数、原成员数、add 或 leave。增加时把新成员放末尾，减少时由最后一名退出。每个字符串的第一个字符表示分区 0 的成员。仅计算新旧归属有何不同，不模拟实际协议耗时或默认分配器。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/42/operations/consumer-rebalance-protocol/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String allocate(int count, int members) {\n        var owners = new StringBuilder();\n        for (int i = 0; i < count; i++) owners.append((char) ('A' + i % members));\n        return owners.toString();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int partitions = in.nextInt(), before = in.nextInt();\n        String action = in.next();\n        int after = switch (action) {\n            case \"add\" -> before + 1;\n            case \"leave\" -> before - 1;\n            default -> throw new IllegalArgumentException();\n        };\n        if (partitions < 1 || partitions > 12 || before < 1 || before > 12\n                || after < 1 || after > 13) throw new IllegalArgumentException();\n        String oldOwners = allocate(partitions, before);\n        String newOwners = allocate(partitions, after);\n        int moved = 0;\n        Set<Character> active = new HashSet<>();\n        for (int p = 0; p < partitions; p++) {\n            char owner = newOwners.charAt(p);\n            if (oldOwners.charAt(p) != owner) moved++;\n            active.add(owner);\n        }\n        int idle = after - active.size();\n        System.out.println(oldOwners + \" \" + newOwners);\n        System.out.println(moved + \" \" + idle);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "给四个分区增派一名成员",
+          "text": "输入 4 2 add。原成员为 A、B，按分区编号从小到大轮流分配。",
+          "picture": {
+            "caption": "原有资源",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "分区",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "成员",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "更新成员集合",
+          "text": "新成员 C 排在 B 后面，组内现在有三人。",
+          "picture": {
+            "caption": "新成员",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "新加入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "还原加入前的分配",
+          "text": "两人轮流取分区，原分配为 ABAB。A 负责 0、2，B 负责 1、3。",
+          "picture": {
+            "caption": "旧归属",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "分区 0",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "分区 1",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "分区 2",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "分区 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "计算三人轮流分配",
+          "text": "新分配为 ABCA，分区 2 给 C，分区 3 又轮到 A。",
+          "picture": {
+            "caption": "新归属",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "分区 0",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "分区 1",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "分区 2",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "分区 3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "从分区零开始比较",
+          "text": "对同一个分区比较其前后归属，不能仅比较每个人拿了几个分区。",
+          "picture": {
+            "caption": "第一项",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "新持有者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "排除没有换人的分区",
+          "text": "分区 0 仍归 A，分区 1 仍归 B，两者都不计入实际迁移数。",
+          "picture": {
+            "caption": "保持不变",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "仍归 A",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "仍归 B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "找出真正发生交接的位置",
+          "text": "分区 2 从 A 交给 C，分区 3 从 B 交给 A，总共两处变化。",
+          "picture": {
+            "caption": "归属变化",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A 到 C",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "B 到 A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "汇总实际有分区的成员",
+          "text": "按成员去重。A 拿到两个分区但仍然只算一个工作成员。",
+          "picture": {
+            "caption": "活跃成员",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "两区",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "一区",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "一区",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "计算空闲数",
+          "text": "三名成员都拥有分区，空闲数为零。",
+          "picture": {
+            "caption": "空闲成员",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "名",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "并排核查分配",
+          "text": "第一行输出 ABAB ABCA。同一位置的字符不同代表该分区变更了归属。",
+          "picture": {
+            "caption": "从旧到新",
+            "cards": [
+              {
+                "value": "ABAB",
+                "detail": "原分配",
+                "active": false
+              },
+              {
+                "value": "ABCA",
+                "detail": "新分配",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "将第九名加入八分区的组",
+          "text": "本例末行输出 2 0。改成 8 8 add 时末行是 0 1，成员变化仍要协调，但在此排序下无分区换人。",
+          "picture": {
+            "caption": "交接与空闲",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "换人分区",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "空闲",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 2 add\n",
+          "output": "ABAB ABCA\n2 0\n"
+        },
+        {
+          "input": "8 8 add\n",
+          "output": "ABCDEFGH ABCDEFGH\n0 1\n"
+        },
+        {
+          "input": "4 2 leave\n",
+          "output": "ABAB AAAA\n2 0\n"
+        },
+        {
+          "input": "5 3 leave\n",
+          "output": "ABCAB ABABA\n3 0\n"
+        },
+        {
+          "input": "2 4 leave\n",
+          "output": "AB AB\n0 1\n"
+        }
+      ]
+    }
+  ]
+}

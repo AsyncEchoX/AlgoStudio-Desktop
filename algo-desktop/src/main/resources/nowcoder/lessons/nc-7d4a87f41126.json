@@ -1,0 +1,200 @@
+{
+  "prompt": "输入一串非空整数，固定最后一项为基准。第一行输出严格小于基准的项数、与基准相等的项数、大于基准的项数。第二行比较只固定一个基准的双路划分与整组跳过等值区的三路划分，分别留下的最大子问题长度是多少。",
+  "idea": "若每次选择的基准都把规模 m 分成 0 和 m−1，快排会不断扫描几乎相同的范围，总时间达到 O(n²)。固定端点时，有序输入尤其容易遇到这种情况。大量重复值也会使只划出一个等值项的写法反复处理相等元素。",
+  "proof": "三路划分维护四段，依次是小于、等于、尚未检查、大于基准。小值交换到左段后继续，大值交换到右段后要重新检查换回来的值。未知段缩空时，等值区整体就位，无须再排。",
+  "complexity": "三路划分在全部相等时只需一次 O(n) 扫描。对互异数据仍要优化基准选择，例如随机选择能降低持续极端划分的概率。需要最坏 O(n log n) 保证时，可在分区深度超出预算后对剩余区间改用堆排序。",
+  "boundary": "示例只比较同一轮划分，方便隔离重复值的影响。双路规则是小于基准的全留左侧，其余 n−1 个候选中大于或等于基准的放右侧。输入至多十万个数。三路扫描额外空间 O(1)，不计输入数组。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static void swap(int[] a, int i, int j) {\n        int tmp = a[i]; a[i] = a[j]; a[j] = tmp;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int[] a = in.tokens().mapToInt(Integer::parseInt).toArray();\n        int pivot = a[a.length - 1];\n        int lt = 0, i = 0, gt = a.length;\n        while (i < gt) {\n            if (a[i] < pivot) {\n                swap(a, lt++, i++);\n            } else if (a[i] > pivot) {\n                swap(a, i, --gt);\n            } else {\n                i++;\n            }\n        }\n        int equal = gt - lt, greater = a.length - gt;\n        int two = Math.max(lt, equal - 1 + greater);\n        int three = Math.max(lt, greater);\n        System.out.println(lt + \" \" + equal + \" \" + greater);\n        System.out.println(two + \" \" + three);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "选定公共基准",
+          "text": "数组是 4、2、1、2、2，末项 2 作为基准。",
+          "picture": {
+            "caption": "选定公共基准",
+            "cards": [
+              {
+                "value": "基准",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "初始化边界",
+          "text": "全部五项尚未检查，右边界使用开区间。",
+          "picture": {
+            "caption": "初始化边界",
+            "cards": [
+              {
+                "value": "左界",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "扫描",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "右界",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "先处理大值",
+          "text": "4 与末尾的 2 交换，右边界退到 4，扫描指针留在 0。",
+          "picture": {
+            "caption": "先处理大值",
+            "cards": [
+              {
+                "value": "数组",
+                "detail": "2 2 1 2 4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "接收两个等值项",
+          "text": "连续两个 2 直接扩展等值段，扫描下标变为 2。",
+          "picture": {
+            "caption": "接收两个等值项",
+            "cards": [
+              {
+                "value": "等值",
+                "detail": "2 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "把 1 换到左段",
+          "text": "1 与第一个 2 交换，小值段长度变为 1。",
+          "picture": {
+            "caption": "把 1 换到左段",
+            "cards": [
+              {
+                "value": "数组",
+                "detail": "1 2 2 2 4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "得出三段大小",
+          "text": "最后一个待查值也是 2。小于、等于、大于的数量依次是 1、3、1。",
+          "picture": {
+            "caption": "得出三段大小",
+            "cards": [
+              {
+                "value": "小于",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "等于",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "大于",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "按双路规则估算",
+          "text": "只固定一个 2，右段还保留两个 2 和一个 4。",
+          "picture": {
+            "caption": "按双路规则估算",
+            "cards": [
+              {
+                "value": "最大长度",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "排除整段相等项",
+          "text": "左边只剩 1，右边只剩 4。",
+          "picture": {
+            "caption": "排除整段相等项",
+            "cards": [
+              {
+                "value": "最大长度",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "核对收益",
+          "text": "这轮把最大子问题从 3 项缩到 1 项。",
+          "picture": {
+            "caption": "核对收益",
+            "cards": [
+              {
+                "value": "双路",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "三路",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 2 1 2 2\n",
+          "output": "1 3 1\n3 1\n"
+        },
+        {
+          "input": "7\n",
+          "output": "0 1 0\n0 0\n"
+        },
+        {
+          "input": "2 2 2 2\n",
+          "output": "0 4 0\n3 0\n"
+        },
+        {
+          "input": "1 2 3 4\n",
+          "output": "3 1 0\n3 3\n"
+        },
+        {
+          "input": "3 2 1\n",
+          "output": "0 1 2\n2 2\n"
+        }
+      ]
+    }
+  ]
+}

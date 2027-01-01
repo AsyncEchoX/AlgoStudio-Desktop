@@ -1,0 +1,187 @@
+{
+  "prompt": "C++ 的 vector 和 list 都在下标 i 前插入 99。原来指向该元素的 list 迭代器还能用吗？vector 的旧下标又会读到什么？输入 0 到 3 的整数，在 Java 中用数组与显式节点观察。",
+  "idea": "vector 把元素连续存放，下标访问 O(1)。在中间插入，即使容量足够，插入位置和后面的元素也要移动。list 通过节点链接保存顺序，找到插入位置后接入一个新节点为 O(1)。",
+  "proof": "先把 list 的迭代器移动到旧的第 i 项，插入发生在它之前。list 的旧迭代器仍指向原元素。vector 在插入后重新用旧下标读取，得到新元素，原元素已移到 i + 1。",
+  "complexity": "输入序列固定为 10、20、30、40。示例从 list 头部前进 i 步，同时报告 vector 需要移动的后缀长度。随机访问和连续遍历通常偏向 vector。持有稳定迭代器且频繁局部增删时再考虑 list。",
+  "boundary": "Java 模型以节点引用表示 C++ list 的稳定迭代器，没有直接使用 Java LinkedList 的快速失败迭代器。C++ vector 即使容量足够，插入点及之后的迭代器也会失效。发生重分配时所有旧元素的迭代器、指针和引用都失效。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/vector.modifiers",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Node {\n        final int value;\n        Node next;\n        Node(int value, Node next) { this.value = value; this.next = next; }\n    }\n\n    public static void main(String[] args) {\n        int i = new Scanner(System.in).nextInt();\n        int[] data = {10, 20, 30, 40, 0};\n        int size = 4;\n        Node sentinel = new Node(0, null);\n        for (int k = size - 1; k >= 0; k--) {\n            sentinel.next = new Node(data[k], sentinel.next);\n        }\n\n        Node previous = sentinel;\n        for (int step = 0; step < i; step++) previous = previous.next;\n        Node old = previous.next;\n        System.out.println(\"steps \" + i + \" shifts \" + (size - i));\n        previous.next = new Node(99, old);\n        System.arraycopy(data, i, data, i + 1, size - i);\n        data[i] = 99;\n        size++;\n        System.out.println(old.value + \" \" + data[i] + \" \" + data[i + 1]);\n        Node cursor = sentinel.next;\n        boolean same = true;\n        for (int value : data) {\n            if (cursor == null || cursor.value != value) {\n                same = false;\n                break;\n            }\n            cursor = cursor.next;\n        }\n        System.out.println(same && cursor == null);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "消除容量不足的影响",
+          "text": "输入下标 2。初始有四个数，提前为第五个数预留空间。",
+          "picture": {
+            "caption": "容量足够仍要右移",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "元素数",
+                "active": false
+              },
+              {
+                "value": "至少 5",
+                "detail": "容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "找到旧目标",
+          "text": "沿链走两步，保存 30 所在节点的引用 old，模拟 C++ list 的迭代器。",
+          "picture": {
+            "caption": "迭代器固定到一个元素",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "一步",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "两步",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "数一数需要做的工作",
+          "text": "链表从头定位走两步，数组要给 30 与 40 腾位置，搬移两个元素。",
+          "picture": {
+            "caption": "只计算定位与后缀移动",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "链表走步",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "数组右移",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "在旧节点前接入",
+          "text": "链表加入 99，原节点引用仍指向 30，前驱变成了新节点。",
+          "picture": {
+            "caption": "原有元素保持有效",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "前段",
+                "active": false
+              },
+              {
+                "value": "99",
+                "detail": "新节点",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "旧目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "数组向右移动",
+          "text": "数组复制让 30 和 40 后移，99 进入下标 2。随后重新按下标访问。",
+          "picture": {
+            "caption": "新旧位置",
+            "cards": [
+              {
+                "value": "99",
+                "detail": "下标 2",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "下标 3",
+                "active": false
+              },
+              {
+                "value": "40",
+                "detail": "下标 4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "对照三个读取结果",
+          "text": "读取 old.value 仍得到 30。数组的旧位置读到 99，新位置读到 30。",
+          "picture": {
+            "caption": "指向元素与记住下标的差别",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "旧迭代器",
+                "active": true
+              },
+              {
+                "value": "99",
+                "detail": "原下标",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "新下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "确认内容一致",
+          "text": "按链表的节点顺序逐项与数组比较，两个序列完全相同，输出 true。",
+          "picture": {
+            "caption": "操作结果相同",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "逐项相等",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n",
+          "output": "steps 2 shifts 2\n30 99 30\ntrue\n"
+        },
+        {
+          "input": "0\n",
+          "output": "steps 0 shifts 4\n10 99 10\ntrue\n"
+        },
+        {
+          "input": "3\n",
+          "output": "steps 3 shifts 1\n40 99 40\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

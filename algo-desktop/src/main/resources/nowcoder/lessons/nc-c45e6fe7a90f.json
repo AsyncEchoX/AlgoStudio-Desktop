@@ -1,0 +1,216 @@
+{
+  "prompt": "同一页面失去焦点、完全不可见、重新回到前台、主动结束，分别会收到哪些回调？程序从首次打开开始，依次输入 pause、resume、hide、show、finish。pause 表示本例进入暂停态，hide 表示完全不可见。",
+  "idea": "首次创建通常依次经过 onCreate、onStart 和 onResume。暂停后仍可能可见。若直接恢复就走 onResume，若进一步不可见则会到 onStop。停止但仍存活的实例返回前台，先 onRestart，再 onStart 和 onResume。",
+  "proof": "关键在于区分当前状态。已经暂停就不需要再次暂停，已经停止后回前台走重启路径。示例用有限状态机记录合法转移，把每次动作触发的回调按顺序输出，省去公共的 on 前缀。",
+  "complexity": "在交互状态调用 finish 并正常完成时，本例依次模拟 Pause、Stop、Destroy。暂停阶段适合快速交接，较重的持久化工作应结合生命周期提前安排，避免把可靠保存寄托在 onDestroy。",
+  "boundary": "只演示同一实例、同步的常见全屏路径。系统回收进程时不能保证执行 onDestroy。配置变化可能重建新实例，多窗口下是否可见与是否处于恢复态也需分开判断。Java 没有运行 Android 系统。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/guide/components/activities/activity-lifecycle",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    enum State { ACTIVE, PAUSED, STOPPED }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        State state = State.ACTIVE;\n        System.out.println(\"Create Start Resume\");\n        while (in.hasNext()) {\n            String action = in.next();\n            if (action.equals(\"pause\") && state == State.ACTIVE) {\n                System.out.println(\"Pause\");\n                state = State.PAUSED;\n            } else if (action.equals(\"resume\") && state == State.PAUSED) {\n                System.out.println(\"Resume\");\n                state = State.ACTIVE;\n            } else if (action.equals(\"hide\") && state != State.STOPPED) {\n                System.out.println(state == State.ACTIVE ? \"Pause Stop\" : \"Stop\");\n                state = State.STOPPED;\n            } else if (action.equals(\"show\") && state == State.STOPPED) {\n                System.out.println(\"Restart Start Resume\");\n                state = State.ACTIVE;\n            } else if (action.equals(\"finish\")) {\n                System.out.println(switch (state) {\n                    case ACTIVE -> \"Pause Stop Destroy\";\n                    case PAUSED -> \"Stop Destroy\";\n                    case STOPPED -> \"Destroy\";\n                });\n                break;\n            } else {\n                System.out.println(\"invalid\");\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "首次进入",
+          "text": "输入 pause resume hide show finish。程序先打印 Create Start Resume，模拟新建、可见和恢复。",
+          "picture": {
+            "caption": "首次打开",
+            "cards": [
+              {
+                "value": "Create",
+                "detail": "新实例",
+                "active": false
+              },
+              {
+                "value": "Start",
+                "detail": "可见",
+                "active": false
+              },
+              {
+                "value": "Resume",
+                "detail": "可交互",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "当前处于活动态",
+          "text": "第一项 pause 要求页面进入暂停态。",
+          "picture": {
+            "caption": "待处理",
+            "cards": [
+              {
+                "value": "pause",
+                "detail": "先暂停",
+                "active": true
+              },
+              {
+                "value": "resume",
+                "detail": "再恢复",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "仅暂停",
+          "text": "输出 Pause。本例仍能看见一部分页面，未发生 Stop。",
+          "picture": {
+            "caption": "暂停状态",
+            "cards": [
+              {
+                "value": "PAUSED",
+                "detail": "仍可能可见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "直接恢复",
+          "text": "输入 resume 时输出 Resume。没有经历停止，因而不会出现 Restart。",
+          "picture": {
+            "caption": "短暂离开",
+            "cards": [
+              {
+                "value": "Pause",
+                "detail": "暂停",
+                "active": false
+              },
+              {
+                "value": "Resume",
+                "detail": "恢复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "完全隐藏",
+          "text": "hide 从活动态开始，依次打印 Pause Stop。若从 PAUSED 开始，就只需要 Stop。",
+          "picture": {
+            "caption": "走向不可见",
+            "cards": [
+              {
+                "value": "Pause",
+                "detail": "先暂停",
+                "active": false
+              },
+              {
+                "value": "Stop",
+                "detail": "不可见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保存停止态",
+          "text": "state 为 STOPPED，实例尚未销毁。",
+          "picture": {
+            "caption": "等待再次进入",
+            "cards": [
+              {
+                "value": "STOPPED",
+                "detail": "旧实例仍在",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "从停止态返回",
+          "text": "输出 Restart Start Resume。旧实例重新显示，这条路径不调用 Create。",
+          "picture": {
+            "caption": "重返前台",
+            "cards": [
+              {
+                "value": "Restart",
+                "detail": "旧实例",
+                "active": true
+              },
+              {
+                "value": "Start",
+                "detail": "可见",
+                "active": false
+              },
+              {
+                "value": "Resume",
+                "detail": "恢复",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "主动结束",
+          "text": "最后的 finish 发生在活动态，输出 Pause Stop Destroy。模拟到该实例的生命周期结束。",
+          "picture": {
+            "caption": "正常销毁",
+            "cards": [
+              {
+                "value": "Pause",
+                "detail": "暂停",
+                "active": false
+              },
+              {
+                "value": "Stop",
+                "detail": "停止",
+                "active": false
+              },
+              {
+                "value": "Destroy",
+                "detail": "销毁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "验证状态约束",
+          "text": "换成 pause pause hide finish，第二次 pause 被模型记为 invalid。之后从暂停到隐藏只输出 Stop。",
+          "picture": {
+            "caption": "输入检查",
+            "cards": [
+              {
+                "value": "invalid",
+                "detail": "重复暂停",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "pause resume hide show finish\n",
+          "output": "Create Start Resume\nPause\nResume\nPause Stop\nRestart Start Resume\nPause Stop Destroy\n"
+        },
+        {
+          "input": "pause pause hide finish\n",
+          "output": "Create Start Resume\nPause\ninvalid\nStop\nDestroy\n"
+        },
+        {
+          "input": "hide show\n",
+          "output": "Create Start Resume\nPause Stop\nRestart Start Resume\n"
+        },
+        {
+          "input": "pause finish\n",
+          "output": "Create Start Resume\nPause\nStop Destroy\n"
+        }
+      ]
+    }
+  ]
+}

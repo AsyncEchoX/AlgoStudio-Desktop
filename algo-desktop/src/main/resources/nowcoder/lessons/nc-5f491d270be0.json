@@ -1,0 +1,214 @@
+{
+  "prompt": "购物车里有一件商品。把数量设置为三件，第一次接口提示已修改，重复时提示未变化。另一个操作每次加三件，两次都提示修改成功。哪个动作是幂等的？删除时第一次成功、重试时找不到记录，又该怎样判断？",
+  "idea": "先界定同一个请求的意图和需要保证的效果。在没有其他操作插入时，相同请求执行多次的预期业务效果应与执行一次相同。响应文本、访问时间和请求日志可以不同。若每次都重复扣费或发奖，哪怕订单主表相同，整体效果也已改变。",
+  "proof": "设原数量为 x。设置为 n 后再设置仍为 n。删除把数量降到零，再删除仍为零。增加 n 后得到 x 加 n，两次就变成 x 加两倍 n。当 n 为正，两者必然不同。单组输入可以发现反例，证明所有情况还需要看操作定义。",
+  "complexity": "HTTP 语义把 PUT 和 DELETE 设计成幂等方法。POST 没有这种统一保证，应用可通过稳定请求号约束特定创建操作。幂等也不能保证不同操作有序，迟到的旧请求可能覆盖后续新意图，必要时应加版本条件。",
+  "boundary": "输入商品初始数量和动作，SET 或 ADD 后跟正数，DEL 表示删除，所有输入数量均在零至十亿之间。程序连续应用两次相同动作，逐次输出数量和提示，再报告效果是否相同。这里只观察购物车数量，无其他副作用。固定两步的时间和额外空间都是 O(1)。",
+  "form": "解答要点",
+  "reference": "https://www.rfc-editor.org/rfc/rfc9110.html#name-idempotent-methods",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static long apply(long current, String action, long amount) {\n        return switch (action) {\n            case \"SET\" -> amount;\n            case \"ADD\" -> current + amount;\n            case \"DEL\" -> 0;\n            default -> throw new IllegalArgumentException(action);\n        };\n    }\n\n    static String response(long before, long after) {\n        return before == after ? \"UNCHANGED\" : \"CHANGED\";\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long start = in.nextLong();\n        String action = in.next();\n        long amount = action.equals(\"DEL\") ? 0 : in.nextLong();\n        long once = apply(start, action, amount);\n        long twice = apply(once, action, amount);\n        System.out.println(once + \" \" + response(start, once));\n        System.out.println(twice + \" \" + response(once, twice));\n        System.out.println(once == twice ? \"SAME_EFFECT\" : \"DIFFERENT\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "读取当前状态",
+          "text": "购物车里原来有一件。只观察这项业务数据，响应提示单独记录。",
+          "picture": {
+            "caption": "读取当前状态",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "初始数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "先测试设置动作",
+          "text": "SET 表示直接指定目标数量，ADD 才表示在原数量上累加。",
+          "picture": {
+            "caption": "先测试设置动作",
+            "cards": [
+              {
+                "value": "SET",
+                "detail": "动作",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "两次意图保持相同",
+          "text": "目标都是三件，第二次也不能改成其他数字。",
+          "picture": {
+            "caption": "两次意图保持相同",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "目标数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "第一次提交",
+          "text": "把当前数量从一件设置到三件。",
+          "picture": {
+            "caption": "第一次提交",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原来",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "设置后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "观察设置函数",
+          "text": "SET 的结果只取决于目标数量。",
+          "picture": {
+            "caption": "观察设置函数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "返回数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "传入第一次的结果",
+          "text": "重试时购物车已经有三件，继续执行完全相同的 SET。",
+          "picture": {
+            "caption": "传入第一次的结果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "本次起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "第二次仍得到三件",
+          "text": "如果采用 ADD，第二次就会继续增加。这里返回的仍是目标值。",
+          "picture": {
+            "caption": "第二次仍得到三件",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "重试后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "第一次提示已修改",
+          "text": "从一变三，界面可以告诉用户数量发生了变化。",
+          "picture": {
+            "caption": "第一次提示已修改",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "数量",
+                "active": false
+              },
+              {
+                "value": "CHANGED",
+                "detail": "提示",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "第二次提示未变化",
+          "text": "从三到三，提示与第一次不同，用户最终拥有的件数相同。",
+          "picture": {
+            "caption": "第二次提示未变化",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "数量",
+                "active": false
+              },
+              {
+                "value": "UNCHANGED",
+                "detail": "提示",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "比较两次业务效果",
+          "text": "把动作换为 ADD 3 时数量分别为四件和七件，结果就不同了。",
+          "picture": {
+            "caption": "比较两次业务效果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一次",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "第二次",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 SET 3\n",
+          "output": "3 CHANGED\n3 UNCHANGED\nSAME_EFFECT\n"
+        },
+        {
+          "input": "1 ADD 3\n",
+          "output": "4 CHANGED\n7 CHANGED\nDIFFERENT\n"
+        },
+        {
+          "input": "2 DEL\n",
+          "output": "0 CHANGED\n0 UNCHANGED\nSAME_EFFECT\n"
+        },
+        {
+          "input": "0 DEL\n",
+          "output": "0 UNCHANGED\n0 UNCHANGED\nSAME_EFFECT\n"
+        },
+        {
+          "input": "2 SET 2\n",
+          "output": "2 UNCHANGED\n2 UNCHANGED\nSAME_EFFECT\n"
+        },
+        {
+          "input": "1000000000 ADD 1000000000\n",
+          "output": "2000000000 CHANGED\n3000000000 CHANGED\nDIFFERENT\n"
+        }
+      ]
+    }
+  ]
+}

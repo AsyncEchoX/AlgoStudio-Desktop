@@ -1,0 +1,146 @@
+{
+  "prompt": "输入若干个 long 整数或 - 表示没有提供。每次创建一份新记录，打印基本类型字段、包装类型字段和直接拆箱时的结果。",
+  "idea": "基本类型保存值。long 是有符号 64 位整数。Long 是包装类，变量可以持有对象引用或 null。实例字段在没有显式赋值时分别默认为 0 和 null，局部变量则要在读取前确定已经赋值。",
+  "proof": "赋给 Long 字段可触发装箱，赋回 long 则拆箱。null 没有可拆出的数字，直接拆箱抛出 NullPointerException。不能用 0 代替所有缺失场景。int 与 Integer 也有对应规律。",
+  "complexity": "集合泛型不能直接用 long 作为类型实参。大量值的连续计算可优先用基本类型减少装箱。比较两个包装对象的数值时可用 Objects.equals，双等号可能只比较引用。",
+  "boundary": "示例刻意触发并捕获空拆箱，实际应先按业务校验。不能仅靠变量类型断定它存放在堆或栈，字段所属对象、局部变量和运行时优化都有关。每份记录固定两个字段。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Row {\n        long number;\n        Long box;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            Row row = new Row();\n            String s = in.next();\n            if (!s.equals(\"-\")) {\n                row.number = Long.parseLong(s);\n                row.box = row.number;\n            }\n            String value;\n            try {\n                long raw = row.box;\n                value = Long.toString(raw);\n            } catch (NullPointerException e) {\n                value = \"NPE\";\n            }\n            System.out.println(row.number + \" \" + row.box + \" \" + value);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "实例默认值",
+          "text": "输入 - 0 7。新建对象的两份字段分别是 0 与 null。",
+          "picture": {
+            "caption": "实例默认值",
+            "cards": [
+              {
+                "value": "long",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "Long",
+                "detail": "null",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "跳过赋值",
+          "text": "缺失标志让这份记录保留默认值。",
+          "picture": {
+            "caption": "跳过赋值",
+            "cards": [
+              {
+                "value": "值",
+                "detail": "未提供",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "尝试拆箱",
+          "text": "右侧没有 Long 对象，不能读取其中的 long 值。",
+          "picture": {
+            "caption": "尝试拆箱",
+            "cards": [
+              {
+                "value": "拆箱",
+                "detail": "失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "捕获异常",
+          "text": "第一行输出 0 null NPE。",
+          "picture": {
+            "caption": "捕获异常",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "NPE",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "输入零",
+          "text": "第二个值确实是数字 0，和缺失语义不同。",
+          "picture": {
+            "caption": "输入零",
+            "cards": [
+              {
+                "value": "数字",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "包装",
+          "text": "0 自动装箱成非空 Long，拆回基本类型得到 0。",
+          "picture": {
+            "caption": "包装",
+            "cards": [
+              {
+                "value": "Long",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "查看普通数字",
+          "text": "最后一行 7 7 7，三列都保留真实值。",
+          "picture": {
+            "caption": "查看普通数字",
+            "cards": [
+              {
+                "value": "输出",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "- 0 7\n",
+          "output": "0 null NPE\n0 0 0\n7 7 7\n"
+        },
+        {
+          "input": "-2\n",
+          "output": "-2 -2 -2\n"
+        },
+        {
+          "input": "4294967296\n",
+          "output": "4294967296 4294967296 4294967296\n"
+        },
+        {
+          "input": "0 -\n",
+          "output": "0 0 0\n0 null NPE\n"
+        }
+      ]
+    }
+  ]
+}

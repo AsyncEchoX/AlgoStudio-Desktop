@@ -1,0 +1,243 @@
+{
+  "prompt": "一个只读词典有两千项，每项约 8 KiB，四台应用都要查全量数据。放本地大约要花多少内存？如果换成多台机器共同更新的计数器，本地容量足够是否就能继续采用同一方案？",
+  "idea": "先问读取是否足够频繁、重复访问能否节省实际开销。只读配置和高频小词典适合放本地，能省去网络往返，但每个实例需要一份，重启后要重新加载。共享热点、跨实例单点原子计数可考虑 Redis，代价包括网络、序列化、服务可用性和热点键治理。",
+  "proof": "设一份大小为 m，n 台应用各存全量共需 n 乘 m。每台都要单独满足内存上限，空闲不能跨进程借用。共享存储按完整数据副本数 r 估算为 r 乘 m。若操作必须在各实例间协调，仅靠一份独立的本地副本无法满足，即便容量有余。",
+  "complexity": "计算时间和额外空间都是 O(1)。估算要给对象、分配器、复制缓冲和故障恢复留余量。本地数据需要失效通知或过期刷新，Redis 也要处理过期与写入次序。严格持久性或强一致事务有额外要求，仍需选择满足语义的权威存储。",
+  "boundary": "输入应用数、条目数、每项 KiB、每台本地预算 KiB、共享存储完整副本数、共享总预算 KiB、是否必须跨实例协调。各数量及预算为 1 至 1000000，末项为 true 或 false。输出一份用量、本地总量、共享总量及能容纳全量的候选。BOTH 表示两种方案各自可行，不要求同时部署。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/reference/client-side-caching/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long servers = in.nextLong(), entries = in.nextLong(), kib = in.nextLong();\n        long localLimit = in.nextLong(), copies = in.nextLong(), sharedLimit = in.nextLong();\n        boolean coordinate = in.nextBoolean();\n        long one = entries * kib;\n        long allLocal = one * servers;\n        long allShared = one * copies;\n        boolean canLocal = one <= localLimit && !coordinate;\n        boolean canShared = allShared <= sharedLimit;\n        String options = canLocal ? (canShared ? \"BOTH\" : \"LOCAL\")\n                                  : (canShared ? \"REDIS\" : \"NEITHER\");\n        System.out.println(one + \" \" + allLocal + \" \" + allShared);\n        System.out.println(options);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "盘点访问者",
+          "text": "四个实例都要完整词典，含两千项。每项按八 KiB 估算。",
+          "picture": {
+            "caption": "盘点访问者",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "实例",
+                "active": true
+              },
+              {
+                "value": "2000",
+                "detail": "条目",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "每项KiB",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "分开两种预算",
+          "text": "每台可以给本地缓存留 18000 KiB。共享存储保留两份，总预算 35000 KiB。",
+          "picture": {
+            "caption": "分开两种预算",
+            "cards": [
+              {
+                "value": "18000",
+                "detail": "每台预算",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "共享副本",
+                "active": false
+              },
+              {
+                "value": "35000",
+                "detail": "共享预算",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "确定读写语义",
+          "text": "这次测试把内容当作跨实例共同维护的状态，要求共享操作。",
+          "picture": {
+            "caption": "确定读写语义",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "必须协调",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "算一份的大小",
+          "text": "两千乘以八，每份 16000 KiB。只看每台容量似乎够用。",
+          "picture": {
+            "caption": "算一份的大小",
+            "cards": [
+              {
+                "value": "16000",
+                "detail": "每份KiB",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "累计所有本地副本",
+          "text": "四份累计 64000 KiB。当服务横向扩容时，这项成本继续上升。",
+          "picture": {
+            "caption": "累计所有本地副本",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "份数",
+                "active": false
+              },
+              {
+                "value": "64000",
+                "detail": "本地总量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "计入共享服务的副本",
+          "text": "共享服务也需要冗余，不能只算一份主数据。",
+          "picture": {
+            "caption": "计入共享服务的副本",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "份数",
+                "active": false
+              },
+              {
+                "value": "32000",
+                "detail": "共享总量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "先排除独立本地写",
+          "text": "每台放得下全部内容，但四个进程各自修改，无法单靠这些副本协调同一个计数。",
+          "picture": {
+            "caption": "先排除独立本地写",
+            "cards": [
+              {
+                "value": "够用",
+                "detail": "本地内存",
+                "active": false
+              },
+              {
+                "value": "不足",
+                "detail": "共享语义",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查共享预算",
+          "text": "两个完整副本加起来为 32000 KiB，未超过 35000 KiB。",
+          "picture": {
+            "caption": "检查共享预算",
+            "cards": [
+              {
+                "value": "32000",
+                "detail": "用量",
+                "active": false
+              },
+              {
+                "value": "35000",
+                "detail": "预算",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "列出可行候选",
+          "text": "当前约束下留下共享服务。若对象改成可容忍延迟刷新的只读词典，两种方案都能入选。",
+          "picture": {
+            "caption": "列出可行候选",
+            "cards": [
+              {
+                "value": "REDIS",
+                "detail": "候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "说明选择的边界",
+          "text": "用量和共享要求只能初筛。上线前还要测实际命中率、访问延迟和失效后的回源压力。",
+          "picture": {
+            "caption": "说明选择的边界",
+            "cards": [
+              {
+                "value": "64000",
+                "detail": "本地总量",
+                "active": false
+              },
+              {
+                "value": "32000",
+                "detail": "共享总量",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 2000 8 18000 2 35000 true\n",
+          "output": "16000 64000 32000\nREDIS\n"
+        },
+        {
+          "input": "4 2000 8 18000 2 35000 false\n",
+          "output": "16000 64000 32000\nBOTH\n"
+        },
+        {
+          "input": "3 3 3 9 3 26 false\n",
+          "output": "9 27 27\nLOCAL\n"
+        },
+        {
+          "input": "3 3 3 8 3 26 false\n",
+          "output": "9 27 27\nNEITHER\n"
+        },
+        {
+          "input": "2 3 2 5 2 12 false\n",
+          "output": "6 12 12\nREDIS\n"
+        },
+        {
+          "input": "2 3 2 6 2 11 true\n",
+          "output": "6 12 12\nNEITHER\n"
+        },
+        {
+          "input": "1000000 1000000 1000000 1 1000000 1 true\n",
+          "output": "1000000000000 1000000000000000000 1000000000000000000\nNEITHER\n"
+        }
+      ]
+    }
+  ]
+}

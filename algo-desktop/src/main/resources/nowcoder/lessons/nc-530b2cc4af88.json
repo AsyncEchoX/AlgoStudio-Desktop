@@ -1,0 +1,252 @@
+{
+  "prompt": "智能体要并发访问多项检索或模型服务，大部分时间都花在等待。Java 21 的虚拟线程如何调度？它提高了什么容量，为什么不保证单次计算更快？",
+  "idea": "平台线程通常由操作系统按内核线程调度。虚拟线程由 Java 运行时调度，执行时挂载到称为载体的平台线程。许多可感知的阻塞操作会使虚拟线程卸载，载体可执行其他工作，条件满足后原虚拟线程可被重新调度。",
+  "proof": "第一轮固定一条平台工作线程，头一个请求等待时，剩余请求只能排队。第二轮给每个请求一条虚拟线程，多个请求都可以进入闩锁等待。代码分别统计放行前到达的任务数和最终使用的 Java 线程对象数。",
+  "complexity": "大量独立、等待占比高的任务适合这种每任务一线程的写法。虚拟线程通常不必池化，但远端并发数、数据库连接和内存仍需用信号量、连接池或入口配额限制。纯计算负载仍取决于可用处理器。",
+  "boundary": "实验对比的是特定执行策略，不能由结果推导底层载体数、同时占用的处理器数或加速倍数。JDK 21 在持有内置监视器或进入某些本地调用时可能固定载体。JDK 24 已改善内置监视器相关的固定问题，排查时应注明版本。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static void sample(ExecutorService executor, int n, int expected) throws Exception {\n        var threads = ConcurrentHashMap.<Thread>newKeySet();\n        var ready = new CountDownLatch(expected);\n        var release = new CountDownLatch(1);\n        var jobs = new ArrayList<Future<Boolean>>();\n        int early;\n        try {\n            for (int i = 0; i < n; i++) {\n                jobs.add(executor.submit(() -> {\n                    Thread self = Thread.currentThread();\n                    threads.add(self);\n                    ready.countDown();\n                    if (!release.await(5, TimeUnit.SECONDS)) throw new TimeoutException();\n                    return self.isVirtual();\n                }));\n            }\n            if (!ready.await(3, TimeUnit.SECONDS)) throw new TimeoutException();\n            early = threads.size();\n        } finally {\n            release.countDown();\n        }\n        int virtual = 0;\n        for (var job : jobs) if (job.get()) virtual++;\n        System.out.println(early + \" \" + threads.size() + \" \" + virtual);\n    }\n\n    public static void main(String[] args) throws Exception {\n        int n = new Scanner(System.in).nextInt();\n        if (n < 1 || n > 16) throw new IllegalArgumentException();\n        try (var single = Executors.newSingleThreadExecutor()) {\n            sample(single, n, 1);\n        }\n        try (var virtual = Executors.newVirtualThreadPerTaskExecutor()) {\n            sample(virtual, n, n);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 32,
+          "title": "建立四个独立请求",
+          "text": "主样例输入 4，所有任务完成之前都需要同一放行事件。",
+          "picture": {
+            "caption": "总请求数",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "独立任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "第一轮限制为一条工作线程",
+          "text": "这条线程要依次处理四个请求。",
+          "picture": {
+            "caption": "执行策略一",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "平台线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "预期首个任务进入",
+          "text": "只等待一个任务到达。若等待四个都到达才放行，单线程执行器无法满足这个条件。",
+          "picture": {
+            "caption": "采样目标",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "到达门槛",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第一个请求登记",
+          "text": "它登记自己的线程对象，报告已进入，然后等待放行。",
+          "picture": {
+            "caption": "工作线程被占用",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已进入",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "排队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "检查放行前的数量",
+          "text": "第一项还没退出，其他三项无法进入，当前只登记了一条线程。",
+          "picture": {
+            "caption": "第一轮快照",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已到达线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "解除等待",
+          "text": "剩下三个请求随后可以逐一执行，通过已经打开的闸门。",
+          "picture": {
+            "caption": "队列可继续",
+            "cards": [
+              {
+                "value": "打开",
+                "detail": "闸门",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "核对线程复用",
+          "text": "放行前到达一项，最终记录的线程对象也是一个，虚拟线程计数为零。",
+          "picture": {
+            "caption": "平台线程一轮",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "先到达",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "线程对象",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "虚拟任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "换成每任务一条虚拟线程",
+          "text": "新执行器为每次提交建立独立虚拟线程，任务不再复用同一个 Java 线程。",
+          "picture": {
+            "caption": "执行策略二",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "虚拟任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "预期四项全部到达",
+          "text": "这里可以等四个请求都准备就绪后再放行。",
+          "picture": {
+            "caption": "采样目标",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "到达门槛",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "各自登记线程身份",
+          "text": "先到达的请求可以等待，其他虚拟线程仍有机会获得载体并运行。",
+          "picture": {
+            "caption": "可独立等待",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "独立线程对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "放行前都已到达",
+          "text": "计数归零，四项请求都执行过登记逻辑。这个数字不代表四个处理器核心。",
+          "picture": {
+            "caption": "第二轮快照",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "已到达线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "唤醒可继续的任务",
+          "text": "放行使等待条件成立，各虚拟线程仍需由调度器安排运行。",
+          "picture": {
+            "caption": "可继续运行",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "核实每项都在虚拟线程执行",
+          "text": "输出 4、4、4。输入 1 时两种策略都只有一个请求能到达，但线程类型仍有差别。",
+          "picture": {
+            "caption": "虚拟线程一轮",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "先到达",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "线程对象",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "虚拟任务",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\n",
+          "output": "1 1 0\n4 4 4\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1 1 0\n1 1 1\n"
+        },
+        {
+          "input": "8\n",
+          "output": "1 1 0\n8 8 8\n"
+        }
+      ]
+    }
+  ]
+}

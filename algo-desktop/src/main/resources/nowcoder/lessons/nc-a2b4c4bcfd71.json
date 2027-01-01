@@ -1,0 +1,256 @@
+{
+  "prompt": "处理器要等至少三条数据后再运行。如果输入关闭时数据还不够，应返回未达标。线程同步既要防止并发修改，又要让等待者在状态改变时继续，哪些 Java 工具能做到？",
+  "idea": "先分清约束。synchronized 与 Lock 保护临界区，wait 与 notifyAll 或 Condition 的 await 与 signalAll 处理条件等待。单值原子更新可用原子类，单向发布可用 volatile，等待阶段完成可用闩锁或 Future，移交数据可用阻塞队列。",
+  "proof": "这里用 ReentrantLock 保护已有数量和关闭标记，等待条件为“数量不足且尚未关闭”。等待方法原子释放锁并进入等待，返回前重新持锁。修改者也在同一把锁内写状态、发通知。被唤醒者必须循环复核，避免虚假唤醒或条件已被别人改变。",
+  "complexity": "示例用额外闩锁控制演示顺序，只在等待线程检查条件前向主线程报告已进临界区。即使主线程立刻尝试修改状态，也必须等前者释放锁。超时预算随每次 awaitNanos 的剩余值递减，避免反复唤醒时重置等待时限。",
+  "boundary": "通知表示状态可能变化，不会把锁立即交给等待者。这里输入关闭后仍允许处理已够的批次。生产代码还要决定不足一批时丢弃、补齐还是处理尾批。所有解锁都放在 finally，并把中断向上传播。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Condition.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\nimport java.util.concurrent.locks.*;\n\npublic class Main {\n    static final ReentrantLock lock = new ReentrantLock();\n    static final Condition changed = lock.newCondition();\n    static final CountDownLatch entered = new CountDownLatch(1);\n    static int available;\n    static boolean closed;\n\n    static boolean enough() throws Exception {\n        long left = TimeUnit.SECONDS.toNanos(4);\n        lock.lockInterruptibly();\n        try {\n            entered.countDown();\n            while (available < 3 && !closed) {\n                if (left <= 0) throw new TimeoutException();\n                left = changed.awaitNanos(left);\n            }\n            return available >= 3;\n        } finally {\n            lock.unlock();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        int incoming = new Scanner(System.in).nextInt();\n        if (incoming < 0) throw new IllegalArgumentException();\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            var answer = pool.submit(Main::enough);\n            if (!entered.await(2, TimeUnit.SECONDS)) throw new TimeoutException();\n            lock.lock();\n            try {\n                available = incoming;\n                closed = true;\n                changed.signalAll();\n            } finally {\n                lock.unlock();\n            }\n            System.out.println(answer.get(3, TimeUnit.SECONDS));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 28,
+          "title": "读取最终到达量",
+          "text": "主例一次到达两项，处理门槛为三项，发送后输入关闭。",
+          "picture": {
+            "caption": "批次条件",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "到达",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "应达到",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "让工作线程先检查",
+          "text": "主线程提交限时等待任务。此时已有数量为零，输入仍开放。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已有",
+                "active": true
+              },
+              {
+                "value": "开放",
+                "detail": "输入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先持有同一把锁",
+          "text": "等待者取得锁后登记已进入。主线程即使醒来，也不能直接越过锁修改状态。",
+          "picture": {
+            "caption": "临界区",
+            "cards": [
+              {
+                "value": "等待者",
+                "detail": "持锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "主线程收到登记信号",
+          "text": "entered 归零只表明工作线程到达检查位置，不表示有数据。",
+          "picture": {
+            "caption": "首次到达",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "登记计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "核对等待谓词",
+          "text": "已有零项且输入开放，两个条件同时成立，必须等待。",
+          "picture": {
+            "caption": "是否继续等待",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "数量不足",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "尚未关闭",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "等待状态改变",
+          "text": "awaitNanos 释放锁并等待，醒来要重新获得锁才能继续执行。",
+          "picture": {
+            "caption": "可让修改者进入",
+            "cards": [
+              {
+                "value": "释放",
+                "detail": "锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "修改方取得锁",
+          "text": "此时主线程能够安全更新数量和关闭标志。",
+          "picture": {
+            "caption": "切换持有者",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "提交末批两项",
+          "text": "已有数量变为 2，输入同时结束，之后不会再等到第三项。",
+          "picture": {
+            "caption": "最终状态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已有",
+                "active": true
+              },
+              {
+                "value": "关闭",
+                "detail": "输入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "通知条件可能成立",
+          "text": "signalAll 使等待者有机会重新竞争锁，此时主线程还持有锁。",
+          "picture": {
+            "caption": "等待者待复核",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "退出修改临界区",
+          "text": "主线程释放锁，等待者重新获得它后可以观察到新的数量和结束标志。",
+          "picture": {
+            "caption": "可重新检查",
+            "cards": [
+              {
+                "value": "释放",
+                "detail": "锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "再次计算等待条件",
+          "text": "数量仍不足，但输入已关闭，因此无需继续等待第三项。",
+          "picture": {
+            "caption": "退出条件循环",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "数量不足",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "尚未关闭",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "单独检查业务门槛",
+          "text": "离开循环可能是因为关闭，所以还要判断数量是否至少为三。",
+          "picture": {
+            "caption": "未满足门槛",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "可处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "主线程取得判定",
+          "text": "输入 2 输出 false，输入 3 或 5 输出 true，零项关闭也能及时退出。",
+          "picture": {
+            "caption": "最终判断",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "两项关闭",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n",
+          "output": "false\n"
+        },
+        {
+          "input": "3\n",
+          "output": "true\n"
+        },
+        {
+          "input": "5\n",
+          "output": "true\n"
+        },
+        {
+          "input": "0\n",
+          "output": "false\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "prompt": "给出一组用空格分开的订单，每个订单由类型和金额组成。普通订单 regular 按原价结算，优惠订单 coupon 减 5 元且最低为 0。金额为 0 到 1000000 的整数，输出每笔实际应付金额。",
+  "idea": "封装把金额设为 private final。创建订单时由构造器拒绝负金额，外部只能通过受控方法读取金额或请求结算，不能直接改写字段。这样每个合法对象一创建就满足金额非负的约束。",
+  "proof": "继承表达可替代性。两种订单都可以作为 Order 使用，并由父类负责保存金额。Coupon 通过 super 调用父类构造器，覆盖计算方法。用 @Override 让编译器核对覆盖关系。",
+  "complexity": "多态让调用方只对 Order 调用 pay，实际执行的实现取决于运行期对象。每个对象只做常数次运算，n 笔结算总时间 O(n)。业务规则需要灵活组合时，也可把折扣规则拆成独立策略对象。",
+  "boundary": "示例只处理整数元，没有舍入误差。构造器用于初始化对象，不参与方法覆盖。若给父类方法加 final，就禁止子类继续覆盖该方法。private 字段由父类统一维护，子类通过访问方法使用。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static abstract class Order {\n        private final int amount;\n        Order(int value) {\n            if (value < 0) throw new IllegalArgumentException();\n            amount = value;\n        }\n        final int price() { return amount; }\n        abstract int pay();\n    }\n    static final class Regular extends Order {\n        Regular(int value) { super(value); }\n        @Override int pay() { return price(); }\n    }\n    static final class Coupon extends Order {\n        Coupon(int value) { super(value); }\n        @Override int pay() { return Math.max(0, price() - 5); }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String kind = in.next();\n            int amount = in.nextInt();\n            Order order = switch (kind) {\n                case \"regular\" -> new Regular(amount);\n                case \"coupon\" -> new Coupon(amount);\n                default -> throw new IllegalArgumentException();\n            };\n            int due = order.pay();\n            System.out.println(due);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 25,
+          "title": "接收第一笔订单",
+          "text": "普通订单的原价是 8 元。",
+          "picture": {
+            "caption": "接收第一笔订单",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "regular",
+                "active": true
+              },
+              {
+                "value": "金额",
+                "detail": "8",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "创建普通订单",
+          "text": "通过子类构造器调用统一的父类校验。",
+          "picture": {
+            "caption": "创建普通订单",
+            "cards": [
+              {
+                "value": "实例",
+                "detail": "Regular",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "封装有效金额",
+          "text": "通过非负校验后保存私有字段。",
+          "picture": {
+            "caption": "封装有效金额",
+            "cards": [
+              {
+                "value": "已保存",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "以父类类型结算",
+          "text": "即使变量声明为 Order，也会找到当前对象对应的 pay。",
+          "picture": {
+            "caption": "以父类类型结算",
+            "cards": [
+              {
+                "value": "接收者",
+                "detail": "Regular",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "普通订单取原价",
+          "text": "返回父类受控方法读取到的 8 元。",
+          "picture": {
+            "caption": "普通订单取原价",
+            "cards": [
+              {
+                "value": "应付",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "更换具体订单",
+          "text": "第二笔原价相同，实际对象是 Coupon。",
+          "picture": {
+            "caption": "更换具体订单",
+            "cards": [
+              {
+                "value": "实例",
+                "detail": "Coupon",
+                "active": true
+              },
+              {
+                "value": "金额",
+                "detail": "8",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "执行覆盖方法",
+          "text": "8 减 5 剩 3。第三笔优惠订单只有 2 元，减后需要取 0。",
+          "picture": {
+            "caption": "执行覆盖方法",
+            "cards": [
+              {
+                "value": "第二笔",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "第三笔",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "汇总输出",
+          "text": "三次通过相同接口结算，输出依次为 8、3、0。",
+          "picture": {
+            "caption": "汇总输出",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "8 3 0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "regular 8 coupon 8 coupon 2\n",
+          "output": "8\n3\n0\n"
+        },
+        {
+          "input": "coupon 5\n",
+          "output": "0\n"
+        },
+        {
+          "input": "regular 0\n",
+          "output": "0\n"
+        },
+        {
+          "input": "coupon 1000000 regular 6\n",
+          "output": "999995\n6\n"
+        }
+      ]
+    }
+  ]
+}

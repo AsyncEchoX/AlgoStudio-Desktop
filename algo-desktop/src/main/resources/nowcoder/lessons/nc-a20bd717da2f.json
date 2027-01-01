@@ -1,0 +1,236 @@
+{
+  "prompt": "某服务提供两种单例写法，一种在外部类初始化时直接构造，另一种想等第一次取实例时再构造。为什么前者通常线程安全，后者只判断一次是否为空就可能创建多个对象？",
+  "idea": "饿汉式把实例保存在类的静态字段中，类初始化时完成构造。Java 规定了类初始化的同步过程，竞争初始化的其他线程会等待完成，随后能观察到构造好的实例。触发时机是类的主动使用，不能简单说所有饿汉对象都在虚拟机启动时创建。",
+  "proof": "懒汉式若先查空再直接创建，两个线程可能同时读到空。可以同步整个获取方法，也可以像示例这样把静态实例放入独立的持有类。只有第一次取得该字段时才需要初始化持有类，同样依靠类初始化完成互斥和安全发布。",
+  "complexity": "若手写双重检查，外层判断让已有实例走快速路径，内层判断防止多个先前都读到空的线程轮流创建，实例引用还应使用 volatile 保证未加锁读取也能安全看见初始化结果。持有类更适合不需要传入动态初始化参数的情形。",
+  "boundary": "Java 例子假设同一类加载器、构造正常完成且不绕开私有构造器。计数只证明本次运行中创建了多少对象，正确性来自初始化规则。单例内部的可变业务字段仍需另行同步。输入 0 到 8 个调用者，零调用能直接显示初始化时机差异。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.4.2",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    static final AtomicInteger early = new AtomicInteger();\n    static final AtomicInteger late = new AtomicInteger();\n\n    static final class Eager {\n        private static final Eager INSTANCE = new Eager();\n        private Eager() { early.incrementAndGet(); }\n        static void touch() {}\n        static Eager get() { return INSTANCE; }\n    }\n\n    static final class Lazy {\n        private Lazy() { late.incrementAndGet(); }\n        private static final class Holder {\n            static final Lazy INSTANCE = new Lazy();\n        }\n        static void touch() {}\n        static Lazy get() { return Holder.INSTANCE; }\n    }\n    record Pair(Eager a, Lazy b) {}\n\n    public static void main(String[] args) throws Exception {\n        int n = new Scanner(System.in).nextInt();\n        if (n < 0 || n > 8) throw new IllegalArgumentException();\n        Eager.touch();\n        Lazy.touch();\n        System.out.println(early.get() + \" \" + late.get());\n        var jobs = new ArrayList<FutureTask<Pair>>();\n        for (int i = 0; i < n; i++) {\n            var task = new FutureTask<>(() -> new Pair(Eager.get(), Lazy.get()));\n            jobs.add(task);\n            Thread.startVirtualThread(task);\n        }\n        Set<Eager> a = Collections.newSetFromMap(new IdentityHashMap<>());\n        Set<Lazy> b = Collections.newSetFromMap(new IdentityHashMap<>());\n        for (var job : jobs) {\n            Pair pair = job.get(4, TimeUnit.SECONDS);\n            a.add(pair.a());\n            b.add(pair.b());\n        }\n        System.out.println(early.get() + \" \" + late.get());\n        System.out.println(a.size() + \" \" + b.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "先设四个调用者",
+          "text": "输入 4，稍后每个调用者都会各取两种单例一次。",
+          "picture": {
+            "caption": "访问计划",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "调用者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "主动使用饿汉类",
+          "text": "虽然调用的是空方法，执行静态方法前仍要初始化该类。静态实例的构造次数变成一。",
+          "picture": {
+            "caption": "饿汉类初始化",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "饿汉构造",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "懒汉构造",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "只触发懒汉外部类",
+          "text": "调用外部类的静态方法不会自动初始化里面的独立持有类，懒汉实例尚未创建。",
+          "picture": {
+            "caption": "持有类状态",
+            "cards": [
+              {
+                "value": "未初始化",
+                "detail": "内部类",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "观察没有取实例的时刻",
+          "text": "第一行是 1 0。两个外部类都已经主动使用，实例创建时刻却不同。",
+          "picture": {
+            "caption": "预热结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "饿汉构造",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "懒汉构造",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "准备获取两份引用",
+          "text": "每个任务先取饿汉实例，再通过持有类的静态字段取得懒汉实例。",
+          "picture": {
+            "caption": "单次任务",
+            "cards": [
+              {
+                "value": "饿汉",
+                "detail": "已有",
+                "active": true
+              },
+              {
+                "value": "懒汉",
+                "detail": "按需",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "让四个任务分别访问",
+          "text": "第一次主动读取持有类字段时触发其初始化。其他调用要么等待初始化，要么直接看到完成后的字段。",
+          "picture": {
+            "caption": "懒汉首次使用",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "构造次数",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "调用者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "只按引用身份去重",
+          "text": "使用按引用比较的集合，不依赖对象的业务相等规则，避免不同对象因值相同被合并。",
+          "picture": {
+            "caption": "核对方式",
+            "cards": [
+              {
+                "value": "引用相同",
+                "detail": "才去重",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "等任务返回",
+          "text": "每项都有有限等待，取得的一对引用由主线程统一收集。",
+          "picture": {
+            "caption": "结果接收",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "结果对",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "逐对放入集合",
+          "text": "四个饿汉引用相互相同，四个懒汉引用也相互相同。两类的集合分开统计。",
+          "picture": {
+            "caption": "不同引用数量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "饿汉",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "懒汉",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "再次检查构造次数",
+          "text": "第二行输出 1 1。按需创建改变了构造时刻，却没有让四个调用者各创建一次。",
+          "picture": {
+            "caption": "实际构造",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "饿汉",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "懒汉",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "对照无请求的边界",
+          "text": "第三行输出 1 1。若输入 0，两次构造统计都是 1 0，且两个返回集合都为空。",
+          "picture": {
+            "caption": "返回的不同对象数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "饿汉",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "懒汉",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\n",
+          "output": "1 0\n1 1\n1 1\n"
+        },
+        {
+          "input": "0\n",
+          "output": "1 0\n1 0\n0 0\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1 0\n1 1\n1 1\n"
+        },
+        {
+          "input": "8\n",
+          "output": "1 0\n1 1\n1 1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "prompt": "调用方需要读取同一版本的规则编号和规则内容。能否让读者不持互斥锁，写者更新时也不碰旧版？如果只是把列表复制一份，里面的可变元素还会互相影响吗？",
+  "idea": "先尽量减少共享写入。可把可变状态限制在单个线程，按分片独占后再合并，也可以构造不可变快照，通过 volatile 引用一次发布。读者只取一次引用，在这一份对象上完成所有相关读取。",
+  "proof": "List.copyOf 能隔离源列表的增删，但不会把每个元素都变成不可变值。示例中的浅副本仍引用可变的 StringBuilder。冻结版本先把它转为 String，再把版本号与内容组成不可变记录。写者随后修改自己的草稿并发布新版本，旧版仍保持原内容。",
+  "complexity": "读多写少、需要整版一致且允许短期旧读时，这种做法可避免读者与写者直接竞争。复制 n 个元素要考虑时间和额外空间，慢读者可能使多代快照同时存活。频繁大规模更新可考虑分片、单写者消息队列或原子条件更新。",
+  "boundary": "示例只有一个写者，浅副本只在修改结束后检查，不做并发的不安全读取。多个写者若都从旧值构造新版并直接覆盖，仍可能丢失更新。这里讨论应用层不显式持互斥锁，不能推导出整个运行时一定满足无锁进展保证。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.time.Duration;\n\npublic class Main {\n    record Snapshot(int version, List<String> rules) {}\n    static volatile Snapshot current;\n\n    static Snapshot freeze(int version, List<StringBuilder> draft) {\n        return new Snapshot(version, draft.stream().map(StringBuilder::toString).toList());\n    }\n\n    public static void main(String[] args) throws Exception {\n        String replacement = new Scanner(System.in).next();\n        var draft = new ArrayList<StringBuilder>();\n        draft.add(new StringBuilder(\"A\"));\n        var shallow = List.copyOf(draft);\n        current = freeze(1, draft);\n        Snapshot held = current;\n        Thread writer = Thread.ofPlatform().start(() -> {\n            draft.get(0).replace(0, draft.get(0).length(), replacement);\n            draft.add(new StringBuilder(\"C\"));\n            current = freeze(2, draft);\n        });\n        if (!writer.join(Duration.ofSeconds(3))) throw new IllegalStateException();\n        Snapshot latest = current;\n        System.out.println(shallow);\n        System.out.println(held.version() + \" \" + held.rules());\n        System.out.println(latest.version() + \" \" + latest.rules());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "准备规则变更",
+          "text": "输入 B 表示将草稿中的 A 改成 B，随后再增加一条 C。",
+          "picture": {
+            "caption": "待写内容",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "替换值",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "新增值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "建立可编辑草稿",
+          "text": "草稿含一个 StringBuilder，其内部内容能被原地修改。",
+          "picture": {
+            "caption": "草稿",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "可变内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "只复制列表",
+          "text": "副本结构不能增删，但元素仍然指向原来的可变对象。",
+          "picture": {
+            "caption": "共享同一元素",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "草稿",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "浅副本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "把内容冻结成不可变值",
+          "text": "将每项转换为 String，生成不可修改的列表，并与版本号一起保存。",
+          "picture": {
+            "caption": "第一个版本",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "规则",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "读者保存一次引用",
+          "text": "读者接下来只从这一份快照读取，避免版本号和规则分别来自两次发布。",
+          "picture": {
+            "caption": "持有旧版",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "写者原地修改草稿元素",
+          "text": "同一个 StringBuilder 内容变为 B，浅副本中的引用仍指向它，冻结版本里的字符串 A 不变。",
+          "picture": {
+            "caption": "原地修改",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "草稿元素",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "旧快照",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "草稿新增一项",
+          "text": "浅副本的结构与草稿已经分开，因此没有新增的 C。",
+          "picture": {
+            "caption": "列表长度",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "草稿",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "浅副本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "发布完整新版本",
+          "text": "在独立草稿完成修改后构造版本 2，并通过一次 volatile 引用赋值发布。",
+          "picture": {
+            "caption": "第二个版本",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "B和C",
+                "detail": "规则",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "确认写者结束",
+          "text": "为安全观察浅副本，主线程先确认修改已结束，不在写者修改 StringBuilder 时读取它。",
+          "picture": {
+            "caption": "无并发修改",
+            "cards": [
+              {
+                "value": "完成",
+                "detail": "写入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "获取新版本",
+          "text": "此时重新读取共享引用会得到版本 2。读者先前持有的版本 1 仍可独立使用。",
+          "picture": {
+            "caption": "两版共存",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "先前保存",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "最新",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "浅副本暴露了修改",
+          "text": "第一行输出 [B]。它隔离了新增的 C，却没有隔离元素内容的变化。",
+          "picture": {
+            "caption": "浅副本",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "唯一元素",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "旧版保持原样",
+          "text": "版本 1 仍输出 [A]，之前取到的不可变字符串从未被修改。",
+          "picture": {
+            "caption": "保留旧读",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "版本一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "新读获得完整内容",
+          "text": "版本 2 输出 [B, C]。即使输入 A 让原内容相同，新版本仍多出 C。",
+          "picture": {
+            "caption": "发布后的读",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "第二项",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "B\n",
+          "output": "[B]\n1 [A]\n2 [B, C]\n"
+        },
+        {
+          "input": "A\n",
+          "output": "[A]\n1 [A]\n2 [A, C]\n"
+        },
+        {
+          "input": "new\n",
+          "output": "[new]\n1 [A]\n2 [new, C]\n"
+        }
+      ]
+    }
+  ]
+}

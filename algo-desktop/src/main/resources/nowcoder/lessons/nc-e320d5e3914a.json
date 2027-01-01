@@ -1,0 +1,248 @@
+{
+  "prompt": "现有服务每次都向 Redis 读取同一组数据，计划加入进程内缓存。假设两种方案回源数据库的成本相同，在同一段观测期里，要少发多少次网络请求，才能抵消每次查本地以及处理失效事件的额外开销？",
+  "idea": "记总请求为 n，本地命中 h 次，每次远程读取成本 r，本地查找成本 l，共处理 u 次失效，每次成本 c。只有 Redis 时累计开销为 n 乘 r。加本地层后减少 h 次远程读取，却多出 n 乘 l 加 u 乘 c 的开销。各项用同一种时间单位估算。",
+  "proof": "要严格节省时间，命中节约必须大于额外成本。把新增开销整除 r 再加一就是最少命中次数。若所需次数已经超过总请求数，即使本地全命中也抵不回来。这里按累计服务时间比较，不能把各请求耗时之和当作并发服务的墙钟时间。",
+  "complexity": "计算耗时与额外空间均为 O(1)。稳定、读多写少且每个实例都重复访问的热数据更容易受益。频繁改动、请求分散或新实例冷启动都会降低收益。决定是否保留本地层时，还要测内存、陈旧数据容忍度和尾延迟。",
+  "boundary": "输入按 n、h、r、l、u、c 顺序，各项为 0 至 1000000 的整数，h 不大于 n，r 大于零，三种成本均为微秒。第一行输出原成本、新成本和最少命中次数。第二行输出 SAVE、EVEN 或 COST。示例忽略重叠执行、额外回填成本和跨机器故障，只用于初步比较。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/reference/client-side-caching/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long requests = in.nextLong(), hits = in.nextLong();\n        long remote = in.nextLong(), local = in.nextLong();\n        long invalidations = in.nextLong(), refresh = in.nextLong();\n        long before = requests * remote;\n        long overhead = requests * local + invalidations * refresh;\n        long misses = requests - hits;\n        long after = misses * remote + overhead;\n        long required = overhead / remote + 1;\n        System.out.println(before + \" \" + after + \" \" + required);\n        System.out.println(after < before ? \"SAVE\" : after == before ? \"EVEN\" : \"COST\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "统计同一段流量",
+          "text": "两百次请求中，试运行的本地层成功命中一百五十次。",
+          "picture": {
+            "caption": "统计同一段流量",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "总读数",
+                "active": true
+              },
+              {
+                "value": "150",
+                "detail": "命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "把两种读取换算到微秒",
+          "text": "一次远程读取需要一百微秒，本地查找需要四微秒。未命中也要支付本地查找成本。",
+          "picture": {
+            "caption": "把两种读取换算到微秒",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "远程",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "本地",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "加入失效处理",
+          "text": "这台实例还收到了十次变更，每次处理需要二十微秒。",
+          "picture": {
+            "caption": "加入失效处理",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "变更",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "每次开销",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "算原来的累计成本",
+          "text": "全部两百次都向 Redis 读取，累计两万微秒。",
+          "picture": {
+            "caption": "算原来的累计成本",
+            "cards": [
+              {
+                "value": "20000",
+                "detail": "原方案",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "累加本地层的开销",
+          "text": "查本地用八百微秒，处理变更用两百微秒。新增开销合计一千。",
+          "picture": {
+            "caption": "累加本地层的开销",
+            "cards": [
+              {
+                "value": "800",
+                "detail": "查找",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "失效",
+                "active": false
+              },
+              {
+                "value": "1000",
+                "detail": "新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "找出仍需访问 Redis 的请求",
+          "text": "两百减去一百五十，剩下五十次远程访问。",
+          "picture": {
+            "caption": "找出仍需访问 Redis 的请求",
+            "cards": [
+              {
+                "value": "150",
+                "detail": "省去",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "仍需远程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "得到新方案成本",
+          "text": "五十次远程读取用五千微秒，另加一千微秒的新增开销。",
+          "picture": {
+            "caption": "得到新方案成本",
+            "cards": [
+              {
+                "value": "5000",
+                "detail": "远程",
+                "active": false
+              },
+              {
+                "value": "6000",
+                "detail": "新方案",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "算严格节省的门槛",
+          "text": "十次命中节约一千微秒，只能抵平。至少命中十一次才有净收益。",
+          "picture": {
+            "caption": "算严格节省的门槛",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "恰好持平",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "至少命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "对照实际命中次数",
+          "text": "观测到一百五十次命中，远超门槛。若热度消失，应该用新样本重新验证。",
+          "picture": {
+            "caption": "对照实际命中次数",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "门槛",
+                "active": false
+              },
+              {
+                "value": "150",
+                "detail": "实际",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "确认初步收益",
+          "text": "累计服务时间少了一万四千微秒。接下来仍要确认失效是否及时以及访问高峰的尾延迟。",
+          "picture": {
+            "caption": "确认初步收益",
+            "cards": [
+              {
+                "value": "SAVE",
+                "detail": "节省",
+                "active": true
+              },
+              {
+                "value": "14000",
+                "detail": "少用微秒",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "200 150 100 4 10 20\n",
+          "output": "20000 6000 11\nSAVE\n"
+        },
+        {
+          "input": "200 10 100 4 10 20\n",
+          "output": "20000 20000 11\nEVEN\n"
+        },
+        {
+          "input": "10 10 10 5 20 10\n",
+          "output": "100 250 26\nCOST\n"
+        },
+        {
+          "input": "10 4 7 2 1 1\n",
+          "output": "70 63 4\nSAVE\n"
+        },
+        {
+          "input": "5 0 10 1 0 0\n",
+          "output": "50 55 1\nCOST\n"
+        },
+        {
+          "input": "0 0 1 1 0 1\n",
+          "output": "0 0 1\nEVEN\n"
+        },
+        {
+          "input": "1000000 1000000 1 1000000 1000000 1000000\n",
+          "output": "1000000 2000000000000 2000000000001\nCOST\n"
+        }
+      ]
+    }
+  ]
+}

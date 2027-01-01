@@ -1,0 +1,348 @@
+{
+  "prompt": "文档 17 和 25 都把位图中的同一位设成一。如果删除 17 就把它对应的位清空，25 会不会被错误拦住？如果大量文档下架，留着旧位又有什么代价？",
+  "idea": "普通布隆过滤器不知道每个位由哪些编号设置，不能随意清零。少量下架可以保留旧位并回源核实。长期保留大量失效记录会增加无效回源，适合从有效数据重建并补齐构建期间的变更。频繁增删可以考虑计数布隆过滤器或支持删除的布谷鸟过滤器。",
+  "proof": "计数版将位换成计数器，代表仍有效且使用该位置的编号数。示例采用集合语义，同一编号重复添加不重复计数，两次映射落在同一位置只记一次。只有确认曾成功加入且尚未删除，才能把对应位置各减一。查询返回可能存在并不能充当删除凭据。",
+  "complexity": "计数器要比单个位占更多空间。两次映射时，单次操作平均 O(1)。示例还用精确集合模拟权威文档表，空间 O(m + n)，线上可复用业务流水而不必另存同样的集合。计数溢出、重复删除和并发更新丢失都可能造成错误，更新需校验边界和同步执行。",
+  "boundary": "输入槽数 m，1 至 1000000，随后为 A 添加、D 删除、Q 查询及整数编号，操作数不超过一百万。位置取编号按 m 进制的低两位。输出每步结果、有效编号数与非零槽数。Redis 的 CF.DEL 属于布谷鸟过滤器，不能用来删除普通 BF 条目。它同样要求确认该元素确实加入过。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/cf.del/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int m = in.nextInt();\n        int[] count = new int[m];\n        Set<Integer> active = new HashSet<>();\n        while (in.hasNext()) {\n            String op = in.next();\n            int key = in.nextInt();\n            int a = Math.floorMod(key, m);\n            int b = Math.floorMod(Math.floorDiv(key, m), m);\n            if (op.equals(\"Q\")) {\n                System.out.println(count[a] > 0 && count[b] > 0 ? \"MAYBE\" : \"NO\");\n                continue;\n            }\n            boolean add = op.equals(\"A\");\n            boolean changed = add ? active.add(key) : active.remove(key);\n            if (!changed) {\n                System.out.println(\"SKIP\");\n                continue;\n            }\n            int delta = add ? 1 : -1;\n            count[a] += delta;\n            if (b != a) count[b] += delta;\n            System.out.println(add ? \"ADDED\" : \"DELETED\");\n        }\n        long used = Arrays.stream(count).filter(c -> c > 0).count();\n        System.out.println(active.size() + \" \" + used);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "把八个位换成八个计数器",
+          "text": "槽内数字表示当前还有几个不同编号依赖这个位置。",
+          "picture": {
+            "caption": "把八个位换成八个计数器",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "计数槽",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "初始值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "准备精确的删除依据",
+          "text": "教学中用集合模拟权威记录。检查是否允许删除时，要查这份记录。",
+          "picture": {
+            "caption": "准备精确的删除依据",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "实际编号数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "文档 17 映射到 1 和 2",
+          "text": "17 除以 8 得到商 2 余 1，两个位置不同。",
+          "picture": {
+            "caption": "文档 17 映射到 1 和 2",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "位置一",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "位置二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "登记文档 17",
+          "text": "向两个位置各加一次。",
+          "picture": {
+            "caption": "登记文档 17",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "槽1",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "槽2",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "槽3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "再加入文档 25",
+          "text": "25 的第一个位置也是 1，把该槽从一加到二。",
+          "picture": {
+            "caption": "再加入文档 25",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "槽1",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "槽2",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "槽3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "完成第二次添加",
+          "text": "25 的另一个位置是 3，只由它自己使用。",
+          "picture": {
+            "caption": "完成第二次添加",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "槽1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "槽2",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "槽3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "查询未加入的 26",
+          "text": "26 对应 2 和 3，两处都有人使用，因此返回 MAYBE。",
+          "picture": {
+            "caption": "查询未加入的 26",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "槽2",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "槽3",
+                "active": true
+              },
+              {
+                "value": "MAYBE",
+                "detail": "编号26",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "尝试删除 26",
+          "text": "精确集合中从没有 26。若只相信前一次查询，就会同时损伤两个有效编号。",
+          "picture": {
+            "caption": "尝试删除 26",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "有效",
+                "active": false
+              },
+              {
+                "value": "25",
+                "detail": "有效",
+                "active": false
+              },
+              {
+                "value": "26",
+                "detail": "无凭据",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "拒绝误删",
+          "text": "没有改变任何计数。",
+          "picture": {
+            "caption": "拒绝误删",
+            "cards": [
+              {
+                "value": "SKIP",
+                "detail": "删除26",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "槽1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "槽2",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "槽3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "真正删除文档 17",
+          "text": "精确记录确认允许删除。共享位置 1 的计数从二减到一，仍然服务于 25。",
+          "picture": {
+            "caption": "真正删除文档 17",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "槽1",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "槽2",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "槽3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "独占位置回到零",
+          "text": "只有 17 使用过位置 2，现在可以清空这个槽。",
+          "picture": {
+            "caption": "独占位置回到零",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "槽1",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "槽2",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "槽3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "复查留下的文档",
+          "text": "25 对应 1 和 3，仍返回可能存在。接着查询 17 时，位置 2 为零，可以正确排除。",
+          "picture": {
+            "caption": "复查留下的文档",
+            "cards": [
+              {
+                "value": "MAYBE",
+                "detail": "编号25",
+                "active": true
+              },
+              {
+                "value": "NO",
+                "detail": "编号17",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "核对结果",
+          "text": "有效文档只剩 25，它仍使用两个位置。",
+          "picture": {
+            "caption": "核对结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "有效编号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "非零槽",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 A 17 A 25 Q 26 D 26 D 17 Q 25 Q 17\n",
+          "output": "ADDED\nADDED\nMAYBE\nSKIP\nDELETED\nMAYBE\nNO\n1 2\n"
+        },
+        {
+          "input": "8 A 9 A 9 D 9 D 9 Q 9\n",
+          "output": "ADDED\nSKIP\nDELETED\nSKIP\nNO\n0 0\n"
+        },
+        {
+          "input": "1 A 1 A 2 D 1 Q 2 Q 1 D 2 Q 2\n",
+          "output": "ADDED\nADDED\nDELETED\nMAYBE\nMAYBE\nDELETED\nNO\n0 0\n"
+        },
+        {
+          "input": "4 D 0 Q 0\n",
+          "output": "SKIP\nNO\n0 0\n"
+        },
+        {
+          "input": "8 A -1 A 63 D 63 Q -1\n",
+          "output": "ADDED\nADDED\nDELETED\nMAYBE\n1 1\n"
+        },
+        {
+          "input": "8\n",
+          "output": "0 0\n"
+        },
+        {
+          "input": "2 A 0 D 0 A 0 Q 0\n",
+          "output": "ADDED\nDELETED\nADDED\nMAYBE\n1 1\n"
+        }
+      ]
+    }
+  ]
+}

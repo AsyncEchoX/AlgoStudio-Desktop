@@ -1,0 +1,242 @@
+{
+  "prompt": "积分消费者收到订单完成事件，需要给会员增加积分。相同事件可能被再次投递，也可能有一个使用同一编号但积分不同的异常请求。怎样区分真正的重试、新业务与数据冲突？",
+  "idea": "按业务含义定义唯一键，例如消费方、会员、奖励类型和原订单号。以数据库唯一约束争取处理权，在同一事务内登记事件及参数、更新积分。提交成功才确认。后续同键同参数的重投复用原结果，同键异参要告警核查，不能静默覆盖。",
+  "proof": "先查询再写入存在并发空隙，两方都可能读到不存在。由唯一约束裁定唯一成功者，冲突方按数据库语义回滚或结束失败事务，再检查已提交结果。若登记后、加分前失败，整个事务回滚，下次收到仍能正常处理。",
+  "complexity": "仅用有期限的缓存标记挡重复，可能因提前过期而再次加分，也可能因先标记后崩溃而漏加。记录保留期要覆盖业务重放窗口。对于外部转写、模型计费等操作，本地事务不能撤销远程调用，还要复用下游幂等键、查询原任务结果或转入人工核对。",
+  "boundary": "Java 以单个会员的不可变账本模拟事务提交，先生成草稿，成功才整体替换。输入是否让第一笔回滚和最后一次提交的积分数，积分在 1 到 100 之间。单线程演示不承担真实数据库的跨进程唯一约束。",
+  "form": "解答要点",
+  "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Key(String type, long source) {}\n    record State(int points, Map<Key, Integer> receipts) {}\n    static final class Ledger {\n        State state = new State(0, Map.of());\n        String apply(Key key, int points, boolean abort) {\n            Integer prior = state.receipts().get(key);\n            if (prior != null) return prior == points ? \"REPLAY\" : \"CONFLICT\";\n            var rows = new HashMap<>(state.receipts());\n            rows.put(key, points);\n            var next = new State(state.points() + points, Map.copyOf(rows));\n            if (abort) return \"ROLLBACK\";\n            state = next;\n            return \"APPLIED\";\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        boolean abort = in.nextBoolean();\n        int repeated = in.nextInt();\n        if (repeated < 1 || repeated > 100) throw new IllegalArgumentException();\n        var db = new Ledger();\n        var order = new Key(\"order\", 7);\n        System.out.println(db.apply(order, 5, abort));\n        System.out.println(db.apply(order, 5, false));\n        System.out.println(db.apply(new Key(\"invite\", 7), 3, false));\n        System.out.println(db.apply(order, repeated, false));\n        System.out.println(db.state.points() + \" \" + db.state.receipts().size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "设置一次提交失败",
+          "text": "输入 true 9，让首次加分在提交前失败，最后一次又尝试把原来的 5 分改成 9 分。",
+          "picture": {
+            "caption": "两个异常",
+            "cards": [
+              {
+                "value": "回滚",
+                "detail": "首次",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "末次积分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "界定奖励身份",
+          "text": "本例已固定会员和消费方，剩余键为奖励类型和来源编号。",
+          "picture": {
+            "caption": "唯一标识",
+            "cards": [
+              {
+                "value": "order",
+                "detail": "奖励类型",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "第一次处理订单",
+          "text": "订单七准备增加 5 分，当前已提交账本为空。",
+          "picture": {
+            "caption": "当前积分",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "原值",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "申请",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "在草稿里登记收据",
+          "text": "去重收据和积分一同写入候选状态。正式账本此时尚未改变。",
+          "picture": {
+            "caption": "未提交内容",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "草稿收据",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "草稿积分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "模拟回滚",
+          "text": "返回 ROLLBACK，不发布候选状态。正式收据数与积分数仍为零。",
+          "picture": {
+            "caption": "允许后续重试",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "收据",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "积分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "重投同一订单",
+          "text": "上一笔未提交，本次仍有处理权，输入仍是增加 5 分。",
+          "picture": {
+            "caption": "再次申请",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "申请积分",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "一起提交两份变更",
+          "text": "正式状态替换成包含收据和 5 分的新账本，返回 APPLIED。",
+          "picture": {
+            "caption": "原子提交",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "正式积分",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "收据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "同编号不代表同业务",
+          "text": "邀请奖励也来自编号七，但类型是 invite，所以正常加 3 分，返回 APPLIED。",
+          "picture": {
+            "caption": "另一奖励",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "订单",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "邀请",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "同一键携带不同金额",
+          "text": "最后一笔沿用订单七的标识，却申请 9 分，必须检查原记录。",
+          "picture": {
+            "caption": "参数核验",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "原申请",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "新申请",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "阻止覆盖旧结果",
+          "text": "已提交的是 5 分，返回 CONFLICT。若传入的也是 5 分则返回 REPLAY，两者都不再加分。",
+          "picture": {
+            "caption": "冲突处理",
+            "cards": [
+              {
+                "value": "CONFLICT",
+                "detail": "拒绝修改",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "核对账本",
+          "text": "最终输出 8 2，只有订单和邀请两笔实际生效。",
+          "picture": {
+            "caption": "汇总",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "积分",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "有效收据",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true 9\n",
+          "output": "ROLLBACK\nAPPLIED\nAPPLIED\nCONFLICT\n8 2\n"
+        },
+        {
+          "input": "false 5\n",
+          "output": "APPLIED\nREPLAY\nAPPLIED\nREPLAY\n8 2\n"
+        },
+        {
+          "input": "false 9\n",
+          "output": "APPLIED\nREPLAY\nAPPLIED\nCONFLICT\n8 2\n"
+        }
+      ]
+    }
+  ]
+}

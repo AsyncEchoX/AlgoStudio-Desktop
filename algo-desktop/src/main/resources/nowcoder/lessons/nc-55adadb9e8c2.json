@@ -1,0 +1,333 @@
+{
+  "prompt": "对一份超长合同，找出最大违约金以及最早出现该金额的页码。假定各页金额已统一口径，按页给出该页最高金额，−1 表示没有明确金额。输入页数 n、单次最多处理的页数 w、连续两块的重叠页数 h、一次最多汇总的候选数 k，再读 n 个金额。页码从 1 开始，每块尽量装满，末块到文档结尾就停止。每块保留一项候选，按顺序每 k 项合成一项，尾组只有一项时直接传递。输出金额、页码、分块次数和实际合并次数。没有金额则前两列合为 NONE。n、w、k 至多十万，0 ≤ h < w，k ≥ 2，金额为 long。",
+  "idea": "预先入库的资料可以按章节和问题检索带来源的证据。临时上传的长合同先校验格式、权限和大小，按条款或段落切分，保留页码、标题和必要的跨页重叠。对全篇最大值这类要求完整覆盖的问题，要处理每一块。先抽取局部证据，再用有输入上限的合并过程归纳。若要与知识库交叉验证，按原始关键条款分别召回证据，保留双方来源并标出冲突。",
+  "proof": "比较两项候选时选金额较大的，金额相同选页码较小的。这相当于按同一个全序取最优项，先分组再汇总不会改变结果。重叠页被处理两次也不会改变最优项。每一轮最多把 k 项缩为一项，k 至少为 2，候选超过一个时总数一定减少，因此多轮汇总能够结束。",
+  "complexity": "设分成 b 块。题目已给出了每页的结构化金额，可以用单调队列复用重叠页的结果。每页至多入队、出队各一次，汇总候选总数与 b 同阶，时间 O(n + b)，空间 O(n + b)。单调队列只在金额严格增大时弹掉旧候选，同额时保留较早页。真实文本抽取还要计算各块读入和模型执行开销。",
+  "boundary": "真实文档中页数和词元数不成固定比例，分块时要按实际词元预算并给系统指令、问题和回复留空间。条件、币种、例外条款和表头应连同证据一起保存。只读摘要可能丢失决定性条款，最后要按页回查。若改为求总额或计数，要按稳定的条款标识去重，不能直接累加重叠页。此例只核验给定金额后的汇总逻辑。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-chunk-documents",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "分块提取后分层合并证据",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Fact(long value, int page) {}\n\n    static Fact pick(Fact a, Fact b) {\n        if (a.value() != b.value()) return a.value() > b.value() ? a : b;\n        return a.page() <= b.page() ? a : b;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), w = in.nextInt(), overlap = in.nextInt();\n        int fan = in.nextInt();\n        long[] amount = new long[n];\n        for (int i = 0; i < n; i++) amount[i] = in.nextLong();\n        List<Fact> level = new ArrayList<>();\n        Deque<Integer> pages = new ArrayDeque<>();\n        int loaded = 0;\n        for (int start = 0; start < n; start += w - overlap) {\n            int end = Math.min(n, start + w);\n            while (!pages.isEmpty() && pages.peekFirst() < start) pages.removeFirst();\n            while (loaded < end) {\n                while (!pages.isEmpty() && amount[pages.peekLast()] < amount[loaded]) {\n                    pages.removeLast();\n                }\n                pages.addLast(loaded++);\n            }\n            int first = pages.getFirst();\n            level.add(new Fact(amount[first], first + 1));\n            if (end == n) break;\n        }\n        int chunks = level.size(), merges = 0;\n        while (level.size() > 1) {\n            List<Fact> next = new ArrayList<>();\n            for (int i = 0; i < level.size(); i += fan) {\n                int end = Math.min(level.size(), i + fan);\n                Fact best = level.get(i);\n                for (int j = i + 1; j < end; j++) {\n                    best = pick(best, level.get(j));\n                }\n                if (end - i > 1) merges++;\n                next.add(best);\n            }\n            level = next;\n        }\n        Fact top = level.isEmpty() ? new Fact(-1, 0) : level.get(0);\n        String result = top.value() < 0 ? \"NONE\" : top.value() + \" \" + top.page();\n        System.out.println(result + \" \" + chunks + \" \" + merges);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "确定两层输入上限",
+          "text": "合同有 12 页，每次读 4 页，相邻块重叠 1 页。汇总时一次最多接收两项候选。",
+          "picture": {
+            "caption": "确定两层输入上限",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "总页数",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "单块页数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "重叠",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "合并上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "读第一页到第四页",
+          "text": "第一块的金额是 50、20、100、150。保留金额最大的第 4 页。",
+          "picture": {
+            "caption": "读第一页到第四页",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "第 1 页",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "第 2 页",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "第 3 页",
+                "active": false
+              },
+              {
+                "value": "150",
+                "detail": "第 4 页",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "让下一块保留前一页边界",
+          "text": "步长为 4 减 1，即每次向后移动三页。因此第二块从第 4 页开始。",
+          "picture": {
+            "caption": "让下一块保留前一页边界",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首块开始",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "次块开始",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "次块结束",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "处理第二块",
+          "text": "第 7 页的 200 大于此前的每项，从队尾移走较小的候选。以后包含这些旧页的窗口也会包含第 7 页。",
+          "picture": {
+            "caption": "处理第二块",
+            "cards": [
+              {
+                "value": "150",
+                "detail": "第 4 页",
+                "active": false
+              },
+              {
+                "value": "40",
+                "detail": "第 5 页",
+                "active": false
+              },
+              {
+                "value": "140",
+                "detail": "第 6 页",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "第 7 页",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "第三块出现相同金额",
+          "text": "第 7 页和第 10 页都是 200。相等时不删除较早页，队首仍然是第 7 页。",
+          "picture": {
+            "caption": "第三块出现相同金额",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "第 7 页",
+                "active": true
+              },
+              {
+                "value": "200",
+                "detail": "第 10 页",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "尾块到末页即结束",
+          "text": "最后一块只包含第 10 至 12 页，金额为 200、50、199，保留第 10 页。",
+          "picture": {
+            "caption": "尾块到末页即结束",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "第 10 页",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "第 11 页",
+                "active": false
+              },
+              {
+                "value": "199",
+                "detail": "第 12 页",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "核对首轮证据",
+          "text": "得到四个带出处的候选。第 7 页因重叠进入两块，但不会被当成两笔金额相加。",
+          "picture": {
+            "caption": "核对首轮证据",
+            "cards": [
+              {
+                "value": "150",
+                "detail": "第 4 页",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "第 7 页",
+                "active": true
+              },
+              {
+                "value": "200",
+                "detail": "第 7 页",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "第 10 页",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "第一次合并",
+          "text": "第一块和第二块比较，保留金额更大的第 7 页。",
+          "picture": {
+            "caption": "第一次合并",
+            "cards": [
+              {
+                "value": "150",
+                "detail": "第 4 页",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "第 7 页",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "第二次合并",
+          "text": "第三块和第四块同额，保留较早的第 7 页。两次合并将四条证据缩成两条。",
+          "picture": {
+            "caption": "第二次合并",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "第 7 页",
+                "active": true
+              },
+              {
+                "value": "200",
+                "detail": "第 10 页",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "累计合并",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "继续执行下一层",
+          "text": "两个候选都指向第 7 页。再合并一次，最终只剩一个有原文出处的结果。",
+          "picture": {
+            "caption": "继续执行下一层",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "结果页",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "累计合并",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "输出答案及工作量",
+          "text": "最大金额为 200，最早出现在第 7 页。共扫描 4 个块、合并 3 次，最后仍可以回查第 7 页原文。",
+          "picture": {
+            "caption": "输出答案及工作量",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "金额",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "页码",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "块数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "合并次数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "12 4 1 2\n50 20 100 150 40 140 200 20 30 200 50 199\n",
+          "output": "200 7 4 3\n"
+        },
+        {
+          "input": "5 2 0 2\n5 6 12 8 9\n",
+          "output": "12 3 3 2\n"
+        },
+        {
+          "input": "4 2 1 10\n-1 -1 -1 -1\n",
+          "output": "NONE 3 1\n"
+        },
+        {
+          "input": "2 4 2 2\n-1 0\n",
+          "output": "0 2 1 0\n"
+        },
+        {
+          "input": "1 1 0 3\n9223372036854775807\n",
+          "output": "9223372036854775807 1 1 0\n"
+        },
+        {
+          "input": "0 9 8 4\n",
+          "output": "NONE 0 0\n"
+        },
+        {
+          "input": "6 1 0 3\n2 0 2 8 8 6\n",
+          "output": "8 4 6 3\n"
+        }
+      ]
+    }
+  ]
+}

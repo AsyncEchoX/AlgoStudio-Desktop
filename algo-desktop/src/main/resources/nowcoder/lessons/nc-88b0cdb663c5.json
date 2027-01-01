@@ -1,0 +1,244 @@
+{
+  "prompt": "生产者依次产生 7 和 5，消费者不知道总条数。如何把数据与结束信息一起交给它，避免忙等一个共享列表或者提前把暂时空队列当成结束？",
+  "idea": "同一进程内的线程可以共享对象。共享可变状态时可用锁与条件等待，也可以让生产者通过线程安全的队列交接不可变消息。消费者收到带结束标记的消息后才退出。",
+  "proof": "有界的 ArrayBlockingQueue 按入队顺序取出元素，放入前的操作对另一个线程成功取出该元素之后的操作可见。结束消息在两份数据之后入队，所以退出前两份数据都已处理。",
+  "complexity": "队列满时有限等待能给生产者施加压力，队列空时消费者可以阻塞。超时代表这次交接失败，示例将它作为错误处理。实际业务应设计重试、取消和告警。",
+  "boundary": "队列传递的是对象引用。发送后若继续修改同一对象，仍可能发生数据竞争。本例只有一个消费者，多个消费者要为每个接收者设计退出协议，也要考虑生产者异常退出。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/BlockingQueue.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    record Message(int value, boolean end) {}\n\n    static void send(BlockingQueue<Message> queue, Message msg) throws Exception {\n        if (!queue.offer(msg, 3, TimeUnit.SECONDS)) throw new TimeoutException();\n    }\n\n    public static void main(String[] args) throws Exception {\n        var queue = new ArrayBlockingQueue<Message>(1);\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            var total = pool.submit(() -> {\n                int sum = 0;\n                for (;;) {\n                    Message msg = queue.poll(3, TimeUnit.SECONDS);\n                    if (msg == null) throw new TimeoutException();\n                    if (msg.end()) return sum;\n                    sum += msg.value();\n                }\n            });\n            send(queue, new Message(7, false));\n            send(queue, new Message(5, false));\n            send(queue, new Message(0, true));\n            System.out.println(total.get(4, TimeUnit.SECONDS));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "建立共享通道",
+          "text": "队列只有一个位置。每条不可变消息含数据值和独立的结束标志。",
+          "picture": {
+            "caption": "通道容量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可用位置",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "让消费者等消息",
+          "text": "后台线程维护自己的局部和，空队列会让 poll 等待，超时单独报错。",
+          "picture": {
+            "caption": "消费端起点",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "累计值",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "发送第一份数据",
+          "text": "主线程把 7 作为普通数据放进队列。下面演示消费和发送交替进行的一种顺序。",
+          "picture": {
+            "caption": "第一项入队",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "数据",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "结束标记",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "取走第一条消息",
+          "text": "消费者取出消息，队列位置随即可以复用。",
+          "picture": {
+            "caption": "第一项到达",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "已取出",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可用位置",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "加入局部结果",
+          "text": "结束标记为假，消费者将 7 加入结果。",
+          "picture": {
+            "caption": "第一次累计",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "累计值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "发送第二份数据",
+          "text": "若前一条还未取走，发送者会在预算内等空位。第二次发送的值是 5。",
+          "picture": {
+            "caption": "第二项入队",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "数据",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "结束标记",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "继续接收",
+          "text": "消费者取到 5，仍未收到结束信号。",
+          "picture": {
+            "caption": "第二项到达",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "已取出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "更新结果",
+          "text": "原来是 7，再加 5 得到 12。此时即使队列短暂为空也不能直接结束。",
+          "picture": {
+            "caption": "第二次累计",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "原值",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "新增",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "累计值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "最后发送结束标记",
+          "text": "最后一条消息的结束字段为 true，可以与合法的数据值 0 区分开。",
+          "picture": {
+            "caption": "结束消息入队",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "占位值",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "结束标记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "收到结束消息",
+          "text": "先进先出的队列保证它排在 7 和 5 后面。",
+          "picture": {
+            "caption": "数据已全部取出",
+            "cards": [
+              {
+                "value": "结束",
+                "detail": "最后一条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "返回局部结果",
+          "text": "先检查结束标志，直接返回 12，不对结束消息做业务计算。",
+          "picture": {
+            "caption": "消费者退出",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "返回值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "主线程收取结果",
+          "text": "Future.get 成功后得到 12，后台任务已经正常结束。",
+          "picture": {
+            "caption": "双向交接完成",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "数据条数",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "12\n"
+        }
+      ]
+    }
+  ]
+}

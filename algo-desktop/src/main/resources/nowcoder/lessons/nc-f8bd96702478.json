@@ -1,0 +1,311 @@
+{
+  "prompt": "单个工作线程被 A 占住，B 占满唯一的等待位，再提交 C。输入 abort、caller、drop 或 head，分别试验 Java 线程池的四种内置拒绝策略。输出日志能否看出哪项任务丢失，C 又是谁执行的？",
+  "idea": "AbortPolicy 抛出异常。CallerRunsPolicy 在池仍运行时让提交者同步执行 C。DiscardPolicy 静默丢掉 C。DiscardOldestPolicy 在池仍运行时移走队首任务并重试提交 C，本例被移走的是 B。",
+  "proof": "主线程提交 C 时 A 一定还没写日志。若由主线程执行 C，日志以 C-main 开头。如果替换队首，工作线程先完成 A 再执行 C，日志以 C-pool 结尾。默认抛异常时由调用方写下 rejected。",
+  "complexity": "订单等不能静默丢失的任务应明确报告失败，并安排可控的重试或可靠存储。让提交者执行能放慢生产速度，但如果提交者是界面线程或网络事件循环，整个事件处理过程都会被拖慢。",
+  "boundary": "池已关闭时 CallerRunsPolicy 也会丢掉任务。静默丢弃可能让 submit 返回的 Future 一直无法完成。DiscardOldestPolicy 移走的是队首，优先队列中它可能最重要。直接移交队列没有可移走的等待项，反复重试存在递归风险。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String mode = new Scanner(System.in).next();\n        RejectedExecutionHandler handler = switch (mode) {\n            case \"abort\" -> new ThreadPoolExecutor.AbortPolicy();\n            case \"caller\" -> new ThreadPoolExecutor.CallerRunsPolicy();\n            case \"drop\" -> new ThreadPoolExecutor.DiscardPolicy();\n            case \"head\" -> new ThreadPoolExecutor.DiscardOldestPolicy();\n            default -> throw new IllegalArgumentException(mode);\n        };\n        Thread main = Thread.currentThread();\n        var gate = new CountDownLatch(1);\n        var log = new ConcurrentLinkedQueue<String>();\n        try (var pool = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,\n                new ArrayBlockingQueue<>(1), handler)) {\n            try {\n                pool.submit(() -> {\n                    gate.await();\n                    return log.add(\"A\");\n                });\n                pool.execute(() -> log.add(\"B\"));\n                pool.execute(() -> {\n                    boolean here = Thread.currentThread() == main;\n                    log.add(here ? \"C-main\" : \"C-pool\");\n                });\n            } catch (RejectedExecutionException e) {\n                log.add(\"rejected\");\n            } finally {\n                gate.countDown();\n            }\n        }\n        System.out.println(String.join(\" \", log));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先试 caller",
+          "text": "首组输入让我们观察提交者接手任务时的先后次序。",
+          "picture": {
+            "caption": "第三项的去向",
+            "cards": [
+              {
+                "value": "caller",
+                "detail": "输入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "匹配策略",
+          "text": "用完全相同的池和任务，只切换拒绝处理器。",
+          "picture": {
+            "caption": "四个可选处理器",
+            "cards": [
+              {
+                "value": "abort",
+                "detail": "抛异常",
+                "active": false
+              },
+              {
+                "value": "caller",
+                "detail": "自己执行",
+                "active": true
+              },
+              {
+                "value": "drop",
+                "detail": "丢新项",
+                "active": false
+              },
+              {
+                "value": "head",
+                "detail": "移队首",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "选中提交者执行",
+          "text": "这个处理器会在池仍运行时直接调用任务。",
+          "picture": {
+            "caption": "池仍能接收工作",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "提交者",
+                "active": true
+              },
+              {
+                "value": "池",
+                "detail": "仍运行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "记住提交线程",
+          "text": "用线程对象身份判断谁执行了 C，避免依赖默认线程名。",
+          "picture": {
+            "caption": "保存线程对象",
+            "cards": [
+              {
+                "value": "main",
+                "detail": "比较基准",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "只给一个等待位",
+          "text": "工作线程上限为 1，等待位也只有 1，提交第三项时就能触发拒绝。",
+          "picture": {
+            "caption": "一个执行位和一个等待位",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "线程上限",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "等待位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "让 A 暂停",
+          "text": "A 的闩锁会在提交 C 返回或抛出异常后才打开。",
+          "picture": {
+            "caption": "记录 A 之前的状态",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "占用线程",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "放入 B",
+          "text": "池内唯一的线程无法取走 B，等待区已满。",
+          "picture": {
+            "caption": "工作线程与队列都已占满",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待放行",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "队列已满",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "提交 C",
+          "text": "C 无法入队或扩容，进入刚才选择的处理器。",
+          "picture": {
+            "caption": "处理器接管 C",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "线程",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "交给策略",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "验证执行者",
+          "text": "此时调用 execute 的主线程还在执行 C，所以身份比较为 true。",
+          "picture": {
+            "caption": "身份比较成立",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "执行 C",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "仍等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "写下第一项",
+          "text": "C-main 在 execute 返回之前写入。此时 B 没有被挤出队列。",
+          "picture": {
+            "caption": "提交返回前的日志",
+            "cards": [
+              {
+                "value": "C-main",
+                "detail": "首条日志",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "仍排队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "放行工作线程",
+          "text": "finally 打开闩锁。即便改用抛异常的策略，也能让 A 结束。",
+          "picture": {
+            "caption": "工作线程可以继续",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "可继续",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "排队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "依次完成 A 和 B",
+          "text": "工作线程先写 A，再从队列取 B。退出外层 try 时池会等待已接收的任务结束。",
+          "picture": {
+            "caption": "工作线程按序写入",
+            "cards": [
+              {
+                "value": "C-main",
+                "detail": "已写入",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "下一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "比对四组结果",
+          "text": "这一组得到 C-main A B。换成 drop 会少 C，换成 head 会少 B，abort 会额外记录拒绝。",
+          "picture": {
+            "caption": "本轮日志的来源",
+            "cards": [
+              {
+                "value": "C-main",
+                "detail": "提交者",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "工作线程",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "工作线程",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "caller\n",
+          "output": "C-main A B\n"
+        },
+        {
+          "input": "abort\n",
+          "output": "rejected A B\n"
+        },
+        {
+          "input": "drop\n",
+          "output": "A B\n"
+        },
+        {
+          "input": "head\n",
+          "output": "A C-pool\n"
+        }
+      ]
+    }
+  ]
+}

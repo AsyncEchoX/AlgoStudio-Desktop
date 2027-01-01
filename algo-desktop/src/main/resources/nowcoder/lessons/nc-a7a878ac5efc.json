@@ -1,0 +1,141 @@
+{
+  "prompt": "输入模式和一个整数 x。普通异步函数入口先记录 enter。direct 直接返回 x，early 立即抛错，wait 等待一个已就绪的 x 后返回 x+1，late 在等待后抛错。调用者记录 caller，再注册对成功或拒绝的观察。输出所有动作的先后顺序。",
+  "idea": "调用 async 函数会得到一个新的 Promise。函数体在首次真正暂停前同步执行。直接返回普通值会让外层 Promise 成功，未捕获的抛错会变成拒绝。即使没有任何 await，观察回调也要异步执行。",
+  "proof": "遇到 await 时，先求表达式的值，按 Promise 语义等待结果，把后面的执行安排为续体。即使等待普通数值或已兑现的 Promise，当前调用者也能先继续。若等待失败，恢复时会在 await 处抛错，可以用 try 与 catch 处理。",
+  "complexity": "核心可理解为分段函数配合 Promise 反应，某些旧目标的编译产物还会用生成器等机制模拟。不必假定引擎把源码逐字改写成 then 链。async 返回已有 Promise 时会采纳其结果，外层和内层通常仍是两个不同对象。",
+  "boundary": "Java 的一次性结果配合显式队列保证回调延后。列表中的 resume 代表 await 之后的续体，Error 名字用 fail 简记。示例没有创建线程，也不模拟 thenable 的全部解析步骤。x 加一不超 int 范围。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    static CompletableFuture<Integer> run(String mode, int x, List<String> trace, Queue<Runnable> q) {\n        trace.add(\"enter\");\n        var answer = new CompletableFuture<Integer>();\n        if (mode.equals(\"direct\")) answer.complete(x);\n        else if (mode.equals(\"early\")) answer.completeExceptionally(new IllegalStateException());\n        else q.add(() -> {\n            trace.add(\"resume\");\n            if (mode.equals(\"late\")) answer.completeExceptionally(new IllegalStateException());\n            else answer.complete(x + 1);\n        });\n        return answer;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        int x = in.nextInt();\n        var queue = new ArrayDeque<Runnable>();\n        var trace = new ArrayList<String>();\n        var result = run(mode, x, trace, queue);\n        trace.add(\"caller\");\n        result.whenCompleteAsync((value, error) -> {\n            trace.add(error == null ? \"ok\" + value : \"fail\");\n        }, queue::add);\n        while (!queue.isEmpty()) queue.remove().run();\n        System.out.println(trace);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "发起调用",
+          "text": "输入 wait 5，调用者进入异步函数。",
+          "picture": {
+            "caption": "发起调用",
+            "cards": [
+              {
+                "value": "模式",
+                "detail": "wait",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "同步开头",
+          "text": "enter 先写入日志。",
+          "picture": {
+            "caption": "同步开头",
+            "cards": [
+              {
+                "value": "日志",
+                "detail": "enter",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "到达等待点",
+          "text": "已有数值 5，但把后续动作放入队列。",
+          "picture": {
+            "caption": "到达等待点",
+            "cards": [
+              {
+                "value": "队列",
+                "detail": "resume",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "控制权返回",
+          "text": "调用者记录 caller，并注册结果观察。",
+          "picture": {
+            "caption": "控制权返回",
+            "cards": [
+              {
+                "value": "日志",
+                "detail": "enter caller",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "清空队列",
+          "text": "同步代码结束，先取出等待后的续体。",
+          "picture": {
+            "caption": "清空队列",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "resume",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "计算结果",
+          "text": "写入 resume，再让结果成功为 6。",
+          "picture": {
+            "caption": "计算结果",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "执行观察",
+          "text": "最后读到成功值，记录 ok6。",
+          "picture": {
+            "caption": "执行观察",
+            "cards": [
+              {
+                "value": "顺序",
+                "detail": "enter caller resume ok6",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "wait 5\n",
+          "output": "[enter, caller, resume, ok6]\n"
+        },
+        {
+          "input": "direct 8\n",
+          "output": "[enter, caller, ok8]\n"
+        },
+        {
+          "input": "early 2\n",
+          "output": "[enter, caller, fail]\n"
+        },
+        {
+          "input": "late 2\n",
+          "output": "[enter, caller, resume, fail]\n"
+        }
+      ]
+    }
+  ]
+}

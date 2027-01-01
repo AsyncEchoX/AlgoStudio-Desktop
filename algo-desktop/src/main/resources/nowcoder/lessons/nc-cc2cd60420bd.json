@@ -1,0 +1,197 @@
+{
+  "prompt": "主线程把输入写进普通字段，甲线程读入并乘二，乙线程再读取甲的结果并加一。怎样用 start 和 join 保证每一步都读到前一步写好的数据？输入为绝对值不超过一百万的整数。",
+  "idea": "Java 内存模型约定跨线程读写可观察到哪些结果。分析时先连出线程内的程序顺序，再加上跨线程同步关系。启动之前的操作对被启动线程可见，线程中的操作对成功等待它终止的线程可见。",
+  "proof": "主线程等待甲终止后才启动乙。借助先行发生关系的传递性，甲写入的中间结果对乙可见。主线程再等乙结束后读取最终结果。各字段都只有一个写者，读取均在相应交接之后。",
+  "complexity": "除了启动与终止，监视器的释放和后续获取、volatile 的发布和观察也可建立顺序。实际流水线可用 Future 或阻塞队列交接结果，避免为每一级都创建线程。",
+  "boundary": "仅仅先调用甲的 start 再调用乙的 start，不保证甲已完成写入。延时也不能建立所需关系。这里 join 超时会抛出错误，程序不会把一次超时当作终止信号。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.time.Duration;\nimport java.util.concurrent.TimeoutException;\n\npublic class Main {\n    static int input;\n    static int doubled;\n    static int result;\n\n    public static void main(String[] args) throws Exception {\n        input = new Scanner(System.in).nextInt();\n        Thread a = Thread.ofPlatform().unstarted(() -> {\n            doubled = input * 2;\n        });\n        Thread b = Thread.ofPlatform().unstarted(() -> {\n            result = doubled + 1;\n        });\n        a.start();\n        if (!a.join(Duration.ofSeconds(3))) throw new TimeoutException();\n        b.start();\n        if (!b.join(Duration.ofSeconds(3))) throw new TimeoutException();\n        System.out.println(doubled + \" \" + result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "主线程写入 6",
+          "text": "初始输入保存在普通字段中，后续没有其他线程改写这个字段。",
+          "picture": {
+            "caption": "首次写入",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "input",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "准备两条线程",
+          "text": "两个 unstarted 调用只产生线程对象，乙暂时不会读取中间值。",
+          "picture": {
+            "caption": "都未开始执行",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "未启动",
+                "active": true
+              },
+              {
+                "value": "乙",
+                "detail": "未启动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "启动第一条线程",
+          "text": "写入 6 在启动甲之前完成，启动操作把此前的数据交给甲。",
+          "picture": {
+            "caption": "第一次跨线程交接",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "主线程写",
+                "active": false
+              },
+              {
+                "value": "甲",
+                "detail": "可读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "甲计算中间结果",
+          "text": "甲能看到 input 为 6，把 12 写入另一个普通字段。",
+          "picture": {
+            "caption": "甲的写入",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "中间值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "等到甲真正结束",
+          "text": "限时 join 返回真以后，甲结束前的写入对主线程可见。",
+          "picture": {
+            "caption": "从甲回到主线程",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "已可见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "主线程再启动乙",
+          "text": "等甲结束和启动乙在主线程内有程序顺序。通过传递性，甲写入的 12 也对乙可见。",
+          "picture": {
+            "caption": "从甲传递给乙",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "先完成",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "后启动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "乙继续计算",
+          "text": "乙读到 12，加一后把 13 写入 result。",
+          "picture": {
+            "caption": "乙的写入",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "中间值",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "等乙终止",
+          "text": "第二次 join 成功，乙的普通字段写入也对主线程可见。",
+          "picture": {
+            "caption": "从乙回到主线程",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "已可见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "最后读取",
+          "text": "主线程按顺序输出两项结果。整段推理依据同步关系，无须假定线程运行速度。",
+          "picture": {
+            "caption": "两段计算结果",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "乘二",
+                "active": true
+              },
+              {
+                "value": "13",
+                "detail": "再加一",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6\n",
+          "output": "12 13\n"
+        },
+        {
+          "input": "-3\n",
+          "output": "-6 -5\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 1\n"
+        }
+      ]
+    }
+  ]
+}

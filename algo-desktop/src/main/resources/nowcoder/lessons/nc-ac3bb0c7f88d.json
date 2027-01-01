@@ -1,0 +1,176 @@
+{
+  "prompt": "一个值是数组、普通对象、函数、日期，还是 null？读入若干标签，分别输出 JavaScript 的 typeof 结果和细分类型。标签可取 null、undefined、true、42、text、array、object、function、date 和 foreignArray，最后一项代表其他窗口的普通数组。",
+  "idea": "基本类型包括 undefined、null、布尔、数值、大整数、字符串和符号。typeof 适合先分出多数基本类型和函数，null 却会得到 object。判断 null 用严格相等。判断数组用 Array.isArray，它还能识别其他窗口创建的数组。",
+  "proof": "instanceof 通常沿原型链查找特定构造器的 prototype，跨窗口可能给出不同结果，也可被定制。Object.prototype.toString.call 能提供更细的标签，例如 Date，但 Symbol.toStringTag 可改变结果，单凭字符串不能证明对象拥有相应能力。",
+  "complexity": "先处理特殊值和数组，再按需要检查标签。输出两列让人看见同一个 object 可以对应多种结果。每个演示值只经过固定数量的判断，真实 JavaScript 执行自定义属性读取时可能另有开销。",
+  "boundary": "这是 Java 里的受限分类器，输入标签先构造示例值，再按类别判断。用标记枚举代表 undefined，用 List 和整数数组对照不同来源的数组，用 LocalDate 代表示范日期。Java 的 instanceof 和这里的替身不能用于推断真实 JavaScript 原型链。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/typeof",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.time.LocalDate;\n\npublic class Main {\n    enum Missing { VALUE }\n    static Object value(String label) {\n        return switch (label) {\n            case \"null\" -> null;\n            case \"undefined\" -> Missing.VALUE;\n            case \"true\" -> true;\n            case \"42\" -> 42;\n            case \"text\" -> \"example\";\n            case \"array\" -> List.of(1, 2);\n            case \"foreignArray\" -> new int[]{1, 2};\n            case \"object\" -> Map.of(\"id\", 1);\n            case \"function\" -> (Runnable) () -> {};\n            case \"date\" -> LocalDate.of(2026, 1, 1);\n            default -> throw new IllegalArgumentException(label);\n        };\n    }\n    static String typeOf(Object v) {\n        if (v == Missing.VALUE) return \"undefined\";\n        if (v instanceof Boolean) return \"boolean\";\n        if (v instanceof Number) return \"number\";\n        if (v instanceof String) return \"string\";\n        if (v instanceof Runnable) return \"function\";\n        return \"object\";\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            Object v = value(in.next());\n            String coarse = typeOf(v);\n            String kind = coarse;\n            if (v == null) kind = \"null\";\n            else if (v instanceof List<?> || v instanceof int[]) kind = \"array\";\n            else if (v instanceof LocalDate) kind = \"date\";\n            System.out.println(coarse + \" \" + kind);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 33,
+          "title": "建立具体值",
+          "text": "输入 null array foreignArray date object function 42。程序先把标签转换为可检查的示例对象。",
+          "picture": {
+            "caption": "待判断",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "array",
+                "detail": "第二项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "得到粗分类",
+          "text": "null 没有在基础类型分支提前返回，因此粗分类为 object。",
+          "picture": {
+            "caption": "历史特殊值",
+            "cards": [
+              {
+                "value": "object",
+                "detail": "粗分类",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "单独判断空值",
+          "text": "细分类改成 null，第一行是 object null。实际 JavaScript 可判断 value === null。",
+          "picture": {
+            "caption": "第一行",
+            "cards": [
+              {
+                "value": "object",
+                "detail": "粗分类",
+                "active": false
+              },
+              {
+                "value": "null",
+                "detail": "细分类",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "识别两种数组",
+          "text": "array 与 foreignArray 在模型里由两种类型表示，细分类都归为 array。",
+          "picture": {
+            "caption": "判定目的",
+            "cards": [
+              {
+                "value": "array",
+                "detail": "本窗口",
+                "active": true
+              },
+              {
+                "value": "array",
+                "detail": "其他窗口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "识别日期",
+          "text": "date 在粗分类里仍是 object。示例用实际的 Java 日期对象完成第二层判断。",
+          "picture": {
+            "caption": "日期",
+            "cards": [
+              {
+                "value": "object",
+                "detail": "粗分类",
+                "active": false
+              },
+              {
+                "value": "date",
+                "detail": "细分类",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "普通对象保留原分类",
+          "text": "object 未匹配任何细分条件，因此得到 object object。",
+          "picture": {
+            "caption": "普通对象",
+            "cards": [
+              {
+                "value": "object",
+                "detail": "没有额外标签",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "标记可调用值",
+          "text": "function 用 Runnable 作替身，粗分类与细分类均为 function。",
+          "picture": {
+            "caption": "函数",
+            "cards": [
+              {
+                "value": "function",
+                "detail": "可调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "数值提前返回",
+          "text": "42 在基础分支直接返回 number。换成 undefined 时会优先命中独立标记。",
+          "picture": {
+            "caption": "数值",
+            "cards": [
+              {
+                "value": "number",
+                "detail": "两列相同",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "null array foreignArray date object function 42\n",
+          "output": "object null\nobject array\nobject array\nobject date\nobject object\nfunction function\nnumber number\n"
+        },
+        {
+          "input": "undefined null\n",
+          "output": "undefined undefined\nobject null\n"
+        },
+        {
+          "input": "true text 42\n",
+          "output": "boolean boolean\nstring string\nnumber number\n"
+        },
+        {
+          "input": "object array\n",
+          "output": "object object\nobject array\n"
+        }
+      ]
+    }
+  ]
+}

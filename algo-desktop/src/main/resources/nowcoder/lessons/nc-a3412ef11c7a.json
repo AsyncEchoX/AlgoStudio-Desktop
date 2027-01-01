@@ -1,0 +1,240 @@
+{
+  "prompt": "已有入口页面 A，可能又打开了 B 和 C。重新请求 A，是新建还是把请求交给旧实例？输入 standard、singleTop、singleTask 或 singleInstance，再输入 0 到 2 表示首次打开 A 后依次启动的普通页面数。",
+  "idea": "普通情况下 standard 每次创建新实例。singleTop 仅在目标已在当前栈顶时复用，适合避免连续点击在栈顶重复打开。singleTask 若找到符合条件任务里的旧实例，通常复用并清走它上方的页面。",
+  "proof": "singleInstance 的 A 独占任务，所以 B、C 在其他任务中。本例再次启动 A 时切回它自己的任务，另一任务中的 B、C 仍保留。复用时通常通过 onNewIntent 接收新请求，需显式处理新数据。",
+  "complexity": "画图先分任务，再画每个任务内的顺序。每行从左到右表示栈底到栈顶，A1 和 A2 表示同一页面类的不同实例。比较最终 A 的实例数、上层页面是否保留以及当前任务。",
+  "boundary": "这里只模拟四种常见声明与固定启动序列。假定没有额外 Intent 标志、文档模式或特殊 affinity，singleTask 已找到目标栈。Android 还支持 singleInstancePerTask，它允许不同任务各自拥有一个根实例。真实任务选择会受配置影响。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/guide/components/activities/tasks-and-back-stack",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        int n = in.nextInt();\n        var main = new ArrayList<>(List.of(\"A1\"));\n        var other = new ArrayList<String>();\n        boolean alone = mode.equals(\"singleInstance\");\n        var stack = alone ? other : main;\n        for (int i = 0; i < n; i++) stack.add(i == 0 ? \"B\" : \"C\");\n        System.out.println(\"before \" + main + \" \" + other);\n        boolean atTop = main.getLast().equals(\"A1\");\n        boolean reuse = switch (mode) {\n            case \"standard\" -> false;\n            case \"singleTop\" -> atTop;\n            case \"singleTask\", \"singleInstance\" -> true;\n            default -> throw new IllegalArgumentException();\n        };\n        if (mode.equals(\"singleTask\")) main.subList(1, main.size()).clear();\n        if (!reuse) main.add(\"A2\");\n        System.out.println(reuse ? \"onNewIntent A1\" : \"onCreate A2\");\n        System.out.println(\"front \" + main + \" other \" + other);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "先打开入口",
+          "text": "输入 singleTask 2。第一次打开的 A 记为 A1，它在任务根部。",
+          "picture": {
+            "caption": "第一个任务",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "栈底",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "判断是否独占任务",
+          "text": "singleTask 允许其他页面在同一个任务中继续打开。",
+          "picture": {
+            "caption": "首次启动方式",
+            "cards": [
+              {
+                "value": "singleTask",
+                "detail": "不要求独占",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "选择后续页面的栈",
+          "text": "当前选中 main。只有本例中的 singleInstance 会把后续页面放到 other。",
+          "picture": {
+            "caption": "目标任务",
+            "cards": [
+              {
+                "value": "main",
+                "detail": "可加入",
+                "active": true
+              },
+              {
+                "value": "other",
+                "detail": "仍为空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "依次打开两页",
+          "text": "先压入 B，后压入 C。",
+          "picture": {
+            "caption": "任务栈",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "根页面",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "第二页",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "当前栈顶",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "记录第二次启动前的结构",
+          "text": "输出 before [A1, B, C] []。要再次打开的是 A。",
+          "picture": {
+            "caption": "启动前",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "目标仍在",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "上方",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "栈顶",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查栈顶",
+          "text": "栈顶是 C，atTop 为 false。若模式是 singleTop，这次便会新建。",
+          "picture": {
+            "caption": "顶部条件",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "A 不在顶部",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "查询当前模式规则",
+          "text": "singleTask 在本例确定找到了已有实例 A1，因此 reuse 为 true。",
+          "picture": {
+            "caption": "匹配结果",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "准备复用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "移除上方页面",
+          "text": "从下标 1 起删除所有页面。B、C 均不再位于该任务里。",
+          "picture": {
+            "caption": "清理后",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "重新成为顶部",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "交付新请求",
+          "text": "打印 onNewIntent A1。旧实例不经过新建路径，新参数需要自行消费。",
+          "picture": {
+            "caption": "实例身份",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "沿用原实例",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "对照 singleTop",
+          "text": "输入 singleTop 2 时 C 在顶部，会压入 A2。若改成 singleTop 0，A1 就是栈顶，直接复用。",
+          "picture": {
+            "caption": "与 standard 对照",
+            "cards": [
+              {
+                "value": "A2",
+                "detail": "非顶部新建",
+                "active": true
+              },
+              {
+                "value": "A1",
+                "detail": "顶部复用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "换为独占任务",
+          "text": "singleInstance 2 的最后一行是 front [A1] other [B, C]。先前的普通页面仍在另一个任务。",
+          "picture": {
+            "caption": "两个任务",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "当前任务",
+                "active": true
+              },
+              {
+                "value": "B C",
+                "detail": "其他任务",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "singleTask 2\n",
+          "output": "before [A1, B, C] []\nonNewIntent A1\nfront [A1] other []\n"
+        },
+        {
+          "input": "singleTop 2\n",
+          "output": "before [A1, B, C] []\nonCreate A2\nfront [A1, B, C, A2] other []\n"
+        },
+        {
+          "input": "singleTop 0\n",
+          "output": "before [A1] []\nonNewIntent A1\nfront [A1] other []\n"
+        },
+        {
+          "input": "standard 0\n",
+          "output": "before [A1] []\nonCreate A2\nfront [A1, A2] other []\n"
+        },
+        {
+          "input": "singleInstance 2\n",
+          "output": "before [A1] [B, C]\nonNewIntent A1\nfront [A1] other [B, C]\n"
+        }
+      ]
+    }
+  ]
+}

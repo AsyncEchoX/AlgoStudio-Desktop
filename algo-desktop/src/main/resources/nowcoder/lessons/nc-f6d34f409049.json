@@ -1,0 +1,206 @@
+{
+  "prompt": "两个服务实例要串行修改一个资源，怎样实现带租期的锁？若持有者暂停太久，恢复时还能续约、删除新锁或覆盖新持有者的结果吗？",
+  "idea": "以资源编号为键。单 Redis 实例可用 SET key owner NX PX ttl 一步完成占用和设定租期，每次申请用全新标识。争用失败就限次退避。续约和释放分别在服务端原子检查标识后延长租期或删除，正常退出用 finally 释放，续约失败要停止工作。",
+  "proof": "暂停的进程可能错过租期。一旦新持有者的写入已被资源接受，资源应拒绝更小的令牌。严格场景用不会回退的协调服务在授锁时发单调递增的序号，接收端把比较、更新最大序号及业务写入放进同一事务。随机标识只能判归属，异步复制的主从切换也可能丢锁。",
+  "complexity": "先输入正租期，再按时间顺序输入“时刻 A”申请，或“时刻 R/D/W 序号”续约、释放、向资源写入。演示将成功授予的序号兼作唯一标识，一份租约只写一次。单资源每步 O(1)，空间 O(1)，真实系统的等待与网络开销另计。",
+  "boundary": "示例只模拟一个授锁者和一个独立资源，不能证明分布式容错。序号挡得住已被新写入超越的旧写入。若资源尚未看到新序号，单靠它无法判断租期已过。业务若要求过期后绝对禁止写入，需要在提交处同时核验有效授权。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Lease {\n        long issued, owner, until;\n\n        synchronized long acquire(long now, long ttl) {\n            if (owner != 0 && now < until) return 0;\n            owner = ++issued;\n            until = now + ttl;\n            return owner;\n        }\n\n        synchronized boolean renew(long now, long ttl, long id) {\n            if (owner != id || now >= until) return false;\n            until = now + ttl;\n            return true;\n        }\n\n        synchronized boolean release(long now, long id) {\n            if (owner != id || now >= until) return false;\n            owner = 0;\n            return true;\n        }\n    }\n\n    static class Resource {\n        long accepted;\n\n        synchronized boolean write(long id) {\n            if (id <= accepted) return false;\n            accepted = id;\n            return true;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long ttl = in.nextLong();\n        var lock = new Lease();\n        var resource = new Resource();\n        while (in.hasNextLong()) {\n            long now = in.nextLong();\n            String op = in.next();\n            if (op.equals(\"A\")) {\n                System.out.println(lock.acquire(now, ttl));\n                continue;\n            }\n            long id = in.nextLong();\n            if (id <= 0 || id > lock.issued) throw new IllegalArgumentException();\n            boolean ok = switch (op) {\n                case \"R\" -> lock.renew(now, ttl, id);\n                case \"D\" -> lock.release(now, id);\n                case \"W\" -> resource.write(id);\n                default -> throw new IllegalArgumentException();\n            };\n            System.out.println(op + \" \" + ok);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "首次申请",
+          "text": "第一组租期为 5，时刻 0 授予序号 1。租期采用左闭右开的区间。",
+          "picture": {
+            "caption": "首次申请",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前持有者",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "到期时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "竞争者必须等待",
+          "text": "时刻 1 的申请还在租期内，得到 0，表示没有拿到锁。",
+          "picture": {
+            "caption": "竞争者必须等待",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前时刻",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "到期时刻",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "申请结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "核验身份后续约",
+          "text": "时刻 4 仍由序号 1 持有，将到期时刻设为 4 加 5。时刻 5 再申请仍然失败。",
+          "picture": {
+            "caption": "核验身份后续约",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "持有者",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "新到期时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "到期后发放新序号",
+          "text": "时刻 9 恰好到期，第二次授锁的序号为 2，租约持续到时刻 14。",
+          "picture": {
+            "caption": "到期后发放新序号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧序号",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新序号",
+                "active": true
+              },
+              {
+                "value": "14",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "资源记录较新写入",
+          "text": "时刻 10，新持有者写入成功，资源独立记住已接受的最大序号 2。",
+          "picture": {
+            "caption": "资源记录较新写入",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "资源版本",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "持有者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "迟到的旧写入被拒",
+          "text": "时刻 11，旧持有者即使没意识到过期，序号 1 也无法覆盖已接受的 2。",
+          "picture": {
+            "caption": "迟到的旧写入被拒",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "被拒序号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "资源版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "防止误删新锁",
+          "text": "时刻 12，旧持有者请求释放。序号不匹配，因此不会删除新租约。",
+          "picture": {
+            "caption": "防止误删新锁",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "请求释放",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "真实持有者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 57,
+          "title": "正确持有者释放",
+          "text": "时刻 13，序号 2 成功释放。资源已经记住的最大序号仍保留，不能随锁一起清理。",
+          "picture": {
+            "caption": "正确持有者释放",
+            "cards": [
+              {
+                "value": "空闲",
+                "detail": "锁状态",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "资源版本",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 0 A 1 A 4 R 1 5 A 9 A 10 W 2 11 W 1 12 D 1 13 D 2\n",
+          "output": "1\n0\nR true\n0\n2\nW true\nW false\nD false\nD true\n"
+        },
+        {
+          "input": "3 0 A 3 R 1 3 D 1 3 A 4 R 1 4 D 2 4 A\n",
+          "output": "1\nR false\nD false\n2\nR false\nD true\n3\n"
+        },
+        {
+          "input": "5 0 A 5 W 1 5 A 6 W 2 6 W 2\n",
+          "output": "1\nW true\n2\nW true\nW false\n"
+        },
+        {
+          "input": "4 1 A 2 D 1 2 D 1 2 A 3 W 2\n",
+          "output": "1\nD true\nD false\n2\nW true\n"
+        }
+      ]
+    }
+  ]
+}

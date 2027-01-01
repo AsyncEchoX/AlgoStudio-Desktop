@@ -1,0 +1,154 @@
+{
+  "prompt": "给智能体制定一条偏好记录准入规则。输入 n 行候选的五个 0 或 1 标志，顺序是用户已要求删除、含不允许记录的敏感内容、明确同意长期保存、来自用户明确表达、预计跨会话稳定。每条先处理撤销 DELETE，再排除敏感或仅靠推测的内容 SKIP。仅在明确同意且稳定时输出 SAVE，剩余可用信息只在本次会话中使用，输出 SESSION。第一行给出 n。",
+  "idea": "先区分操作指令和候选事实，再做来源、敏感性和用途检查。例如“这一次用中文”是临时指令，“以后请用中文，帮我记住”才有明确的跨会话意图。候选抽取和是否写入持久层由不同步骤决定。",
+  "proof": "从高优先级条件开始，一旦命中就返回。进入最后一步说明未撤销、没有命中禁止保存的条件并且来源可靠。此时还要同时满足用户同意和内容稳定两项要求，缺少任意一项都不会长期保存。",
+  "complexity": "每条最多检查五个标志，n 不超过 10 万，总时间 O(n)，除输入输出缓冲外额外空间 O(1)。",
+  "boundary": "这里把判定事实是否稳定、敏感和可处理的环节抽象成输入标志。真实实现需要隔离用户、限定用途和保留期限，提供查看、更正及删除入口。来源或授权不明时应放弃长期记录，临时上下文也需要最小化和到期清理。",
+  "form": "解答要点",
+  "reference": "https://java.agentscope.io/v1/en/docs/task/memory",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String decide(boolean remove, boolean sensitive, boolean consent,\n                         boolean explicit, boolean stable) {\n        if (remove) return \"DELETE\";\n        if (sensitive || !explicit) return \"SKIP\";\n        if (consent && stable) return \"SAVE\";\n        return \"SESSION\";\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            boolean remove = in.nextInt() == 1;\n            boolean sensitive = in.nextInt() == 1;\n            boolean consent = in.nextInt() == 1;\n            boolean explicit = in.nextInt() == 1;\n            boolean stable = in.nextInt() == 1;\n            System.out.println(decide(remove, sensitive, consent, explicit, stable));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "区分当前指令和承诺",
+          "text": "第一项已获同意，但内容只适用于本次任务。",
+          "picture": {
+            "caption": "区分当前指令和承诺",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已同意",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "稳定性",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "交给写入规则",
+          "text": "用五个独立标志做判断，不把原始对话复制到记忆库。",
+          "picture": {
+            "caption": "交给写入规则",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第几项",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "明确表达",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "只在会话内生效",
+          "text": "没有跨会话价值，输出 SESSION。",
+          "picture": {
+            "caption": "只在会话内生效",
+            "cards": [
+              {
+                "value": "SESSION",
+                "detail": "第一项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "有长期用途",
+          "text": "第二项来源明确且稳定，用户已经同意长期保存。",
+          "picture": {
+            "caption": "有长期用途",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "同意",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "稳定",
+                "active": false
+              },
+              {
+                "value": "SAVE",
+                "detail": "第二项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "过滤禁止记录的内容",
+          "text": "第三项的敏感标志为 1，其他条件无法越过这条限制。",
+          "picture": {
+            "caption": "过滤禁止记录的内容",
+            "cards": [
+              {
+                "value": "SKIP",
+                "detail": "第三项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "撤销优先",
+          "text": "最后一项是删除指令，即使还带有其他标志，也要转入删除流程。",
+          "picture": {
+            "caption": "撤销优先",
+            "cards": [
+              {
+                "value": "DELETE",
+                "detail": "第四项",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\n0 0 1 1 0\n0 0 1 1 1\n0 1 1 1 1\n1 1 1 1 1\n",
+          "output": "SESSION\nSAVE\nSKIP\nDELETE\n"
+        },
+        {
+          "input": "1\n0 0 0 1 1\n",
+          "output": "SESSION\n"
+        },
+        {
+          "input": "1\n0 0 1 0 1\n",
+          "output": "SKIP\n"
+        },
+        {
+          "input": "1\n1 0 0 0 0\n",
+          "output": "DELETE\n"
+        },
+        {
+          "input": "1\n0 0 0 0 0\n",
+          "output": "SKIP\n"
+        },
+        {
+          "input": "1\n0 1 0 1 0\n",
+          "output": "SKIP\n"
+        }
+      ]
+    }
+  ]
+}

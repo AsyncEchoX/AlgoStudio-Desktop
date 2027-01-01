@@ -1,0 +1,295 @@
+{
+  "prompt": "工厂创建的固定线程池和显式设置边界的线程池都只有一个线程。若首项一直占用线程，输入 1 至 100 的突发任务总数，比较这两个池在一轮提交中各能接收几项、拒绝几项。自定义池的等待队列只能容纳两项。",
+  "idea": "newFixedThreadPool(1) 限制执行并发数，默认等待队列却能容纳大量任务。手工构造的池把核心数和最大数都设为 1，再用 ArrayBlockingQueue 限制等待量。这里两个池都采用满载时抛出异常的策略。",
+  "proof": "所有已接到任务的工作线程都要等主线程提交完才能返回。对任意正数 n，第一个池在本题规模下接收 n 项。第二个池最多同时容纳一项执行中任务和两项排队任务，所以接收 min(n, 3) 项，其余提交都会被拒绝。",
+  "complexity": "来源可控的小批任务可以用工厂预设。面对持续到达且可能突增的请求，应评估队列中每项占用的内存和允许等待时间，明确拒绝时如何通知调用方。本例让两个池分别处理相同规模的突发流量。",
+  "boundary": "自定义构造器若仍传入无界队列，也可能耗尽内存。反过来，使用工厂也能在提交前单独限制积压。这里通过异常统计拒绝数，换成静默丢弃策略后，正常返回的提交次数就不能表示实际接收数。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Executors.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static String measure(ExecutorService pool, int n) {\n        var gate = new CountDownLatch(1);\n        int rejected = 0;\n        try (pool) {\n            try {\n                for (int i = 0; i < n; i++) {\n                    try {\n                        pool.submit(() -> {\n                            gate.await();\n                            return null;\n                        });\n                    } catch (RejectedExecutionException e) {\n                        rejected++;\n                    }\n                }\n            } finally {\n                gate.countDown();\n            }\n        }\n        return (n - rejected) + \" \" + rejected;\n    }\n\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        var fixed = Executors.newFixedThreadPool(1);\n        System.out.println(measure(fixed, n));\n        var bounded = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,\n                new ArrayBlockingQueue<>(2), new ThreadPoolExecutor.AbortPolicy());\n        System.out.println(measure(bounded, n));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 28,
+          "title": "确定突发规模",
+          "text": "输入 5，共提交五项。首个占用线程的任务也包括在这五项内。",
+          "picture": {
+            "caption": "两轮使用同一任务数",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "总任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "创建固定池",
+          "text": "这里只有一个工作线程，工厂的默认等待队列却远超过本次突发规模。",
+          "picture": {
+            "caption": "工厂池配置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "足够",
+                "detail": "队列空间",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "交给测量函数管理",
+          "text": "测量函数接管这个刚创建的池，用完即关闭。",
+          "picture": {
+            "caption": "测量第一组",
+            "cards": [
+              {
+                "value": "固定池",
+                "detail": "第一轮",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "提交量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "关闭放行闩锁",
+          "text": "本轮所有任务共用一个闩锁，直到提交循环结束，执行中的任务都不会返回。",
+          "picture": {
+            "caption": "提交期间不能结束",
+            "cards": [
+              {
+                "value": "关闭",
+                "detail": "放行闩锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "工厂池接收五项",
+          "text": "第一个任务拿到线程，另外四项进入队列。此时队列尚有空间。",
+          "picture": {
+            "caption": "第一轮的任务去向",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "线程占用",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "排队",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "拒绝",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "让第一轮结束",
+          "text": "主线程打开闩锁，已提交的任务都能执行完毕。退出 try 时等待这个池关闭。",
+          "picture": {
+            "caption": "第一轮已提交完毕",
+            "cards": [
+              {
+                "value": "打开",
+                "detail": "闩锁",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "可完成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "第一行输出 5 0",
+          "text": "在指定输入规模下，固定池接收了全部任务。",
+          "picture": {
+            "caption": "工厂池的统计",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "接收",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "拒绝",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "只改变排队边界",
+          "text": "第二个池仍然最多运行一个任务，但只允许两项等待。",
+          "picture": {
+            "caption": "自定义池配置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "线程",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "等待位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "重复同样的突发提交",
+          "text": "第二轮使用新的闩锁，保证第一轮的放行信号不会影响这一轮。",
+          "picture": {
+            "caption": "测量第二组",
+            "cards": [
+              {
+                "value": "有界池",
+                "detail": "第二轮",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "提交量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "前三项正好填满",
+          "text": "第一项占用线程，第二和第三项依次占满两个等待位。",
+          "picture": {
+            "caption": "接收容量已用完",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "执行中",
+                "active": false
+              },
+              {
+                "value": "2/2",
+                "detail": "排队",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "后两项被拒绝",
+          "text": "第四、第五次提交均抛出拒绝异常，计数从零变为二。",
+          "picture": {
+            "caption": "后续提交收到异常",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已接收",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "已拒绝",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "放行第二轮",
+          "text": "只有被接收的三项会运行，拒绝的两项也不会在空位出现后自动重试。",
+          "picture": {
+            "caption": "第二轮已提交完毕",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "可完成",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "需另行处理",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "第二行输出 3 2",
+          "text": "两个池的并行度相同，但对积压的处理行为不同。",
+          "picture": {
+            "caption": "有界池的统计",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "接收",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "拒绝",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\n",
+          "output": "5 0\n3 2\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1 0\n1 0\n"
+        },
+        {
+          "input": "3\n",
+          "output": "3 0\n3 0\n"
+        },
+        {
+          "input": "4\n",
+          "output": "4 0\n3 1\n"
+        },
+        {
+          "input": "100\n",
+          "output": "100 0\n3 97\n"
+        }
+      ]
+    }
+  ]
+}

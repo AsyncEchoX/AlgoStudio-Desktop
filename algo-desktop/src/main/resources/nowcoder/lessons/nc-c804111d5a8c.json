@@ -1,0 +1,181 @@
+{
+  "prompt": "一个 BeanFactory 风格的容器持有名为 client 的单例工厂组件。先输入 0 或 1，表示工厂产品是否单例，再输入至少一个查询，client 代表产品，&client 代表工厂本身。逐行输出工厂名 F 或依次创建的产品编号 P1、P2 等。",
+  "idea": "BeanFactory 是容器的基础访问接口，可以按名字或类型查找组件并管理依赖。FactoryBean 则是一种特殊的 Bean，它通过 getObject 提供产品，通过 getObjectType 描述产品类型，通过 isSingleton 描述产品是否可按单例使用。",
+  "proof": "向容器查询名为 client 的工厂组件时，通常得到工厂提供的产品。若要取得工厂本身，需使用带 & 前缀的名称。取得工厂本身不要求先创建一个产品。",
+  "complexity": "本例工厂自身始终只有一份。单例产品第一次查询时生成并缓存，之后复用。非单例产品每次调用都生成一个新编号。这两种产品行为都可以发生在同一个单例工厂的设计中。",
+  "boundary": "Java 只模拟容器内的一项定义及顺序访问，不依赖 Spring。真实容器还会执行工厂初始化、类型判断以及相应的产品后置处理。不能仅凭工厂本身的作用域推断每次得到的产品是否相同。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/factory-extension.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class ClientFactory {\n        int count;\n        String getObject() { return \"P\" + (++count); }\n    }\n\n    public static void main(String[] args) {\n        var input = new Scanner(System.in);\n        boolean singleton = input.nextInt() == 1;\n        ClientFactory factory = new ClientFactory();\n        String cached = null;\n        while (input.hasNext()) {\n            String name = input.next();\n            if (name.equals(\"&client\")) {\n                System.out.println(\"F\");\n                continue;\n            }\n            if (!singleton || cached == null) {\n                String product = factory.getObject();\n                if (singleton) cached = product;\n                System.out.println(product);\n            } else {\n                System.out.println(cached);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "读取产品作用域",
+          "text": "1 表示单例产品。",
+          "picture": {
+            "caption": "读取产品作用域",
+            "cards": [
+              {
+                "value": "产品",
+                "detail": "单例",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "准备工厂",
+          "text": "容器已经持有一个工厂，此时没有产品。",
+          "picture": {
+            "caption": "准备工厂",
+            "cards": [
+              {
+                "value": "工厂",
+                "detail": "F",
+                "active": true
+              },
+              {
+                "value": "产品数",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "查看首个查询",
+          "text": "名称为 &client，要求取工厂本身。",
+          "picture": {
+            "caption": "查看首个查询",
+            "cards": [
+              {
+                "value": "前缀",
+                "detail": "&",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "返回工厂",
+          "text": "输出 F，产品创建次数仍为 0。",
+          "picture": {
+            "caption": "返回工厂",
+            "cards": [
+              {
+                "value": "返回",
+                "detail": "F",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查产品缓存",
+          "text": "第二次查询 client，缓存为空。",
+          "picture": {
+            "caption": "检查产品缓存",
+            "cards": [
+              {
+                "value": "缓存",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "生产对象",
+          "text": "第一次调用 getObject 生成 P1。",
+          "picture": {
+            "caption": "生产对象",
+            "cards": [
+              {
+                "value": "新产品",
+                "detail": "P1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "保存单例",
+          "text": "容器记住 P1。",
+          "picture": {
+            "caption": "保存单例",
+            "cards": [
+              {
+                "value": "缓存",
+                "detail": "P1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "返回产品",
+          "text": "第二行打印 P1。",
+          "picture": {
+            "caption": "返回产品",
+            "cards": [
+              {
+                "value": "返回",
+                "detail": "P1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "复用缓存",
+          "text": "第三次查询仍是 client，直接返回 P1。",
+          "picture": {
+            "caption": "复用缓存",
+            "cards": [
+              {
+                "value": "返回",
+                "detail": "P1",
+                "active": true
+              },
+              {
+                "value": "创建数",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 &client client client\n",
+          "output": "F\nP1\nP1\n"
+        },
+        {
+          "input": "0 client client\n",
+          "output": "P1\nP2\n"
+        },
+        {
+          "input": "0 &client &client client\n",
+          "output": "F\nF\nP1\n"
+        },
+        {
+          "input": "1 client &client client\n",
+          "output": "P1\nF\nP1\n"
+        }
+      ]
+    }
+  ]
+}

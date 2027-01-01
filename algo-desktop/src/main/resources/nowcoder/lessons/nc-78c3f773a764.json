@@ -1,0 +1,183 @@
+{
+  "prompt": "有 n 个依次编号为 0 到 n−1 的节点，已知头尾以及长度，要按下标 k 找节点。输入 n 和 k，n 在 0 到 10 万内，k 为任意 int。输出单向从头、双向从近端查找各自要读取几个节点，包含起点及目标。越界则两者均为 0。",
+  "idea": "单链表只能向后走，从头出发。双向链表可以比较 k 与 n−1−k，选择较近的一端。代码在同一张双向链表上模拟两种访问规则。定位函数只使用方向和剩余距离，节点里没有存储编号。",
+  "proof": "第一步读到起点，之后每走一条边就减少一单位剩余距离。按方向走完给定距离后必到目标。因此单向访问 k+1 个节点，双向访问 min(k+1,n−k) 个。找中间的节点时两个方案所需的步数都与 n 成正比。",
+  "complexity": "构造链表 O(n) 时间和空间。合法下标的查询分别用 O(k+1) 和 O(min(k+1,n−k)) 时间，最坏都为 O(n)，查询额外空间 O(1)。",
+  "boundary": "找值时通常不知道目标下标，不能直接利用较近端。不存在时需要遍历。已知节点和必要的前驱信息后，摘链本身可以是 O(1)，还要把之前定位节点的成本单列。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedList.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Node {\n        Node prev, next;\n    }\n    static int visits(Node x, int distance, boolean forward) {\n        int count = 1;\n        for (int i = 0; i < distance; i++) {\n            x = forward ? x.next : x.prev;\n            count++;\n        }\n        if (x == null) throw new IllegalStateException();\n        return count;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), k = in.nextInt();\n        if (k < 0 || k >= n) {\n            System.out.println(\"0 0\");\n            return;\n        }\n        Node head = null, tail = null;\n        for (int i = 0; i < n; i++) {\n            Node x = new Node();\n            x.prev = tail;\n            if (tail == null) head = x;\n            else tail.next = x;\n            tail = x;\n        }\n        int one = visits(head, k, true);\n        int back = n - 1 - k;\n        int two = k <= back ? one : visits(tail, back, false);\n        System.out.println(one + \" \" + two);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "检查下标",
+          "text": "总共有 6 个节点，下标 4 合法。",
+          "picture": {
+            "caption": "检查下标",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "长度",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "目标下标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "确认入口",
+          "text": "单向方案只能从头出发，双向方案还保存尾指针。",
+          "picture": {
+            "caption": "确认入口",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "头",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "尾",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "从头计数",
+          "text": "起点也算一个节点，向后移动 4 次，读到第 5 个节点。",
+          "picture": {
+            "caption": "从头计数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "边数",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "访问数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "计算尾端距离",
+          "text": "尾下标为 5，至目标只隔一条边。",
+          "picture": {
+            "caption": "计算尾端距离",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "尾下标",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "目标下标",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "边数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "反向走一步",
+          "text": "先读尾节点，再读一次前驱，正好到达目标。",
+          "picture": {
+            "caption": "反向走一步",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "尾",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "前驱",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "访问数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "比较访问量",
+          "text": "此处双向只读 2 个节点，但找中间节点仍要线性遍历。",
+          "picture": {
+            "caption": "比较访问量",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "从头",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "从近端",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 4\n",
+          "output": "5 2\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "0 0\n"
+        },
+        {
+          "input": "1 0\n",
+          "output": "1 1\n"
+        },
+        {
+          "input": "5 2\n",
+          "output": "3 3\n"
+        },
+        {
+          "input": "6 6\n",
+          "output": "0 0\n"
+        },
+        {
+          "input": "3 -2147483648\n",
+          "output": "0 0\n"
+        },
+        {
+          "input": "100000 99999\n",
+          "output": "100000 1\n"
+        }
+      ]
+    }
+  ]
+}

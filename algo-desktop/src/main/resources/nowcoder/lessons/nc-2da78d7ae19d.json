@@ -1,0 +1,295 @@
+{
+  "prompt": "假设团队要为知识库新增批量导入功能，你怎样从评审需求一直安排到上线后验证？如果检索缺陷已经修复，但其他检查只在上个版本跑过，当前版本能否发布？",
+  "idea": "先和产品、开发确认验收标准、失败恢复与受影响范围。把风险映射到可复现的用例和可核对的数据。例如合成文档能导入、索引就绪后能按预期检索、删除后不再召回。准备固定文档、查询集、模型与索引版本，检查环境和依赖可用后先跑关键路径。",
+  "proof": "再按风险做单元、接口、端到端、性能和回归测试。缺陷记录要有版本、步骤、输入、实际与预期结果以及影响。修复后用原例确认，再复测相关功能。交付报告列明覆盖范围、未测项、未关闭缺陷与剩余风险。评审通过后小流量验证关键指标，并准备回退与上线复查。",
+  "complexity": "本题规定三项都必须在当前构建通过，确认的阻断缺陷只能在更高版本复测通过后关闭。首行为不重复的必测项，事件 BUILD 切到递增的版本，PASS、FAIL 提交指定项的结果，CHECK 汇总。保存 M 个项目需 O(M) 空间，每次登记期望 O(1)，换版和汇总最多扫描 O(M) 项。",
+  "boundary": "Java 只核对离线记录，不会测试真实知识库或执行发布。示例把清单中的每次失败都视为已确认的阻断缺陷。实际项目还要区分环境异常、偶发失败和产品缺陷，由责任人结合风险决定范围。不能只凭通过率或某次成功就宣布可上线。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Set<String> required = new LinkedHashSet<>(List.of(in.nextLine().trim().split(\"\\\\s+\")));\n        Set<String> passed = new HashSet<>();\n        Map<String, Integer> failedAt = new HashMap<>();\n        int build = 0;\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"BUILD\")) {\n                int next = in.nextInt();\n                if (next <= build) throw new IllegalArgumentException();\n                build = next;\n                passed.clear();\n            } else if (op.equals(\"CHECK\")) {\n                List<String> missing = new ArrayList<>(), open = new ArrayList<>();\n                for (String test : required) {\n                    if (!passed.contains(test)) missing.add(test);\n                    if (failedAt.containsKey(test)) open.add(test);\n                }\n                boolean ready = build > 0 && missing.isEmpty() && open.isEmpty();\n                System.out.printf(\"%s v%d missing=%s open=%s%n\", ready ? \"READY\" : \"HOLD\",\n                        build, missing, open);\n            } else {\n                String test = in.next();\n                if (build == 0 || !required.contains(test)) throw new IllegalArgumentException();\n                if (op.equals(\"FAIL\")) {\n                    passed.remove(test);\n                    failedAt.put(test, build);\n                } else if (op.equals(\"PASS\")) {\n                    if (failedAt.getOrDefault(test, 0) == build) continue;\n                    passed.add(test);\n                    failedAt.remove(test);\n                } else throw new IllegalArgumentException();\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "建立本次验收范围",
+          "text": "用导入、检索、删除三个可核对结果代表高风险路径。保留清单顺序，让报告每次显示一致。",
+          "picture": {
+            "caption": "建立本次验收范围",
+            "cards": [
+              {
+                "value": "import",
+                "detail": "导入",
+                "active": true
+              },
+              {
+                "value": "search",
+                "detail": "检索",
+                "active": false
+              },
+              {
+                "value": "delete",
+                "detail": "删除",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "区分通过记录和未关闭缺陷",
+          "text": "一张表只记当前版本的通过项，另一张表记最近确认失败的版本。换版不会自动消除缺陷。",
+          "picture": {
+            "caption": "区分通过记录和未关闭缺陷",
+            "cards": [
+              {
+                "value": "passed",
+                "detail": "当前通过",
+                "active": true
+              },
+              {
+                "value": "failedAt",
+                "detail": "待复测",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "开始第一版",
+          "text": "BUILD 1 指明本轮提交物。其他构建的通过记录不能代替本次执行。",
+          "picture": {
+            "caption": "开始第一版",
+            "cards": [
+              {
+                "value": "v1",
+                "detail": "当前版本",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已通过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "记录已完成的检查",
+          "text": "导入、检索先后登记成功。相同结果即使上报两次，集合中也只有一条。",
+          "picture": {
+            "caption": "记录已完成的检查",
+            "cards": [
+              {
+                "value": "import",
+                "detail": "通过",
+                "active": true
+              },
+              {
+                "value": "search",
+                "detail": "通过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "撤销过期结果",
+          "text": "后续检索复核出现了确认的缺陷。先撤销刚才的成功，避免同一版本的通过与失败相互矛盾。",
+          "picture": {
+            "caption": "撤销过期结果",
+            "cards": [
+              {
+                "value": "import",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "search",
+                "detail": "撤销",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "保留失败版本",
+          "text": "在缺陷记录中记下检索最后失败于 v1。真实报告还要附上复现步骤和输入。",
+          "picture": {
+            "caption": "保留失败版本",
+            "cards": [
+              {
+                "value": "search",
+                "detail": "阻断项",
+                "active": true
+              },
+              {
+                "value": "v1",
+                "detail": "首次确认",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "防止同版本覆盖缺陷",
+          "text": "第一版又上报一次检索成功。按本题规则，确认缺陷须换版复测，本次结果不关闭问题。",
+          "picture": {
+            "caption": "防止同版本覆盖缺陷",
+            "cards": [
+              {
+                "value": "v1",
+                "detail": "版本未变",
+                "active": true
+              },
+              {
+                "value": "search",
+                "detail": "仍待复测",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "汇总第一版",
+          "text": "删除已通过。检索既缺少有效通过记录，也有未关闭缺陷，因此报告 HOLD。",
+          "picture": {
+            "caption": "汇总第一版",
+            "cards": [
+              {
+                "value": "search",
+                "detail": "缺少有效通过",
+                "active": true
+              },
+              {
+                "value": "search",
+                "detail": "缺陷未关闭",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "切到修复后的版本",
+          "text": "第二版开始时清空所有已通过项，保留尚未验证修复的检索缺陷。",
+          "picture": {
+            "caption": "切到修复后的版本",
+            "cards": [
+              {
+                "value": "v2",
+                "detail": "当前构建",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新通过数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "待复测",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "验证修复",
+          "text": "第二版的检索测试通过。当前版本高于失败版本，可以从缺陷表移除这一项。",
+          "picture": {
+            "caption": "验证修复",
+            "cards": [
+              {
+                "value": "search",
+                "detail": "确认修复",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "未关闭",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "重新检查影响范围",
+          "text": "缺陷表已经为空，导入和删除仍未在 v2 重跑。第二次 CHECK 继续给出 HOLD。",
+          "picture": {
+            "caption": "重新检查影响范围",
+            "cards": [
+              {
+                "value": "import",
+                "detail": "未测",
+                "active": true
+              },
+              {
+                "value": "delete",
+                "detail": "未测",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "满足本题的退出条件",
+          "text": "在 v2 补齐导入和删除后，所有必测项都有证据，缺陷表也为空。报告 READY，只表示可以提交发布评审。",
+          "picture": {
+            "caption": "满足本题的退出条件",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "通过项",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "漏测",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "未关闭",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "import search delete\nBUILD 1 PASS import PASS search FAIL search PASS search PASS delete CHECK\nBUILD 2 PASS search CHECK PASS import PASS delete CHECK\n",
+          "output": "HOLD v1 missing=[search] open=[search]\nHOLD v2 missing=[import, delete] open=[]\nREADY v2 missing=[] open=[]\n"
+        },
+        {
+          "input": "a b\nBUILD 3 PASS a PASS a CHECK PASS b CHECK\n",
+          "output": "HOLD v3 missing=[b] open=[]\nREADY v3 missing=[] open=[]\n"
+        },
+        {
+          "input": "a\nBUILD 1 FAIL a BUILD 2 CHECK PASS a CHECK\n",
+          "output": "HOLD v2 missing=[a] open=[a]\nREADY v2 missing=[] open=[]\n"
+        },
+        {
+          "input": "a\nBUILD 1 PASS a CHECK BUILD 2 CHECK\n",
+          "output": "READY v1 missing=[] open=[]\nHOLD v2 missing=[a] open=[]\n"
+        },
+        {
+          "input": "a b\nBUILD 1 FAIL b FAIL a CHECK BUILD 2 PASS b FAIL a CHECK\n",
+          "output": "HOLD v1 missing=[a, b] open=[a, b]\nHOLD v2 missing=[a] open=[a]\n"
+        }
+      ]
+    }
+  ]
+}

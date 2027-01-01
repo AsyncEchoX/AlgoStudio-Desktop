@@ -1,0 +1,200 @@
+{
+  "prompt": "输入模式 rate 或 delay、正整数间隔 p、执行次数 n，再输入每次执行耗时。时间单位为秒，p 与耗时不超过一万，耗时可为零，0 ≤ n ≤ 100。第一次从时刻 0 开始，输出单线程调度下这 n 次任务的实际开始时刻列表。",
+  "idea": "Spring 中可在配置类使用 EnableScheduling 启用调度，在受容器管理的组件方法上标注 Scheduled。框架发现任务后交给调度器。每天按当地时间刷新订单可选 cron 表达式并明确时区，固定间隔则要区分频率和延迟。",
+  "proof": "本例固定频率的第 i 次计划时间为 i 乘 p，i 从 0 起算。如果上一次还没有完成，这次只能等到上一次结束。固定延迟的下一次时间直接取上一次结束时刻再加 p。",
+  "complexity": "使用单个串行调度器时，按顺序维护上一次结束时刻即可。两种规则在执行耗时较长时差别尤其明显。模拟时间 O(n)，输出占 O(n)。不进行真实等待，也不假设多机部署只有一个任务实例。",
+  "boundary": "对账数据量大时可分批处理，用游标记录进度并保证重复处理的幂等性。实际执行还应考虑超时、失败重试与多实例协调。本题没有异步转交、调度开销、失败或并行重叠。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/integration/scheduling.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean rate = in.next().equals(\"rate\");\n        int p = in.nextInt(), n = in.nextInt();\n        int end = 0;\n        List<Integer> starts = new ArrayList<>();\n        for (int i = 0; i < n; i++) {\n            int cost = in.nextInt();\n            int due = rate ? i * p : (i == 0 ? 0 : end + p);\n            int start = Math.max(due, end);\n            starts.add(start);\n            end = start + cost;\n        }\n        System.out.println(starts);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "选择固定频率",
+          "text": "第 i 次任务按相对起点计算计划时间。",
+          "picture": {
+            "caption": "选择固定频率",
+            "cards": [
+              {
+                "value": "方式",
+                "detail": "rate",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "读取调度参数",
+          "text": "每隔 5 秒计划运行一次，共三次。",
+          "picture": {
+            "caption": "读取调度参数",
+            "cards": [
+              {
+                "value": "间隔",
+                "detail": "5",
+                "active": true
+              },
+              {
+                "value": "次数",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "读取首轮耗时",
+          "text": "首轮需要执行 8 秒。",
+          "picture": {
+            "caption": "读取首轮耗时",
+            "cards": [
+              {
+                "value": "耗时",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "首轮到期",
+          "text": "从时刻 0 开始安排任务。",
+          "picture": {
+            "caption": "首轮到期",
+            "cards": [
+              {
+                "value": "计划",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查线程",
+          "text": "调度器空闲，可以立即运行。",
+          "picture": {
+            "caption": "检查线程",
+            "cards": [
+              {
+                "value": "实际",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "计算首次结束",
+          "text": "首轮到时刻 8 才完成。",
+          "picture": {
+            "caption": "计算首次结束",
+            "cards": [
+              {
+                "value": "结束",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第二轮延后",
+          "text": "计划在 5 启动，实际需等到 8。",
+          "picture": {
+            "caption": "第二轮延后",
+            "cards": [
+              {
+                "value": "计划",
+                "detail": "5",
+                "active": false
+              },
+              {
+                "value": "实际",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第二轮结束",
+          "text": "这次只运行 1 秒，结束时刻为 9。",
+          "picture": {
+            "caption": "第二轮结束",
+            "cards": [
+              {
+                "value": "结束",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "第三轮恢复节奏",
+          "text": "时刻 10 到期时线程已空闲，记录 10。",
+          "picture": {
+            "caption": "第三轮恢复节奏",
+            "cards": [
+              {
+                "value": "实际",
+                "detail": "10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查三个起点",
+          "text": "输出 0、8、10，第二次延迟未改变第三次的计划时间。",
+          "picture": {
+            "caption": "检查三个起点",
+            "cards": [
+              {
+                "value": "起点",
+                "detail": "0 8 10",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "rate 5 3 8 1 2\n",
+          "output": "[0, 8, 10]\n"
+        },
+        {
+          "input": "delay 5 3 8 1 2\n",
+          "output": "[0, 13, 19]\n"
+        },
+        {
+          "input": "rate 5 0\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "delay 2 2 0 0\n",
+          "output": "[0, 2]\n"
+        },
+        {
+          "input": "rate 1 3 5 5 5\n",
+          "output": "[0, 5, 10]\n"
+        }
+      ]
+    }
+  ]
+}

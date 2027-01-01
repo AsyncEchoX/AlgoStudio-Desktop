@@ -1,0 +1,370 @@
+{
+  "prompt": "列表接口拿到一组商品编号后，原来逐个远程查询详情。上游允许一次查询至多 b 个编号，返回结果不保证顺序，某些商品可能不存在。给定请求长度 n、正整数 b 和可用详情数 m，随后读入 n 个商品编号和 m 对互异的编号、整数价格。输出两行。首行给出优化前后的详情调用次数，第二行按请求顺序输出价格，找不到用 NA 表示，空请求输出 EMPTY。这里假设一次请求内同一编号的值不变。",
+  "idea": "先用请求跟踪区分排队、网络、数据库和序列化时间，找到耗时最长的路径。若重复远程查询占主要时间，可用保序集合去重，把编号按上游限制分批查询，将返回值按编号放入映射。最后重新遍历原请求，还原重复出现的位置。示例用本地表模拟远程批量接口，展示怎样变更调用方式。",
+  "proof": "每个不同编号恰好分到一个批次。示例中批量接口按编号返回详情，缺失的编号没有映射。逐个遍历原请求，即使某编号反复出现或某些商品缺失，位置和原来逐次查询仍逐项一致。设不同编号有 u 个，任何批量方案都至少需要向上取整的 u 除以 b 次调用。在一次请求范围内，本方案正好达到这个下限。",
+  "complexity": "假设散列表操作期望 O(1)，准备模拟目录需 O(m) 时间与空间。处理请求的期望本地时间为 O(n)，请求和结果占 O(n) 空间，去重与详情缓存另占 O(u)，单批最多 b 项。远程调用从 n 次变为 ceil(u ÷ b) 次，实际时延还取决于数据量、并发和下游处理耗时。",
+  "boundary": "只在相同租户、权限、币种和数据版本等上下文内复用结果。下游请求失败不能当成商品不存在，需按业务语义处理超时、部分成功和重试。批次过大会放大单次延迟和响应体。上线前验证结果逐项等价，在相同负载下比较调用数、吞吐、错误率以及 P95 和 P99 延迟，不能把调用次数的比例当作实际提速倍数。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/architecture/antipatterns/chatty-io/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "去重分批后按原顺序还原结果",
+      "code": "import java.util.*;\n\npublic class Main {\n    static Map<Integer, Integer> fetch(Map<Integer, Integer> catalog,\n                                       List<Integer> ids) {\n        Map<Integer, Integer> result = new HashMap<>();\n        for (int id : ids) {\n            if (catalog.containsKey(id)) result.put(id, catalog.get(id));\n        }\n        return result;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), b = in.nextInt(), m = in.nextInt();\n        int[] ids = new int[n];\n        Set<Integer> unique = new LinkedHashSet<>();\n        for (int i = 0; i < n; i++) {\n            ids[i] = in.nextInt();\n            unique.add(ids[i]);\n        }\n        Map<Integer, Integer> catalog = new HashMap<>();\n        for (int i = 0; i < m; i++) catalog.put(in.nextInt(), in.nextInt());\n        Map<Integer, Integer> prices = new HashMap<>();\n        List<Integer> batch = new ArrayList<>();\n        int calls = 0;\n        for (int id : unique) {\n            batch.add(id);\n            if (batch.size() == b) {\n                prices.putAll(fetch(catalog, batch));\n                calls++;\n                batch.clear();\n            }\n        }\n        if (!batch.isEmpty()) {\n            prices.putAll(fetch(catalog, batch));\n            calls++;\n        }\n        System.out.println(n + \" \" + calls);\n        StringJoiner result = new StringJoiner(\" \");\n        for (int id : ids) {\n            Integer price = prices.get(id);\n            result.add(price == null ? \"NA\" : price.toString());\n        }\n        System.out.println(n == 0 ? \"EMPTY\" : result.toString());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "量化重复调用",
+          "text": "这次请求有 7 个位置，一次最多查 2 个不同商品，可用目录只含 4 条详情。",
+          "picture": {
+            "caption": "量化重复调用",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "原来调用",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "每批上限",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "商品详情",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "保存原始顺序",
+          "text": "前三项依次是 8、3、8。同一商品重复出现，输出仍需保留这两个位置。",
+          "picture": {
+            "caption": "保存原始顺序",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "位置一",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "位置二",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "位置三",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "构造实际要查的编号集合",
+          "text": "去重后按首次出现顺序剩下 8、3、5、7、2 共 5 个编号。",
+          "picture": {
+            "caption": "构造实际要查的编号集合",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "一",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "二",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "三",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "四",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "五",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "读入模拟目录",
+          "text": "目录里找不到 7，另一个商品 5 的价格确实是零。缺失和零价不能混为一谈。",
+          "picture": {
+            "caption": "读入模拟目录",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "80 元",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "30 元",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "0 元",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "20 元",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "组装第一个批次",
+          "text": "加入 8 和 3 后已经达到上限，可以发出第一批。",
+          "picture": {
+            "caption": "组装第一个批次",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "第一项",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "第二项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "把结果写入编号映射",
+          "text": "批量服务即便先给出商品 3 的价格，也能依据编号还原。第一批保存了两条详情。",
+          "picture": {
+            "caption": "把结果写入编号映射",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "80 元",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "30 元",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "复用临时列表",
+          "text": "每批结果存入映射后再清空批次。下一批的输入是 5 和 7。",
+          "picture": {
+            "caption": "复用临时列表",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "第二批",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "第二批",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "第二批只收到一条结果",
+          "text": "5 取到价格 0，7 在目录中不存在。保留缺失位置的工作留到最后。",
+          "picture": {
+            "caption": "第二批只收到一条结果",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "有价格",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "缺详情",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "检查未满的最后一批",
+          "text": "最后只剩编号 2，仍要发起一次查询。循环结束后漏掉这一步会丢掉最后一项。",
+          "picture": {
+            "caption": "检查未满的最后一批",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "剩余编号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "剩余数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "合并尾批",
+          "text": "商品 2 的价格为 20。此时映射中有 4 个编号，恰好和可用详情数一致。",
+          "picture": {
+            "caption": "合并尾批",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "商品 2",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "有效价格",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "对照远程调用数",
+          "text": "原来调用七次，现在分三批。五个不同编号每次最多两个，至少要调用三次。",
+          "picture": {
+            "caption": "对照远程调用数",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "原次数",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "不同编号",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "新次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "回到原始请求",
+          "text": "按 8、3、8 的顺序读取，第三项再次返回 80，无需再发查询。",
+          "picture": {
+            "caption": "回到原始请求",
+            "cards": [
+              {
+                "value": "80",
+                "detail": "第一项",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "第二项",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "第三项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "区分零价和缺失",
+          "text": "第四项商品 5 价格为 0，第五项商品 7 缺失输出 NA。",
+          "picture": {
+            "caption": "区分零价和缺失",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第四项",
+                "active": true
+              },
+              {
+                "value": "NA",
+                "detail": "第五项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "恢复后两项",
+          "text": "商品 3 再次出现，最后一项商品 2 也已在尾批取到。最终返回的价格列表仍有七个位置。",
+          "picture": {
+            "caption": "恢复后两项",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "第六项",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "第七项",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "总位置数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 2 4\n8 3 8 5 7 3 2\n3 30\n8 80\n2 20\n5 0\n",
+          "output": "7 3\n80 30 80 0 NA 30 20\n"
+        },
+        {
+          "input": "0 3 1\n1 100\n",
+          "output": "0 0\nEMPTY\n"
+        },
+        {
+          "input": "3 1 0\n9 9 9\n",
+          "output": "3 1\nNA NA NA\n"
+        },
+        {
+          "input": "4 2 3\n5 6 7 8\n8 1\n7 2\n6 3\n",
+          "output": "4 2\nNA 3 2 1\n"
+        },
+        {
+          "input": "6 5 3\n9 9 3 9 8 8\n9 1\n3 2\n8 3\n",
+          "output": "6 1\n1 1 2 1 3 3\n"
+        }
+      ]
+    }
+  ]
+}

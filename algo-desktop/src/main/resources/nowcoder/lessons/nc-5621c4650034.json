@@ -1,0 +1,299 @@
+{
+  "prompt": "给一只水杯，怎样设计能重复执行并明确判定结果的测试？如果改成一次性纸杯，哪些场景需要调整？请先列出共性用例和不同杯型的专项用例，再根据一组模拟观测记录给出判断。",
+  "idea": "先确认杯型、标称容量的测量基准、适用场景和验收要求。记录样品编号、批次和初始状态，用相同的量具和约定条件比较空杯、半杯及规定液位。测量达到基准线时的实际容量，检查外壁和底部是否渗漏、平放是否稳定、握持与倾倒是否顺畅。为每项写清步骤、观察时刻、预期现象和证据。外观、边缘、异味、标识和包装也要检查。",
+  "proof": "有盖杯按约定检查装配和密封，敞口杯倾倒时正常流出的液体不能算作杯壁渗漏。可复用杯侧重多次使用、清洗后是否变形或漏水，纸杯侧重接缝和杯底浸泡后是否渗水、杯壁是否软塌、叠放后能否逐个取出。用不同批次样品复测，记录差异。涉及材料和特定使用条件的合规结论需另查产品要求和检测报告。",
+  "complexity": "Java 只判读合成记录。首行是正整数 N，随后每行依次为短编号、杯型 REUSE 或 PAPER、标称和实测容量（整数毫升）、是否渗漏、是否变形、已完成的观察量。容量为正 int，标志为 0 或 1，1 表示发生。观察量为非负 int，可复用杯按完整使用周期数计，纸杯按持续观察秒数计。逐行处理用 O(N) 时间和 O(1) 额外空间。",
+  "boundary": "练习约定容量偏差不超过标称的 2%，不可渗漏或变形。按输入顺序输出编号及结论，依次列出所有已发现的缺陷 CAPACITY、LEAK、SHAPE。没有缺陷时，可复用杯不足 20 个周期或纸杯不足 600 秒输出 MORE，观察够长才输出 PASS。数值仅为这批练习设定。通过只说明所列项目符合给定条件，不能代替实际检测。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "核对可复用杯与纸杯的观测记录",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            String id = in.next(), type = in.next();\n            long target = in.nextInt(), actual = in.nextInt();\n            boolean leak = in.nextInt() == 1, changed = in.nextInt() == 1;\n            int observed = in.nextInt();\n            int required = type.equals(\"PAPER\") ? 600 : 20;\n            List<String> defects = new ArrayList<>();\n            if (100 * Math.abs(actual - target) > 2 * target) defects.add(\"CAPACITY\");\n            if (leak) defects.add(\"LEAK\");\n            if (changed) defects.add(\"SHAPE\");\n            String result;\n            if (!defects.isEmpty()) result = String.join(\" \", defects);\n            else if (observed < required) result = \"MORE\";\n            else result = \"PASS\";\n            System.out.println(id + \" \" + result);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "逐个核对样品",
+          "text": "同一批数据有四只杯，分别覆盖刚好达标、观察不足、多项缺陷和纸杯达标。",
+          "picture": {
+            "caption": "逐个核对样品",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "样品总数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "确认首只杯的类型",
+          "text": "R1 是可复用杯。先选对观察单位，防止把使用周期和经过的秒数直接比较。",
+          "picture": {
+            "caption": "确认首只杯的类型",
+            "cards": [
+              {
+                "value": "R1",
+                "detail": "样品",
+                "active": true
+              },
+              {
+                "value": "REUSE",
+                "detail": "可复用杯",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "计算容量偏差",
+          "text": "标称 500 毫升，实测 490 毫升，少了 10 毫升。比较的是偏差的绝对值，超出上限和低于下限都会被发现。",
+          "picture": {
+            "caption": "计算容量偏差",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "标称",
+                "active": false
+              },
+              {
+                "value": "490",
+                "detail": "实测",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "偏差",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "不把等于上限判成失败",
+          "text": "10 乘 100 与 500 乘 2 都等于 1000，容量刚好达标。用 long 作乘法可避免较大整数在比较时溢出。",
+          "picture": {
+            "caption": "不把等于上限判成失败",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "实测偏差乘 100",
+                "active": true
+              },
+              {
+                "value": "1000",
+                "detail": "标称乘 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "通过可复用杯的观察",
+          "text": "R1 没有渗漏或变形，已完成 20 个周期，恰好达到练习要求。",
+          "picture": {
+            "caption": "通过可复用杯的观察",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "已完成",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "要求",
+                "active": false
+              },
+              {
+                "value": "PASS",
+                "detail": "结论",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "为纸杯选择单独的要求",
+          "text": "P1 是纸杯，约定持续观察 600 秒。它的容量正好是 250 毫升，也没有记录到缺陷。",
+          "picture": {
+            "caption": "为纸杯选择单独的要求",
+            "cards": [
+              {
+                "value": "600 秒",
+                "detail": "纸杯门槛",
+                "active": true
+              },
+              {
+                "value": "250",
+                "detail": "实测毫升",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "将证据不足和通过分开",
+          "text": "P1 目前只观察了 599 秒，还差 1 秒。此时没有发现缺陷，证据仍不足以支持完整时段内通过的结论。",
+          "picture": {
+            "caption": "将证据不足和通过分开",
+            "cards": [
+              {
+                "value": "599",
+                "detail": "已观察",
+                "active": false
+              },
+              {
+                "value": "MORE",
+                "detail": "待补测",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查 P2 的容量",
+          "text": "标称 250 毫升，偏差上限为 5 毫升。实测 256 毫升，比标称多 6 毫升，因此加入 CAPACITY。",
+          "picture": {
+            "caption": "检查 P2 的容量",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "允许偏差",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "实际偏差",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "记录已确认的渗漏",
+          "text": "P2 在 80 秒内已有渗漏记录，观察还未结束也要报告这个问题。",
+          "picture": {
+            "caption": "记录已确认的渗漏",
+            "cards": [
+              {
+                "value": "LEAK",
+                "detail": "渗漏",
+                "active": true
+              },
+              {
+                "value": "80",
+                "detail": "已观察秒数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "继续核对其他项目",
+          "text": "P2 同时变形，继续加入 SHAPE。若一发现容量问题就返回，会遗漏后面的两项。",
+          "picture": {
+            "caption": "继续核对其他项目",
+            "cards": [
+              {
+                "value": "CAPACITY",
+                "detail": "偏差",
+                "active": false
+              },
+              {
+                "value": "LEAK",
+                "detail": "渗漏",
+                "active": false
+              },
+              {
+                "value": "SHAPE",
+                "detail": "变形",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "汇总 P2 的缺陷",
+          "text": "按预先约定的顺序输出三个已确认的问题。后续可以对照样品和原始记录逐项复核。",
+          "picture": {
+            "caption": "汇总 P2 的缺陷",
+            "cards": [
+              {
+                "value": "P2",
+                "detail": "样品",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "已发现问题",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "复核纸杯的两个边界",
+          "text": "P3 实测 255 毫升，偏差刚好为 2%，观察时间也刚好为 600 秒，且没有渗漏或变形。",
+          "picture": {
+            "caption": "复核纸杯的两个边界",
+            "cards": [
+              {
+                "value": "255",
+                "detail": "实测毫升",
+                "active": false
+              },
+              {
+                "value": "600",
+                "detail": "已观察秒数",
+                "active": false
+              },
+              {
+                "value": "P3 PASS",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\nR1 REUSE 500 490 0 0 20\nP1 PAPER 250 250 0 0 599\nP2 PAPER 250 256 1 1 80\nP3 PAPER 250 255 0 0 600\n",
+          "output": "R1 PASS\nP1 MORE\nP2 CAPACITY LEAK SHAPE\nP3 PASS\n"
+        },
+        {
+          "input": "2\nA REUSE 500 489 0 0 20\nB REUSE 500 511 0 0 40\n",
+          "output": "A CAPACITY\nB CAPACITY\n"
+        },
+        {
+          "input": "3\nC PAPER 150 150 1 0 0\nD REUSE 150 150 0 1 2\nE PAPER 150 150 1 1 601\n",
+          "output": "C LEAK\nD SHAPE\nE LEAK SHAPE\n"
+        },
+        {
+          "input": "3\nF REUSE 200 204 0 0 19\nG REUSE 200 204 0 0 20\nH PAPER 200 196 0 0 600\n",
+          "output": "F MORE\nG PASS\nH PASS\n"
+        },
+        {
+          "input": "3\nI PAPER 251 256 0 0 600\nJ PAPER 251 245 0 0 600\nK REUSE 49 50 0 0 100\n",
+          "output": "I PASS\nJ CAPACITY\nK CAPACITY\n"
+        },
+        {
+          "input": "2\nL REUSE 2147483647 2147483646 0 0 20\nM REUSE 1 2147483647 0 0 20\n",
+          "output": "L PASS\nM CAPACITY\n"
+        }
+      ]
+    }
+  ]
+}

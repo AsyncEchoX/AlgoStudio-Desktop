@@ -1,0 +1,255 @@
+{
+  "prompt": "两个应用实例要更新同一个热点键。如果 A 还没完成，B 就来竞争，怎样保证只有一个成功获得租约？A 停顿到过期后才执行 finally，怎样避免它删掉刚刚由 B 获取的新锁？",
+  "idea": "在进入最小必要临界区前，对资源键执行 SET lockKey token NX PX ttl，把仅空闲时写入与设置有限租期合成一条命令。每次尝试使用独立且足够随机的持有标识。未获得锁就不进入临界区，按业务截止时间决定退避重试或直接返回。重建缓存时取得锁后还应再查一次缓存。",
+  "proof": "完成后在 finally 尝试原子比较并删除。Redis 8.4 起可以用 DELEX lockKey IFEQ token，较早版本可用 Lua 在同一脚本里先 GET，匹配本次标识才 DEL。若分成两次往返，A 在 GET 后暂停，B 取得新锁，A 恢复再 DEL 就会误删。",
+  "complexity": "示例单键操作 O(1)，额外状态 O(1)。持有标识只能防止误解锁，无法撤销已经过期的执行者。长任务需管理续期并让下游核实授权。加锁响应超时要按结果未知处理，不能当成已获锁。单个 Redis 节点及异步复制故障转移也有可用性和互斥风险。",
+  "boundary": "输入正租期，随后每三个单词为非递减时刻、动作和持有标识。L 尝试获取，U 尝试释放。时间与租期用毫秒，和不超过 long 上限。短标识仅便于展示，成功取得的标识不能用来申请另一把新锁。输出每次操作的结果和当前持有者，短横线表示空闲。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long lease = in.nextLong(), expires = 0;\n        String owner = null;\n        while (in.hasNextLong()) {\n            long now = in.nextLong();\n            String op = in.next(), token = in.next();\n            if (owner != null && now >= expires) owner = null;\n            String status;\n            if (op.equals(\"L\")) {\n                if (owner == null) {\n                    owner = token;\n                    expires = now + lease;\n                    status = \"LOCKED\";\n                } else {\n                    status = \"BUSY\";\n                }\n            } else if (token.equals(owner)) {\n                owner = null;\n                status = \"RELEASED\";\n            } else {\n                status = \"SKIP\";\n            }\n            System.out.println(status + \" \" + Objects.toString(owner, \"-\"));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "开始一把空闲锁",
+          "text": "示例租期五毫秒，开始时还没有持有者。",
+          "picture": {
+            "caption": "开始一把空闲锁",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "持有者",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "租期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第一位申请者到达",
+          "text": "时刻 0，A 携带本次尝试的标识请求加锁。",
+          "picture": {
+            "caption": "第一位申请者到达",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "申请",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查不存在才写",
+          "text": "对应 SET 的 NX 条件。键为空，A 具备获取资格。",
+          "picture": {
+            "caption": "检查不存在才写",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "允许写入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "同时设置到期时刻",
+          "text": "这次获取在时刻 5 到期。真实 Redis 通过同一条命令设置值与租期，避免中途宕机留下无期限的锁。",
+          "picture": {
+            "caption": "同时设置到期时刻",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "持有者",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第二个请求争抢失败",
+          "text": "时刻 2，标识为 X 的尝试未获锁。不能进入临界区，更不能把别人的锁释放。",
+          "picture": {
+            "caption": "第二个请求争抢失败",
+            "cards": [
+              {
+                "value": "BUSY",
+                "detail": "申请X",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "持有者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "到期时刻已经无效",
+          "text": "时刻 5 到达，旧租约不能再阻止新的申请。A 的线程却可能还在运行。",
+          "picture": {
+            "caption": "到期时刻已经无效",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "当前时刻",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "已过期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "B 成功接管",
+          "text": "新的到期时刻是 10。虽然键名相同，持有标识已变成 B。",
+          "picture": {
+            "caption": "B 成功接管",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "新持有者",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "A 迟到的清理操作",
+          "text": "时刻 6，A 试图释放。必须在同一次原子操作里比较标识和删除键。",
+          "picture": {
+            "caption": "A 迟到的清理操作",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "提交标识",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "当前标识",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "不匹配就不删",
+          "text": "A 的清理被跳过，B 的租约没有被提前结束。",
+          "picture": {
+            "caption": "不匹配就不删",
+            "cards": [
+              {
+                "value": "SKIP",
+                "detail": "A清理",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "仍持有",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "持有者自己释放",
+          "text": "时刻 7，B 的标识匹配，原子删除成功，不必等到自然过期。",
+          "picture": {
+            "caption": "持有者自己释放",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "匹配",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "已释放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "观察最终状态",
+          "text": "旧持有者不能误删新锁。业务写入本身仍需防止过期的 A 覆盖 B 的结果。",
+          "picture": {
+            "caption": "观察最终状态",
+            "cards": [
+              {
+                "value": "RELEASED",
+                "detail": "成功",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "持有者",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 0 L A 2 L X 5 L B 6 U A 7 U B\n",
+          "output": "LOCKED A\nBUSY A\nLOCKED B\nSKIP B\nRELEASED -\n"
+        },
+        {
+          "input": "1 0 L A 1 U A\n",
+          "output": "LOCKED A\nSKIP -\n"
+        },
+        {
+          "input": "5 0 U Z 1 L A 1 L X 1 U A 1 L B\n",
+          "output": "SKIP -\nLOCKED A\nBUSY A\nRELEASED -\nLOCKED B\n"
+        },
+        {
+          "input": "5 0 L A 4 U B 4 U A 4 U A\n",
+          "output": "LOCKED A\nSKIP A\nRELEASED -\nSKIP -\n"
+        },
+        {
+          "input": "100 1 L X 101 L Y\n",
+          "output": "LOCKED X\nLOCKED Y\n"
+        }
+      ]
+    }
+  ]
+}

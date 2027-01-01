@@ -1,0 +1,185 @@
+{
+  "prompt": "设有一份由 shared_ptr 持有的文档，调用者始终保留原句柄到所有调用结束。输入 borrow、copy 或 keep，再给调用次数 n。每次分别表示同步借用文档、复制一份共享句柄并立即归还、复制一份交给长期任务持有。输出逻辑增减次数和外部句柄退出后的持有者数量。",
+  "idea": "shared_ptr 允许多个持有人分别退出，但要维护控制块和共享计数。频繁按值传递同一份非空左值会引入计数维护。在多核上，多处反复修改同一控制块可能引起争用。若同步调用只读一小段内容，且原所有者确定存活，参数可以考虑 const T&。",
+  "proof": "如果任务在调用者退出后仍要访问文档，必须明确延长寿命。例如队列里的异步任务各留一份共享句柄。若访问是可选的，也可以只保存 weak_ptr，到使用时 lock 并检查结果。所有权图中的强引用环要单独拆开，否则对象可能一直不释放。",
+  "complexity": "操作不同的共享句柄可以共用同一份控制信息，但对同一个句柄的并发读写仍需适当同步，所指对象本身也需要自己的并发策略。不能先看一次 use_count 再据此断言能独占修改对象。若只有一位所有者，优先考虑 unique_ptr。",
+  "boundary": "Java 用整数描述共享计数，不启动线程。每行第一列只统计复制带来的增加，不算初始持有人，第二列统计截至外部句柄退出的减少，第三列是剩余计数。keep 留下的任务还没结束。n 在 0 到一万之间，数值不等同于真实机器指令或耗时。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/util.smartptr.shared",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        int n = in.nextInt();\n        int owners = 1, increases = 0, decreases = 0;\n        for (int i = 0; i < n; i++) {\n            if (mode.equals(\"borrow\")) continue;\n            owners++;\n            increases++;\n            if (mode.equals(\"copy\")) {\n                owners--;\n                decreases++;\n            }\n        }\n        owners--;\n        decreases++;\n        System.out.println(increases + \" \" + decreases + \" \" + owners);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "建立初始所有权",
+          "text": "原句柄持有文档，计数是 1，尚未发生复制。",
+          "picture": {
+            "caption": "建立初始所有权",
+            "cards": [
+              {
+                "value": "持有人",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "增加",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "选择复制路径",
+          "text": "输入 copy，三次调用都需要创建临时句柄。",
+          "picture": {
+            "caption": "选择复制路径",
+            "cards": [
+              {
+                "value": "方式",
+                "detail": "copy",
+                "active": true
+              },
+              {
+                "value": "调用",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第一次传值",
+          "text": "调用方和接收方各有一份，持有人增加到 2。",
+          "picture": {
+            "caption": "第一次传值",
+            "cards": [
+              {
+                "value": "原句柄",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "临时",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "第一次返回",
+          "text": "临时句柄退出，持有人回到 1，已经有一次增加和一次减少。",
+          "picture": {
+            "caption": "第一次返回",
+            "cards": [
+              {
+                "value": "增加",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "减少",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "重复两次",
+          "text": "第三次进入函数时，累计增加三次，前两次临时句柄已经退出。",
+          "picture": {
+            "caption": "重复两次",
+            "cards": [
+              {
+                "value": "增加",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "减少",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "持有人",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "原句柄退出",
+          "text": "第三次返回后仍有原持有人，最后放下它，强计数归零。",
+          "picture": {
+            "caption": "原句柄退出",
+            "cards": [
+              {
+                "value": "持有人",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "清点变化",
+          "text": "三次增加、四次减少、剩余零。如果采用 keep，三份副本仍在。",
+          "picture": {
+            "caption": "清点变化",
+            "cards": [
+              {
+                "value": "增加",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "减少",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "剩余",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "copy 3\n",
+          "output": "3 4 0\n"
+        },
+        {
+          "input": "borrow 3\n",
+          "output": "0 1 0\n"
+        },
+        {
+          "input": "keep 3\n",
+          "output": "3 1 3\n"
+        },
+        {
+          "input": "keep 0\n",
+          "output": "0 1 0\n"
+        },
+        {
+          "input": "copy 1\n",
+          "output": "1 2 0\n"
+        }
+      ]
+    }
+  ]
+}

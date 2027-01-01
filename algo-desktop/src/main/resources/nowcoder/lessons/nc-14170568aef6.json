@@ -1,0 +1,226 @@
+{
+  "prompt": "每行给一组按声明次序排列的字段，空行跳过。C、S、I、D 代表 char、short、int、double。采用常见 x64 自然对齐模型，大小和对齐值依次为 1、2、4、8 字节。U 表示含 char 和 int 的共用体。输出各字段的相对字节偏移、总大小和结构体的对齐值。",
+  "idea": "对齐到 a 的最小可用偏移量为 ⌈offset / a⌉ × a。放下字段后末端增加其大小。结构体按成员对齐值的最大值对齐。U 的两个成员共享起点，按最大对齐值 4 对齐，大小为 4，不能把两个成员大小相加。",
+  "proof": "每次向上取整保证字段放在不与上个字段重叠的第一个合法地址。尾部也需要补齐，才能保证结构体数组中下个元素的起始地址仍符合对齐要求。结构体起始地址为 P 时，绝对地址为 P 加上相对偏移。",
+  "complexity": "每个字段只处理一次。时间 O(n)，除输入和输出缓冲外额外空间 O(1)。",
+  "boundary": "这是 Java 对指定布局规则的计算。Java 对象头和字段顺序不能按这个模型推断。C++ 的实际结果取决于目标 ABI、编译器、打包选项和显式对齐。可用 sizeof、alignof 核对，标准布局类型还可用 offsetof。位域、继承和空类不在本题模型中。",
+  "form": "解法",
+  "reference": "https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions?view=msvc-170",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static long roundUp(long n, int alignment) {\n         return (n + alignment - 1) / alignment * alignment;\n     }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNextLine()) {\n            String fields = in.nextLine().strip();\n            if (fields.isEmpty()) continue;\n            long end = 0;\n            int maxAlign = 1;\n            var offsets = new StringJoiner(\" \");\n            boolean valid = true;\n            for (int i = 0; i < fields.length(); i++) {\n                int a = switch (fields.charAt(i)) {\n                    case 'C' -> 1;\n                    case 'S' -> 2;\n                    case 'I', 'U' -> 4;\n                    case 'D' -> 8;\n                    default -> 0;\n                };\n                if (a == 0) { valid = false; break; }\n                maxAlign = Math.max(maxAlign, a);\n                long start = roundUp(end, a);\n                offsets.add(Long.toString(start));\n                end = start + a;\n            }\n            if (!valid) { System.out.println(\"INVALID\"); continue; }\n            long size = roundUp(end, maxAlign);\n            System.out.println(offsets + \" | \" + size + \" \" + maxAlign);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "比较三个字段",
+          "text": "CIC 表示 char、int、char。结构体从相对偏移 0 开始。",
+          "picture": {
+            "caption": "比较三个字段",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "首字段",
+                "active": true
+              },
+              {
+                "value": "I",
+                "detail": "第二个",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "末字段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第一个字节",
+          "text": "char 对齐为 1，占用偏移 0，末端变为 1。",
+          "picture": {
+            "caption": "第一个字节",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "C",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "下一空位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "需要四字节对齐",
+          "text": "int 的自然对齐是 4。共用体 U 在本模型中也占 4 字节。",
+          "picture": {
+            "caption": "需要四字节对齐",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前末端",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "所需对齐",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "更新整体要求",
+          "text": "maxAlign 从 1 变为 4。后续小字段不会再降低这个值。",
+          "picture": {
+            "caption": "更新整体要求",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "结构体对齐",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "填充中间空隙",
+          "text": "偏移 1 向上取整到 4，跳过字节 1、2、3。",
+          "picture": {
+            "caption": "填充中间空隙",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "首个 C",
+                "active": false
+              },
+              {
+                "value": "1 至 3",
+                "detail": "填充",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "I 起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "放置整数",
+          "text": "int 占用偏移 4 至 7，末端变成 8。",
+          "picture": {
+            "caption": "放置整数",
+            "cards": [
+              {
+                "value": "4 至 7",
+                "detail": "I 的四字节",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "下一空位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "放置末尾字符",
+          "text": "最后的 char 偏移为 8，末端为 9。",
+          "picture": {
+            "caption": "放置末尾字符",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "首个 C",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "I",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "末个 C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "留出尾部填充",
+          "text": "9 向上取整到 12，数组下一元素才会从 4 的倍数处开始。",
+          "picture": {
+            "caption": "留出尾部填充",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "填充起点",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "下个元素",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "对照另一种次序",
+          "text": "第一行是 0 4 8、大小 12、对齐 4。改用 ICC，两个 char 紧挨着，大小缩到 8。",
+          "picture": {
+            "caption": "对照另一种次序",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "CIC",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "ICC",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "CIC\nICC\n",
+          "output": "0 4 8 | 12 4\n0 4 5 | 8 4\n"
+        },
+        {
+          "input": "CSI\nUID\n",
+          "output": "0 2 4 | 8 4\n0 4 8 | 16 8\n"
+        },
+        {
+          "input": "CDSC\n",
+          "output": "0 8 16 18 | 24 8\n"
+        },
+        {
+          "input": "U\nC\nD\n?\n",
+          "output": "0 | 4 4\n0 | 1 1\n0 | 8 8\nINVALID\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+{
+  "prompt": "多个请求会同时触发一次性预热。若启动标志使用 volatile，执行“发现没启动就标记启动”的调用者一定只有一个吗？改成 synchronized 后有什么不同？",
+  "idea": "volatile 适合独立标志位或已构造好对象的安全发布，对同一字段的写与后续读建立可见性顺序。它不要求其他线程等待检查者完成下一步。synchronized 同时提供互斥和可见性，前提是参与者使用同一监视器。",
+  "proof": "本例把“先读旧值”和“根据判断写回”拆成两步。用闩锁让所有线程先读完，再继续写回。每个读到 false 的线程都会认为自己拿到了启动权。同步方法让检查与标记处在同一临界区，只有第一次检查能通过。",
+  "complexity": "独立的停止通知可用 volatile。只需争抢一次启动权，也可考虑 AtomicBoolean.compareAndSet。多个字段共同构成约束时，锁通常更容易表达。计算或外部调用很慢时，应单独设计启动中、成功、失败与重试状态。",
+  "boundary": "本例只统计拿到启动权的次数，线程数限制在 1 至 6。闩锁用来构造一个合法反例，不能据此声称每次无同步运行都会冲突。若把启动权标记当成整个初始化已经完成的信号，调用方还可能过早使用资源。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static volatile boolean started;\n\n    static synchronized boolean claim() {\n        if (started) return false;\n        started = true;\n        return true;\n    }\n\n    static int count(ExecutorService pool, int n, Callable<Boolean> action) throws Exception {\n        var results = new ArrayList<Future<Boolean>>();\n        for (int i = 0; i < n; i++) results.add(pool.submit(action));\n        int winners = 0;\n        for (var result : results) if (result.get()) winners++;\n        return winners;\n    }\n\n    public static void main(String[] args) throws Exception {\n        int n = new Scanner(System.in).nextInt();\n        if (n < 1 || n > 6) throw new IllegalArgumentException();\n        var checked = new CountDownLatch(n);\n        try (var pool = Executors.newFixedThreadPool(n)) {\n            int loose = count(pool, n, () -> {\n                boolean mine = !started;\n                checked.countDown();\n                if (!checked.await(4, TimeUnit.SECONDS)) throw new TimeoutException();\n                if (mine) started = true;\n                return mine;\n            });\n            started = false;\n            int locked = count(pool, n, Main::claim);\n            System.out.println(loose + \" \" + locked);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "启动两个调用者",
+          "text": "输入 2。理想情况下只有一个线程获得本轮预热的启动权。",
+          "picture": {
+            "caption": "竞争者",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "请求",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "启动名额",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "保留直到检查完成的屏障",
+          "text": "第一个检查完的线程必须等另一个也检查完，才可以写标记。",
+          "picture": {
+            "caption": "检查门槛",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "剩余读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "先用 volatile 做两步判断",
+          "text": "工作线程数和参与数相同。若线程太少，等待中的任务会阻挡尚未运行的参与者。",
+          "picture": {
+            "caption": "第一轮",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "工作线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "分别读取同一个 false",
+          "text": "写操作尚未放行，两个线程都会把本地的 mine 记录为 true。",
+          "picture": {
+            "caption": "形成两个相同判断",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "甲想启动",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "乙想启动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "确认双方都做完判断",
+          "text": "闩锁归零，两个线程都可以继续。可见性没有让任何一个局部判断自动重算。",
+          "picture": {
+            "caption": "两项已读",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "未检查数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "两次宣称取得启动权",
+          "text": "两线程都写入 true。最终字段看似正确，返回的成功次数却是两次。",
+          "picture": {
+            "caption": "首轮结果",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "最终开关",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "获权次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "等所有任务返回再重置",
+          "text": "count 已读取每个 Future，旧请求不再访问标志，此时才开始第二轮。",
+          "picture": {
+            "caption": "第二轮初值",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "标志",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "使用同一同步方法",
+          "text": "两个调用者都需要取得 Main.class 的监视器。",
+          "picture": {
+            "caption": "共同保护范围",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "同一监视器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "首个进入者通过",
+          "text": "第一次检查为假，方法在持锁期间更新标志，再返回 true。",
+          "picture": {
+            "caption": "启动权交付",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "已启动",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "成功数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "后进入者重读标志",
+          "text": "取得同一监视器后看到 true，直接返回 false。",
+          "picture": {
+            "caption": "阻止第二次启动",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "第二次返回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "比较成功次数",
+          "text": "第一轮两次，第二轮一次。若只有一个调用者，两种方式都会恰好成功一次。",
+          "picture": {
+            "caption": "启动权计数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "只用可见性",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "同步方法",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n",
+          "output": "2 1\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1 1\n"
+        },
+        {
+          "input": "6\n",
+          "output": "6 1\n"
+        }
+      ]
+    }
+  ]
+}

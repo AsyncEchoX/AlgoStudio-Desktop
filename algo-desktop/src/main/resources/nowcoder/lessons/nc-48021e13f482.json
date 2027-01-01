@@ -1,0 +1,307 @@
+{
+  "prompt": "昨天还能访问的服务，今天突然大量请求失败。进程是否还在，注册中心能否发现实例，业务入口有没有恢复？给出排查和止损顺序，再用离线探测记录划分不可用时段。每段只保留首次失败时最优先核查的层次，避免重启后的现象覆盖最早的证据。",
+  "idea": "先确认影响人群、接口、区域和起点，交叉检查外部探测、错误率和健康实例数。视情况隔离异常实例、切换健康容量或回退近期变更，同时保存时间线、退出原因、日志和监控。独立检查节点、进程、存活探测、就绪探测、服务注册和入口。注册中心的记录可能滞后，进程存在也不保证能接收业务。",
+  "proof": "进程消失时查退出码、容器事件、内存超限和发布记录。进程存活却无响应时对照 top 的负载与资源、GC 日志和多份 jstack 线程快照，核对锁等待、池耗尽和依赖耗时。仅注册异常时查心跳、命名空间与路由，内部检查都正常再查入口和转发。智能体服务还要核对模型和工具依赖、积压任务及检查点，恢复前核验已执行的外部动作，避免重复执行。",
+  "complexity": "输入为记录数 N，之后每条给严格递增的非负 long 时间戳，以及节点可达、进程存在、存活、就绪、注册可见、入口成功六个 0 或 1 标志。入口首次失败开始一段，首次成功结束。按起点输出起点时间、恢复时间或 OPEN、首个异常层次 NODE、PROCESS、LIVE、READY、REGISTRY 或 EDGE。无失败输出 NONE。扫描耗时 O(N)，额外空间 O(1)。",
+  "boundary": "Java 只处理构造的单实例探测结果。后续检查依赖前层可用，失败时按从节点到入口的顺序选首个异常。输出是调查线索，无法单凭它确定根因。采样之间可能漏掉短暂中断，OPEN 表示截至最后一次采样仍未观察到恢复。恢复后用实际业务探测核验成功率、尾延迟与积压，再复盘并补足告警。",
+  "form": "解答要点",
+  "reference": "https://sre.google/sre-book/effective-troubleshooting/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "从健康探测中还原不可用时段",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String check(int node, int process, int live, int ready, int registered) {\n        if (node == 0) return \"NODE\";\n        if (process == 0) return \"PROCESS\";\n        if (live == 0) return \"LIVE\";\n        if (ready == 0) return \"READY\";\n        if (registered == 0) return \"REGISTRY\";\n        return \"EDGE\";\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        long start = -1;\n        String first = null;\n        boolean seen = false;\n        for (int i = 0; i < n; i++) {\n            long time = in.nextLong();\n            int node = in.nextInt(), process = in.nextInt();\n            int live = in.nextInt(), ready = in.nextInt();\n            int registered = in.nextInt(), gateway = in.nextInt();\n            if (gateway == 0) {\n                if (start < 0) {\n                    start = time;\n                    first = check(node, process, live, ready, registered);\n                    seen = true;\n                }\n            } else if (start >= 0) {\n                System.out.println(start + \" \" + time + \" \" + first);\n                start = -1;\n            }\n        }\n        if (start >= 0) System.out.println(start + \" OPEN \" + first);\n        if (!seen) System.out.println(\"NONE\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "初始没有不可用区间",
+          "text": "start 用负数表示当前没有区间。这样起点时间为 0 的失败也能记录，seen 则单独表示是否曾观察到失败。",
+          "picture": {
+            "caption": "初始没有不可用区间",
+            "cards": [
+              {
+                "value": "−1",
+                "detail": "没有起点",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "尚无失败",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "先看入口",
+          "text": "时间 0 的六项探测都通过。后面的窗口只由入口结果划分，内部探测用于决定先排查哪一层。",
+          "picture": {
+            "caption": "先看入口",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "时间",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "入口成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "打开第一段",
+          "text": "时间 5，入口探测首次失败。记下这次采样作为起点，随后用同一条记录核对各层。",
+          "picture": {
+            "caption": "打开第一段",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "区分进程和节点",
+          "text": "节点仍可达，进程已不存在。优先检查退出记录、容器事件与最近变更，进程退出后已经没有可供观察的运行中线程。",
+          "picture": {
+            "caption": "区分进程和节点",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "节点可达",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "进程不存在",
+                "active": false
+              },
+              {
+                "value": "PROCESS",
+                "detail": "首查层",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "别覆盖首次证据",
+          "text": "时间 6，进程已出现但尚未就绪，入口仍失败。保留时间 5 的 PROCESS，避免把启动过程误作最初的故障。",
+          "picture": {
+            "caption": "别覆盖首次证据",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "原起点",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "当前时间",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "未就绪",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "观察到恢复",
+          "text": "时间 8，入口探测首次恢复。程序输出 5、8 和 PROCESS。真实中断起止时刻仍受采样间隔限制。",
+          "picture": {
+            "caption": "观察到恢复",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "恢复",
+                "active": false
+              },
+              {
+                "value": "PROCESS",
+                "detail": "首查层",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "区间重新独立",
+          "text": "输出后清除起点，但保留曾经失败的标记。之后出现的失败会生成独立记录。",
+          "picture": {
+            "caption": "区间重新独立",
+            "cards": [
+              {
+                "value": "−1",
+                "detail": "等待新窗口",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "有过故障",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "查看服务发现",
+          "text": "时间 11，节点、进程、存活和就绪都正常，注册却不可见。应对照注册中心健康列表、心跳和路由。",
+          "picture": {
+            "caption": "查看服务发现",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "新起点",
+                "active": true
+              },
+              {
+                "value": "REGISTRY",
+                "detail": "首查层",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "区分内部恢复和业务恢复",
+          "text": "时间 12，注册已经恢复，入口仍失败。保留第二段和它最初的调查线索。",
+          "picture": {
+            "caption": "区分内部恢复和业务恢复",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "注册可见",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "入口失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "结束第二段",
+          "text": "时间 14，入口成功，输出 11、14 和 REGISTRY。时间 15 继续成功，不会重复输出。",
+          "picture": {
+            "caption": "结束第二段",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "恢复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "捕捉存活异常",
+          "text": "时间 17，进程存在但存活检查失败。应先保存线程和运行指标，再查阻塞、依赖和停顿。时间 19 进程消失，也不会改写首次线索。",
+          "picture": {
+            "caption": "捕捉存活异常",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "LIVE",
+                "detail": "存活异常",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "列出尚未恢复的区间",
+          "text": "数据已经读完，第三段还没有看到成功探测。只标记 OPEN，不能把最后的采样时间当成恢复时间。",
+          "picture": {
+            "caption": "列出尚未恢复的区间",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "OPEN",
+                "detail": "仍待核实",
+                "active": true
+              },
+              {
+                "value": "LIVE",
+                "detail": "首查层",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10\n0 1 1 1 1 1 1\n5 1 0 0 0 0 0\n6 1 1 1 0 0 0\n8 1 1 1 1 1 1\n11 1 1 1 1 0 0\n12 1 1 1 1 1 0\n14 1 1 1 1 1 1\n15 1 1 1 1 1 1\n17 1 1 0 0 0 0\n19 1 0 0 0 0 0\n",
+          "output": "5 8 PROCESS\n11 14 REGISTRY\n17 OPEN LIVE\n"
+        },
+        {
+          "input": "0\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "2\n0 1 1 1 1 1 1\n9 1 1 1 1 0 1\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "1\n0 0 0 0 0 0 0\n",
+          "output": "0 OPEN NODE\n"
+        },
+        {
+          "input": "2\n4 1 1 1 0 1 0\n8 1 1 1 1 1 1\n",
+          "output": "4 8 READY\n"
+        },
+        {
+          "input": "3\n3 1 1 1 1 1 0\n5 0 0 0 0 0 0\n6 1 1 1 1 1 1\n",
+          "output": "3 6 EDGE\n"
+        },
+        {
+          "input": "4\n0 1 0 0 0 0 0\n1 1 1 1 1 1 1\n2 1 1 1 1 1 0\n3 1 1 1 1 1 1\n",
+          "output": "0 1 PROCESS\n2 3 EDGE\n"
+        },
+        {
+          "input": "2\n2147483648 1 1 1 1 0 0\n9223372036854775807 1 1 1 1 1 1\n",
+          "output": "2147483648 9223372036854775807 REGISTRY\n"
+        }
+      ]
+    }
+  ]
+}

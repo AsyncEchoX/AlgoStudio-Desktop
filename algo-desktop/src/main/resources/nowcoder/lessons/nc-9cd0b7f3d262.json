@@ -1,0 +1,141 @@
+{
+  "prompt": "输入若干组 类型 值，类型 n 为小整数，s 为不含空格的字符串。考虑参数声明为 number 的 TypeScript 函数，它返回 x + 1。第一列推演把对应字面量直接传给它时的静态诊断，第二列是在等价 JavaScript 中直接执行的值与类别，第三列是增加运行时校验后的结果。",
+  "idea": "TypeScript 在 JavaScript 上提供静态类型、推断、联合类型与泛型等能力。编译检查已知输入时，整数字面量符合 number 约束，字符串字面量会得到参数类型不兼容的诊断。运行 JavaScript 时，加号还可能做字符串拼接。",
+  "proof": "普通类型注解通常会在生成 JavaScript 时擦除。接口响应、表单和持久化数据仍要在运行时验证。写类型断言不会把字符串自动变成数字，解析数字后还须按需求检查范围和有效性。",
+  "complexity": "类型信息有助于重构、补全和提前发现错误，但诊断是否阻止产物生成取决于构建配置，例如 noEmitOnError。运行时校验要明确业务语义，本题选择拒绝字符串，避免把自动转换当作类型验证。",
+  "boundary": "Java 用前缀表示编译器已知的字面量类型，显式实现限定值域的加法与拼接。这里比较三种策略，没有运行 TypeScript 编译器。第二列独立执行对应的 JavaScript 语义，并不表示有诊断时必然发出代码。",
+  "form": "解答要点",
+  "reference": "https://www.typescriptlang.org/docs/handbook/2/basic-types.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String type = in.next(), literal = in.next();\n            Object value;\n            if (type.equals(\"n\")) value = Integer.valueOf(literal);\n            else value = literal;\n            String check = type.equals(\"n\") ? \"ok\" : \"diagnostic\";\n            String js = value instanceof Integer v ? \"n\" + (v + 1) : \"s\" + value + \"1\";\n            String validated = value instanceof Integer v ? Integer.toString(v + 1) : \"reject\";\n            System.out.println(check + \" \" + js + \" \" + validated);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "对照两次调用",
+          "text": "第一个 7 是数字，第二个 7 是字符串。",
+          "picture": {
+            "caption": "对照两次调用",
+            "cards": [
+              {
+                "value": "输入",
+                "detail": "n 7 与 s 7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "保留数字类型",
+          "text": "让整数进入数值运算分支。",
+          "picture": {
+            "caption": "保留数字类型",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "number",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "先做静态检查",
+          "text": "第一项能匹配 number，输出 ok。",
+          "picture": {
+            "caption": "先做静态检查",
+            "cards": [
+              {
+                "value": "诊断",
+                "detail": "无",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "执行加法",
+          "text": "数字 7 加一得到 8，第二列用 n8 标记。",
+          "picture": {
+            "caption": "执行加法",
+            "cards": [
+              {
+                "value": "值",
+                "detail": "n8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "换成字符串",
+          "text": "第二项静态类型不匹配，若直接运行对应脚本会拼出字符串 71。",
+          "picture": {
+            "caption": "换成字符串",
+            "cards": [
+              {
+                "value": "值",
+                "detail": "s71",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查外部值",
+          "text": "运行时守卫识别出字符串，拒绝执行。",
+          "picture": {
+            "caption": "检查外部值",
+            "cards": [
+              {
+                "value": "策略",
+                "detail": "reject",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "读第二行",
+          "text": "诊断、直接执行和校验是三个不同的观察点。",
+          "picture": {
+            "caption": "读第二行",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "diagnostic s71 reject",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "n 7 s 7\n",
+          "output": "ok n8 8\ndiagnostic s71 reject\n"
+        },
+        {
+          "input": "n -1\n",
+          "output": "ok n0 0\n"
+        },
+        {
+          "input": "s abc\n",
+          "output": "diagnostic sabc1 reject\n"
+        },
+        {
+          "input": "s 01 n 10\n",
+          "output": "diagnostic s011 reject\nok n11 11\n"
+        }
+      ]
+    }
+  ]
+}

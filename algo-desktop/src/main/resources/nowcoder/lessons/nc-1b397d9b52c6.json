@@ -1,0 +1,251 @@
+{
+  "prompt": "聊天窗口要取得未读条数，还要绘制与此无关的头像。同步调用与异步调用分别在什么时候能继续画头像？如果请求失败，调用者应该在哪里接收异常？使用异步接口是否就得再开一条线程？",
+  "idea": "同步接口在本次调用结束时交付结果或抛出异常。异步接口可以先返回任务句柄，调用方先做不依赖结果的工作，完成后通过回调、完成阶段或等待句柄取得结果。异步并不承诺任务一定比调用方的下一条语句更晚完成，关键在于调用方是否必须等到结果才能继续。",
+  "proof": "示例给 CompletableFuture 提供一个只负责入队的执行器。调用者先排入查询，再绘制头像，最后仍用同一线程取出任务并执行。这样可以确定先后顺序，也说明异步接口不要求多个核心并行计算。如果在唯一能处理队列的线程上先阻塞等结果，任务可能永远没有执行机会。",
+  "complexity": "开销很小且下一步立即需要结果时，同步调用更易维护。等待网络、磁盘或远程服务时，异步可让调用者先处理其他工作，还需安排超时、失败、取消和队列容量。把长计算排到同一个界面线程只是推迟执行，运行时依然可能卡顿。",
+  "boundary": "输入 sync 或 async，再输入是否失败。C 表示调用，W 表示开始工作，N 表示绘制头像，R 表示收到条数，E 表示处理异常。最终输出轨迹和条数，失败用 -1 表示。这里模拟一次有限的队列处理。Java 的 handle 可能在完成或注册阶段直接执行，JavaScript 的 Promise.then 处理函数即使面对已落定的结果也会异步调度，不能照搬两者的回调时机。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.function.Supplier;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean async = switch (in.next()) {\n            case \"async\" -> true;\n            case \"sync\" -> false;\n            default -> throw new IllegalArgumentException();\n        };\n        boolean fail = in.nextBoolean();\n        var trace = new StringBuilder(\"C\");\n        Supplier<Integer> query = () -> {\n            trace.append('W');\n            if (fail) throw new IllegalStateException(\"unavailable\");\n            return 12;\n        };\n        int count;\n        if (async) {\n            var events = new ArrayDeque<Runnable>();\n            var pending = CompletableFuture.supplyAsync(query, events::addLast);\n            var display = pending.handle((value, error) -> {\n                trace.append(error == null ? 'R' : 'E');\n                return error == null ? value : -1;\n            });\n            trace.append('N');\n            while (!events.isEmpty()) events.removeFirst().run();\n            count = display.get(2, TimeUnit.SECONDS);\n        } else {\n            try {\n                count = query.get();\n                trace.append('R');\n            } catch (IllegalStateException ex) {\n                trace.append('E');\n                count = -1;\n            }\n            trace.append('N');\n        }\n        System.out.println(trace + \" \" + count);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "让异步查询失败",
+          "text": "输入 async true。观察得到失败通知之前，调用者已经完成了什么。",
+          "picture": {
+            "caption": "实验条件",
+            "cards": [
+              {
+                "value": "async",
+                "detail": "调用方式",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "请求失败",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "登记调用开始",
+          "text": "轨迹以 C 开头。定义查询函数只是在保存稍后要做的工作，还没有开始查询。",
+          "picture": {
+            "caption": "当前轨迹",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "发起调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "准备存放工作",
+          "text": "建立一条普通队列。所有入队和取出操作都由同一个线程完成。",
+          "picture": {
+            "caption": "没有额外线程",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "线程数",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "队列长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "入队并取得句柄",
+          "text": "执行器只做 addLast。队列已有一项工作，调用者拿到了 pending，结果仍未产生。",
+          "picture": {
+            "caption": "已受理",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "队列长度",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "轨迹",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "登记完成时的处理方式",
+          "text": "给未完成的查询附上 handle。成功交出条数，失败返回约定值。现在没有执行处理函数。",
+          "picture": {
+            "caption": "等待结果",
+            "cards": [
+              {
+                "value": "pending",
+                "detail": "查询中",
+                "active": true
+              },
+              {
+                "value": "display",
+                "detail": "派生结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "先绘制头像",
+          "text": "绘制操作与条数无关，可以立即执行。此时轨迹为 CN，查询任务仍在队列里。",
+          "picture": {
+            "caption": "调用者继续",
+            "cards": [
+              {
+                "value": "CN",
+                "detail": "轨迹",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "待执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "开始处理排队的工作",
+          "text": "绘制结束后，当前线程才从队列中取出并运行任务。若此时还没取出就先等待结果，唯一的执行线程会卡住。",
+          "picture": {
+            "caption": "取出队首",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "队列长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "查询真正开始",
+          "text": "任务在现有调用线程中运行，追加 W。与调用者前面的绘制操作没有物理并行。",
+          "picture": {
+            "caption": "工作已启动",
+            "cards": [
+              {
+                "value": "CNW",
+                "detail": "轨迹",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "查询抛出异常",
+          "text": "CompletableFuture 把异常记为此次查询的失败结果，不能靠包住入队语句的 try 捕获后续业务错误。",
+          "picture": {
+            "caption": "查询结果",
+            "cards": [
+              {
+                "value": "失败",
+                "detail": "待处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "通过完成阶段接收失败",
+          "text": "handle 发现 error 非空，追加 E，返回 -1。原查询依旧失败，派生结果可以正常完成。",
+          "picture": {
+            "caption": "接收错误",
+            "cards": [
+              {
+                "value": "CNWE",
+                "detail": "轨迹",
+                "active": false
+              },
+              {
+                "value": "-1",
+                "detail": "派生结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "读取已有结果",
+          "text": "此处队列已处理完毕，调用者限时取回 display 的值，无需依靠另一个线程。",
+          "picture": {
+            "caption": "结果可用",
+            "cards": [
+              {
+                "value": "-1",
+                "detail": "暂时不可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "与同步失败路径比较",
+          "text": "输出 CNWE -1。改为 sync true 得到 CWEN -1，先处理错误再画头像。正常结果为 12，轨迹中的 E 换成 R。",
+          "picture": {
+            "caption": "比较执行顺序",
+            "cards": [
+              {
+                "value": "CNWE",
+                "detail": "异步失败",
+                "active": true
+              },
+              {
+                "value": "CWEN",
+                "detail": "同步失败",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "async true\n",
+          "output": "CNWE -1\n"
+        },
+        {
+          "input": "sync true\n",
+          "output": "CWEN -1\n"
+        },
+        {
+          "input": "async false\n",
+          "output": "CNWR 12\n"
+        },
+        {
+          "input": "sync false\n",
+          "output": "CWRN 12\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,302 @@
+{
+  "prompt": "每次调用都独立地以同一个未知概率 p 返回 1，否则返回 0，且 0 < p < 1。怎样只用这个来源生成概率各半的 0 和 1？示例用一行由 0 和 1 构成的有限序列回放调用结果。输出第一个公平选择及已消耗的次数。序列用尽还无法决定时输出 RETRY 和已消耗的次数。行可以为空。",
+  "idea": "每轮取两个全新的结果。遇到 00、11 一起舍弃。遇到 01 返回 0，遇到 10 返回 1。Java 用 IntSupplier 表示逐次取样的回调，演示专用的 -1 表示样本耗尽。实际拥有无限次独立调用时不会返回 -1。",
+  "proof": "每轮 01 和 10 的概率都为 p(1−p)。前面连续丢弃若干对只把这两个概率乘上同一个因子，所以无论成功在第几轮，两个结果都等可能。令 q=2p(1−p)，前 m 轮全部失败的概率为 (1−q) 的 m 次方，趋近 0。无限次尝试时几乎必然成功。",
+  "complexity": "平均轮数 1/q，平均消耗 1/[p(1−p)] 次调用。p 越接近 0 或 1 越慢，没有固定的最坏步数。长度 n 的回放至多读取 n 个有效位。提取本身只用 O(1) 额外空间，示例另用 O(n) 保存输入记录。",
+  "boundary": "若结果有相关性，或者一对里的两次概率不同，01 和 10 可能不再等可能。丢弃一对时不要把第二位留给下一轮。p 恰为 0 或 1 时源只给一个值，无法仅凭该源实现公平选择。有限输入最后落单的一位无法决定输出，不能用默认 0 代替失败。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/function/IntSupplier.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.io.*;\nimport java.util.function.IntSupplier;\n\npublic class Main {\n    static int fair(IntSupplier source) {\n        for (;;) {\n            int a = source.getAsInt();\n            if (a == -1) return -1;\n            int b = source.getAsInt();\n            if (b == -1) return -1;\n            if (a != b) return a;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new BufferedReader(new InputStreamReader(System.in));\n        String s = in.readLine();\n        var bits = (s == null ? \"\" : s).chars().iterator();\n        int[] used = {0};\n        int result = fair(() -> {\n            if (!bits.hasNext()) return -1;\n            int bit = bits.nextInt() - '0';\n            if (bit != 0 && bit != 1) throw new IllegalArgumentException();\n            used[0]++;\n            return bit;\n        });\n        System.out.println((result < 0 ? \"RETRY\" : result) + \" \" + used[0]);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "先固定一段投掷记录",
+          "text": "样例记录为 11001001。程序不用知道 p 的值。",
+          "picture": {
+            "caption": "先固定一段投掷记录",
+            "cards": [
+              {
+                "value": "11001001",
+                "detail": "记录",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "请求一次选择",
+          "text": "只要某一轮两次不同，fair 就返回。",
+          "picture": {
+            "caption": "请求一次选择",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "所需结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "读取第一位",
+          "text": "回调取到序列开头的 1，已使用一次。",
+          "picture": {
+            "caption": "读取第一位",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一位",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "再读一位",
+          "text": "第二位也是 1。",
+          "picture": {
+            "caption": "再读一位",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一位",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "第二位",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "丢弃 11",
+          "text": "两次相同，不返回 1。接下来从第三位开始。",
+          "picture": {
+            "caption": "丢弃 11",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "舍弃",
+                "active": true
+              },
+              {
+                "value": "001001",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "第三次取样",
+          "text": "取到 0，新一轮不能沿用上一轮的 1。",
+          "picture": {
+            "caption": "第三次取样",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一位",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "取到另一个 0",
+          "text": "前四次已经得到两组。",
+          "picture": {
+            "caption": "取到另一个 0",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一位",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "第二位",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "也丢弃 00",
+          "text": "对待两个相同的 0 和两个相同的 1 使用相同规则。",
+          "picture": {
+            "caption": "也丢弃 00",
+            "cards": [
+              {
+                "value": "00",
+                "detail": "舍弃",
+                "active": true
+              },
+              {
+                "value": "1001",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "开始第三轮",
+          "text": "取到 1，还需要配对。",
+          "picture": {
+            "caption": "开始第三轮",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一位",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "找到相异的一对",
+          "text": "第六位是 0，得到 10。",
+          "picture": {
+            "caption": "找到相异的一对",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一位",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "第二位",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "取这一对的第一位",
+          "text": "10 对应 1。若是 01 则对应 0，二者等可能。",
+          "picture": {
+            "caption": "取这一对的第一位",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "返回",
+                "active": true
+              },
+              {
+                "value": "01",
+                "detail": "未读取",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "输出结果和用量",
+          "text": "不再读取第七、第八位。",
+          "picture": {
+            "caption": "输出结果和用量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "公平选择",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "调用次数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "11001001\n",
+          "output": "1 6\n"
+        },
+        {
+          "input": "01\n",
+          "output": "0 2\n"
+        },
+        {
+          "input": "10\n",
+          "output": "1 2\n"
+        },
+        {
+          "input": "111100\n",
+          "output": "RETRY 6\n"
+        },
+        {
+          "input": "001\n",
+          "output": "RETRY 3\n"
+        },
+        {
+          "input": "\n",
+          "output": "RETRY 0\n"
+        },
+        {
+          "input": "00000110\n",
+          "output": "0 6\n"
+        },
+        {
+          "input": "1101\n",
+          "output": "0 4\n"
+        }
+      ]
+    }
+  ]
+}

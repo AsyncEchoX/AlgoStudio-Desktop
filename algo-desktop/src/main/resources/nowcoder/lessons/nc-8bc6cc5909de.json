@@ -1,0 +1,234 @@
+{
+  "prompt": "输入三个等长的非空字符串，每一位是一项独立配置。顺序是共同祖先、当前分支、对方分支。仅一侧修改时采纳该侧，两侧改成同一值时直接采用，都改了且不同则输出问号，第二行列出从 1 开始的冲突位置。没有冲突时第二行输出 OK。",
+  "idea": "先用 git status 确认正在 merge 还是 rebase，用 git diff 和相关提交找出双方意图。对照基础版本逐项决定。保留需要的行为，删除冲突标记，通过测试后再按文件暂存。正常合并用 git merge --continue 结束，变基用 git rebase --continue 进入下一次重放，可能再次遇到冲突。",
+  "proof": "每个位置只有四类情况。双方一致时不必区分是否改过。若双方不同，但有一方等于祖先，另一方就是唯一的改动。剩下的情况说明两侧相对祖先都变了且内容不一致，需要人工决定。最终的问号不应该直接当成合并结果提交。",
+  "complexity": "处理 n 项用 O(n) 时间，构建结果和冲突列表最多记录 O(n) 个位置。示例按固定对齐的设置项比较，真实 Git 按差异块处理，还可能涉及重命名、删除和二进制文件。",
+  "boundary": "文本没有冲突也可能有业务冲突，需要跑相关测试。重放期间 ours 和 theirs 的视角可能不同，先核对内容。有本地修改时应先妥善保存，再开始合并。若决定退出，用与当前流程对应的 abort 并检查工作区，不能假设未保存的修改一定恢复。模型只处理不含问号的单字节配置。",
+  "form": "解答要点",
+  "reference": "https://git-scm.com/docs/git-merge",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String base = in.next(), left = in.next(), right = in.next();\n        if (!base.matches(\"[A-Za-z0-9]+\") || !left.matches(\"[A-Za-z0-9]+\")\n                || !right.matches(\"[A-Za-z0-9]+\")\n                || base.length() != left.length() || base.length() != right.length()) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        var result = new StringBuilder();\n        var conflicts = new StringJoiner(\" \");\n        for (int i = 0; i < base.length(); i++) {\n            char b = base.charAt(i), l = left.charAt(i), r = right.charAt(i);\n            if (l == r) result.append(l);\n            else if (l == b) result.append(r);\n            else if (r == b) result.append(l);\n            else {\n                result.append('?');\n                conflicts.add(Integer.toString(i + 1));\n            }\n        }\n        System.out.println(result);\n        System.out.println(conflicts.length() == 0 ? \"OK\" : conflicts);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "从哪里开始比较",
+          "text": "输入 0000 1012 1103。只比较两个新版本无法判断某个不同的值究竟是谁改的。",
+          "picture": {
+            "caption": "从哪里开始比较",
+            "cards": [
+              {
+                "value": "0000",
+                "detail": "祖先",
+                "active": true
+              },
+              {
+                "value": "1012",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "1103",
+                "detail": "对方",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "读取第一项",
+          "text": "祖先是 0，两边都变成 1。",
+          "picture": {
+            "caption": "读取第一项",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "祖先",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "对方",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "双方一致",
+          "text": "两边诉求相同，第一项直接写 1。",
+          "picture": {
+            "caption": "双方一致",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "新结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第二项只改在对方",
+          "text": "当前仍是 0，与祖先相同。保留对方的 1。",
+          "picture": {
+            "caption": "第二项只改在对方",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "对方",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "前两项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第三项只改在当前",
+          "text": "对方仍为 0，采纳当前分支的 1。",
+          "picture": {
+            "caption": "第三项只改在当前",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "对方",
+                "active": false
+              },
+              {
+                "value": "111",
+                "detail": "前三项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "第四项有分歧",
+          "text": "祖先为 0，双方分别换成 2 和 3。都不等于旧值，需要确认需求。",
+          "picture": {
+            "caption": "第四项有分歧",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "祖先",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "对方",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "留下定位信息",
+          "text": "下标 3 转为第 4 项。实际协作时要核对这两次修改的原因和依赖。",
+          "picture": {
+            "caption": "留下定位信息",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "冲突位置",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "先看能合并的部分",
+          "text": "输出 111?，前三项确定，最后一项待解决。",
+          "picture": {
+            "caption": "先看能合并的部分",
+            "cards": [
+              {
+                "value": "111",
+                "detail": "自动合并",
+                "active": true
+              },
+              {
+                "value": "?",
+                "detail": "人工判断",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "查看冲突列表",
+          "text": "第二行是 4。处理后复查差异、跑测试、暂存并按当前操作继续。",
+          "picture": {
+            "caption": "查看冲突列表",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "需要处理",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "0000 1012 1103\n",
+          "output": "111?\n4\n"
+        },
+        {
+          "input": "00 10 01\n",
+          "output": "11\nOK\n"
+        },
+        {
+          "input": "A B B\n",
+          "output": "B\nOK\n"
+        },
+        {
+          "input": "AAAA AACC BBDD\n",
+          "output": "BB??\n3 4\n"
+        },
+        {
+          "input": "0 00 00\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "A ? A\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

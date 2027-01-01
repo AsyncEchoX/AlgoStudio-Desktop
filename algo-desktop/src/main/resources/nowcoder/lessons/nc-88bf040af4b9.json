@@ -1,0 +1,186 @@
+{
+  "prompt": "输入请求 A 和 B 各自的用户编号，再输入由 A、B、a、b 各出现一次组成的顺序串。大写表示开始处理，小写表示读取结果，每个请求都先开始再读取。每次读打印请求名、共享字段的值、该请求自己的值。",
+  "idea": "单例 Bean 通常会同时服务多个请求。若把当前用户编号存在实例字段中，后一个请求就可能在前一个请求读取前覆盖它。即使把单次字段写入改成可见的原子操作，跨调用的关联也可能已经丢失。",
+  "proof": "一个可行的设计是让服务保持无状态，用户编号通过参数传入，每次调用只在局部变量中保留当前请求的值。若确实需要共享可变业务状态，还要根据业务不变量选择同步、原子更新或其他并发控制。",
+  "complexity": "本例给出一种可能的交错次序。共享对象只有一份 current，两个请求各自持有独立的 Request 记录。每次读取时并排输出两种设计的值，就能判断该次请求是否读到了其他人的编号。",
+  "boundary": "示例顺序模拟线程切换，不依赖真实调度。局部变量引用的对象若本身共享且可变，仍须单独保证线程安全。两个用户编号相同时，仅凭数值看不出是否发生了覆盖。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Request(String user) {}\n    static class Service {\n        String current;\n        String process(Request request) {\n            return request.user();\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Request first = new Request(in.next()), second = new Request(in.next());\n        Service shared = new Service();\n        for (char event : in.next().toCharArray()) {\n            char name = Character.toUpperCase(event);\n            Request request = name == 'A' ? first : second;\n            if (Character.isUpperCase(event)) {\n                shared.current = request.user();\n            } else {\n                String seen = shared.current;\n                String own = shared.process(request);\n                System.out.println(name + \" \" + seen + \" \" + own);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "保存输入",
+          "text": "请求 A 对应用户 7，B 对应用户 9。",
+          "picture": {
+            "caption": "保存输入",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "7",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "9",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "共享服务对象",
+          "text": "两个请求沿用同一个服务实例。",
+          "picture": {
+            "caption": "共享服务对象",
+            "cards": [
+              {
+                "value": "实例数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "开始处理 A",
+          "text": "第一个事件是大写 A，取出第一个请求。",
+          "picture": {
+            "caption": "开始处理 A",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "写入实例字段",
+          "text": "字段暂时保存用户 7。",
+          "picture": {
+            "caption": "写入实例字段",
+            "cards": [
+              {
+                "value": "共享",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "切换到 B",
+          "text": "第二个事件是大写 B，用户 9 覆盖同一字段。",
+          "picture": {
+            "caption": "切换到 B",
+            "cards": [
+              {
+                "value": "共享",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "恢复 A",
+          "text": "小写 a 表示 A 读取共享字段，此时读到 9。",
+          "picture": {
+            "caption": "恢复 A",
+            "cards": [
+              {
+                "value": "A读到",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "使用本次参数",
+          "text": "A 保存的独立请求记录仍指向用户 7。",
+          "picture": {
+            "caption": "使用本次参数",
+            "cards": [
+              {
+                "value": "A应得",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "对照 A 的结果",
+          "text": "共享字段读错用户，按参数计算仍得到 7。",
+          "picture": {
+            "caption": "对照 A 的结果",
+            "cards": [
+              {
+                "value": "共享",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "参数",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "对照 B 的结果",
+          "text": "B 随后读取，两种方式均得到 9。",
+          "picture": {
+            "caption": "对照 B 的结果",
+            "cards": [
+              {
+                "value": "共享",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "参数",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 9 ABab\n",
+          "output": "A 9 7\nB 9 9\n"
+        },
+        {
+          "input": "x y AaBb\n",
+          "output": "A x x\nB y y\n"
+        },
+        {
+          "input": "x y BAba\n",
+          "output": "B x y\nA x x\n"
+        },
+        {
+          "input": "k k ABba\n",
+          "output": "B k k\nA k k\n"
+        }
+      ]
+    }
+  ]
+}

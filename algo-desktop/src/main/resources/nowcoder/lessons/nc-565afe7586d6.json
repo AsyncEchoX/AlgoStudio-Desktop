@@ -1,0 +1,355 @@
+{
+  "prompt": "25 匹马速度互不相同且每场稳定。没有秒表，每场最多 5 匹，只能得知当场名次。最坏情况下最少要比几场，才能确定第一、第二、第三？若只问第三名，也可读取第三个编号。演练输入 25 个互异整数，越大越快，编号从 1 开始。只有裁判能查看速度。输出场数及前三名的编号。",
+  "idea": "先分成五组各赛一场。第六场让五位小组冠军同场，按冠军名次重新称各组为 A 到 E。A1 已是总冠军。A 组仅 A2、A3 还需比，B 组可留 B1、B2，C 组只剩 C1。让这五匹跑第七场，前两名就是全局第二、第三。",
+  "proof": "每匹马若已知至少三匹比它快就可以排除。组别为第 i、组内第 j 的马至少落后 (i−1)+(j−1) 匹，剔除总冠军后恰好留下上面的五匹。六场无法保证前三名的次序，因为每场最多使四匹首次落败，若只剩一匹不败，六场必须场场满员且此前均不败。让最后一场由先前赢过的马获胜，它上次击败的第二与本场第二没有比过，二者顺序都可能，无法保证。若仍有两匹不败，连总冠军都不能确定。",
+  "complexity": "七场均只需给五匹排名，题目规模固定，所需场数、时间和额外空间均是常数。程序中的比较器只在裁判内部使用，不能把裁判的内部比较次数当成比赛场数。",
+  "boundary": "单问第三名也可以验证下界。让裁判始终将从未输过的马排在曾输过的马前面，优先让有胜绩的马赢。若六场后只剩一个不败者，上次第二可插到末场第二之前或末场第三之后，第三名会变。若还剩两个不败者，六场至多浪费一次首次淘汰机会，故至多一匹已败马重赛，且重赛会排在四匹未败马之后。要唯一确定第三，必须有一匹已知输给这两位且只输给这两位。两棵独立的胜负树只能经这匹重赛者及更慢的马产生共同下游，它们都无缘第三。三匹或更多不败也无法唯一确定第三。并列、受天气影响或允许计时会改变结论。",
+  "form": "解法",
+  "reference": "https://braineaser.com/brainteasers/fastest-3-of-25-horses/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Judge {\n        private final int[] speed;\n        int rounds;\n        Judge(int[] entries) { speed = entries.clone(); }\n        Integer[] race(Integer... ids) {\n            if (ids.length > 5 || new HashSet<>(List.of(ids)).size() != ids.length)\n                throw new IllegalArgumentException();\n            rounds++;\n            Arrays.sort(ids, (a, b) -> Integer.compare(speed[b], speed[a]));\n            return ids;\n        }\n    }\n    static int[] fastest(Judge j) {\n        var group = new Integer[5][];\n        for (int n = 0; n < 5; n++) {\n            int i = 5 * n;\n            group[n] = j.race(i, i + 1, i + 2, i + 3, i + 4);\n        }\n        var order = j.race(group[0][0], group[1][0], group[2][0],\n                           group[3][0], group[4][0]);\n        var a = group[order[0] / 5];\n        var b = group[order[1] / 5];\n        var c = group[order[2] / 5];\n        var rest = j.race(a[1], a[2], b[0], b[1], c[0]);\n        return new int[]{a[0], rest[0], rest[1]};\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int[] speed = new int[25];\n        Set<Integer> seen = new HashSet<>();\n        for (int i = 0; i < speed.length; i++) {\n            speed[i] = in.nextInt();\n            if (!seen.add(speed[i])) throw new IllegalArgumentException();\n        }\n        Judge judge = new Judge(speed);\n        int[] result = fastest(judge);\n        System.out.println(judge.rounds + \" \" + (result[0]+1) + \" \"\n                + (result[1]+1) + \" \" + (result[2]+1));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 36,
+          "title": "为裁判录入速度",
+          "text": "第一组输入为 100、80、60、40、20。马的编号从 1 开始。",
+          "picture": {
+            "caption": "为裁判录入速度",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "100",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "80",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "60",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "40",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "20",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "选手只能要求裁判比赛",
+          "text": "排名函数没有收到速度表，只能使用场内次序。",
+          "picture": {
+            "caption": "选手只能要求裁判比赛",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已赛",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "先赛五组",
+          "text": "第一组的冠军是 1，各组冠军依次是 1、6、11、16、21。",
+          "picture": {
+            "caption": "先赛五组",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "一",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "二",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "三",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "四",
+                "active": false
+              },
+              {
+                "value": "21",
+                "detail": "五",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "第六场只比冠军",
+          "text": "这场的先后顺序为 1、11、6、16、21。",
+          "picture": {
+            "caption": "第六场只比冠军",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A1",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "B1",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "C1",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "D1",
+                "active": false
+              },
+              {
+                "value": "21",
+                "detail": "E1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "A 组冠军锁定第一",
+          "text": "1 已跑赢其他四位冠军。2、3 还能争夺名额。",
+          "picture": {
+            "caption": "A 组冠军锁定第一",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "总冠军",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "A2",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "A3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "查看 B 组",
+          "text": "11 和 12 仍有机会。13 已落后 1、11、12。",
+          "picture": {
+            "caption": "查看 B 组",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "B1",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "B2",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "淘汰",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "查看 C 组",
+          "text": "只有 6 还可能获得第三，D 和 E 组都无需再跑。",
+          "picture": {
+            "caption": "查看 C 组",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "C1",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "淘汰",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "第七场的名单",
+          "text": "不再让 1 参赛。",
+          "picture": {
+            "caption": "第七场的名单",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A2",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "A3",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "B1",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "B2",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "C1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "裁判返回名次",
+          "text": "结果先后是 11、12、6、2、3。",
+          "picture": {
+            "caption": "裁判返回名次",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "场一",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "场二",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "场三",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "场四",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "场五",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "取第七场前两名",
+          "text": "这两匹恰好补齐余下两个名额。",
+          "picture": {
+            "caption": "取第七场前两名",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "冠军",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "第二",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "第三",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "输出",
+          "text": "7 场得到编号 1、11、12。若只问第三名，回答 12。",
+          "picture": {
+            "caption": "输出",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "场次",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第一",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "第二",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "第三",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "100 80 60 40 20\n90 70 50 30 10\n99 97 88 66 55\n79 77 76 74 72\n68 65 63 61 59\n",
+          "output": "7 1 11 12\n"
+        },
+        {
+          "input": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24\n",
+          "output": "7 25 24 23\n"
+        },
+        {
+          "input": "25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1\n",
+          "output": "7 1 2 3\n"
+        },
+        {
+          "input": "100 1 2 3 4 99 5 6 7 8 98 9 10 11 12 97 13 14 15 16 96 17 18 19 20\n",
+          "output": "7 1 6 11\n"
+        },
+        {
+          "input": "-1 -2 -3 -4 70 -6 72 -8 -9 -10 -11 -12 -13 -14 -15 -16 -17 -18 -19 -20 -21 -22 71 -24 69\n",
+          "output": "7 7 23 5\n"
+        }
+      ]
+    }
+  ]
+}

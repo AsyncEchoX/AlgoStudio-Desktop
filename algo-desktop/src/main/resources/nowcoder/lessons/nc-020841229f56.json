@@ -1,0 +1,217 @@
+{
+  "prompt": "桌面网页展示二维码，已登录的手机扫码后再确认，网页怎样取得新会话？假设一次挑战已为浏览器 B 创建。输入有效秒数 ttl、事件数 q，随后每行是从创建起的时间、操作、调用方。时间非递减。SCAN、OK、CANCEL 的调用方是已验证的手机用户，TAKE 的调用方是已验证的浏览器。每步输出状态，成功兑换时输出 LOGIN 和授权用户。",
+  "idea": "服务端发起短时挑战，浏览器私下保留和本次会话绑定的证明。二维码仅携带指向挑战的一次性公开引用。手机扫码后显示目标设备和确认提示，确认才允许原页面领取。网页可轮询或订阅状态，随后在服务端原子校验并消费凭证，换成全新的登录会话。例子用字母 B 代表已经认证过的原页面，输入只用于演示校验后的事件。",
+  "proof": "只有首次扫码者能确认或取消，只有已确认的挑战能被原页面消费。成功时先把状态切到 USED，再报告登录结果。串行事件下每个挑战至多成功一次，过期、取消、已用都是终态。若还没成功，达到 ttl 的那一刻就失效。错误的调用方和乱序事件维持原状态。",
+  "complexity": "一次挑战只保存截止时间、绑定信息和阶段。每个事件用常数次状态判断，q 个事件 O(q) 时间。服务端保存 n 个活动挑战需 O(n) 空间，过期后及时清理。",
+  "boundary": "演示不生成真实凭据。线上不能信任请求正文里的用户名或浏览器名，需使用安全随机值、加密传输、明确的设备确认和服务端身份校验。不要把可直接登录的会话放进二维码或日志。跨实例通过原子条件更新或事务消费，限频并防止会话固定。若网络中断导致兑换响应丢失，可重新发起挑战。",
+  "form": "解答要点",
+  "reference": "https://www.rfc-editor.org/rfc/rfc8628.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    enum State { NEW, SCANNED, APPROVED, CANCELLED, EXPIRED, USED }\n    static final class Challenge {\n        final long ttl;\n        final String browser;\n        State state = State.NEW;\n        String owner;\n\n        Challenge(long ttl, String browser) {\n            this.ttl = ttl;\n            this.browser = browser;\n        }\n\n        synchronized String step(long time, String op, String actor) {\n            if (state == State.USED || state == State.EXPIRED || state == State.CANCELLED)\n                return state.name();\n            if (time >= ttl) state = State.EXPIRED;\n            else if (op.equals(\"SCAN\") && state == State.NEW) {\n                owner = actor;\n                state = State.SCANNED;\n            } else if (op.equals(\"CANCEL\") && actor.equals(owner)) {\n                state = State.CANCELLED;\n            } else if (op.equals(\"OK\") && state == State.SCANNED && actor.equals(owner)) {\n                state = State.APPROVED;\n            } else if (op.equals(\"TAKE\") && state == State.APPROVED && browser.equals(actor)) {\n                state = State.USED;\n                return \"LOGIN \" + owner;\n            }\n            return state.name();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        long ttl = in.nextLong();\n        int q = in.nextInt();\n        Challenge challenge = new Challenge(ttl, \"B\");\n        for (int i = 0; i < q; ++i)\n            System.out.println(challenge.step(in.nextLong(), in.next(), in.next()));\n        if (q == 0) System.out.println(\"NO_EVENTS\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 39,
+          "title": "发起登录",
+          "text": "网页 B 拿到独立的绑定证明，挑战在第 30 秒失效。",
+          "picture": {
+            "caption": "发起登录",
+            "cards": [
+              {
+                "value": "NEW",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "发起页",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "还没有人扫码",
+          "text": "第 0 秒，浏览器尝试领取，尚未得到授权。",
+          "picture": {
+            "caption": "还没有人扫码",
+            "cards": [
+              {
+                "value": "NEW",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "领取方",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "已登录用户扫码",
+          "text": "第 1 秒，手机用户 M 扫码，记录待确认的身份。",
+          "picture": {
+            "caption": "已登录用户扫码",
+            "cards": [
+              {
+                "value": "SCANNED",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "M",
+                "detail": "扫码者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "拒绝串号",
+          "text": "第 2 秒，另一台手机 N 的确认不生效。",
+          "picture": {
+            "caption": "拒绝串号",
+            "cards": [
+              {
+                "value": "N",
+                "detail": "请求者",
+                "active": false
+              },
+              {
+                "value": "M",
+                "detail": "绑定用户",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "明确同意",
+          "text": "第 3 秒，M 在手机上核对并确认。此时桌面仍须携带绑定证明。",
+          "picture": {
+            "caption": "明确同意",
+            "cards": [
+              {
+                "value": "APPROVED",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "M",
+                "detail": "授权者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "拦下非发起页",
+          "text": "第 4 秒，页面 X 无法拿走 B 的结果。",
+          "picture": {
+            "caption": "拦下非发起页",
+            "cards": [
+              {
+                "value": "X",
+                "detail": "领取方",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "发起页",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "原页面完成兑换",
+          "text": "第 5 秒，B 提交领取，先标记已使用，再签发会话。",
+          "picture": {
+            "caption": "原页面完成兑换",
+            "cards": [
+              {
+                "value": "USED",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "M",
+                "detail": "登录用户",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "再次领取无效",
+          "text": "第 6 秒，B 重试只能看到终态，不能重复发放登录凭证。",
+          "picture": {
+            "caption": "再次领取无效",
+            "cards": [
+              {
+                "value": "USED",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "累计成功",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "30 7\n0 TAKE B\n1 SCAN M\n2 OK N\n3 OK M\n4 TAKE X\n5 TAKE B\n6 TAKE B\n",
+          "output": "NEW\nSCANNED\nSCANNED\nAPPROVED\nAPPROVED\nLOGIN M\nUSED\n"
+        },
+        {
+          "input": "2 3\n0 SCAN M\n1 OK M\n2 TAKE B\n",
+          "output": "SCANNED\nAPPROVED\nEXPIRED\n"
+        },
+        {
+          "input": "10 4\n0 OK M\n1 SCAN M\n1 CANCEL M\n2 OK M\n",
+          "output": "NEW\nSCANNED\nCANCELLED\nCANCELLED\n"
+        },
+        {
+          "input": "2 2\n2 SCAN M\n3 OK M\n",
+          "output": "EXPIRED\nEXPIRED\n"
+        },
+        {
+          "input": "10 4\n0 SCAN M\n0 SCAN N\n0 CANCEL N\n0 OK M\n",
+          "output": "SCANNED\nSCANNED\nSCANNED\nAPPROVED\n"
+        },
+        {
+          "input": "0 1\n0 SCAN M\n",
+          "output": "EXPIRED\n"
+        },
+        {
+          "input": "5 0\n",
+          "output": "NO_EVENTS\n"
+        },
+        {
+          "input": "9 4\n1 SCAN A\n2 OK A\n2 CANCEL A\n3 TAKE B\n",
+          "output": "SCANNED\nAPPROVED\nCANCELLED\nCANCELLED\n"
+        }
+      ]
+    }
+  ]
+}

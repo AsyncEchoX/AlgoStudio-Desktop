@@ -1,0 +1,304 @@
+{
+  "prompt": "同一个摘要任务，A 拿到五秒租约后长时间暂停，B 在第六秒重新获得处理权。A 恢复后抢先提交，B 的结果还没入库。仅仅防止 A 删除 B 的锁够吗？",
+  "idea": "过期只会使旧租约失效，无法中止旧线程、网络请求或已经排队的数据库操作。耗时可变时可提前续期，续期失败就停止依赖旧授权。必须让接收结果的资源也识别过期请求，否则 A 即使没有删除 B 的锁，仍可能写入过时内容。",
+  "proof": "本例把处理权和最终结果放在同一条持久任务记录。新持有者接管时原子增加代次并设置到期点。提交在同一事务中检验当前代次、有效期、尚未完成这三个条件。这样 B 领取任务后，即使还没提交内容，A 也已经失去提交资格。",
+  "complexity": "如果分开的资源端只记住它已见过的最大代次，就只能拒绝落后于该值的写入。要求接管立即使旧任务失效时，还得在接管时登记新代次，或者把授权和提交放入同一一致性边界。外部扣费、短信等副作用要另配稳定的业务幂等键，失败后可重试或对账。",
+  "boundary": "Java 读取租期、B 尝试领取的时刻、A 和 B 依次请求提交的时刻。租期为正，时刻非负且不下降。A 在 0 时刻获准，B 只尝试一次。输出 B 是否接管、A 的结果、B 的结果和最终内容来源。BUSY 表示未取得，STALE 表示代次过旧，EXPIRED 表示已过期，SKIP 表示没有提交。用同一个同步对象模拟存储原子操作和统一时钟。",
+  "form": "解答要点",
+  "reference": "https://redisson.pro/docs/data-and-services/locks-and-synchronizers/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static class Job {\n        final long ttl;\n        long generation, deadline;\n        String content = \"-\";\n        Job(long ttl) { this.ttl = ttl; }\n        synchronized long claim(long now) {\n            if (!content.equals(\"-\") || now < deadline) return 0;\n            deadline = Math.addExact(now, ttl);\n            return ++generation;\n        }\n        synchronized String publish(long token, long now, String text) {\n            if (token != generation) return \"STALE\";\n            if (now >= deadline) return \"EXPIRED\";\n            if (!content.equals(\"-\")) return \"DONE\";\n            content = text;\n            return \"OK\";\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long ttl = in.nextLong(), take = in.nextLong();\n        long finishA = in.nextLong(), finishB = in.nextLong();\n        Job job = new Job(ttl);\n        long a = job.claim(0);\n        long b = job.claim(take);\n        String resultA = job.publish(a, finishA, \"A\");\n        String resultB = b == 0 ? \"SKIP\" : job.publish(b, finishB, \"B\");\n        System.out.println((b == 0 ? \"BUSY\" : \"TAKEN\") + \" \" + resultA + \" \"\n            + resultB + \" \" + job.content);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 26,
+          "title": "摆出四个时刻",
+          "text": "租期为 5。B 第 6 秒尝试接管，A 第 7 秒回来，B 第 9 秒才交付结果。",
+          "picture": {
+            "caption": "业务时间线",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "租期",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "接管尝试",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "A提交",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "B提交",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "建立任务记录",
+          "text": "尚无结果，初始代次和到期点均为零。",
+          "picture": {
+            "caption": "初始记录",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "代次",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "到期",
+                "active": false
+              },
+              {
+                "value": "-",
+                "detail": "内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "首次领取",
+          "text": "A 在 0 秒登记第 1 代，工作期间保留返回的代次作为提交凭据。",
+          "picture": {
+            "caption": "A 开始计算",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A凭据",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "B 尝试接管",
+          "text": "A 陷入长暂停。第 6 秒时任务仍无内容，且第 1 代已经到期。",
+          "picture": {
+            "caption": "允许接管",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "旧到期",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "当前",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "立即变更授权",
+          "text": "B 领取时把记录改为第 2 代，到期点改为 11。还没有写入任何摘要。",
+          "picture": {
+            "caption": "接管已生效",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "当前代次",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "到期",
+                "active": false
+              },
+              {
+                "value": "-",
+                "detail": "内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "A 先提交",
+          "text": "第 7 秒，旧任务带着原来的第 1 代凭据请求写入。此时内容仍为空。",
+          "picture": {
+            "caption": "不能只看是否为空",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A凭据",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "-",
+                "detail": "内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "拒绝过时代次",
+          "text": "存储比较 1 和 2，拒绝旧请求。没有等待 B 真正提交之后才知道 A 已过期。",
+          "picture": {
+            "caption": "拒绝 A",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "请求",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "STALE",
+                "detail": "拒绝",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "B 请求交付",
+          "text": "第 9 秒，B 提交第 2 代凭据，和当前记录匹配。",
+          "picture": {
+            "caption": "正确代次",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "凭据",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "当前",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查时限",
+          "text": "9 严格小于 11，且任务没有完成过，允许首次成功发布。",
+          "picture": {
+            "caption": "租期仍有效",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "提交",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "保存结果",
+          "text": "同一原子操作写入 B 的内容。已完成的任务不能再被领取。",
+          "picture": {
+            "caption": "得到最终摘要",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "内容",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "代次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "核对接管结果",
+          "text": "B 已接管，A 的提交被拒绝，B 成功。如果把 B 提交时间改为 11，则两份结果都不会被接受。",
+          "picture": {
+            "caption": "正确性优先",
+            "cards": [
+              {
+                "value": "TAKEN",
+                "detail": "接管",
+                "active": false
+              },
+              {
+                "value": "STALE",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "OK",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "结果来源",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 6 7 9\n",
+          "output": "TAKEN STALE OK B\n"
+        },
+        {
+          "input": "5 6 7 11\n",
+          "output": "TAKEN STALE EXPIRED -\n"
+        },
+        {
+          "input": "5 4 4 7\n",
+          "output": "BUSY OK SKIP A\n"
+        },
+        {
+          "input": "5 4 5 6\n",
+          "output": "BUSY EXPIRED SKIP -\n"
+        },
+        {
+          "input": "5 5 5 6\n",
+          "output": "TAKEN STALE OK B\n"
+        },
+        {
+          "input": "2 0 1 2\n",
+          "output": "BUSY OK SKIP A\n"
+        }
+      ]
+    }
+  ]
+}

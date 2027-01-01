@@ -1,0 +1,276 @@
+{
+  "prompt": "早期 Go 调度器只有 G 和 M 时，多个线程从共享队列取工作会遇到什么问题？如果把就绪队列简单绑到每个操作系统线程，又会在系统调用阻塞时遇到什么困难？",
+  "idea": "早期实现调度就绪协程依赖集中管理的队列与锁。多个 M 高频取放 G 会争用共享状态。后来引入 P，P 保存本地运行队列和部分分配器状态，M 取得 P 才能执行用户 Go 代码，让许多操作有机会在本地完成。",
+  "proof": "把本地队列永久绑在 M 上，若不支持迁移或窃取，线程一旦被系统调用困住，其他任务也难以利用该队列。P 把调度资源从具体线程分离，必要时可交给别的 M。空闲的 P 还可以从其他 P 窃取工作，分摊负载。",
+  "complexity": "全局队列仍有用途，例如接收部分转移的可运行任务、在本地工作不足时提供来源。运行时还会兼顾公平性和网络事件。P 的数量对应 GOMAXPROCS，不能把它理解为永远绑定某个物理核心或某条线程。",
+  "boundary": "Java 用三份独立队列对比机制。线程私有队列是为了说明设计取舍的假设方案。输入 0 到 8 个任务，模型中共享队列每次只取一项，私有队列不能迁移，P 方案允许换线程并固定分给空闲 P 一半。数字表示模型里的操作次数和任务编号，不测实际锁耗时，也不复刻特定版本的窃取顺序。",
+  "form": "解答要点",
+  "reference": "https://go.dev/src/runtime/proc.go",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Processor {\n        String owner;\n        final Deque<Integer> q;\n        Processor(String owner, Deque<Integer> q) {\n            this.owner = owner;\n            this.q = q;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        int n = new Scanner(System.in).nextInt();\n        if (n < 0 || n > 8) throw new IllegalArgumentException();\n        Deque<Integer> global = new ArrayDeque<>();\n        for (int i = 1; i <= n; i++) global.add(i);\n        Deque<Integer> bound = new ArrayDeque<>(global);\n        var p1 = new Processor(\"M1\", new ArrayDeque<>(global));\n        var p2 = new Processor(\"M2\", new ArrayDeque<>());\n        int sharedPops = 0;\n        while (!global.isEmpty()) {\n            global.removeFirst();\n            sharedPops++;\n        }\n        int stranded = bound.size();\n        p1.owner = \"M3\";\n        int take = p1.q.size() / 2;\n        for (int i = 0; i < take; i++) p2.q.addLast(p1.q.removeFirst());\n        System.out.println(sharedPops + \" \" + stranded);\n        System.out.println(p1.owner + \" \" + p1.q);\n        System.out.println(p2.owner + \" \" + p2.q);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "设四个就绪任务",
+          "text": "输入 4，任务用编号 1 到 4 表示。下面从同一组任务分别构造三个实验。",
+          "picture": {
+            "caption": "共同输入",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "任务总数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "准备共享队列",
+          "text": "早期路径用一份公共队列表示，取工作时都访问它。",
+          "picture": {
+            "caption": "共享方案",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "队首",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "次项",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "第三",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "末项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "准备线程私有方案",
+          "text": "假想把同一批任务固定到 M1，且没有迁移、窃取机制。",
+          "picture": {
+            "caption": "对照组",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "唯一访问者",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "本地任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "让队列属于 P",
+          "text": "P1 的队列有四个任务，最初由 M1 使用。M2 拥有 P2，但本地没有任务。",
+          "picture": {
+            "caption": "P 的初始状态",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "P1队列",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "P2队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "数共享取出操作",
+          "text": "这份模型每次取一项，四项都要经过共享队列。不能由此推断四次都发生锁竞争。",
+          "picture": {
+            "caption": "共享访问",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "出队次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "假设 M1 进入阻塞调用",
+          "text": "在线程私有方案中，四个待运行的任务暂时都被困在 M1 的队列中。",
+          "picture": {
+            "caption": "无迁移能力",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "暂不可取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "让 M3 接手 P1",
+          "text": "P1 的队列仍保留，新的线程可以继续使用它，原来的 M1 可以继续等待系统调用。",
+          "picture": {
+            "caption": "P1 的持有者",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "原线程",
+                "active": false
+              },
+              {
+                "value": "M3",
+                "detail": "现线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "为空闲 P2 计算份额",
+          "text": "在示意规则中，从四项中取整数一半，P2 能分到两项。",
+          "picture": {
+            "caption": "转移目标",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "计划转移",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "转移两项工作",
+          "text": "编号 1 和 2 放入 P2，编号 3 和 4 仍留在 P1。两份队列总数未变。",
+          "picture": {
+            "caption": "本地负载",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "P1剩余",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "P2取得",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "输出两项对照指标",
+          "text": "首行 4 4 分别表示共享方案的取出次数和假想私有方案被困的任务数。两者的计量含义不同。",
+          "picture": {
+            "caption": "前两组结果",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "共享取出",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "私有滞留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "检查交接后的队列",
+          "text": "第二行 M3 [3, 4] 表示新线程仍能读取 P1 的剩余任务。",
+          "picture": {
+            "caption": "第一条执行路径",
+            "cards": [
+              {
+                "value": "M3",
+                "detail": "持有者",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "首项",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "末项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "检查窃取结果",
+          "text": "第三行 M2 [1, 2]。只有一个任务时，按本例向下取整的规则，P2 会保持为空。",
+          "picture": {
+            "caption": "第二条执行路径",
+            "cards": [
+              {
+                "value": "M2",
+                "detail": "持有者",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "首项",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "末项",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\n",
+          "output": "4 4\nM3 [3, 4]\nM2 [1, 2]\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1 1\nM3 [1]\nM2 []\n"
+        },
+        {
+          "input": "5\n",
+          "output": "5 5\nM3 [3, 4, 5]\nM2 [1, 2]\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 0\nM3 []\nM2 []\n"
+        }
+      ]
+    }
+  ]
+}

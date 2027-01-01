@@ -1,0 +1,164 @@
+{
+  "prompt": "一个连接在时刻 0 申请读取一个字节，数据在第 t 个时刻到达，0 ≤ t ≤ 1000。输入 bio、nio 或 aio 及 t。按事件发生顺序输出固定的简化轨迹，比较调用者何时需要主动读取。",
+  "idea": "经典 BIO 的阻塞读取可以让调用线程等待数据，成功后返回字节。本题假设没有超时或关闭。若数据已经就绪，可以立即读出，无需额外等待。",
+  "proof": "Java NIO 中支持非阻塞的通道可配合 Selector。就绪通知表示现在适合尝试相应操作，应用仍需要调用 read。实际读取可能只得到部分内容甚至返回 0，需要维护缓冲区和协议状态。",
+  "complexity": "AIO 允许提交异步读取，通过完成处理器或 Future 得到结果。完成事件报告一次操作已经结束。不同平台的底层实现可以使用不同机制，不能仅由 Java 接口推断内核具体怎样调度。",
+  "boundary": "程序用逻辑时间模拟事件，未连接真实网络。约定本次就绪后立即读到一个字节，忽略调度开销。NIO 也支持阻塞操作，例子专门对照采用非阻塞通道和选择器的路径。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/package-summary.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        int t = in.nextInt();\n        List<String> trace = new ArrayList<>();\n        switch (mode) {\n            case \"bio\" -> {\n                trace.add(\"read@0\");\n                if (t > 0) trace.add(\"wait\");\n                trace.add(\"return@\" + t);\n            }\n            case \"nio\" -> {\n                trace.add(\"register@0\");\n                trace.add(\"ready@\" + t);\n                trace.add(\"read@\" + t);\n            }\n            case \"aio\" -> {\n                trace.add(\"submit@0\");\n                trace.add(\"complete@\" + t);\n            }\n        }\n        System.out.println(String.join(\" \", trace));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "选择模型",
+          "text": "主样例走非阻塞通道和选择器路径。",
+          "picture": {
+            "caption": "选择模型",
+            "cards": [
+              {
+                "value": "模式",
+                "detail": "nio",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "标记事件",
+          "text": "数据到达时刻为 3。",
+          "picture": {
+            "caption": "标记事件",
+            "cards": [
+              {
+                "value": "时刻",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "创建记录",
+          "text": "当前还没有任何读操作。",
+          "picture": {
+            "caption": "创建记录",
+            "cards": [
+              {
+                "value": "事件数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "进入分支",
+          "text": "采用就绪通知。",
+          "picture": {
+            "caption": "进入分支",
+            "cards": [
+              {
+                "value": "通知",
+                "detail": "就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "注册关注",
+          "text": "从时刻 0 开始关注可读事件。",
+          "picture": {
+            "caption": "注册关注",
+            "cards": [
+              {
+                "value": "注册",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "可读就绪",
+          "text": "时刻 3 收到就绪事件。",
+          "picture": {
+            "caption": "可读就绪",
+            "cards": [
+              {
+                "value": "就绪",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "主动读取",
+          "text": "应用还需要调用 read 才能拿到数据。",
+          "picture": {
+            "caption": "主动读取",
+            "cards": [
+              {
+                "value": "读取",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "比较轨迹",
+          "text": "注册、就绪和读取是三件不同的事。",
+          "picture": {
+            "caption": "比较轨迹",
+            "cards": [
+              {
+                "value": "事件数",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "nio 3\n",
+          "output": "register@0 ready@3 read@3\n"
+        },
+        {
+          "input": "bio 3\n",
+          "output": "read@0 wait return@3\n"
+        },
+        {
+          "input": "bio 0\n",
+          "output": "read@0 return@0\n"
+        },
+        {
+          "input": "aio 3\n",
+          "output": "submit@0 complete@3\n"
+        },
+        {
+          "input": "aio 0\n",
+          "output": "submit@0 complete@0\n"
+        },
+        {
+          "input": "nio 0\n",
+          "output": "register@0 ready@0 read@0\n"
+        }
+      ]
+    }
+  ]
+}

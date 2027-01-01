@@ -1,0 +1,276 @@
+{
+  "prompt": "发布线程把消息内容写进普通字段，再把 volatile 类型的就绪标志设为真。另一个线程读到真后读取内容。如果交换发布线程的两次写入，为什么结果可能不可靠？两个线程碰到同一字段就一定有数据竞争吗？",
+  "idea": "按 Java 内存模型，两个动作访问同一个变量，且至少一个动作是写入，便构成冲突访问。如果冲突的两个动作之间不存在任一方向的先行发生关系，就有数据竞争。只读同一字段或分别修改独立字段，不满足这一对访问的冲突条件。",
+  "proof": "线程内的程序顺序、跨线程的同步关系以及它们的传递性决定哪些动作有序。先写内容再发布标志时，普通写通过标志的写入与后续读取，传递到对内容的读。先发标志时，标志写能排在两个动作之前，两个动作之间却没有因此排出先后。同一把监视器锁的释放和后续获取也能接通两段程序顺序。",
+  "complexity": "判断线程安全还要看业务约束。把“还有库存”和“扣减库存”各放在单独的同步块中，可以消除普通访问之间的数据竞争，仍可能让两人先后都通过检查。要把一次完整的判断与扣减放进同一个临界区，或使用具备相同原子语义的操作。",
+  "boundary": "Java 只分析给定执行片段，用四个节点计算传递关系，不靠试跑猜测可见性。输入两个普通访问的类型 R 或 W，再给场景。flag 和 early 分别在访问后、访问前发布同一标志，另一线程已读到标志。lock 和 split 分别使用同一把锁与两把不同的锁。none 无同步，other 另指向不同字段，join 表示成功等待前一线程终止。假设没有其他同步路径，输出是否冲突、是否有序、是否存在数据竞争。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String pair = in.next(), mode = in.next();\n        if (!pair.matches(\"[RW]{2}\")) throw new IllegalArgumentException();\n        boolean sameField = !mode.equals(\"other\");\n        boolean conflict = sameField && pair.contains(\"W\");\n        final int A = 0, S = 1, R = 2, B = 3;\n        boolean[][] before = new boolean[4][4];\n        // 线程一中的 A 是普通访问，S 是发出信号或结束等动作。\n        if (mode.equals(\"early\")) before[S][A] = true;\n        else before[A][S] = true;\n        // 线程二中的 R 是接收信号或确认终止等动作，B 是普通访问。\n        before[R][B] = true;\n        before[S][R] = switch (mode) {\n            case \"flag\", \"early\", \"lock\", \"join\" -> true;\n            case \"split\", \"none\", \"other\" -> false;\n            default -> throw new IllegalArgumentException();\n        };\n        for (int k = 0; k < 4; k++)\n            for (int i = 0; i < 4; i++)\n                for (int j = 0; j < 4; j++)\n                    before[i][j] |= before[i][k] && before[k][j];\n        boolean ordered = before[A][B] || before[B][A];\n        boolean race = conflict && !ordered;\n        System.out.println(conflict + \" \" + ordered + \" \" + race);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "检查发布过早的情况",
+          "text": "输入 WR early。线程一写消息内容，线程二读内容，但线程一先写了就绪标志。",
+          "picture": {
+            "caption": "拿到两个普通访问",
+            "cards": [
+              {
+                "value": "W",
+                "detail": "写内容",
+                "active": false
+              },
+              {
+                "value": "R",
+                "detail": "读内容",
+                "active": false
+              },
+              {
+                "value": "early",
+                "detail": "先发标志",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "核对是否为同一字段",
+          "text": "这一对访问都指向同一条消息的内容字段。发布用的标志是另外一个变量。",
+          "picture": {
+            "caption": "对象和字段均相同",
+            "cards": [
+              {
+                "value": "内容",
+                "detail": "共同目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "至少一个动作改写内容",
+          "text": "写和读构成冲突。若输入 RR，即使没有同步，两次普通读之间也不冲突。",
+          "picture": {
+            "caption": "只确定冲突",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "有写入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "给四个动作编号",
+          "text": "线程一包括普通写 A、标志写 S。线程二包括标志读 R、普通读 B。先建空的关系表。",
+          "picture": {
+            "caption": "四个节点",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "写内容",
+                "active": false
+              },
+              {
+                "value": "S",
+                "detail": "写标志",
+                "active": true
+              },
+              {
+                "value": "R",
+                "detail": "读标志",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "读内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "先发标志再写内容",
+          "text": "early 令线程一的顺序为 S 到 A。后面的普通写不能通过这条边倒着传到 S。",
+          "picture": {
+            "caption": "线程一的程序顺序",
+            "cards": [
+              {
+                "value": "S→A",
+                "detail": "先发后写",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "先读标志再读内容",
+          "text": "线程二先读到标志为真，此后才读取内容，得到 R 到 B。",
+          "picture": {
+            "caption": "线程二的程序顺序",
+            "cards": [
+              {
+                "value": "R→B",
+                "detail": "先收后读",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "接上跨线程同步边",
+          "text": "同一 volatile 标志的写与这次后续读取形成 S 到 R 的边。两把不同的锁做不到这一点。",
+          "picture": {
+            "caption": "信号通道",
+            "cards": [
+              {
+                "value": "S→A",
+                "detail": "线程一",
+                "active": false
+              },
+              {
+                "value": "S→R",
+                "detail": "同步",
+                "active": true
+              },
+              {
+                "value": "R→B",
+                "detail": "线程二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "补出间接可达关系",
+          "text": "由 S 到 R 再到 B，得到 S 到 B。S 同时排在 A、B 之前，并不能推出 A 排在 B 之前。",
+          "picture": {
+            "caption": "分叉的两条路径",
+            "cards": [
+              {
+                "value": "S→A",
+                "detail": "第一支",
+                "active": false
+              },
+              {
+                "value": "S→R→B",
+                "detail": "第二支",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "双向检查可达性",
+          "text": "A 到不了 B，B 也到不了 A。这一对普通访问没有建立先行发生关系。",
+          "picture": {
+            "caption": "仅看两个端点",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "有序",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "组合两个必要条件",
+          "text": "有冲突且无顺序保证，这对操作存在数据竞争。一次试验恰好读到新值也无法消除它。",
+          "picture": {
+            "caption": "竞争判定",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "冲突",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "有序",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "数据竞争",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "调整发布位置验证",
+          "text": "输出 true false true。输入 WR flag 后出现 A 到 S 再到 R 和 B 的完整路径，输出 true true false。",
+          "picture": {
+            "caption": "调整顺序的效果",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "原有竞争",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "改后竞争",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "WR early\n",
+          "output": "true false true\n"
+        },
+        {
+          "input": "WR flag\n",
+          "output": "true true false\n"
+        },
+        {
+          "input": "WW split\n",
+          "output": "true false true\n"
+        },
+        {
+          "input": "RW lock\n",
+          "output": "true true false\n"
+        },
+        {
+          "input": "RR none\n",
+          "output": "false false false\n"
+        },
+        {
+          "input": "WW other\n",
+          "output": "false false false\n"
+        },
+        {
+          "input": "WR join\n",
+          "output": "true true false\n"
+        },
+        {
+          "input": "WW none\n",
+          "output": "true false true\n"
+        },
+        {
+          "input": "RR flag\n",
+          "output": "false true false\n"
+        }
+      ]
+    }
+  ]
+}

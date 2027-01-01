@@ -1,0 +1,192 @@
+{
+  "prompt": "同一文本在两个类中分别写成字面量和编译期常量表达式，得到的是几份字符串？为什么有人说字符串在堆，也有人会提到方法区？输入一段无空格的英文后缀，与前缀 la 在运行时拼接，然后与固定文本 lamp 比较。",
+  "idea": "先分清三样东西。class 文件中的常量池保存描述信息。JVM 为每个类或接口建立运行时常量池，规范把它归入方法区。代码实际拿到的 String 是对象。在常见 HotSpot 中，从 JDK 7 起驻留字符串对象就放在普通 Java 堆中。",
+  "proof": "字符串驻留机制用相同的字符内容找到同一份规范引用。不同类写下的相同字面量，以及编译期可计算出同一字符串的常量表达式，都可以得到这一引用。不同类各有运行时常量池，不表示每个类都必须各创建一份相同文本的 String。",
+  "complexity": "HotSpot 从 JDK 8 起移除永久代，类元数据主要由本地内存中的元空间承载。驻留对象、驻留表自身的实现与类元数据是不同层次的问题。把常量池三个字当成一个固定的物理内存块，很容易对版本变化作出错误推断。",
+  "boundary": "程序验证的是跨类引用身份和 intern 的返回语义，不能靠双等号或 identityHashCode 测出对象的物理地址。动态字符串内容与 lamp 不同时，只判断它的驻留结果是否等于 lamp，以及两次驻留结果是否一致，不猜测这个内容此前是否入池。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/8/docs/technotes/guides/vm/enhancements-7.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static final class First {\n        static String name() { return \"lamp\"; }\n    }\n    static final class Second {\n        static String name() { return \"la\" + \"mp\"; }\n    }\n\n    public static void main(String[] args) {\n        String suffix = new Scanner(System.in).next();\n        String a = First.name();\n        String b = Second.name();\n        System.out.println(\"classes \" + (First.class.getName().equals(Second.class.getName()))\n                + \" \" + (a == b));\n        String runtime = new StringBuilder(\"la\").append(suffix).toString();\n        System.out.println(\"runtime \" + runtime.equals(a) + \" \" + (runtime == a));\n        String pooled = runtime.intern();\n        System.out.println(\"pool \" + (pooled == a) + \" \" + (pooled == runtime.intern()));\n        System.out.println(\"source \" + (runtime == a));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "让拼接发生在运行时",
+          "text": "输入 mp。程序读取后缀，编译器事先不知道后缀是什么。",
+          "picture": {
+            "caption": "本轮输入",
+            "cards": [
+              {
+                "value": "mp",
+                "detail": "后缀",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第一个类返回字面量",
+          "text": "First 直接返回 lamp。它有自己所属类的常量信息，变量 a 保存可用于访问字符串对象的引用。",
+          "picture": {
+            "caption": "分开看描述和对象",
+            "cards": [
+              {
+                "value": "First",
+                "detail": "类",
+                "active": false
+              },
+              {
+                "value": "lamp",
+                "detail": "字符串",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "第二个类用常量表达式",
+          "text": "Second 把两个固定字面量相加，结果在编译期就可确定。这个结果也会驻留。",
+          "picture": {
+            "caption": "另一处常量表达式",
+            "cards": [
+              {
+                "value": "la",
+                "detail": "前半部分",
+                "active": false
+              },
+              {
+                "value": "mp",
+                "detail": "后半部分",
+                "active": false
+              },
+              {
+                "value": "lamp",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "比较两个类的返回值",
+          "text": "第一行 classes false true。类名不同，但 a 与 b 指向同一个字符串对象。",
+          "picture": {
+            "caption": "各类有各自的常量信息",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "类名相同",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "字符串身份相同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "根据输入拼接",
+          "text": "用 StringBuilder 在运行时组装 la 和 mp，再生成一个新的非空 String，内容是 lamp。",
+          "picture": {
+            "caption": "运行期创建",
+            "cards": [
+              {
+                "value": "lamp",
+                "detail": "runtime",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "分两列比较",
+          "text": "输出 runtime true false。第一列按内容，第二列按身份。相同字符没有让两个已存在的对象自动合并。",
+          "picture": {
+            "caption": "运行时结果与常量",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "内容相同",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "身份相同",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "按内容查询驻留引用",
+          "text": "先前已经取得字面量 lamp，runtime.intern() 返回与 a 相同的驻留引用。",
+          "picture": {
+            "caption": "返回值与调用者分开",
+            "cards": [
+              {
+                "value": "lamp",
+                "detail": "规范引用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "核对两次驻留",
+          "text": "本组输出 pool true true。换后缀为 ke 时，拼出 lake，第一项为 false，第二项依然为 true。",
+          "picture": {
+            "caption": "同一内容再次查询",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "两次结果同一对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查原变量",
+          "text": "最后一行 source false。调用 intern 没有把 runtime 变量重新赋值。这几行只能说明引用关系，位置结论来自 JVM 规范和实现说明。",
+          "picture": {
+            "caption": "可以直接观测的是身份",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "原变量指向字面量",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "mp\n",
+          "output": "classes false true\nruntime true false\npool true true\nsource false\n"
+        },
+        {
+          "input": "ke\n",
+          "output": "classes false true\nruntime false false\npool false true\nsource false\n"
+        },
+        {
+          "input": "MP\n",
+          "output": "classes false true\nruntime false false\npool false true\nsource false\n"
+        }
+      ]
+    }
+  ]
+}

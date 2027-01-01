@@ -1,0 +1,181 @@
+{
+  "prompt": "每次输入一对整数 id 和非空单词 value，用全新创建的 Key(id) 写入同一个 HashMap。输出被替换的旧值和当前键数。用 - 表示原先没有值，输入的值不能为 -。",
+  "idea": "给 Key 定义有意简化的 hashCode，只保留 id 的奇偶性。record 自动生成的 equals 按同类型记录的 id 判断相等。因此 1 和 3 哈希相同却不相等，两个分别创建的 Key(1) 则彼此相等。",
+  "proof": "HashMap 先用散列信息缩小候选范围，再判断键是否同一引用或按 equals 相等。匹配则更新已有值，否则保留新键。相等的对象必须有一致的散列值，反过来没有这个保证。",
+  "complexity": "散列良好时 put 平均 O(1)。这里刻意制造碰撞，查找可能比较多个候选，不能依赖固定的比较次数。生产中应让散列兼顾所有参加相等判断的关键字段。",
+  "boundary": "record 的 id 不可变，可避免插入后改变键的散列结果。普通 HashMap 允许 null 值，届时想区分空值与缺失应使用 containsKey。本题只存非空单词，使返回值足以区分。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Key(int id) {\n        @Override public int hashCode() {\n            return id & 1;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var values = new HashMap<Key, String>();\n        while (in.hasNextInt()) {\n            int id = in.nextInt();\n            Key key = new Key(id);\n            String value = in.next();\n            String old = values.put(key, value);\n            String previous = old == null ? \"-\" : old;\n            System.out.println(previous + \" \" + values.size());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "创建空表",
+          "text": "只有两个可能的散列值，但可以存储很多不同编号。",
+          "picture": {
+            "caption": "创建空表",
+            "cards": [
+              {
+                "value": "键数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "构造第一个键",
+          "text": "输入 1 A，为 id 为 1 的记录赋值 A。",
+          "picture": {
+            "caption": "构造第一个键",
+            "cards": [
+              {
+                "value": "id",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "写入首个值",
+          "text": "当前表里没有键 1，旧值为 null。",
+          "picture": {
+            "caption": "写入首个值",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "处理第二个键",
+          "text": "id 为 3 时散列值同样为 1。",
+          "picture": {
+            "caption": "处理第二个键",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "散列 1",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "散列 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "区分碰撞和覆盖",
+          "text": "记录 id 不同，equals 不成立，旧值仍为 null。",
+          "picture": {
+            "caption": "区分碰撞和覆盖",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "再创建一份编号 1",
+          "text": "第三次构造的是新的记录对象，但 id 仍为 1。",
+          "picture": {
+            "caption": "再创建一份编号 1",
+            "cards": [
+              {
+                "value": "id",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "新值",
+                "detail": "C",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "替换等价键的值",
+          "text": "匹配到第一个键，put 取回旧值 A。",
+          "picture": {
+            "caption": "替换等价键的值",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "C",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "对照最终结果",
+          "text": "输出 A 2，记录总数没有随第三次写入而增加。",
+          "picture": {
+            "caption": "对照最终结果",
+            "cards": [
+              {
+                "value": "旧值",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "键数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 A 3 B 1 C\n",
+          "output": "- 1\n- 2\nA 2\n"
+        },
+        {
+          "input": "0 zero\n",
+          "output": "- 1\n"
+        },
+        {
+          "input": "-1 a -3 b -1 c\n",
+          "output": "- 1\n- 2\na 2\n"
+        },
+        {
+          "input": "2 x 2 x 2 y\n",
+          "output": "- 1\nx 1\nx 1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "prompt": "页面元素出现后不一定能操作。请用 Java 模拟一个有截止时间的等待器。先读最多等待毫秒数 T、轮询间隔 P 和状态变更数 n，随后 n 行是升序的毫秒数与新状态。状态 0 缺失、1 隐藏、2 可见但禁用、3 可见且启用，初始为 0。同一时刻取最后一次变更。从时刻 0 开始，每隔 P 毫秒检查，到 T 额外检查一次，输出首次观察到状态 3 的时刻，超时输出 −1。T 至多一百万，P 为 1 到一百万，时间与条数为非负 int。",
+  "idea": "固定休眠即使条件已满足也会等完，隐式等待主要影响每次定位元素，显式等待轮询具体条件。在 Selenium 中可以让隐式等待为零，用 WebDriverWait 针对可见且启用等条件检查目标。两种等待混用时，条件中的定位本身也可能阻塞，实际用时不可简单相加。示例用时间和状态数组模拟轮询，便于重复边界测试。",
+  "proof": "每次检查之前按时间顺序消费所有已经生效的变更，所以当前状态是检查时刻最后一次变更的值。在此之前检测到成功会立即返回，因而输出的一定是首次被轮询观察到的就绪时刻。未被观察到的短暂可用状态不算命中。",
+  "complexity": "状态指针只前进，最多处理 n 条变更。显式检查最多 1 + ceil(T ÷ P) 次，合计时间 O(n + 1 + T ÷ P)，存事件用 O(n) 空间。模拟没有真正等待，也没有向页面发送请求。",
+  "boundary": "题目规定了截止时刻的最后一次检查，真实驱动还受网络、定位调用和调度时间影响。页面重绘后应按定位器重新获取元素，并尽量等业务真正完成的信号。可见且启用仍有可能被遮罩挡住。超时时保留最后一次状态、定位器、页面截图和耗时，避免无界重试或重复提交。",
+  "form": "解答要点",
+  "reference": "https://www.selenium.dev/documentation/webdriver/waits/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "虚拟时间线上的显式等待",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int timeout = in.nextInt(), period = in.nextInt();\n        int n = in.nextInt();\n        int[] at = new int[n], value = new int[n];\n        for (int i = 0; i < n; i++) {\n            at[i] = in.nextInt();\n            value[i] = in.nextInt();\n        }\n        int now = 0, i = 0, state = 0;\n        while (true) {\n            while (i < n && at[i] <= now) {\n                state = value[i++];\n            }\n            if (state == 3) {\n                System.out.println(now);\n                return;\n            }\n            if (now == timeout) break;\n            now = Math.min(timeout, now + period);\n        }\n        System.out.println(-1);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "设置等待预算",
+          "text": "最多等待 1000 毫秒，每 300 毫秒检查一次。最后一次间隔不足 300 毫秒时也要按时结束。",
+          "picture": {
+            "caption": "设置等待预算",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "截止",
+                "active": true
+              },
+              {
+                "value": "300",
+                "detail": "轮询间隔",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "输入三次变更",
+          "text": "第 150 毫秒元素出现但隐藏，第 480 毫秒可见却禁用，第 820 毫秒才启用。",
+          "picture": {
+            "caption": "输入三次变更",
+            "cards": [
+              {
+                "value": "150",
+                "detail": "隐藏",
+                "active": false
+              },
+              {
+                "value": "480",
+                "detail": "可见禁用",
+                "active": false
+              },
+              {
+                "value": "820",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "立即做一次检查",
+          "text": "时刻为 0，没有事件已生效。若按钮从一开始就可以操作，可以直接结束。",
+          "picture": {
+            "caption": "立即做一次检查",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前时刻",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "未出现",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "推进到首次轮询",
+          "text": "把下一次检查定在第 300 毫秒，程序只更新数字，无需真的休眠。",
+          "picture": {
+            "caption": "推进到首次轮询",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "上次",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "这次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "读到已存在的元素",
+          "text": "第 150 毫秒的变更已生效，状态为 1。单纯找到元素只说明页面已有这个节点。",
+          "picture": {
+            "caption": "读到已存在的元素",
+            "cards": [
+              {
+                "value": "300",
+                "detail": "时刻",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "隐藏",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "可见但禁用也要继续",
+          "text": "第 600 毫秒检查时，已经处理第 480 毫秒的变化。状态为 2，仍未启用。",
+          "picture": {
+            "caption": "可见但禁用也要继续",
+            "cards": [
+              {
+                "value": "600",
+                "detail": "时刻",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "禁用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "确认还有时间",
+          "text": "当前 600 毫秒，小于截止时刻 1000。下一次检查落在第 900 毫秒。",
+          "picture": {
+            "caption": "确认还有时间",
+            "cards": [
+              {
+                "value": "600",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "900",
+                "detail": "下一次",
+                "active": true
+              },
+              {
+                "value": "1000",
+                "detail": "截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "处理就绪事件",
+          "text": "820 小于 900。第三次变化已在这次检查前发生。",
+          "picture": {
+            "caption": "处理就绪事件",
+            "cards": [
+              {
+                "value": "820",
+                "detail": "启用时刻",
+                "active": false
+              },
+              {
+                "value": "900",
+                "detail": "观察时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "更新为可操作",
+          "text": "第三个事件把当前状态改为 3，此时满足示例规定的条件。",
+          "picture": {
+            "caption": "更新为可操作",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "原状态",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "新状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "返回观察到的时间",
+          "text": "返回 900 毫秒。按钮在第 820 毫秒已就绪，轮询使实际观察晚了 80 毫秒。",
+          "picture": {
+            "caption": "返回观察到的时间",
+            "cards": [
+              {
+                "value": "820",
+                "detail": "实际就绪",
+                "active": false
+              },
+              {
+                "value": "900",
+                "detail": "首次观察",
+                "active": true
+              },
+              {
+                "value": "80",
+                "detail": "观察延迟",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1000 300 3\n150 1\n480 2\n820 3\n",
+          "output": "900\n"
+        },
+        {
+          "input": "999 400 1\n999 3\n",
+          "output": "999\n"
+        },
+        {
+          "input": "100 600 1\n101 3\n",
+          "output": "-1\n"
+        },
+        {
+          "input": "0 1 1\n0 3\n",
+          "output": "0\n"
+        },
+        {
+          "input": "20 30 2\n1 3\n2 0\n",
+          "output": "-1\n"
+        },
+        {
+          "input": "1000 50 0\n",
+          "output": "-1\n"
+        },
+        {
+          "input": "4 1 2\n0 3\n0 1\n",
+          "output": "-1\n"
+        },
+        {
+          "input": "4 1 2\n0 1\n0 3\n",
+          "output": "0\n"
+        }
+      ]
+    }
+  ]
+}

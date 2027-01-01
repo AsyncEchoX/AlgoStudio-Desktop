@@ -1,0 +1,223 @@
+{
+  "prompt": "面试官给出一个启动时白屏的前端项目。把主要依赖简化为一行六项观测值，依次为文档响应码、入口脚本是否正确到达、脚本是否存在未处理异常、是否挂载根节点、接口状态、内容是否可见。布尔量用 0 和 1。文档成功用 200，接口成功用 200，接口尚未返回用 0。对每行选择最先应核实的环节。范围限首次加载且不考虑重定向与缓存协商。",
+  "idea": "先记下版本、请求标识和复现路径，保留日志刷新。检查主文档，再看入口脚本和懒加载分块的状态、响应体与类型，接着查第一个异常、挂载点、接口与 DOM 样式。文档或接口 502 表示中间网关从上游收到无效响应，应结合网关和上游日志核对路由、服务实例与连接。按阶段建立时间线，避免把后续缺失当成起因。",
+  "proof": "题设的流水线中，下一环依赖前一环成功。文档没到达时，挂载节点不存在是预期结果。脚本可用却没有完成挂载时，先看启动异常与选择器，再追接口。第一个被破坏的条件是最早能验证的故障点。该条件提供排查方向，仍需通过证据验证真正的根因。",
+  "complexity": "k 个有先后依赖的检查点按序检查用时 O(k)，额外空间 O(1)，示例用固定六项。真实排查成本取决于复现和采样，界面应展示加载、超时、失败和可重试状态。",
+  "boundary": "例如发布后旧 HTML 引用已移除的脚本，就要恢复兼容资源并修正发布和缓存策略。组件在数据到来前直接取空对象属性时，可先覆盖空值分支再补回归测试。页面已有节点却看不见要核对尺寸、颜色、遮挡和渲染成本。并行加载、服务端渲染或缓存命中时按实际依赖图判断。这里用可复现的模拟输入，未对外部站点发请求。",
+  "form": "解答要点",
+  "reference": "https://developer.chrome.com/docs/devtools/network/reference",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static String first(int page, boolean script, boolean error,\n                        boolean mounted, int api, boolean visible) {\n        if (page == 502) return \"GATEWAY\";\n        if (page != 200) return \"DOCUMENT\";\n        if (!script) return \"ASSET\";\n        if (error) return \"RUNTIME\";\n        if (!mounted) return \"MOUNT\";\n        if (api == 502) return \"API_GATEWAY\";\n        if (api == 0) return \"PENDING\";\n        if (api != 200) return \"API\";\n        return visible ? \"OK\" : \"RENDER\";\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        while (in.hasNextInt()) {\n            int page = in.nextInt();\n            boolean script = in.nextInt() == 1;\n            boolean error = in.nextInt() == 1;\n            boolean mounted = in.nextInt() == 1;\n            int api = in.nextInt();\n            boolean visible = in.nextInt() == 1;\n            System.out.println(first(page, script, error, mounted, api, visible));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "从文档开始",
+          "text": "第一次加载文档返回 502，后面几项都没有成功。",
+          "picture": {
+            "caption": "从文档开始",
+            "cards": [
+              {
+                "value": "502",
+                "detail": "文档",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "有脚本",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "已挂载",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "先看网关日志",
+          "text": "文档在网关处失败，先沿请求标识检查对应的上游，跳过后续条件。",
+          "picture": {
+            "caption": "先看网关日志",
+            "cards": [
+              {
+                "value": "GATEWAY",
+                "detail": "文档故障",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "再看一次新的加载",
+          "text": "第二条记录中文档和入口脚本成功，但是界面仍是空白。",
+          "picture": {
+            "caption": "再看一次新的加载",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "文档",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "脚本正确",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "确认脚本内容",
+          "text": "请求成功还不够，需要确认是预期入口脚本。这里已确认。",
+          "picture": {
+            "caption": "确认脚本内容",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "入口可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "启动中断",
+          "text": "出现未处理的异常，应从第一条错误和调用栈开始分析。",
+          "picture": {
+            "caption": "启动中断",
+            "cards": [
+              {
+                "value": "RUNTIME",
+                "detail": "脚本异常",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "挂载",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第三条记录已顺利挂载",
+          "text": "这次根节点已挂载，有了继续排查接口的依据。",
+          "picture": {
+            "caption": "第三条记录已顺利挂载",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "未捕获异常",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "挂载",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "502 出现在接口",
+          "text": "与第一条不同，文档路径正常，失败的是业务接口。",
+          "picture": {
+            "caption": "502 出现在接口",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "文档",
+                "active": false
+              },
+              {
+                "value": "502",
+                "detail": "接口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "最后一条记录",
+          "text": "文档、脚本、挂载和接口都成功，但内容仍不可见。",
+          "picture": {
+            "caption": "最后一条记录",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "接口",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "可见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "检查实际可见性",
+          "text": "核对 DOM 内容、样式、遮挡及绘制。解决后重新收集一组数据。",
+          "picture": {
+            "caption": "检查实际可见性",
+            "cards": [
+              {
+                "value": "RENDER",
+                "detail": "方向",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "502 0 0 0 0 0\n200 1 1 0 0 0\n200 1 0 1 502 0\n200 1 0 1 200 0\n",
+          "output": "GATEWAY\nRUNTIME\nAPI_GATEWAY\nRENDER\n"
+        },
+        {
+          "input": "404 0 0 0 0 0\n",
+          "output": "DOCUMENT\n"
+        },
+        {
+          "input": "200 0 1 0 0 0\n",
+          "output": "ASSET\n"
+        },
+        {
+          "input": "200 1 0 0 0 0\n",
+          "output": "MOUNT\n"
+        },
+        {
+          "input": "200 1 0 1 0 0\n",
+          "output": "PENDING\n"
+        },
+        {
+          "input": "200 1 0 1 500 0\n",
+          "output": "API\n"
+        },
+        {
+          "input": "200 1 0 1 200 1\n",
+          "output": "OK\n"
+        }
+      ]
+    }
+  ]
+}

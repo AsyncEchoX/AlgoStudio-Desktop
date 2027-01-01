@@ -1,0 +1,292 @@
+{
+  "prompt": "输入正整数 W、非负整数 K，随后输入同一用户的一串请求时间戳，单位毫秒。每次请求时，窗口 (t-W, t] 内最多允许 K 次成功访问。放行输出 YES，拒绝输出 NO。负时间戳、比上一合法时间更早的记录输出 INVALID，不改变状态。没有记录输出 EMPTY。",
+  "idea": "双端队列保存成功请求的时间，每次从队首删除所有时间 ≤ t-W 的记录。剩余数小于 K 就把本次时间放到队尾，失败的请求不占额度。每个实例对应一个限流键，用同一把锁保护清理、判断和入队，避免两个线程同时看见最后一个空位。",
+  "proof": "合法时间单调不降，所有已过期的记录构成队列前缀。清完后每一项仍在当前窗口内，队列里没有遗漏的成功请求。长度等于 K 时再接受一个就会违反约束。小于 K 时放行恰好合法，且时间顺序不变。",
+  "complexity": "每次成功的时间最多进出队列各一次，单次操作均摊 O(1)，集中清理时最坏 O(K)，单用户存储 O(K)。用固定时间桶会丢失边界细节，分布式有序集合需另算网络与索引开销。",
+  "boundary": "同一毫秒的不同请求都计数。生产环境用可信时间源。多实例可按用户分键，在 Redis 用短脚本原子清理到期项、计数、按唯一请求号写入有序集合，并在成功时让键至少再保留一个窗口。分值用服务端毫秒时间，成员避免同毫秒覆盖。重试是否重计、故障降级、空闲键回收需明确。",
+  "form": "解法",
+  "reference": "https://redis.io/docs/latest/develop/programmability/eval-intro/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Window {\n        final long width;\n        final int max;\n        private final Deque<Long> accepted = new ArrayDeque<>();\n        private long last = -1;\n        Window(long width, int max) {\n            if (width <= 0 || max < 0) throw new IllegalArgumentException();\n            this.width = width;\n            this.max = max;\n        }\n        synchronized String allow(long t) {\n            if (t < 0 || t < last) return \"INVALID\";\n            last = t;\n            while (!accepted.isEmpty() && accepted.peekFirst() <= t - width) {\n                accepted.removeFirst();\n            }\n            if (accepted.size() >= max) return \"NO\";\n            accepted.addLast(t);\n            return \"YES\";\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        Window window = new Window(in.nextLong(), in.nextInt());\n        StringJoiner result = new StringJoiner(\" \");\n        while (in.hasNextLong()) result.add(window.allow(in.nextLong()));\n        System.out.println(result.length() == 0 ? \"EMPTY\" : result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 28,
+          "title": "设定窗口",
+          "text": "10 毫秒内最多通过两次，队列初始为空。",
+          "picture": {
+            "caption": "设定窗口",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "W",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "K",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "第一条请求",
+          "text": "时间 0 落在窗口右端。",
+          "picture": {
+            "caption": "第一条请求",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前时间",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已通过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "记录最新时刻",
+          "text": "时间未倒退，允许处理。",
+          "picture": {
+            "caption": "记录最新时刻",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "last",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "放行第一次",
+          "text": "队列还没有达到上限。",
+          "picture": {
+            "caption": "放行第一次",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "时间戳",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "占用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "时间 4 再次成功",
+          "text": "两个时间都落在当前区间内。",
+          "picture": {
+            "caption": "时间 4 再次成功",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "队尾",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "占用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "拒绝时间 9",
+          "text": "左边界为 −1，没有任何条目过期。拒绝的 9 不进入队列。",
+          "picture": {
+            "caption": "拒绝时间 9",
+            "cards": [
+              {
+                "value": "0 4",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "NO",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "时间 10 恰到边界",
+          "text": "区间为 (0, 10]，删除时间 0，时间 4 仍然保留。",
+          "picture": {
+            "caption": "时间 10 恰到边界",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "过期",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "放行时间 10",
+          "text": "释放出来的名额刚好够用。",
+          "picture": {
+            "caption": "放行时间 10",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "队尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "同毫秒再来一次",
+          "text": "相同时间的请求不合并，窗口内已经有两条成功记录。",
+          "picture": {
+            "caption": "同毫秒再来一次",
+            "cards": [
+              {
+                "value": "4 10",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "NO",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "时间 14 再释放",
+          "text": "左边界移到 4，删除时间 4。",
+          "picture": {
+            "caption": "时间 14 再释放",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "过期",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "放行时间 14",
+          "text": "窗口里现在有 10 和 14。",
+          "picture": {
+            "caption": "放行时间 14",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "队尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "输出六次决策",
+          "text": "成功四次，拒绝两次。",
+          "picture": {
+            "caption": "输出六次决策",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "成功",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "拒绝",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 2\n0 4 9 10 10 14\n",
+          "output": "YES YES NO YES NO YES\n"
+        },
+        {
+          "input": "1 0\n0 1 4\n",
+          "output": "NO NO NO\n"
+        },
+        {
+          "input": "100 1\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "1 2\n0 0 0 1 1\n",
+          "output": "YES YES NO YES YES\n"
+        },
+        {
+          "input": "30 5\n0 0 1 4 8 29 30 30 30\n",
+          "output": "YES YES YES YES YES NO YES YES NO\n"
+        },
+        {
+          "input": "3 1\n-1 7 5 8 10\n",
+          "output": "INVALID YES INVALID NO YES\n"
+        },
+        {
+          "input": "9223372036854775807 1\n0 9223372036854775806 9223372036854775807\n",
+          "output": "YES NO YES\n"
+        },
+        {
+          "input": "4 2\n1 2 500 501 502 504\n",
+          "output": "YES YES YES YES NO YES\n"
+        }
+      ]
+    }
+  ]
+}

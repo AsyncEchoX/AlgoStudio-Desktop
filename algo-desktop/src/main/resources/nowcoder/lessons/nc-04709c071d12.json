@@ -1,0 +1,260 @@
+{
+  "prompt": "单品开抢时每秒涌入十万次请求，怎样控制从页面到订单的流量？一人一件，排到队的用户能否直接看到购买成功？分别考虑只有一件和有上千件库存的情况。",
+  "idea": "开售前把静态页放到 CDN，预热活动信息，按下单库压测结果留出容量。开售时按钮防连点，服务端校验时间、身份与资格，再按活动和用户限流。令牌桶允许有限突发，固定速率出队可平滑写库。只有一件时可在预留后暂时挡住后续请求，释放时恢复可售。库存多时给多条队列预分互不重叠的配额。",
+  "proof": "对同一活动原子检查重复、余量和队列容量，成功才预留并记录待处理任务。可用同槽 Redis 键和短脚本，先校验再更新。消费者在数据库事务内条件扣减、按活动和用户唯一建单，提交才返回成功。失败不明先查订单，确认不会再建单才按预留号释放一次。结束后核对预留、订单、余量及积压，补发遗漏任务。",
+  "complexity": "示例用单线程队列推演，不接真实 Redis 和消息系统。先输入库存与队长上限，随后输入用户名或消费指令。每次平均 O(1)，保存 U 份申请状态和至多 Q 个待处理项。若每秒处理 R 单，满队列仅排空就约需 Q/R 秒，容量应受等待预算限制。",
+  "boundary": "每位用户只提交一份申请，重复请求查询原状态。+ 表示数据库已提交，! 表示暂时失败，- 表示确认终止。缓存故障转移可能丢预留，数据库仍须独立防超卖。预留和另发一条消息之间若会中断，必须留有可恢复的任务记录。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/programmability/eval-intro/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int free = in.nextInt(), limit = in.nextInt();\n        var state = new HashMap<String, String>();\n        var queue = new ArrayDeque<String>();\n        while (in.hasNext()) {\n            String op = in.next();\n            if (Set.of(\"+\", \"!\", \"-\").contains(op)) {\n                if (queue.isEmpty()) {\n                    System.out.println(\"EMPTY\");\n                    continue;\n                }\n                String user = queue.element();\n                if (op.equals(\"!\")) {\n                    System.out.println(user + \" RETRY\");\n                    continue;\n                }\n                queue.remove();\n                if (op.equals(\"+\")) {\n                    state.put(user, \"ORDERED\");\n                } else {\n                    state.put(user, \"RELEASED\");\n                    free++;\n                }\n                System.out.println(user + \" \" + state.get(user));\n            } else if (state.containsKey(op)) {\n                System.out.println(op + \" SEEN \" + state.get(op));\n            } else if (free == 0) {\n                System.out.println(op + \" SOLD_OUT\");\n            } else if (queue.size() >= limit) {\n                System.out.println(op + \" BUSY\");\n            } else {\n                free--;\n                state.put(op, \"QUEUED\");\n                queue.add(op);\n                System.out.println(op + \" QUEUED\");\n            }\n        }\n        System.out.println(free + \" \" + queue.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "给下游留出上限",
+          "text": "第一组输入只有两个名额，队列至多挂起一个申请。最后一行输出可售数和排队数。",
+          "picture": {
+            "caption": "给下游留出上限",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可售名额",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "队列上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "A 取得预留",
+          "text": "空位和余量都足够。扣一份名额后，把 A 放入队列，页面只能展示处理中。",
+          "picture": {
+            "caption": "A 取得预留",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可售",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "处理中",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已建单",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "A 重复点击",
+          "text": "查到同一用户已有申请，复用排队结果，不再检查余量或重复扣减。",
+          "picture": {
+            "caption": "A 重复点击",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已有申请",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可售",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "队长",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "B 遇到队满",
+          "text": "虽有一份余量，但 B 还没有进入系统，稍后可以重试。",
+          "picture": {
+            "caption": "B 遇到队满",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "稍后重试",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可售",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "队头",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "暂时无法确认结果",
+          "text": "! 让 A 留在队头。若这时把名额返还给别人，慢请求稍后提交就可能多卖。",
+          "picture": {
+            "caption": "暂时无法确认结果",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "等待重试",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可售",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "A 取得订单",
+          "text": "收到 +，A 离开队列，预留转为订单。B 再试时可以取得第二份预留。",
+          "picture": {
+            "caption": "A 取得订单",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已建单",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可售",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "队长",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "C 暂时无货",
+          "text": "B 已占用最后一份余量。C 没有写入队列，也没有留下成功记录。",
+          "picture": {
+            "caption": "C 暂时无货",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已建单",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "处理中",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "可售",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "B 确认失败",
+          "text": "- 将 B 转为已释放并只返还一份。C 再次提交即可入队，下一次 + 为 C 建单。",
+          "picture": {
+            "caption": "B 确认失败",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "已释放",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "可售",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "队长",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "复核库存去向",
+          "text": "A 最后查询仍是已建单。两份名额分别归 A 和 C，没有在途请求，也没有剩余库存。",
+          "picture": {
+            "caption": "复核库存去向",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已建单",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "已建单",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "可售",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "队长",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 1 A A B ! + B C - C + A\n",
+          "output": "A QUEUED\nA SEEN QUEUED\nB BUSY\nA RETRY\nA ORDERED\nB QUEUED\nC SOLD_OUT\nB RELEASED\nC QUEUED\nC ORDERED\nA SEEN ORDERED\n0 0\n"
+        },
+        {
+          "input": "1 5 X Y - - X Y +\n",
+          "output": "X QUEUED\nY SOLD_OUT\nX RELEASED\nEMPTY\nX SEEN RELEASED\nY QUEUED\nY ORDERED\n0 0\n"
+        },
+        {
+          "input": "3 2 A B C + D !\n",
+          "output": "A QUEUED\nB QUEUED\nC BUSY\nA ORDERED\nD QUEUED\nB RETRY\n0 2\n"
+        },
+        {
+          "input": "0 2 A +\n",
+          "output": "A SOLD_OUT\nEMPTY\n0 0\n"
+        },
+        {
+          "input": "1 0 A\n",
+          "output": "A BUSY\n1 0\n"
+        }
+      ]
+    }
+  ]
+}

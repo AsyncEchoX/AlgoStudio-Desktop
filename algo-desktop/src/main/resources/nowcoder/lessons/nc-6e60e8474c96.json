@@ -1,0 +1,181 @@
+{
+  "prompt": "输入资源类型 file 或 buffer 和三个不同名字 A、B、C。用一个带删除器的通用独占句柄接管 A，转交给第二个句柄，再用 B 替换，最后取出 B 并手动释放。C 交给作用域结束时的自动清理。打印释放记录。",
+  "idea": "先和面试官确认所有权模型。这里实现 unique_ptr 风格的子集，持有资源与删除器，允许空状态。转移要先从源句柄取走资源，源随即变空。普通复制会产生两个独立释放责任，因此在 C++ 中应禁用拷贝构造与拷贝赋值。",
+  "proof": "reset 会先接管新值并释放旧值，release 只交出资源，不执行删除器。析构负责释放仍然持有的资源。若设计移动赋值，还须处理目标已有资源、自移动和删除器转移。共享所有权则需要另行设计控制块。",
+  "complexity": "转移不复制实际文件或缓冲区，所有权操作是常数时间，释放代价另计。生产代码通常直接用标准智能指针及合适删除器。释放动作应避免抛异常，不能把同一个原始指针交给两个独占句柄。",
+  "boundary": "Java 泛型与 AutoCloseable 模拟 C++ 模板和析构，用日志代替真实系统资源。Java 可以复制句柄对象的引用，类型系统未禁止别名。演示遵守单一持有约定，删除器共享且不抛异常。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/unique.ptr",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.Consumer;\n\npublic class Main {\n    static class Owner<T> implements AutoCloseable {\n        private T value;\n        private final Consumer<T> deleter;\n        Owner(T value, Consumer<T> d) { this.value = value; deleter = d; }\n        boolean empty() { return value == null; }\n        T release() {\n            T old = value;\n            value = null;\n            return old;\n        }\n        Owner<T> move() { return new Owner<>(release(), deleter); }\n        void reset(T next) {\n            T old = value;\n            value = next;\n            if (old != null) deleter.accept(old);\n        }\n        public void close() { reset(null); }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String type = in.next(), a = in.next(), b = in.next(), c = in.next();\n        var log = new ArrayList<String>();\n        Consumer<String> dispose = id -> log.add((type.equals(\"file\") ? \"close-\" : \"free-\") + id);\n        try (var first = new Owner<>(a, dispose); var second = first.move()) {\n            System.out.println(first.empty() + \" \" + second.empty());\n            second.reset(b);\n            String taken = second.release();\n            dispose.accept(taken);\n            second.reset(c);\n        }\n        System.out.println(log);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 28,
+          "title": "选定清理方法",
+          "text": "输入 file A B C，清理一个名字就记录 close。",
+          "picture": {
+            "caption": "选定清理方法",
+            "cards": [
+              {
+                "value": "删除器",
+                "detail": "close",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "创建并移动",
+          "text": "初始资源 A 交给第一个句柄，然后转给第二个。",
+          "picture": {
+            "caption": "创建并移动",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待交接",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "清空源句柄",
+          "text": "release 返回 A，原句柄标为空，本次没有释放文件。",
+          "picture": {
+            "caption": "清空源句柄",
+            "cards": [
+              {
+                "value": "源",
+                "detail": "空",
+                "active": true
+              },
+              {
+                "value": "目标",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "验证责任",
+          "text": "第一行 true false，只有后者拥有资源。",
+          "picture": {
+            "caption": "验证责任",
+            "cards": [
+              {
+                "value": "持有者",
+                "detail": "第二个",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "替换资源",
+          "text": "新值 B 进入句柄，旧值 A 触发删除器。",
+          "picture": {
+            "caption": "替换资源",
+            "cards": [
+              {
+                "value": "已关",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "当前",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "取出 B",
+          "text": "release 再次转移责任，没有自动关掉 B。",
+          "picture": {
+            "caption": "取出 B",
+            "cards": [
+              {
+                "value": "调用方",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "显式释放",
+          "text": "调用者用匹配的删除器清理 B。",
+          "picture": {
+            "caption": "显式释放",
+            "cards": [
+              {
+                "value": "已关",
+                "detail": "A B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "接管 C",
+          "text": "这次保留在句柄里，等离开作用域时清理。",
+          "picture": {
+            "caption": "接管 C",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "核对次数",
+          "text": "第二个句柄清理 C，已空的第一个不再释放。每个名字各一次。",
+          "picture": {
+            "caption": "核对次数",
+            "cards": [
+              {
+                "value": "顺序",
+                "detail": "A B C",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "file A B C\n",
+          "output": "true false\n[close-A, close-B, close-C]\n"
+        },
+        {
+          "input": "buffer 1 2 3\n",
+          "output": "true false\n[free-1, free-2, free-3]\n"
+        },
+        {
+          "input": "file x z y\n",
+          "output": "true false\n[close-x, close-z, close-y]\n"
+        },
+        {
+          "input": "buffer r g b\n",
+          "output": "true false\n[free-r, free-g, free-b]\n"
+        }
+      ]
+    }
+  ]
+}

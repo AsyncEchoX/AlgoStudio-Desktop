@@ -1,0 +1,328 @@
+{
+  "prompt": "从 Webpack 的入口配置到产出文件，中间各步拿到了什么？给一份模块清单和两种指向同一模块的写法，生成一份去重后的模拟构建清单。如果某个必需模块找不到，指出它的名字。",
+  "idea": "以 Webpack 5 为例，读取 mode、entry、resolve、module.rules、plugins、optimization、output 等配置。Compiler 管理构建过程，插件在初始化时挂接钩子，一轮构建由 Compilation 记录模块、代码块和待输出的资源。先解析入口请求，解析器根据上下文、别名、扩展名及包规则等找到资源。对匹配规则的模块应用 loader，随后分析转换后的代码，取得依赖请求，再逐个解析并构建。",
+  "proof": "模块图反映谁依赖谁。结合入口、动态导入和共享依赖等信息组织代码块，分析导出使用情况，按配置优化，再生成模块代码、运行时代码和其他资源。插件可在 processAssets 等钩子中处理产物，最后输出到配置的文件系统。练习中每次处理队首请求时先解析别名，再按真实模块名去重。这让别名与原名共享一份贡献，循环引用也能终止。真实模块标识还会受 loader、查询参数等影响。",
+  "complexity": "输入模块数 N、别名数 A、入口请求、固定运行时字节数。随后 A 对别名和目标名，别名互异、与真实名不重合且不串联。再给 N 条记录，每条为唯一模块名、转换后贡献字节数、依赖数及按序列出的请求名。短名不含空格。N、A 和依赖总数 M 在零至十万间，每个字节数字段在零至十亿间。哈希操作平均为常数时，时间和空间均为 O(N + A + M)。",
+  "boundary": "按队列顺序首次遇到缺失的必需模块就输出 ERROR 和解析后的名字。成功时第一行输出 OK、模块数和含运行时的总字节数，第二行输出首次构建顺序。Java 使用事先记录的转换结果，只模拟单入口单包的严格失败策略，不执行打包。实际构建可并行，清单顺序不代表脚本执行顺序，压缩后的文件大小也不能简单相加。",
+  "form": "解答要点",
+  "reference": "https://webpack.js.org/concepts/under-the-hood/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "解析依赖别名并生成单包模块清单",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Unit(long size, List<String> requests) {}\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), a = in.nextInt();\n        String entry = in.next();\n        long bytes = in.nextLong();\n        Map<String, String> aliases = new HashMap<>();\n        for (int i = 0; i < a; i++) aliases.put(in.next(), in.next());\n        Map<String, Unit> units = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            String name = in.next();\n            long size = in.nextLong();\n            int k = in.nextInt();\n            List<String> requests = new ArrayList<>();\n            for (int j = 0; j < k; j++) requests.add(in.next());\n            units.put(name, new Unit(size, requests));\n        }\n        Set<String> built = new LinkedHashSet<>();\n        Deque<String> pending = new ArrayDeque<>();\n        pending.addLast(entry);\n        while (!pending.isEmpty()) {\n            String request = pending.removeFirst();\n            String name = aliases.getOrDefault(request, request);\n            if (!built.add(name)) continue;\n            Unit unit = units.get(name);\n            if (unit == null) {\n                System.out.println(\"ERROR \" + name);\n                return;\n            }\n            bytes += unit.size();\n            pending.addAll(unit.requests());\n        }\n        System.out.println(\"OK \" + built.size() + \" \" + bytes);\n        System.out.println(String.join(\" \", built));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "读取构建配置",
+          "text": "入口请求为 main，单个产物预留 20 字节给运行时代码。这部分只算一次。",
+          "picture": {
+            "caption": "读取构建配置",
+            "cards": [
+              {
+                "value": "main",
+                "detail": "入口",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "运行时字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "查看简化的解析规则",
+          "text": "别名 ui 指向 panel，别名 money 指向 fmt。依赖可以通过不同写法找到相同模块。",
+          "picture": {
+            "caption": "查看简化的解析规则",
+            "cards": [
+              {
+                "value": "ui",
+                "detail": "指向 panel",
+                "active": true
+              },
+              {
+                "value": "money",
+                "detail": "指向 fmt",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "观察已转换的模块记录",
+          "text": "main 对产物贡献 90 字节，并带有 ui、fmt 两项依赖。这里的清单对应 loader 转换和依赖分析完成后的结果。",
+          "picture": {
+            "caption": "观察已转换的模块记录",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "入口字节",
+                "active": true
+              },
+              {
+                "value": "ui",
+                "detail": "依赖一",
+                "active": false
+              },
+              {
+                "value": "fmt",
+                "detail": "依赖二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "从入口开始",
+          "text": "五条记录中，只有从 main 实际能走到的才参与这个包。先把入口请求放入队列。",
+          "picture": {
+            "caption": "从入口开始",
+            "cards": [
+              {
+                "value": "main",
+                "detail": "待处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "计入入口代码",
+          "text": "main 没有别名替换，首次出现且有匹配记录。将 90 字节加到运行时开销上。",
+          "picture": {
+            "caption": "计入入口代码",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "原有",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "入口",
+                "active": false
+              },
+              {
+                "value": "110",
+                "detail": "累计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "发现入口的两个依赖",
+          "text": "按 main 清单顺序把 ui、fmt 放入队尾。此时还不能断定它们的传递依赖也能解析。",
+          "picture": {
+            "caption": "发现入口的两个依赖",
+            "cards": [
+              {
+                "value": "ui",
+                "detail": "队首",
+                "active": true
+              },
+              {
+                "value": "fmt",
+                "detail": "队尾",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "将别名解析成模块名",
+          "text": "ui 对应 panel。构建 panel 增加 70 字节，再追加 money 和 theme 两个请求。",
+          "picture": {
+            "caption": "将别名解析成模块名",
+            "cards": [
+              {
+                "value": "ui",
+                "detail": "原始请求",
+                "active": false
+              },
+              {
+                "value": "panel",
+                "detail": "真实名",
+                "active": true
+              },
+              {
+                "value": "180",
+                "detail": "累计",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "处理工具模块",
+          "text": "接下来先处理入口直接引用的 fmt，加入 30 字节。它反向引用了 main，把请求放到队尾。",
+          "picture": {
+            "caption": "处理工具模块",
+            "cards": [
+              {
+                "value": "fmt",
+                "detail": "当前模块",
+                "active": true
+              },
+              {
+                "value": "210",
+                "detail": "累计",
+                "active": false
+              },
+              {
+                "value": "main",
+                "detail": "新请求",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "消除不同写法的重复引用",
+          "text": "money 同样解析为 fmt。这个模块已经处理过，不再计算字节，也不重复扩展它的依赖。",
+          "picture": {
+            "caption": "消除不同写法的重复引用",
+            "cards": [
+              {
+                "value": "money",
+                "detail": "别名",
+                "active": false
+              },
+              {
+                "value": "fmt",
+                "detail": "已构建",
+                "active": true
+              },
+              {
+                "value": "210",
+                "detail": "累计",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "计入最后一个新模块",
+          "text": "theme 再贡献 40 字节。下一项 main 虽然形成循环引用，但已经在集合中，不会无限展开。",
+          "picture": {
+            "caption": "计入最后一个新模块",
+            "cards": [
+              {
+                "value": "theme",
+                "detail": "新模块",
+                "active": true
+              },
+              {
+                "value": "40",
+                "detail": "新增",
+                "active": false
+              },
+              {
+                "value": "250",
+                "detail": "累计",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "确认所有必需模块都已找到",
+          "text": "队列耗尽，四个模块合计 230 字节，加上运行时 20 字节，共 250。实验页 lab 未被引用，其依赖缺失也不影响这次计算。",
+          "picture": {
+            "caption": "确认所有必需模块都已找到",
+            "cards": [
+              {
+                "value": "OK",
+                "detail": "成功",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "模块数",
+                "active": false
+              },
+              {
+                "value": "250",
+                "detail": "总字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "核对模块清单",
+          "text": "按首次构建的先后顺序输出四个真实名。第二个样例再检查缺失模块如何让构建停止。",
+          "picture": {
+            "caption": "核对模块清单",
+            "cards": [
+              {
+                "value": "main",
+                "detail": "入口",
+                "active": true
+              },
+              {
+                "value": "panel",
+                "detail": "面板",
+                "active": false
+              },
+              {
+                "value": "fmt",
+                "detail": "工具",
+                "active": false
+              },
+              {
+                "value": "theme",
+                "detail": "样式",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 2 main 20\nui panel\nmoney fmt\nmain 90 2 ui fmt\npanel 70 2 money theme\nfmt 30 1 main\ntheme 40 0\nlab 80 1 missing\n",
+          "output": "OK 4 250\nmain panel fmt theme\n"
+        },
+        {
+          "input": "1 1 home 5\nlib currency\nhome 70 2 lib dialog\n",
+          "output": "ERROR currency\n"
+        },
+        {
+          "input": "0 0 start 0\n",
+          "output": "ERROR start\n"
+        },
+        {
+          "input": "1 1 app 0\napp root\nroot 0 3 app root app\n",
+          "output": "OK 1 0\nroot\n"
+        },
+        {
+          "input": "2 0 a 1000000000\na 1000000000 1 b\nb 1000000000 0\n",
+          "output": "OK 2 3000000000\na b\n"
+        },
+        {
+          "input": "2 0 a 0\na 1 2 b absent\nb 2 1 missing\n",
+          "output": "ERROR absent\n"
+        },
+        {
+          "input": "3 0 x 5\nz 6 1 missing\ny 3 0\nx 8 1 y\n",
+          "output": "OK 2 16\nx y\n"
+        }
+      ]
+    }
+  ]
+}

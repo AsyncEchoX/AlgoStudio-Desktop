@@ -1,0 +1,236 @@
+{
+  "prompt": "六个任务需要查询数据库，每项都要独占一条连接。连接池只有两条连接。工作线程从两条增加到六条，瓶颈会怎样变化？",
+  "idea": "当任务受处理器限制，过多可运行线程会增加调度、上下文切换和缓存失效的代价。阻塞较多时增加线程有机会覆盖等待时间，但数据库连接、远端限流或热点锁又会限制真正的并行度。",
+  "proof": "示例给数据库两个许可。六个任务提交完毕后，前两个拿到许可的任务一直等待放行。其余已获工作线程的任务尝试获取许可失败，转入等待。两条线程时四项在执行器队列里，六条线程时同样四项已经占用线程等连接。",
+  "complexity": "按下游并发配额、处理器预算与等待占比给出初值，压测逐级加大并发，记录吞吐量、排队时延、高分位响应时间和连接等待。若吞吐趋平而尾延时上升，应限流、缩短临界区或排查下游。",
+  "boundary": "输入是 1 到 6 条工作线程。输出记录放行前的资源分布，不把计数当作实测耗时。平台线程还会占用线程栈，虚拟线程成本较低也无法突破连接上限。业务上还应给连接获取设置超时。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        int threads = new Scanner(System.in).nextInt();\n        if (threads < 1 || threads > 6) throw new IllegalArgumentException();\n        var db = new Semaphore(2);\n        var sampled = new CountDownLatch(threads);\n        var release = new CountDownLatch(1);\n        var waiting = new AtomicInteger();\n        var tasks = new ArrayList<Future<Integer>>();\n        try (var pool = new ThreadPoolExecutor(threads, threads, 0, TimeUnit.SECONDS,\n                new ArrayBlockingQueue<>(6))) {\n            try {\n                for (int i = 0; i < 6; i++) {\n                    tasks.add(pool.submit(() -> {\n                        boolean owns = db.tryAcquire();\n                        if (!owns) waiting.incrementAndGet();\n                        sampled.countDown();\n                        if (!owns && !db.tryAcquire(8, TimeUnit.SECONDS)) throw new TimeoutException();\n                        try {\n                            if (!release.await(8, TimeUnit.SECONDS)) throw new TimeoutException();\n                            return 1;\n                        } finally {\n                            db.release();\n                        }\n                    }));\n                }\n                if (!sampled.await(4, TimeUnit.SECONDS)) throw new TimeoutException();\n                System.out.println((2 - db.availablePermits()) + \" \" + waiting + \" \" + pool.getQueue().size());\n            } finally {\n                release.countDown();\n            }\n            int completed = 0;\n            for (var f : tasks) completed += f.get();\n            System.out.println(completed + \" \" + db.availablePermits());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "设置工作线程数",
+          "text": "第一轮把所有六个任务都交给工作线程。",
+          "picture": {
+            "caption": "线程配置",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "固定下游预算",
+          "text": "数据库同时只允许两项持有连接。",
+          "picture": {
+            "caption": "并发上限",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "连接",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "提交全部请求",
+          "text": "六次提交都能创建工作线程，执行器无须替这些任务排队。",
+          "picture": {
+            "caption": "已分派",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "首任务",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "排队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "首次尝试拿连接",
+          "text": "最先取得许可的两项保持占用直到放行，其他四项不能立即进入。",
+          "picture": {
+            "caption": "许可耗尽",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已占用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "记录需要等待的任务",
+          "text": "尝试失败只增加一次计数，之后再限时申请。这里统计首次未能取得许可的数量。",
+          "picture": {
+            "caption": "工作线程也会排队",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "持有",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "等连接",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "每条线程登记一次",
+          "text": "登记在首次尝试之后、阻塞之前完成，否则主线程可能一直等不到样本。",
+          "picture": {
+            "caption": "等待收齐样本",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "登记目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "取稳定快照",
+          "text": "六条工作线程都完成了首次尝试，此时闸门仍关闭。",
+          "picture": {
+            "caption": "尚未放行",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "未登记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "区分两处等待",
+          "text": "输出 2、4、0。若改为两条工作线程，则输出 2、0、4，同时查询的上限没有变化。",
+          "picture": {
+            "caption": "三个位置",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "用连接",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "等连接",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "等线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "让查询结束",
+          "text": "主线程放行后，已拿到连接的任务才可退出等待。",
+          "picture": {
+            "caption": "结束冻结",
+            "cards": [
+              {
+                "value": "打开",
+                "detail": "闸门",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "在清理段归还许可",
+          "text": "持有者归还连接，等待者再依次进入，异常退出也归还持有的许可。",
+          "picture": {
+            "caption": "复用下游资源",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "总连接",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "取回全部结果",
+          "text": "六项均完成，两个许可全部归还。",
+          "picture": {
+            "caption": "最终核对",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "已完成",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可用连接",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6\n",
+          "output": "2 4 0\n6 2\n"
+        },
+        {
+          "input": "2\n",
+          "output": "2 0 4\n6 2\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1 0 5\n6 2\n"
+        },
+        {
+          "input": "4\n",
+          "output": "2 2 2\n6 2\n"
+        }
+      ]
+    }
+  ]
+}

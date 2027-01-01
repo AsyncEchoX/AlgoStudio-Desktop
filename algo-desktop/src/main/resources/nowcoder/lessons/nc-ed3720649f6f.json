@@ -1,0 +1,161 @@
+{
+  "prompt": "依次输入若干个 -10000 到 10000 的整数，业务函数返回平方。给相同函数组装两种版本，先统计再查缓存，或先查缓存再统计。每次输出平方、第一种的累计统计次数、第二种的累计统计次数。两套缓存相互独立。",
+  "idea": "Python 装饰器接收函数等对象并返回替换结果。函数定义上方先写 @count，再写 @cache，效果相当于 count(cache(f))。装饰器表达式按书写顺序求值，包装从最靠近函数的一层向外应用，调用则从最外层进入。",
+  "proof": "计数在外时，每次请求都能被记录。缓存在外时，命中可直接返回，不再进入内层计数。把统计目标说清楚，调用次数和真正的计算次数是在回答两个不同的问题。",
+  "complexity": "装饰器也能用于计时或日志。包装器通常用 functools.wraps 保留原函数元数据，正确转发参数和返回值。缓存适合相同参数能复用结果的场景，要考虑键的可哈希性、容量和失效策略。",
+  "boundary": "Java 用返回函数的高阶方法重现两层组合。单线程、无异常、每套缓存都无淘汰。真实 Python 在执行函数定义时完成装饰器应用，Java 的 @ 注解本身没有这种调用包装语义。",
+  "form": "解答要点",
+  "reference": "https://docs.python.org/3/reference/compound_stmts.html#function-definitions",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.IntUnaryOperator;\n\npublic class Main {\n    static IntUnaryOperator count(IntUnaryOperator f, int[] counter) {\n        return x -> {\n            counter[0]++;\n            return f.applyAsInt(x);\n        };\n    }\n    static IntUnaryOperator cache(IntUnaryOperator f) {\n        var values = new HashMap<Integer, Integer>();\n        return x -> values.computeIfAbsent(x, key -> f.applyAsInt(key));\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int[] calls = {0}, computes = {0};\n        IntUnaryOperator square = x -> x * x;\n        var countFirst = count(cache(square), calls);\n        var cacheFirst = cache(count(square, computes));\n        while (in.hasNextInt()) {\n            int x = in.nextInt();\n            int a = countFirst.applyAsInt(x);\n            int b = cacheFirst.applyAsInt(x);\n            if (a != b) throw new AssertionError();\n            System.out.println(a + \" \" + calls[0] + \" \" + computes[0]);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "计数放外面",
+          "text": "第一个函数先给平方加缓存，再把计数包在外层。",
+          "picture": {
+            "caption": "计数放外面",
+            "cards": [
+              {
+                "value": "外层",
+                "detail": "计数",
+                "active": true
+              },
+              {
+                "value": "内层",
+                "detail": "缓存",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "对调包装",
+          "text": "第二个函数在缓存未命中时才调用计数层。",
+          "picture": {
+            "caption": "对调包装",
+            "cards": [
+              {
+                "value": "外层",
+                "detail": "缓存",
+                "active": true
+              },
+              {
+                "value": "内层",
+                "detail": "计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "输入 3",
+          "text": "第一个版本先记下调用，再计算平方 9。",
+          "picture": {
+            "caption": "输入 3",
+            "cards": [
+              {
+                "value": "请求",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "对照首次计算",
+          "text": "另一份缓存也是空的，内层计数加到 1。",
+          "picture": {
+            "caption": "对照首次计算",
+            "cards": [
+              {
+                "value": "计算",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "再输入 3",
+          "text": "第一个版本照常记录一次调用，累计 2。",
+          "picture": {
+            "caption": "再输入 3",
+            "cards": [
+              {
+                "value": "请求",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "命中缓存",
+          "text": "第二个版本发现已有 9，跳过计数与计算，仍为 1。",
+          "picture": {
+            "caption": "命中缓存",
+            "cards": [
+              {
+                "value": "计算",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "换参数 4",
+          "text": "两份缓存都未命中，最后输出 16 3 2。",
+          "picture": {
+            "caption": "换参数 4",
+            "cards": [
+              {
+                "value": "平方",
+                "detail": "16",
+                "active": true
+              },
+              {
+                "value": "请求",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "计算",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 3 4\n",
+          "output": "9 1 1\n9 2 1\n16 3 2\n"
+        },
+        {
+          "input": "0 0 0\n",
+          "output": "0 1 1\n0 2 1\n0 3 1\n"
+        },
+        {
+          "input": "2 -2\n",
+          "output": "4 1 1\n4 2 2\n"
+        },
+        {
+          "input": "1 2 1\n",
+          "output": "1 1 1\n4 2 2\n1 3 2\n"
+        }
+      ]
+    }
+  ]
+}

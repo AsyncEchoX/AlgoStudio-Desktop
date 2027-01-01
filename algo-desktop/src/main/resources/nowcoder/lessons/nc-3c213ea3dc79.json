@@ -1,0 +1,279 @@
+{
+  "prompt": "第 1 代连接已发起。输入第一行是最大连续重试次数（0 到 100）。以后每行给事件和所属代号。FAIL 表示意外断开或连接失败，额外给一个 0 到 1000 的随机刻度。TICK 是预约的重试到时，STABLE 是连接并稳定运行一段时间，STOP 是主动退出。对每个事件输出安排的动作。旧连接迟到的事件和重复失败通知均须忽略。",
+  "idea": "每代至多有一次重连预约。第一次失败的窗口是 500 毫秒，之后每次加倍，最多 30000 毫秒。示例把输入刻度乘以窗口再除以 1000 并向下取整，模拟均匀抖动。保留一个代号，只有当前代的计时器回调可以进入下一代。STABLE 才重置重试次数和等待窗口，避免刚连上又掉线时频繁冲击服务。",
+  "proof": "等待标记从 false 改为 true 时才创建预约。成功消耗后的代号单调递增，旧计时器无法再次创建连接。等待期间迟到的稳定通知不能取消已确认的掉线。主动退出和超过预算都会进入终止状态。只要事件处理串行，每一步都保持最多一次有效预约。",
+  "complexity": "处理 n 个事件耗时 O(n)，保存当前代、重试次数、等待窗口与标记，占 O(1) 空间。等待时间按窗口上限截断，额外用明确的次数预算防止一直重试。",
+  "boundary": "真正的连接需取消旧定时器，保证错误与关闭通知只处理一次。区分用户退出、凭据失效和瞬时网络错误。上报关闭码、重试间隔、持续时间与心跳超时。恢复连接后用最后确认的消息序号申请补发并去重。这里的阈值和时间均为示例配置，浏览器应根据网络可用性等状态调整。",
+  "form": "解答要点",
+  "reference": "https://www.rfc-editor.org/rfc/rfc6455.html#section-7.2.3",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static final class Retry {\n        final int limit;\n        int current = 1, tries = 0, window = 500;\n        boolean waiting, ended;\n\n        Retry(int limit) { this.limit = limit; }\n        String on(String event, int id, int sample) {\n            if (ended || id != current) return \"IGNORE\";\n            if (event.equals(\"STOP\")) {\n                ended = true;\n                waiting = false;\n                return \"STOP\";\n            }\n            if (event.equals(\"TICK\") && waiting) {\n                waiting = false;\n                return \"CONNECT \" + ++current;\n            }\n            if (waiting) return \"IGNORE\";\n            if (event.equals(\"STABLE\")) {\n                tries = 0; window = 500;\n                return \"READY\";\n            }\n            if (!event.equals(\"FAIL\")) return \"IGNORE\";\n            if (tries == limit) {\n                ended = true;\n                return \"GIVE_UP\";\n            }\n            int delay = window * sample / 1000;\n            window = Math.min(window * 2, 30000);\n            tries++;\n            waiting = true;\n            return \"WAIT \" + delay;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var client = new Retry(in.nextInt());\n        while (in.hasNext()) {\n            String event = in.next();\n            int id = in.nextInt();\n            int sample = event.equals(\"FAIL\") ? in.nextInt() : 0;\n            System.out.println(client.on(event, id, sample));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 41,
+          "title": "第 1 代开始连接",
+          "text": "配置最多连续重试两次。",
+          "picture": {
+            "caption": "第 1 代开始连接",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "代号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "预算",
+                "active": false
+              },
+              {
+                "value": "500",
+                "detail": "窗口",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "第一次失败",
+          "text": "FAIL 1 600 属于当前连接，还没有预约。",
+          "picture": {
+            "caption": "第一次失败",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "代号",
+                "active": true
+              },
+              {
+                "value": "600",
+                "detail": "刻度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "算出等待时间",
+          "text": "500 乘 600 再除 1000，安排 300 毫秒后重试。",
+          "picture": {
+            "caption": "算出等待时间",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "窗口",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "锁定一份预约",
+          "text": "将等待标记改为真。下一次窗口为 1000 毫秒。",
+          "picture": {
+            "caption": "锁定一份预约",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "累计重试",
+                "active": true
+              },
+              {
+                "value": "1000",
+                "detail": "新窗口",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "重复通知不能再约",
+          "text": "又收到 FAIL 1 100，已有预约，返回 IGNORE。",
+          "picture": {
+            "caption": "重复通知不能再约",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "等待中",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "预约数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第一次到时",
+          "text": "消耗 TICK 1，代号增加到 2。",
+          "picture": {
+            "caption": "第一次到时",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原代号",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前代",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "旧计时器回调迟到",
+          "text": "再收到 TICK 1，代号已过期。",
+          "picture": {
+            "caption": "旧计时器回调迟到",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "事件",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "连接",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "第二代又失败",
+          "text": "FAIL 2 750 仍在预算内，本次等待 1000 × 750 ÷ 1000。",
+          "picture": {
+            "caption": "第二代又失败",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "窗口",
+                "active": false
+              },
+              {
+                "value": "750",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再发起连接",
+          "text": "TICK 2 到时，发起第 3 代。",
+          "picture": {
+            "caption": "再发起连接",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "当前代",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "累计重试",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "稳定后恢复预算",
+          "text": "STABLE 3 将重试次数清零，下一次从 500 毫秒窗口开始。",
+          "picture": {
+            "caption": "稳定后恢复预算",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "重试",
+                "active": true
+              },
+              {
+                "value": "500",
+                "detail": "窗口",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "用户离开",
+          "text": "STOP 3 终止连接和后续安排。",
+          "picture": {
+            "caption": "用户离开",
+            "cards": [
+              {
+                "value": "STOP",
+                "detail": "终止",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "不再处理旧回调",
+          "text": "随后收到 FAIL 3 0，直接忽略。",
+          "picture": {
+            "caption": "不再处理旧回调",
+            "cards": [
+              {
+                "value": "IGNORE",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\nFAIL 1 600\nFAIL 1 100\nTICK 1\nTICK 1\nFAIL 2 750\nTICK 2\nSTABLE 3\nSTOP 3\nFAIL 3 0\n",
+          "output": "WAIT 300\nIGNORE\nCONNECT 2\nIGNORE\nWAIT 750\nCONNECT 3\nREADY\nSTOP\nIGNORE\n"
+        },
+        {
+          "input": "0\nFAIL 1 500\nTICK 1\n",
+          "output": "GIVE_UP\nIGNORE\n"
+        },
+        {
+          "input": "1\nFAIL 1 0\nSTABLE 1\nTICK 1\nFAIL 2 666\n",
+          "output": "WAIT 0\nIGNORE\nCONNECT 2\nGIVE_UP\n"
+        },
+        {
+          "input": "1\nTICK 1\nFAIL 1 1000\nSTOP 1\nTICK 1\n",
+          "output": "IGNORE\nWAIT 500\nSTOP\nIGNORE\n"
+        },
+        {
+          "input": "1\nFAIL 1 1000\nTICK 1\nSTABLE 2\nFAIL 2 1000\n",
+          "output": "WAIT 500\nCONNECT 2\nREADY\nWAIT 500\n"
+        },
+        {
+          "input": "8\nFAIL 1 1000\nTICK 1\nFAIL 2 1000\nTICK 2\nFAIL 3 1000\nTICK 3\nFAIL 4 1000\nTICK 4\nFAIL 5 1000\nTICK 5\nFAIL 6 1000\nTICK 6\nFAIL 7 1000\nTICK 7\nFAIL 8 1000\nTICK 8\n",
+          "output": "WAIT 500\nCONNECT 2\nWAIT 1000\nCONNECT 3\nWAIT 2000\nCONNECT 4\nWAIT 4000\nCONNECT 5\nWAIT 8000\nCONNECT 6\nWAIT 16000\nCONNECT 7\nWAIT 30000\nCONNECT 8\nWAIT 30000\nCONNECT 9\n"
+        }
+      ]
+    }
+  ]
+}

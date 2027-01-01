@@ -1,0 +1,283 @@
+{
+  "prompt": "首页分包后，开发机上刷新一次快了 900 毫秒。简历里能写用户加载时间缩短三成吗？如果改的是长列表滚动或表单交互，应该用什么证据？",
+  "idea": "先定义比较对象、起止点和用户群。分包可考察最大内容绘制时间 LCP，表单可以看交互到下一次绘制时间 INP 和提交成功率，长列表可用同一段滚动操作比较慢帧比例。下载字节数、脚本解析时间和布局开销能解释原因，最终要看用户关心的动作。",
+  "proof": "对符合条件的用户同期随机分流并固定分组，分别报告样本量与分布。示例用最近秩法，n 个值从小到大排，第 ⌈0.75n⌉ 个就是 P75。耗时从 A 降到 B，绝对节省为 A 减 B，相对降幅再除以 A。先算每组分位数，再相减，不能把不同访客随意配成一对。",
+  "complexity": "先在相同设备、网络和缓存条件下多次复现实验，再用真实访问验证。对齐入口、采样规则和时间段，按设备等维度拆分，检查尾部、异常率与转化是否变差。缓存命中率本身若受优化影响，还要看全量分流结果。样本少时应给出不确定性，单纯的版本前后变化无法排除流量结构的影响。",
+  "boundary": "Java 读取目标分组和记录数，再读每条的版本 A 或 B、分组、耗时毫秒。示例 mc 表示移动端冷缓存，mw 表示移动端热缓存。每条为一次访问的最终值。输出两组 P75、节省毫秒与百分比。负值代表变慢，基线为零时百分比为 NA，任一组缺失时输出 NO_DATA。小样本只示范算法。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/vitals-field-measurement-best-practices",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int p75(List<Integer> values) {\n        Collections.sort(values);\n        int rank = (int) ((3L * values.size() + 3) / 4);\n        return values.get(rank - 1);\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String cohort = in.next();\n        int n = in.nextInt();\n        List<Integer> a = new ArrayList<>(), b = new ArrayList<>();\n        for (int i = 0; i < n; i++) {\n            String arm = in.next(), group = in.next();\n            int ms = in.nextInt();\n            if (!group.equals(cohort)) continue;\n            if (ms < 0 || !(arm.equals(\"A\") || arm.equals(\"B\")))\n                throw new IllegalArgumentException();\n            (arm.equals(\"A\") ? a : b).add(ms);\n        }\n        if (a.isEmpty() || b.isEmpty()) {\n            System.out.println(\"NO_DATA\");\n            return;\n        }\n        int baseline = p75(a);\n        int candidate = p75(b);\n        int saved = baseline - candidate;\n        String pct = baseline == 0 ? \"NA\"\n            : String.format(Locale.ROOT, \"%.1f%%\", 100.0 * saved / baseline);\n        System.out.println(baseline + \" \" + candidate + \" \" + saved + \" \" + pct);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "确定口径",
+          "text": "这轮只比较移动端冷缓存访问。十条输入包含两个不符合条件的样本。",
+          "picture": {
+            "caption": "固定用户群",
+            "cards": [
+              {
+                "value": "mc",
+                "detail": "冷缓存",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "总记录",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "分开实验版本",
+          "text": "A 是原版，B 是分包版。在同一分组内比较它们。",
+          "picture": {
+            "caption": "各自保留原始耗时",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "原版",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "分包",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "保留匹配记录",
+          "text": "第一条是 A 版移动端冷缓存，把 3000 毫秒放入 A。",
+          "picture": {
+            "caption": "记录访问",
+            "cards": [
+              {
+                "value": "3000",
+                "detail": "A 首条",
+                "active": true
+              },
+              {
+                "value": "mc",
+                "detail": "符合",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "排除混入样本",
+          "text": "第二条虽然来自 B，属于热缓存。280 毫秒不能参与冷缓存的对照。",
+          "picture": {
+            "caption": "只按预设条件筛选",
+            "cards": [
+              {
+                "value": "mw",
+                "detail": "热缓存",
+                "active": false
+              },
+              {
+                "value": "280",
+                "detail": "跳过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对样本量",
+          "text": "读完整份数据，两个版本各有四条。至少各有一个值才能比较。",
+          "picture": {
+            "caption": "剩八次访问",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "原版",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "分包",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "排列原版",
+          "text": "依次为 2000、2400、3000、5000 毫秒。四个数的第 3 个是 P75。",
+          "picture": {
+            "caption": "原版第 3 位",
+            "cards": [
+              {
+                "value": "2000",
+                "detail": "第1位",
+                "active": false
+              },
+              {
+                "value": "2400",
+                "detail": "第2位",
+                "active": false
+              },
+              {
+                "value": "3000",
+                "detail": "第3位",
+                "active": true
+              },
+              {
+                "value": "5000",
+                "detail": "第4位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "排列新版",
+          "text": "第 3 位变为 2100 毫秒。最慢样本却升到 6000，需再调查尾部。",
+          "picture": {
+            "caption": "新版第 3 位",
+            "cards": [
+              {
+                "value": "1700",
+                "detail": "第1位",
+                "active": false
+              },
+              {
+                "value": "1800",
+                "detail": "第2位",
+                "active": false
+              },
+              {
+                "value": "2100",
+                "detail": "第3位",
+                "active": true
+              },
+              {
+                "value": "6000",
+                "detail": "第4位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "算绝对变化",
+          "text": "从原版的 P75 减去新版的 P75，正数表示本组耗时下降。",
+          "picture": {
+            "caption": "相差 900 毫秒",
+            "cards": [
+              {
+                "value": "3000",
+                "detail": "原版",
+                "active": false
+              },
+              {
+                "value": "2100",
+                "detail": "分包",
+                "active": false
+              },
+              {
+                "value": "900",
+                "detail": "节省",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "用原版作分母",
+          "text": "900 除以 3000 等于 0.3。若换成新版作分母，口径就变了。",
+          "picture": {
+            "caption": "换成百分比",
+            "cards": [
+              {
+                "value": "900",
+                "detail": "分子",
+                "active": false
+              },
+              {
+                "value": "3000",
+                "detail": "分母",
+                "active": false
+              },
+              {
+                "value": "30.0%",
+                "detail": "降幅",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "限定结论",
+          "text": "只在这个分组和这个指标上观察到三成降幅。四个样本不足以推断所有用户。",
+          "picture": {
+            "caption": "连同基线报告",
+            "cards": [
+              {
+                "value": "mc",
+                "detail": "分组",
+                "active": false
+              },
+              {
+                "value": "P75",
+                "detail": "统计量",
+                "active": false
+              },
+              {
+                "value": "30.0%",
+                "detail": "降幅",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "mc 10 A mc 3000 B mw 280 A mc 2400 B mc 6000 B mc 2100 A mc 5000 A mw 690 B mc 1700 B mc 1800 A mc 2000\n",
+          "output": "3000 2100 900 30.0%\n"
+        },
+        {
+          "input": "mw 4 A mc 1700 A mw 200 B mw 250 B mc 1100\n",
+          "output": "200 250 -50 -25.0%\n"
+        },
+        {
+          "input": "dc 5 B dc 8 B dc 11 A dc 8 A dc 11 A dc 7\n",
+          "output": "11 11 0 0.0%\n"
+        },
+        {
+          "input": "mw 2 A mw 0 B mw 5\n",
+          "output": "0 5 -5 NA\n"
+        },
+        {
+          "input": "mc 2 A mc 320 B mw 550\n",
+          "output": "NO_DATA\n"
+        },
+        {
+          "input": "x 0\n",
+          "output": "NO_DATA\n"
+        },
+        {
+          "input": "x 6 A x 5 A x 1 A x 3 A x 2 A x 4 B x 3\n",
+          "output": "4 3 1 25.0%\n"
+        }
+      ]
+    }
+  ]
+}

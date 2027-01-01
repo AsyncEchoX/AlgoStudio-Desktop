@@ -1,0 +1,228 @@
+{
+  "prompt": "在同一批有标准证据的问题上比较 k 套配置。输入 k、每套问题数 n、至少要找回证据的问题数 h、P95 延迟上限 L，然后按配置顺序各读入 n 组「检索命中 答案合格 耗时毫秒」。前两项取 0 或 1，耗时为非负 int。P95 取从小到大第 ⌈0.95n⌉ 项。命中数和延迟同时达标才可入选。优先选择证据命中且答案合格的题数最多的方案，再取 P95 较低的，最后选编号小的。输出从 1 起的编号、合格且命中的题数、P95。无可用方案输出 NONE。",
+  "idea": "实验中固定语料快照、题集、标注和运行条件，分别尝试切块、混合检索、重排或提示模板，每次先只改一个因素。对同一题记录是否取回正确材料，再核查答案是否正确且有材料支持。先设定不可牺牲的门槛，然后在达标者中比较质量。",
+  "proof": "扫描完第 i 套方案时，保留的是前 i 套中通过两个门槛且按约定顺序最好的一个。若新方案并列则先比较延迟，完全平手时保留先出现的编号。每个问题的两个判断必须同时为真才能贡献一份质量分。",
+  "complexity": "k、n 均为正整数，乘积不超过 10 万，h 从 0 到 n。每套排序 n 项，时间 O(kn log(n+1))，一次只保留一套延迟，额外空间 O(n)。",
+  "boundary": "别把已调参的样本当作最后验收。应在未参与调参的测试集中分组复测无答案、冷门术语、图片表格和长文档等问题，观察费用与失败率。离线差距很小要扩大验证，真实发布还需小流量观察和回退条件。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/evaluation-evaluators/rag-evaluators",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int k = in.nextInt(), n = in.nextInt();\n        int minHits = in.nextInt(), limit = in.nextInt();\n        int best = 0, top = -1, delay = 0;\n        int[] times = new int[n];\n        for (int id = 1; id <= k; id++) {\n            int hits = 0, good = 0;\n            for (int q = 0; q < n; q++) {\n                int hit = in.nextInt(), pass = in.nextInt();\n                times[q] = in.nextInt();\n                hits += hit;\n                good += hit * pass;\n            }\n            Arrays.sort(times);\n            int p95 = times[(95 * n + 99) / 100 - 1];\n            if (hits < minHits || p95 > limit) continue;\n            if (good > top || (good == top && p95 < delay)) {\n                best = id; top = good; delay = p95;\n            }\n        }\n        System.out.println(best == 0 ? \"NONE\" : best + \" \" + top + \" \" + delay);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "先统计命中",
+          "text": "两道问题都召回了正确的材料，命中数达到 2。",
+          "picture": {
+            "caption": "先统计命中",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "方案 1 命中",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "最低要求",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "核验答案",
+          "text": "第二题回答错误，因此方案 1 只有一道命中且合格。",
+          "picture": {
+            "caption": "核验答案",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "命中",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "有效回答",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "取延迟分位数",
+          "text": "两个延迟分别为 70、60 毫秒，排序取第二个得到 70。",
+          "picture": {
+            "caption": "取延迟分位数",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "第 1 项",
+                "active": false
+              },
+              {
+                "value": "70",
+                "detail": "P95",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "暂存基线",
+          "text": "方案 1 满足最低要求与 90 毫秒的上限，成为首个候选。",
+          "picture": {
+            "caption": "暂存基线",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "配置",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "有效回答",
+                "active": false
+              },
+              {
+                "value": "70",
+                "detail": "毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "拒绝超时方案",
+          "text": "方案 2 两题都对，但 105 毫秒超过上限。",
+          "picture": {
+            "caption": "拒绝超时方案",
+            "cards": [
+              {
+                "value": "105",
+                "detail": "P95",
+                "active": true
+              },
+              {
+                "value": "90",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "比较质量",
+          "text": "方案 3 两题都对且 P95 是 85 毫秒，先比较有效回答数。",
+          "picture": {
+            "caption": "比较质量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原质量",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新质量",
+                "active": true
+              },
+              {
+                "value": "85",
+                "detail": "毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "保留更优配置",
+          "text": "质量由 1 升到 2，延迟仍处于允许范围。",
+          "picture": {
+            "caption": "保留更优配置",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "配置",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "有效回答",
+                "active": false
+              },
+              {
+                "value": "85",
+                "detail": "毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "输出结果",
+          "text": "在本次离线评估的约束下，选中配置 3。",
+          "picture": {
+            "caption": "输出结果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "配置",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "有效回答",
+                "active": false
+              },
+              {
+                "value": "85",
+                "detail": "P95",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 2 2 90\n1 1 70 1 0 60\n1 1 105 1 1 55\n1 1 80 1 1 85\n",
+          "output": "3 2 85\n"
+        },
+        {
+          "input": "1 1 1 0\n0 1 0\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "2 1 1 6\n1 1 6\n1 1 5\n",
+          "output": "2 1 5\n"
+        },
+        {
+          "input": "2 1 0 10\n1 0 0\n0 1 0\n",
+          "output": "1 0 0\n"
+        },
+        {
+          "input": "1 20 20 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 1\n1 1 10\n",
+          "output": "1 20 1\n"
+        },
+        {
+          "input": "1 1 1 10\n1 1 11\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "1 1 0 1\n0 1 0\n",
+          "output": "1 0 0\n"
+        }
+      ]
+    }
+  ]
+}

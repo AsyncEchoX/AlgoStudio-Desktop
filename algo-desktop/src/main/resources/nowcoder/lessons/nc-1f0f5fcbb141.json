@@ -1,0 +1,311 @@
+{
+  "prompt": "智能体发起下一次模型调用前，已用目标模型的分词器估算各项词元数。输入 W、F、R、S、n，分别表示窗口总量、不可删内容、回复预留、旧轮合并成一份摘要的固定成本和已有完整轮数。接下来 n 个数按从旧到新给出各轮成本。一轮包括这一轮的工具调用及其结果。只能把最早的若干整轮替换为一份摘要。无需压缩时不计摘要。输出最少压缩轮数、原样保留轮数和含预留的总用量，无法容纳输出 BLOCK。所有数为非负整数，n 至多十万，单项至多十亿。",
+  "idea": "先锁定系统指令、当前用户请求、约束和必要的工具定义，计入 F。每次调用前把当前输入与回复预算相加，超出窗口才规划压缩。如果要压缩，先算上摘要 S，再由旧到新扣除完整轮的成本，直到请求放得下。线上可基于估计误差和即将执行的工具另留余量，换模型时按新窗口和分词器重算。",
+  "proof": "不压缩时的用量是 F + R 加全部原轮。只要压缩了至少一轮，就使用另一条公式，即 F + R + S 加剩余原轮的成本。后者随压缩轮数增加而不增，首次放得下时恰好留下最长完整后缀。两条公式必须分开判断，摘要可能比第一轮还长。所有轮都已替换仍超预算时不能继续删固定内容。",
+  "complexity": "记录 n 轮长度并最多扫描一次前缀，需要 O(n) 时间和 O(n) 空间。实际生成摘要、计算词元和访问持久化记录的工作不包括在这个估算器里。",
+  "boundary": "正式执行时先按权限保存原文与轮次范围，摘要保留任务目标、已确认事实、变更和待办。未完成的工具调用应保留完整配对。摘要生成后重新计量，若偏长可分段重写或转为可追溯引用，再次超限就停止本次调用并报告原因。示例假定摘要长度固定，不把某个触发百分比当成通用阈值。",
+  "form": "解答要点",
+  "reference": "https://java.agentscope.io/v2.0.5/en/docs/harness/compaction",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按完整轮次压缩旧前缀",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        long window = in.nextLong(), fixed = in.nextLong();\n        long reply = in.nextLong(), summary = in.nextLong();\n        int n = in.nextInt();\n        int[] turns = new int[n];\n        long used = fixed + reply;\n        for (int i = 0; i < n; i++) {\n            turns[i] = in.nextInt();\n            used += turns[i];\n        }\n        if (used <= window) {\n            System.out.println(\"0 \" + n + \" \" + used);\n            return;\n        }\n        used += summary;\n        for (int i = 0; i < n; i++) {\n            used -= turns[i];\n            if (used <= window) {\n                int prefix = i + 1;\n                System.out.println(prefix + \" \" + (n - prefix) + \" \" + used);\n                return;\n            }\n        }\n        System.out.println(\"BLOCK\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "读取当前模型的限制",
+          "text": "窗口为 100 个词元。固定部分共 17，其中包括本次用户请求，不能随着旧对话一起移走。",
+          "picture": {
+            "caption": "读取当前模型的限制",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "窗口",
+                "active": true
+              },
+              {
+                "value": "17",
+                "detail": "固定部分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "为回复和可能的摘要预留",
+          "text": "回复要留 13 个词元。一旦启用摘要，它会额外占 12 个词元。",
+          "picture": {
+            "caption": "为回复和可能的摘要预留",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "回复",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "摘要",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "确定历史可用的空间",
+          "text": "固定部分加回复共 30，所以未压缩时最多可以带 70 个历史词元。",
+          "picture": {
+            "caption": "确定历史可用的空间",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "固定",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "回复",
+                "active": false
+              },
+              {
+                "value": "70",
+                "detail": "历史上限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "核对五轮完整对话",
+          "text": "五轮成本依次为 15、20、10、28、12，合计 85。总预算需求变成 115。",
+          "picture": {
+            "caption": "核对五轮完整对话",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "第一轮",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "第二轮",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "第三轮",
+                "active": false
+              },
+              {
+                "value": "28",
+                "detail": "第四轮",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "第五轮",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "判断是否需要压缩",
+          "text": "115 大于 100，历史至少需要净减少 15 个词元。",
+          "picture": {
+            "caption": "判断是否需要压缩",
+            "cards": [
+              {
+                "value": "115",
+                "detail": "总需求",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "窗口",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "超量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "先把摘要的占用算进去",
+          "text": "减少 15 个原始词元还不够。摘要要占 12，因此旧前缀至少需要有 27 个词元。",
+          "picture": {
+            "caption": "先把摘要的占用算进去",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "超量",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "摘要",
+                "active": false
+              },
+              {
+                "value": "27",
+                "detail": "需移出原文",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "尝试替换最旧一轮",
+          "text": "第一轮恰好有 15 个词元。扣除它之后，再计入摘要，总需求仍有 112。",
+          "picture": {
+            "caption": "尝试替换最旧一轮",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "移出原文",
+                "active": true
+              },
+              {
+                "value": "112",
+                "detail": "新总量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "判断第一种方案",
+          "text": "112 仍然超过窗口。第二轮必须完整交给摘要，不能只切掉其中的一段工具回复。",
+          "picture": {
+            "caption": "判断第一种方案",
+            "cards": [
+              {
+                "value": "112",
+                "detail": "总需求",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "再替换第二轮",
+          "text": "继续减去 20，需求降到 92。剩余三轮的原文共 50 个词元。",
+          "picture": {
+            "caption": "再替换第二轮",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "第二轮",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "原文后缀",
+                "active": true
+              },
+              {
+                "value": "92",
+                "detail": "含预留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "在首个可行位置停止",
+          "text": "第一轮和第二轮共同生成一份摘要，第三至第五轮保持原样。",
+          "picture": {
+            "caption": "在首个可行位置停止",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "压缩轮数",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "保留轮数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "交付压缩计划",
+          "text": "最终占用为固定 17、回复 13、摘要 12、原文 50，共 92，窗口还剩 8。",
+          "picture": {
+            "caption": "交付压缩计划",
+            "cards": [
+              {
+                "value": "2 3 92",
+                "detail": "输出",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "余量",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "100 17 13 12 5\n15 20 10 28 12\n",
+          "output": "2 3 92\n"
+        },
+        {
+          "input": "100 17 13 92 2\n20 50\n",
+          "output": "0 2 100\n"
+        },
+        {
+          "input": "60 31 10 20 1\n35\n",
+          "output": "BLOCK\n"
+        },
+        {
+          "input": "40 10 5 25 3\n5 15 20\n",
+          "output": "3 0 40\n"
+        },
+        {
+          "input": "19 10 10 0 0\n",
+          "output": "BLOCK\n"
+        },
+        {
+          "input": "0 0 0 0 0\n",
+          "output": "0 0 0\n"
+        },
+        {
+          "input": "50 20 10 14 3\n5 20 15\n",
+          "output": "3 0 44\n"
+        },
+        {
+          "input": "1000000000 0 0 0 4\n1000000000 1000000000 1000000000 1000000000\n",
+          "output": "3 1 1000000000\n"
+        },
+        {
+          "input": "100 20 20 0 3\n0 5 60\n",
+          "output": "2 1 100\n"
+        }
+      ]
+    }
+  ]
+}

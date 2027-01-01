@@ -1,0 +1,212 @@
+{
+  "prompt": "普通类的字段或方法没写访问修饰符时，同包的其他类能用吗？跨包继承后，protected 能否通过任意父类对象访问？用同包的 Box、Main 和来自 java.util 的父类演示。输入要跳过的元素数 0 到 3。",
+  "idea": "先看声明所在的类型是否可访问，再看成员权限。普通类成员未写修饰符时具有包访问权限。同包的 Main 可直接读 Box 的包访问、protected 和 public 字段，private 字段留给 Box 内部使用。",
+  "proof": "跨包时，普通外部调用者只能用可访问类型对外公开的成员。子类还能在自身代码中访问继承来的 protected 成员。对实例成员还有限定，若通过表达式访问，该表达式的限定类型必须是当前子类或其子类。",
+  "complexity": "示例的 Window 继承 java.util.ArrayList，通过自身调用 protected 的 removeRange，删除从 0 开始、到 n 之前的一段。Main 调用 Window 对外提供的 skip。整个例子没有绕过访问检查。",
+  "boundary": "包访问不会延伸到同名前缀的子包。private 的准确边界包括同一顶层声明内的嵌套类型，本例的 Box 与 Main 是不同顶层类。不要把普通类的默认权限套到接口方法上。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.6",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        Box b = new Box();\n        System.out.println(b.total());\n        System.out.println(b.local + b.family + b.open);\n        Window w = new Window();\n        w.addAll(List.of(10, 20, 30));\n        w.skip(n);\n        System.out.println(w);\n    }\n}\n\nclass Box {\n    private int hidden = 1;\n    int local = 2;\n    protected int family = 4;\n    public int open = 8;\n\n    int total() { return hidden + local + family + open; }\n}\n\nclass Window extends ArrayList<Integer> {\n    public void skip(int n) {\n        removeRange(0, n);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "明确两个顶层类",
+          "text": "输入 1。Box 和 Main 在同一个包，却是独立的顶层类。",
+          "picture": {
+            "caption": "四个字段各占一个权值",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "私有",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "包访问",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "受保护",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "公开",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "从同包调用方法",
+          "text": "total 没写访问修饰符，Main 与 Box 同包，可以调用。",
+          "picture": {
+            "caption": "方法的访问范围",
+            "cards": [
+              {
+                "value": "同包",
+                "detail": "允许",
+                "active": true
+              },
+              {
+                "value": "跨包",
+                "detail": "默认不允许",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "到类内部计算",
+          "text": "Box 自己可以访问全部四个字段，所以返回 1 + 2 + 4 + 8 = 15。",
+          "picture": {
+            "caption": "第一行结果",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "类内合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "返回同包的其他类",
+          "text": "Main 不能直接读 hidden。它可以读到另外三个字段，输出 2 + 4 + 8 = 14。",
+          "picture": {
+            "caption": "第二行结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "包访问",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "受保护",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "公开",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "换成跨包继承",
+          "text": "Window 的父类在 java.util 包。先通过公开方法加入三个元素。",
+          "picture": {
+            "caption": "初始窗口",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "下标 0",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "下标 1",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "下标 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "从外部提出请求",
+          "text": "Main 调用公开的 skip，参数 1 表示跳过首项。",
+          "picture": {
+            "caption": "对外暴露的操作",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "要跳过的数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "子类访问受保护方法",
+          "text": "Window 通过自身调用继承来的 removeRange，左闭右开区间 [0, 1) 只包含 10。",
+          "picture": {
+            "caption": "在子类里完成删除",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "删除",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "查看结果",
+          "text": "窗口剩下 20 和 30。把输入改为 3，会移除全部三个元素。",
+          "picture": {
+            "caption": "第三行结果",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "新首项",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "末项",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1\n",
+          "output": "15\n14\n[20, 30]\n"
+        },
+        {
+          "input": "0\n",
+          "output": "15\n14\n[10, 20, 30]\n"
+        },
+        {
+          "input": "3\n",
+          "output": "15\n14\n[]\n"
+        }
+      ]
+    }
+  ]
+}

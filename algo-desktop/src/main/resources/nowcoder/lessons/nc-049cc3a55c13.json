@@ -1,0 +1,225 @@
+{
+  "prompt": "以 G1 的一次堆快照为例，输入一串区域代号。E 表示 Eden，S 表示 Survivor，O 表示普通老年代，H 表示大对象区域，F 表示空闲。每个区域是 2 MiB。再输入一个大于 1 MiB 的大对象占用量 m，单位 MiB。输出本次分配前的年轻代、老年代、空闲区域数，再输出新对象所需区域数和本次能否直接分配。",
+  "idea": "JVM 规范只定义堆的用途，不强制固定分代布局。G1 把堆划成等大的区域。普通小对象通常先进入 Eden，年轻代回收时存活对象可能转移到 Survivor，达到晋升条件或受空间影响时也可能进入老年代。",
+  "proof": "本题 E 与 S 计入年轻代，O 与 H 计入老年代。G1 的大对象直接占用连续的专用区域。标签字符串按地址顺序排列，H 按区域计数，不能据此得出有多少个大对象。",
+  "complexity": "对 m 除以 2 向上取整得到所需区域数。扫描时维护当前连续空闲数与历史最长值。如果空闲总数足够但被其他区域隔开，当前布局仍可能无法直接容纳该对象。",
+  "boundary": "本题仅模拟一次分配前的快照，不进行真实分配或垃圾回收。假定 2 ≤ m ≤ 1000，已有区域全部列出，暂不扩堆。一次扫描耗时 O(n)，除输入外使用 O(1) 空间。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-g1-garbage-collector1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String regions = in.next();\n        int need = (in.nextInt() + 1) / 2;\n        int young = 0, old = 0, free = 0, run = 0, best = 0;\n        for (char c : regions.toCharArray()) {\n            if (c == 'F') {\n                free++;\n                best = Math.max(best, ++run);\n            } else {\n                run = 0;\n                if (c == 'E' || c == 'S') young++;\n                else old++;\n            }\n        }\n        boolean fits = best >= need;\n        System.out.println(young + \" \" + old + \" \" + free + \" \" + need + \" \" + fits);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "读取快照",
+          "text": "五个区域从左到右为 E、F、H、F、S。",
+          "picture": {
+            "caption": "读取快照",
+            "cards": [
+              {
+                "value": "E",
+                "detail": "新生",
+                "active": true
+              },
+              {
+                "value": "F",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "H",
+                "detail": "大对象",
+                "active": false
+              },
+              {
+                "value": "F",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "S",
+                "detail": "存活",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "计算连续区域需求",
+          "text": "新对象为 3 MiB，需要两个连续区域。",
+          "picture": {
+            "caption": "计算连续区域需求",
+            "cards": [
+              {
+                "value": "需求",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "统计 Eden",
+          "text": "E 计入年轻代。",
+          "picture": {
+            "caption": "统计 Eden",
+            "cards": [
+              {
+                "value": "年轻",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "遇到空闲区域",
+          "text": "当前连续长度为 1。",
+          "picture": {
+            "caption": "遇到空闲区域",
+            "cards": [
+              {
+                "value": "连续",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "已有大对象",
+          "text": "H 把两块空闲区域隔开，当前长度归零。",
+          "picture": {
+            "caption": "已有大对象",
+            "cards": [
+              {
+                "value": "连续",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "计入老年代",
+          "text": "H 占用一个老年代区域。",
+          "picture": {
+            "caption": "计入老年代",
+            "cards": [
+              {
+                "value": "老年",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "遇到另一个空位",
+          "text": "剩余空位总数达到两个，最长连续长度仍只有 1。",
+          "picture": {
+            "caption": "遇到另一个空位",
+            "cards": [
+              {
+                "value": "空闲",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "最长",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "统计 Survivor",
+          "text": "S 也属于年轻代，现在年轻代有两个区域。",
+          "picture": {
+            "caption": "统计 Survivor",
+            "cards": [
+              {
+                "value": "年轻",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "检查连续空间",
+          "text": "最长只有一个空位，无法直接放下。",
+          "picture": {
+            "caption": "检查连续空间",
+            "cards": [
+              {
+                "value": "可分配",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "返回结果",
+          "text": "有两个空位，却没有连续的两个空位。",
+          "picture": {
+            "caption": "返回结果",
+            "cards": [
+              {
+                "value": "空闲",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "需求",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "结果",
+                "detail": "false",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "EFHFS 3\n",
+          "output": "2 1 2 2 false\n"
+        },
+        {
+          "input": "ESOFF 4\n",
+          "output": "2 1 2 2 true\n"
+        },
+        {
+          "input": "F 2\n",
+          "output": "0 0 1 1 true\n"
+        },
+        {
+          "input": "HH 3\n",
+          "output": "0 2 0 2 false\n"
+        },
+        {
+          "input": "FFF 5\n",
+          "output": "0 0 3 3 true\n"
+        }
+      ]
+    }
+  ]
+}

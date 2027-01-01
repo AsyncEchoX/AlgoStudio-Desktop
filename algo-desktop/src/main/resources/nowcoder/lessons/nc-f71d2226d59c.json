@@ -1,0 +1,294 @@
+{
+  "prompt": "给个人助手做离线评测，谁来出题和定答案，样本量怎样确定，如何确认覆盖了主要任务？若题目、答案或先前的运行结果已经进入记忆库，怎样判断高分是否可信？给定经过人工分组的候选题，找出样本重复、评测污染、标注冲突和仍需补充的场景。",
+  "idea": "业务人员界定任务和成功条件，评测人员从有权使用且已脱敏的场景中抽样，领域专家补充低频高影响案例。两名标注员独立给出答案和依据，分歧交给专家复核。按任务、难度和能否回答分层。先小规模试测，再根据基线表现、要识别的最小差异及能接受的误报漏报风险估算所需独立题组数，关键场景单设最低覆盖量。整体比较采用真实分布，挑战集单列成绩。报告候选条数、有效题组数和各层缺口。",
+  "proof": "把等价改写放在同一题组，按用户、会话或时间划分开发与最终评测材料。部署所需的原始事实可以存在于授权知识库中。题目及标准答案、调参记录或上一轮完整答案进入可访问记忆则可能泄露结果。冻结知识版本，独立会话运行，对照启用和禁用历史记忆时的表现。测试跨轮记忆时应预置规定的历史，并隔离其他测试产生的内容。",
+  "complexity": "输入首行是类别数 K、已暴露题组数 M、候选行数 N。依次给 K 个互异类别和所需最少题组数、M 个已暴露组名、N 行组名、类别、两位标注员的答案标签。名称和标签为短词，类别来自清单，数量为非负 int。先按组去重，再排除已暴露组。其余组若类别不一致或标签不能全部达成一致，交给复核。期望时间 O(K + M + N)，额外空间 O(K + M + N)。",
+  "boundary": "首行输出独立组数、重复行数、暴露组数和待复核组数，随后按类别输入顺序输出可用组数和缺口。示例中的最低数量用于演示筛选，不代表正式评测的样本规模。程序依赖给定的分组与暴露清单，不能自行识别语义近似或保证标注正确。正式评测需保留依据和版本，复核分歧，比较同题新旧结果及分层差异。已用于调优的错例加入回归集，另保留未参与迭代的盲测样本并定期更新。",
+  "form": "解答要点",
+  "reference": "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "检查盲测集的题组独立性与分层覆盖",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Group {\n        final String kind, label;\n        boolean conflict;\n        Group(String kind, String label) {\n            this.kind = kind;\n            this.label = label;\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int k = in.nextInt(), m = in.nextInt(), n = in.nextInt();\n        Map<String, Integer> targets = new LinkedHashMap<>();\n        for (int i = 0; i < k; i++) targets.put(in.next(), in.nextInt());\n        Set<String> seen = new HashSet<>();\n        for (int i = 0; i < m; i++) seen.add(in.next());\n        Map<String, Group> groups = new LinkedHashMap<>();\n        for (int i = 0; i < n; i++) {\n            String id = in.next(), kind = in.next(), a = in.next(), b = in.next();\n            Group g = groups.computeIfAbsent(id, s -> new Group(kind, a));\n            if (!g.kind.equals(kind) || !g.label.equals(a) || !a.equals(b)) g.conflict = true;\n        }\n        int exposed = 0, review = 0;\n        Map<String, Integer> usable = new HashMap<>();\n        for (var entry : groups.entrySet()) {\n            Group g = entry.getValue();\n            if (seen.contains(entry.getKey())) exposed++;\n            else if (g.conflict) review++;\n            else usable.merge(g.kind, 1, Integer::sum);\n        }\n        System.out.println(\"groups \" + groups.size() + \" repeats \" + (n - groups.size())\n            + \" exposed \" + exposed + \" review \" + review);\n        for (var entry : targets.entrySet()) {\n            String kind = entry.getKey();\n            int have = usable.getOrDefault(kind, 0);\n            int need = Math.max(0, entry.getValue() - have);\n            System.out.println(kind + \" \" + have + \" \" + need);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "先约定最低覆盖",
+          "text": "直接查询至少 2 组，追问和资料不足各至少 1 组。覆盖要求在看结果前固定。",
+          "picture": {
+            "caption": "先约定最低覆盖",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "lookup",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "follow",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "absent",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "登记已暴露题组",
+          "text": "组 b 的完整解答曾被开发流程使用，先登记到排除清单中。",
+          "picture": {
+            "caption": "登记已暴露题组",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "已暴露",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "合并相同改写组",
+          "text": "前两条记录都是组 a，类别和标签都相同。它们可以测试两种问法，但只提供一组独立覆盖。",
+          "picture": {
+            "caption": "合并相同改写组",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "记录",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "题组",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "发现标注员分歧",
+          "text": "组 c 的两个标签分别为 NO 和 YES。先保留冲突标记，不靠任选一位标注员消除分歧。",
+          "picture": {
+            "caption": "发现标注员分歧",
+            "cards": [
+              {
+                "value": "NO",
+                "detail": "甲",
+                "active": true
+              },
+              {
+                "value": "YES",
+                "detail": "乙",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查同组类别",
+          "text": "组 d 先被归到直接查询，稍后又被归到追问。即使标签相同，也要确认分组是否合理。",
+          "picture": {
+            "caption": "检查同组类别",
+            "cards": [
+              {
+                "value": "lookup",
+                "detail": "首次",
+                "active": true
+              },
+              {
+                "value": "follow",
+                "detail": "再次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "延后计入覆盖",
+          "text": "所有记录核对完成后才统计。组 a 的两条记录完全一致且未暴露，直接查询的可用组数加一。",
+          "picture": {
+            "caption": "延后计入覆盖",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "直接查询",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "去掉暴露组",
+          "text": "组 b 的标注一致，却已出现在排除清单中。把它单独计数，不让它抬高盲测覆盖。",
+          "picture": {
+            "caption": "去掉暴露组",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "暴露组",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "汇总需要讨论的题组",
+          "text": "组 c 标签不一致，组 d 分类不一致，共两组需要复核。组 e 和 f 通过检查。",
+          "picture": {
+            "caption": "汇总需要讨论的题组",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "待复核",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "按题组核账",
+          "text": "八条候选包含六个题组，因此多出的行有两条。六组恰好分成一组暴露、两组待复核和三组可用。",
+          "picture": {
+            "caption": "按题组核账",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "行数",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "组数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "额外行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "逐类核对",
+          "text": "组 a、e、f 分别贡献直接查询、追问与资料不足各一组。整体可用三组，仍需查看各类别的目标。",
+          "picture": {
+            "caption": "逐类核对",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "直接查询",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "追问",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "资料不足",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "找到具体缺口",
+          "text": "直接查询至少需要两组，目前只有组 a，缺一组。其他类别达到最低目标。",
+          "picture": {
+            "caption": "找到具体缺口",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "目标",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "缺口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "决定怎样补样",
+          "text": "下一步补一组独立的直接查询题。只改写组 a 的措辞不会增加这里的独立题组数。",
+          "picture": {
+            "caption": "决定怎样补样",
+            "cards": [
+              {
+                "value": "lookup",
+                "detail": "需补充",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "独立题组",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 1 8\nlookup 2\nfollow 1\nabsent 1\nb\na lookup YES YES\na lookup YES YES\nb follow YES YES\nc absent NO YES\nd lookup YES YES\ne follow YES YES\nd follow YES YES\nf absent NO NO\n",
+          "output": "groups 6 repeats 2 exposed 1 review 2\nlookup 1 1\nfollow 1 0\nabsent 1 0\n"
+        },
+        {
+          "input": "2 0 0\nknown 3\nunknown 0\n",
+          "output": "groups 0 repeats 0 exposed 0 review 0\nknown 0 3\nunknown 0 0\n"
+        },
+        {
+          "input": "1 1 2\nA 1\ng\ng A X Y\ng A X X\n",
+          "output": "groups 1 repeats 1 exposed 1 review 0\nA 0 1\n"
+        },
+        {
+          "input": "1 0 3\nB 1\nt B YES YES\nt B NO NO\nt B YES YES\n",
+          "output": "groups 1 repeats 2 exposed 0 review 1\nB 0 1\n"
+        },
+        {
+          "input": "1 1 2\nC 1\noutside\nu C YES YES\nv C YES YES\n",
+          "output": "groups 2 repeats 0 exposed 0 review 0\nC 2 0\n"
+        },
+        {
+          "input": "2 0 3\nz 1\na 2\ng a OK OK\nh z OK NO\nh z OK OK\n",
+          "output": "groups 2 repeats 1 exposed 0 review 1\nz 0 1\na 1 1\n"
+        }
+      ]
+    }
+  ]
+}

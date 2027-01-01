@@ -1,0 +1,176 @@
+{
+  "prompt": "输入初值和两个新整数。初始时 CommonJS 导出对象带 count，消费者同时保留整个对象并解构出数字。ES 模块导出可更新的 count 绑定。先对原导出对象就地修改，再把 module.exports 换成新对象，两步同时更新 ES 模块中的计数。每行输出解构值、旧对象的字段、当前导出对象的字段和 ES 导入绑定的值。",
+  "idea": "Node 的 CommonJS 通常用函数包装模块，让顶层局部变量留在模块内，require 取得当时的 module.exports。拿到的对象可以共享。将其中的数字属性解构到局部变量时，只读取当时的数字，之后属性变化不会自动重写该局部变量。",
+  "proof": "ES 模块有自己的模块作用域，按严格模式执行。静态 import 提供只读的实时绑定，导出方更新绑定后，导入方下次访问能看到新值。导入方不能给导入名字本身重新赋值，但这不等于冻结了其指向的对象。",
+  "complexity": "静态导入导出便于构建工具分析依赖和删除未使用导出。CommonJS 允许运行时决定 require 的目标，分析更困难，但并不能说任何 CommonJS 代码都无法优化。动态 import 也是按需加载的入口。",
+  "boundary": "Java 用对象和 IntSupplier 模拟读取行为，单线程、无循环依赖，假设修改发生在后续调用导出函数时。没有解析模块文件或运行 Node。示例针对典型用法，不把 CommonJS 一概描述成深拷贝。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/import",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.IntSupplier;\n\npublic class Main {\n    static class Box {\n        int count;\n        Box(int value) { count = value; }\n    }\n    static void print(int copy, Box saved, Box current, IntSupplier live) {\n        System.out.println(copy + \" \" + saved.count + \" \" + current.count + \" \" + live.getAsInt());\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int initial = in.nextInt();\n        Box exported = new Box(initial);\n        Box saved = exported;\n        int destructured = exported.count;\n        Box binding = new Box(initial);\n        IntSupplier imported = () -> binding.count;\n        int updated = in.nextInt();\n        exported.count = updated;\n        binding.count = updated;\n        print(destructured, saved, exported, imported);\n        int replacement = in.nextInt();\n        exported = new Box(replacement);\n        binding.count = replacement;\n        print(destructured, saved, exported, imported);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "保存原导出对象",
+          "text": "导出对象 O 的 count 初始为 1，消费者保存 O。",
+          "picture": {
+            "caption": "保存原导出对象",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "O",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "解构数字",
+          "text": "此时读到数字 1，局部变量独立保留它。",
+          "picture": {
+            "caption": "解构数字",
+            "cards": [
+              {
+                "value": "副本",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保留实时读取",
+          "text": "ES 模块一侧每次都通过同一绑定读取最新数字。",
+          "picture": {
+            "caption": "保留实时读取",
+            "cards": [
+              {
+                "value": "绑定",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "修改原对象",
+          "text": "将 O.count 改成 4，旧引用也能读到 4。",
+          "picture": {
+            "caption": "修改原对象",
+            "cards": [
+              {
+                "value": "旧对象",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "核对首行",
+          "text": "解构值仍是 1，其余三项都是 4。",
+          "picture": {
+            "caption": "核对首行",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "1 4 4 4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "换掉导出对象",
+          "text": "当前导出对象变成 P，值为 9，已保存的 O 不变。",
+          "picture": {
+            "caption": "换掉导出对象",
+            "cards": [
+              {
+                "value": "O",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "P",
+                "detail": "9",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "更新绑定",
+          "text": "导出方把实时绑定更新到 9。",
+          "picture": {
+            "caption": "更新绑定",
+            "cards": [
+              {
+                "value": "绑定",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "检查末行",
+          "text": "四种观察得到 1 4 9 9。",
+          "picture": {
+            "caption": "检查末行",
+            "cards": [
+              {
+                "value": "副本",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "旧对象",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "当前",
+                "detail": "9",
+                "active": false
+              },
+              {
+                "value": "绑定",
+                "detail": "9",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 4 9\n",
+          "output": "1 4 4 4\n1 4 9 9\n"
+        },
+        {
+          "input": "0 0 2\n",
+          "output": "0 0 0 0\n0 0 2 2\n"
+        },
+        {
+          "input": "7 3 3\n",
+          "output": "7 3 3 3\n7 3 3 3\n"
+        },
+        {
+          "input": "5 -1 0\n",
+          "output": "5 -1 -1 -1\n5 -1 0 0\n"
+        }
+      ]
+    }
+  ]
+}

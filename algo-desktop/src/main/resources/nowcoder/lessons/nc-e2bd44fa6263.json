@@ -1,0 +1,208 @@
+{
+  "prompt": "对同一批任务回放两个版本。输入 n、要求的最小净增成功数 G 和新版本的最大总耗时 L（毫秒）。随后每行「老版通过 新版通过 是否关键任务 新版耗时」，前三项为 0 或 1。统计修复数、退步数和新版未通过的关键任务数。仅在 n 为正、没有关键失败、修复数减退步数至少为 G 且总耗时不超过 L 时输出 SHIP，否则输出 HOLD。先输出三个计数，最后输出结论。",
+  "idea": "选稳定的任务样本和过去的失败案例，将关键动作、最终结果、禁止行为写成可检查的条件。冻结模型、工具响应和评测版本，先只替换技能。按同一题比较两版，分别看成功转失败与失败转成功，单独标记必须保证的任务，再检查成本。",
+  "proof": "两版均通过或均失败的样本不改变成功总数差。对于另外两类，每修复一个成功数加一，每退步一个减一。因此配对净增等于成功总数的变化。单独计算关键任务失败，可以发现总分提高但重要功能受损的情况。",
+  "complexity": "n 和 G 均在 0 到 10 万内，单项耗时在 0 到 10 亿内，L 在 0 到 10¹⁴ 内。时间 O(n)，额外空间 O(1)。总耗时可能超过 int，用 long 汇总。",
+  "boundary": "示例给出一条约定的离线发布门槛，阈值由业务确定。小样本或不稳定的评审需要重复测试和人工抽查，还应按场景看尾延迟、费用及遗漏风险。离线通过后再做小流量验证，准备回滚版本。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/evaluation-evaluators/rag-evaluators",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), target = in.nextInt();\n        long limit = in.nextLong(), cost = 0;\n        int fixed = 0, lost = 0, broken = 0;\n        for (int i = 0; i < n; i++) {\n            int old = in.nextInt(), now = in.nextInt(), important = in.nextInt();\n            cost += in.nextLong();\n            if (old < now) fixed++;\n            if (old > now) lost++;\n            if (important == 1 && now == 0) broken++;\n        }\n        boolean pass = n > 0 && broken == 0 && fixed - lost >= target && cost <= limit;\n        System.out.println(fixed + \" \" + lost + \" \" + broken + \" \" + (pass ? \"SHIP\" : \"HOLD\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "从相同样本开始",
+          "text": "比较四个任务，新版第一个耗时 20 毫秒。",
+          "picture": {
+            "caption": "从相同样本开始",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "累计耗时",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "找到修复",
+          "text": "任务 1 原先失败，现在通过。",
+          "picture": {
+            "caption": "找到修复",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "修复",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "退步",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "又一处改进",
+          "text": "任务 2 也由失败变成功。",
+          "picture": {
+            "caption": "又一处改进",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "修复",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "退步",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "留意反向变化",
+          "text": "任务 3 曾能完成，新版失败，退步数加一。",
+          "picture": {
+            "caption": "留意反向变化",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "修复",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "退步",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "单列关键任务",
+          "text": "任务 3 还是必须成功的任务，因此关键失败也加一。",
+          "picture": {
+            "caption": "单列关键任务",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "关键失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "完成最后一组",
+          "text": "第四项两版都成功，四项耗时合计 90 毫秒。",
+          "picture": {
+            "caption": "完成最后一组",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "耗时",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "净增",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检验所有条件",
+          "text": "净增和耗时都达标，但关键失败数必须为零。",
+          "picture": {
+            "caption": "检验所有条件",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "净增",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "耗时",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "关键失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "暂停发布",
+          "text": "先重放任务 3，定位退步原因后补入回归用例。",
+          "picture": {
+            "caption": "暂停发布",
+            "cards": [
+              {
+                "value": "HOLD",
+                "detail": "决定",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "复查任务",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 1 100\n0 1 0 20\n0 1 1 30\n1 0 1 20\n1 1 0 20\n",
+          "output": "2 1 1 HOLD\n"
+        },
+        {
+          "input": "0 0 0\n",
+          "output": "0 0 0 HOLD\n"
+        },
+        {
+          "input": "1 0 5\n0 0 1 5\n",
+          "output": "0 0 1 HOLD\n"
+        },
+        {
+          "input": "2 1 3\n0 1 0 1\n1 1 1 2\n",
+          "output": "1 0 0 SHIP\n"
+        },
+        {
+          "input": "2 1 1\n0 1 0 1\n1 0 0 0\n",
+          "output": "1 1 0 HOLD\n"
+        },
+        {
+          "input": "1 0 3\n1 1 1 4\n",
+          "output": "0 0 0 HOLD\n"
+        },
+        {
+          "input": "3 0 2999999999\n1 1 1 1000000000\n1 1 1 1000000000\n1 1 1 1000000000\n",
+          "output": "0 0 0 HOLD\n"
+        }
+      ]
+    }
+  ]
+}

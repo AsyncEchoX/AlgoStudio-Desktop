@@ -1,0 +1,293 @@
+{
+  "prompt": "按项统计文件中每个词出现多少次，按词的字典序输出。这里约定词是连续的 ASCII 字母、数字或下划线，忽略大小写。每个词单占一行，后跟空格和次数。没有词输出 EMPTY。若文件比内存大，怎样保证计数仍然准确？",
+  "idea": "逐字节切词，每个完整词累加一次。能放下不同词时，只保留计数表，最后对键排序。键也放不下时，按内存限制分批写出有序段，归并时累加连续出现的相同词。对每行一个元素的原始日志，可直接使用排序归并部分。",
+  "proof": "散列表中每个值等于扫描过的完整词的出现次数。分隔符与文件末尾都能提交最后一个词，重复分隔符不会新建空键。外排对相同的词使用相同的排序规则，它们会形成且只形成一段，段长即总次数。",
+  "complexity": "B 字节、U 个不同词、最长词长 L，哈希版平均计数时间 O(B)，输出前排序至多 O(U log(U+1) × L)，额外空间 O(U × (L+1) + L)。外部排序需要额外磁盘和归并 I/O，临时文件总量通常与输入规模同阶。",
+  "boundary": "限定普通 UTF-8 文本，不含 NUL 或终端控制字符。单个词要能装入内存，计数在 64 位有符号整数内。若采用外部排序，还要检查临时空间与归并的文件句柄上限。完整自然语言分词、变音字母和大小写折叠都需要先商定规范。",
+  "form": "解法",
+  "reference": "https://www.gnu.org/software/coreutils/manual/html_node/sort-invocation.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "流式计数",
+      "code": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        var in = new BufferedInputStream(System.in);\n        var count = new HashMap<String, Long>();\n        var token = new StringBuilder();\n        for (int c; ; ) {\n            c = in.read();\n            if ('A' <= c && c <= 'Z') c += 'a' - 'A';\n            if ('a' <= c && c <= 'z' || '0' <= c && c <= '9' || c == '_') {\n                token.append((char)c);\n            } else {\n                if (!token.isEmpty()) {\n                    count.merge(token.toString(), 1L, Long::sum);\n                    token.setLength(0);\n                }\n                if (c == -1) break;\n            }\n        }\n        if (count.isEmpty()) System.out.println(\"EMPTY\");\n        var keys = new ArrayList<>(count.keySet());\n        Collections.sort(keys);\n        var out = new PrintWriter(System.out);\n        for (String k : keys) out.println(k + \" \" + count.get(k));\n        out.flush();\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "从空表开始",
+          "text": "示例有两行英文和三个不同的词。统计时忽略大小写，记录每次出现。",
+          "picture": {
+            "caption": "从空表开始",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已有词",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "按字节读",
+          "text": "不把整个文件存进字符串。遇到分块边界也不能丢失尚未结束的词。",
+          "picture": {
+            "caption": "按字节读",
+            "cards": [
+              {
+                "value": "R",
+                "detail": "首字节",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已有词",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "先统一大小写",
+          "text": "大写 R 对应小写 r。这里只处理 ASCII 单词，其他字节作为分隔符。",
+          "picture": {
+            "caption": "先统一大小写",
+            "cards": [
+              {
+                "value": "R",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "r",
+                "detail": "归一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "拼成单词",
+          "text": "把连续的字母、数字和下划线保存在临时缓冲里。",
+          "picture": {
+            "caption": "拼成单词",
+            "cards": [
+              {
+                "value": "red",
+                "detail": "缓冲",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "首次计数",
+          "text": "遇到逗号，把 red 的计数从 0 改为 1。",
+          "picture": {
+            "caption": "首次计数",
+            "cards": [
+              {
+                "value": "red",
+                "detail": "1 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "清空缓冲",
+          "text": "多个分隔符之间不产生空词。",
+          "picture": {
+            "caption": "清空缓冲",
+            "cards": [
+              {
+                "value": "red",
+                "detail": "1 次",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "缓冲",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "读取第二个词",
+          "text": "Blue 变为 blue，表里现在有两个键。",
+          "picture": {
+            "caption": "读取第二个词",
+            "cards": [
+              {
+                "value": "red",
+                "detail": "1 次",
+                "active": false
+              },
+              {
+                "value": "blue",
+                "detail": "1 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "累加已经见过的词",
+          "text": "读到小写 red 时不新建条目。",
+          "picture": {
+            "caption": "累加已经见过的词",
+            "cards": [
+              {
+                "value": "red",
+                "detail": "2 次",
+                "active": true
+              },
+              {
+                "value": "blue",
+                "detail": "1 次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "继续跨行统计",
+          "text": "下一行先读 BLUE，再读 green，最后还有 red。每个词都只在结束时计一次。",
+          "picture": {
+            "caption": "继续跨行统计",
+            "cards": [
+              {
+                "value": "red",
+                "detail": "2 次",
+                "active": false
+              },
+              {
+                "value": "blue",
+                "detail": "2 次",
+                "active": false
+              },
+              {
+                "value": "green",
+                "detail": "1 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "处理最后一个词",
+          "text": "即使结尾没有换行也不能漏掉 red。文件结束时先提交尚在缓冲中的词，再退出。",
+          "picture": {
+            "caption": "处理最后一个词",
+            "cards": [
+              {
+                "value": "red",
+                "detail": "3 次",
+                "active": true
+              },
+              {
+                "value": "blue",
+                "detail": "2 次",
+                "active": false
+              },
+              {
+                "value": "green",
+                "detail": "1 次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "统一输出顺序",
+          "text": "哈希表没有约定输出顺序。对去重后的键按字典序排列，使每次运行都有确定的输出顺序。",
+          "picture": {
+            "caption": "统一输出顺序",
+            "cards": [
+              {
+                "value": "blue",
+                "detail": "2 次",
+                "active": true
+              },
+              {
+                "value": "green",
+                "detail": "1 次",
+                "active": true
+              },
+              {
+                "value": "red",
+                "detail": "3 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "输出全部统计",
+          "text": "如果仅输出最高频的前 K 项，还需要另做频次选择。",
+          "picture": {
+            "caption": "输出全部统计",
+            "cards": [
+              {
+                "value": "blue 2",
+                "detail": "第 1 行",
+                "active": true
+              },
+              {
+                "value": "green 1",
+                "detail": "第 2 行",
+                "active": false
+              },
+              {
+                "value": "red 3",
+                "detail": "第 3 行",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "Red, Blue red!\nBLUE green red\n",
+          "output": "blue 2\ngreen 1\nred 3\n"
+        },
+        {
+          "input": "",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "!!\n??\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "B b B\n",
+          "output": "b 3\n"
+        },
+        {
+          "input": "7 a_z _ a-z _\n",
+          "output": "7 1\n_ 2\na 1\na_z 1\nz 1\n"
+        },
+        {
+          "input": "Ab...aB\nx9/00\n",
+          "output": "00 1\nab 2\nx9 1\n"
+        },
+        {
+          "input": "ELSE中文ELSE\nok\n",
+          "output": "else 2\nok 1\n"
+        }
+      ]
+    }
+  ]
+}

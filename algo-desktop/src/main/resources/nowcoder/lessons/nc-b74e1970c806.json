@@ -1,0 +1,222 @@
+{
+  "prompt": "C++ 中变量名、常量名、加法结果和 std::move 的结果各属于哪一种值类别？输入一串字母。A 代表普通 int 变量 a，C 代表 const int 变量 c，P 代表内置加法 a+1，M 代表 std::move(a)，N 代表已经绑定的 int&& 变量名 r。",
+  "idea": "值类别描述的是表达式。左值和将亡值都能确定对象身份，合称泛左值。纯右值用于计算一个值或初始化结果对象。纯右值与将亡值合称右值，所以将亡值既有对象身份，也属于右值。",
+  "proof": "例子提供 int&、const int&、int&& 三个普通重载。可修改左值优先选择 int&，const 左值选择 const int&，这里非 const 的右值优先选择 int&&。直接写一个具名右值引用变量的名字时，表达式仍然是左值。",
+  "complexity": "程序逐项输出代号、基本类别、是否为泛左值、是否为右值，以及选中的重载。把 c 放在赋值号左边写入会出错，但它仍是左值。仅凭能否赋值不能完成分类。std::move 的结果仍指向原对象，转换本身没有执行资源转移。",
+  "boundary": "Java 没有 C++ 的这套值类别。程序给五个表达式标注基本类别和 const 信息，再根据分类关系计算归属与重载结果。只考虑此处的 int 表达式、内置加法与指定的三个重载，不模拟其他转换、用户定义运算符或模板推导。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/basic.lval",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    enum Kind { LVALUE, XVALUE, PRVALUE }\n    record Expr(Kind kind, boolean constant) {}\n\n    static Expr classify(char code) {\n        return switch (code) {\n            case 'A', 'N' -> new Expr(Kind.LVALUE, false);\n            case 'C' -> new Expr(Kind.LVALUE, true);\n            case 'P' -> new Expr(Kind.PRVALUE, false);\n            case 'M' -> new Expr(Kind.XVALUE, false);\n            default -> throw new IllegalArgumentException();\n        };\n    }\n\n    public static void main(String[] args) {\n        String input = new Scanner(System.in).next();\n        for (char code : input.toCharArray()) {\n            Expr expression = classify(code);\n            Kind k = expression.kind();\n            boolean glvalue = k != Kind.PRVALUE;\n            boolean rvalue = k != Kind.LVALUE;\n            String binding;\n            if (expression.constant()) binding = \"const&\";\n            else if (rvalue) binding = \"&&\";\n            else binding = \"&\";\n            System.out.printf(\"%c %s %b %b %s%n\", code, k, glvalue, rvalue, binding);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "建立同一套判定步骤",
+          "text": "输入 ACPMN。每一轮取一个表达式的标记，依次判断基本类别、两个集合的归属和绑定结果。",
+          "picture": {
+            "caption": "五个表达式",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "变量名",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "常量名",
+                "active": false
+              },
+              {
+                "value": "P",
+                "detail": "加法",
+                "active": false
+              },
+              {
+                "value": "M",
+                "detail": "转换",
+                "active": false
+              },
+              {
+                "value": "N",
+                "detail": "引用名",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "先看变量名 a",
+          "text": "表达式 a 指定现有对象，可修改，属于左值。此处尚未发生读取它的数值去参与加法的转换。",
+          "picture": {
+            "caption": "第一种基本类别",
+            "cards": [
+              {
+                "value": "LVALUE",
+                "detail": "左值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "计算泛左值",
+          "text": "泛左值包括左值和将亡值。A 对应左值，所以第三列是 true。",
+          "picture": {
+            "caption": "有对象身份",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "泛左值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "计算右值",
+          "text": "只有纯右值和将亡值属于右值。A 的第四列为 false。",
+          "picture": {
+            "caption": "另一个分类维度",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "右值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "选择普通左值引用",
+          "text": "a 可以绑定 int&。输出 A LVALUE true false &。",
+          "picture": {
+            "caption": "首项完整结论",
+            "cards": [
+              {
+                "value": "&",
+                "detail": "int 左值引用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "常量也有身份",
+          "text": "C 指定只读整数 c，仍是左值，但不能绑定 int&。在本组重载中匹配 const int&。",
+          "picture": {
+            "caption": "不能赋值仍可以是左值",
+            "cards": [
+              {
+                "value": "LVALUE",
+                "detail": "左值",
+                "active": false
+              },
+              {
+                "value": "const&",
+                "detail": "只读绑定",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "计算一个新值",
+          "text": "P 代表 a+1，内置整型加法产生纯右值。第三列为 false，第四列为 true。",
+          "picture": {
+            "caption": "计算得到的整数",
+            "cards": [
+              {
+                "value": "PRVALUE",
+                "detail": "纯右值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "右值重载更合适",
+          "text": "这组重载里 int&& 优先于 const int& 接收该非 const 右值。输出 P PRVALUE false true &&。",
+          "picture": {
+            "caption": "匹配右值",
+            "cards": [
+              {
+                "value": "&&",
+                "detail": "int 右值引用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "再看 std::move(a)",
+          "text": "M 代表将 a 转成将亡值。原对象的身份仍在，所以泛左值和右值两列同时为 true。",
+          "picture": {
+            "caption": "两种集合交叠",
+            "cards": [
+              {
+                "value": "XVALUE",
+                "detail": "将亡值",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "泛左值",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "右值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "具名引用再用一次",
+          "text": "N 代表表达式 r，虽然 r 声明为 int&&，直接使用它的名字仍是左值，末行 N LVALUE true false &。",
+          "picture": {
+            "caption": "声明类型与表达式类别分开",
+            "cards": [
+              {
+                "value": "int&&",
+                "detail": "声明类型",
+                "active": false
+              },
+              {
+                "value": "LVALUE",
+                "detail": "表达式类别",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ACPMN\n",
+          "output": "A LVALUE true false &\nC LVALUE true false const&\nP PRVALUE false true &&\nM XVALUE true true &&\nN LVALUE true false &\n"
+        },
+        {
+          "input": "MN\n",
+          "output": "M XVALUE true true &&\nN LVALUE true false &\n"
+        },
+        {
+          "input": "CP\n",
+          "output": "C LVALUE true false const&\nP PRVALUE false true &&\n"
+        }
+      ]
+    }
+  ]
+}

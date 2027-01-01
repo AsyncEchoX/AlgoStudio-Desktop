@@ -1,0 +1,276 @@
+{
+  "prompt": "一个异步导出接口受理请求后需要一段时间才能生成文件。自动化测试应该立刻判断成败、等待一段固定时间，还是持续查询？请核对受理响应和随后的一组离线状态快照，确认目标任务能否在期限内产出预期行数。",
+  "idea": "把用例数据、接口调用、响应解析、业务断言和失败报告分开。先校验 HTTP 状态、内容类型、必要字段与类型，再核对业务码、任务编号和数据归属。负向测试也应核对约定错误与没有新增任务等副作用。HTTP 202 表示请求已受理，最终处理仍可能失败。",
+  "proof": "把受理时刻设为零。依据异步完成时限、历史延迟和测试环境约定总预算，查询状态时使用单调时钟和有上限的等待间隔。只在明确可重试的中间状态继续查询，终态失败、格式不符或结果错误立即保留证据。每次查询也要限制耗时，避免累积超时。重复提交导出可能生成额外任务，等待时只读取原任务状态。",
+  "complexity": "输入先给目标编号、期望行数、期限毫秒数，再给 HTTP 状态、业务码、返回编号、快照数 N。快照按时刻非递减排列，每条含经过毫秒数、任务编号、状态和行数，只有 DONE 使用行数。用短字符串和非负 int。受理要求 202、ACCEPTED 与目标编号一致。只处理目标任务期限内的首个终态，读取最多 N 条，时间 O(N)，额外空间 O(1)。",
+  "boundary": "输出 REJECTED 表示受理契约不符，FAILED 表示任务失败，BAD_STATE 表示状态不合法，MISMATCH 表示行数有误，PASS 表示按时完成。后四项附上观测时刻。没有及时观察到终态输出 TIMEOUT，仅代表断言超时。Java 回放预制记录，不联网、不等待、不读取文件。真实测试还要核对文件内容和重复通知后产物的唯一性。",
+  "form": "解答要点",
+  "reference": "https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "为异步导出设计受理和完成断言",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        String wanted = in.next();\n        int expected = in.nextInt(), deadline = in.nextInt();\n        int http = in.nextInt();\n        String code = in.next(), returned = in.next();\n        int n = in.nextInt();\n        if (http != 202 || !code.equals(\"ACCEPTED\") || !returned.equals(wanted)) {\n            System.out.println(\"REJECTED\");\n            return;\n        }\n        for (int i = 0; i < n; i++) {\n            int time = in.nextInt();\n            String id = in.next(), state = in.next();\n            int rows = in.nextInt();\n            if (time > deadline) break;\n            if (!id.equals(wanted)) continue;\n            if (state.equals(\"PENDING\")) continue;\n            String result = switch (state) {\n                case \"DONE\" -> rows == expected ? \"PASS\" : \"MISMATCH\";\n                case \"FAILED\" -> \"FAILED\";\n                default -> \"BAD_STATE\";\n            };\n            System.out.println(result + \" \" + time);\n            return;\n        }\n        System.out.println(\"TIMEOUT\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "确定等待上限",
+          "text": "目标是任务 A 在受理后 500 毫秒内生成 12 行记录。这个时限来自样例的约定。",
+          "picture": {
+            "caption": "确定等待上限",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "目标",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "行数",
+                "active": false
+              },
+              {
+                "value": "500",
+                "detail": "截止毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "先核对受理响应",
+          "text": "HTTP 202、业务码 ACCEPTED、编号 A 都符合。测试现在可以继续检查异步结果。",
+          "picture": {
+            "caption": "先核对受理响应",
+            "cards": [
+              {
+                "value": "202",
+                "detail": "已受理",
+                "active": true
+              },
+              {
+                "value": "ACCEPTED",
+                "detail": "业务码",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "返回编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "读取第一条状态",
+          "text": "经过 40 毫秒，任务 A 尚在处理。该记录的行数占位为 0，不能用它断定最终行数。",
+          "picture": {
+            "caption": "读取第一条状态",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "毫秒",
+                "active": false
+              },
+              {
+                "value": "PENDING",
+                "detail": "进行中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "只对中间状态继续查询",
+          "text": "看到 PENDING 后继续读取下一条。真实框架会安排下一次只读查询，同时扣除已经消耗的时间。",
+          "picture": {
+            "caption": "只对中间状态继续查询",
+            "cards": [
+              {
+                "value": "460",
+                "detail": "剩余毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "防止其他任务误报通过",
+          "text": "任务 B 在 100 毫秒时已经完成，行数恰好相同。编号不同，不能拿它给 A 作证。",
+          "picture": {
+            "caption": "防止其他任务误报通过",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "期望",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "忽略",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "再遇到中间状态",
+          "text": "任务 A 在 300 毫秒处仍未完成，当前还剩 200 毫秒。不能每查一次就重新计算一个完整等待期。",
+          "picture": {
+            "caption": "再遇到中间状态",
+            "cards": [
+              {
+                "value": "300",
+                "detail": "已用",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "判断截止边界",
+          "text": "第四条记录恰好在 500 毫秒出现，约定包含这个时刻。再晚 1 毫秒则要退出循环。",
+          "picture": {
+            "caption": "判断截止边界",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "观测时刻",
+                "active": true
+              },
+              {
+                "value": "500",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "识别终态",
+          "text": "A 的状态变成 DONE，接下来验证数据。若状态为 FAILED，就直接报告任务失败并保留观测时刻。",
+          "picture": {
+            "caption": "识别终态",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "编号",
+                "active": false
+              },
+              {
+                "value": "DONE",
+                "detail": "已完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "校验业务结果",
+          "text": "最终导出的 12 行和用例预期一致。如果行数不符，即使任务显示完成，断言也会报错。",
+          "picture": {
+            "caption": "校验业务结果",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "预期",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "观测",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "输出判定依据",
+          "text": "报告同时记录 PASS 和实际观测到完成的时刻。这个时刻可能略晚于服务端完成时间。",
+          "picture": {
+            "caption": "输出判定依据",
+            "cards": [
+              {
+                "value": "PASS",
+                "detail": "结论",
+                "active": true
+              },
+              {
+                "value": "500",
+                "detail": "观测毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "结束本次等待",
+          "text": "已有终态证据，立即返回。后续的状态一致性和重复通知可另开测试，不覆盖本次判断。",
+          "picture": {
+            "caption": "结束本次等待",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已确认终态数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A 12 500\n202 ACCEPTED A 4\n40 A PENDING 0\n100 B DONE 12\n300 A PENDING 0\n500 A DONE 12\n",
+          "output": "PASS 500\n"
+        },
+        {
+          "input": "A 3 500\n202 ACCEPTED A 2\n100 A PENDING 0\n501 A DONE 3\n",
+          "output": "TIMEOUT\n"
+        },
+        {
+          "input": "X 1 0\n202 ACCEPTED X 1\n0 X DONE 2\n",
+          "output": "MISMATCH 0\n"
+        },
+        {
+          "input": "B 0 10\n202 ACCEPTED B 2\n1 B FAILED 0\n2 B DONE 0\n",
+          "output": "FAILED 1\n"
+        },
+        {
+          "input": "Y 5 50\n202 ACCEPTED Z 1\n1 Y DONE 5\n",
+          "output": "REJECTED\n"
+        },
+        {
+          "input": "Z 2 5\n202 DENIED Z 0\n",
+          "output": "REJECTED\n"
+        },
+        {
+          "input": "Z 0 1\n200 ACCEPTED Z 0\n",
+          "output": "REJECTED\n"
+        },
+        {
+          "input": "T 0 10\n202 ACCEPTED T 0\n",
+          "output": "TIMEOUT\n"
+        },
+        {
+          "input": "Q 8 30\n202 ACCEPTED Q 1\n15 Q UNKNOWN 0\n",
+          "output": "BAD_STATE 15\n"
+        }
+      ]
+    }
+  ]
+}

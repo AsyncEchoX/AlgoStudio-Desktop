@@ -1,0 +1,209 @@
+{
+  "prompt": "一个知识库要为模型准备检索片段，如何控制大小又不拆散短段落？输入令牌上限 L 和段落数 n，之后每行是章节编号与该段长度。L 与段长是 1 到 10⁹ 的整数，n 不超过 10 万。每块不能跨章节。超长段单独处理，按 L 拆成若干块，尾块也不与后段合并。输出每块在全文中的左闭右开令牌区间及章节号。空文档输出 EMPTY。",
+  "idea": "先解析标题、表格、段落，保存章节、页码、文档版本和偏移。示例使用已计算好的长度。一个普通段到达时，如果与未提交内容不在同一节或会超长，则先结束上一块。超长段在清空上一块之后分段发出。其他段尽量顺序装进当前块。最后发出尾块。",
+  "proof": "每次输出从已覆盖前缀的末端开始，因此所有区间首尾相接，没有遗漏或重复。普通段按顺序加入时只在必要处切断，满足上限且不跨节。任何把同节普通段切得更早的方案，都不能让第一块包含更多完整段。",
+  "complexity": "若最终有 b 块，时间 O(n+b)，流式处理除输入输出外 O(1) 空间。示例约定 b 不超过 10 万。偏移累加用 long，空文档不产生零长度块。",
+  "boundary": "真正的模型按令牌计费，标题前缀等也要计入预算。表格可重复列名，代码按定义边界切分。需要重叠时要限制步长、保留原文范围并在检索后去重。用同一评测集比较证据召回、延迟和占用，不能只看产生的块数。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-chunk-documents",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static void emit(long first, long after, int section) {\n        System.out.println(first + \" \" + after + \" \" + section);\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        long limit = in.nextLong();\n        int n = in.nextInt();\n        long left = 0, end = 0;\n        int chapter = 0;\n        for (int i = 0; i < n; i++) {\n            int next = in.nextInt();\n            long size = in.nextLong();\n            if (left < end && (next != chapter || end - left + size > limit)) {\n                emit(left, end, chapter);\n                left = end;\n            }\n            chapter = next;\n            if (size > limit) {\n                long stop = end + size;\n                while (end < stop) {\n                    end = Math.min(stop, end + limit);\n                    emit(left, end, chapter);\n                    left = end;\n                }\n            } else {\n                end += size;\n            }\n        }\n        if (left < end) emit(left, end, chapter);\n        if (n == 0) System.out.println(\"EMPTY\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "取第一段",
+          "text": "每块上限为 6，第一节的两段长度分别是 2 和 3。",
+          "picture": {
+            "caption": "取第一段",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "上限",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "段 1",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "段 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "保持段落完整",
+          "text": "合并后只有 5 个令牌，继续等待。",
+          "picture": {
+            "caption": "保持段落完整",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "终点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查是否换节",
+          "text": "下一段属于第 2 节，不能借用上一节剩余的一个位置。",
+          "picture": {
+            "caption": "检查是否换节",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前节",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "提交第 1 节",
+          "text": "输出 [0,5) 和章节号 1，下一块从 5 开始。",
+          "picture": {
+            "caption": "提交第 1 节",
+            "cards": [
+              {
+                "value": "0…5",
+                "detail": "区间",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "章节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "识别超长段",
+          "text": "第 2 节的第一段有 8 个令牌，结束偏移为 13。",
+          "picture": {
+            "caption": "识别超长段",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "长度",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "段尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "拆出满块",
+          "text": "先输出 [5,11)，刚好装满 6 个令牌。",
+          "picture": {
+            "caption": "拆出满块",
+            "cards": [
+              {
+                "value": "5…11",
+                "detail": "区间",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "待处理",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "保留独立尾块",
+          "text": "余下两个令牌形成 [11,13)。",
+          "picture": {
+            "caption": "保留独立尾块",
+            "cards": [
+              {
+                "value": "11…13",
+                "detail": "区间",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "输出最后一段",
+          "text": "第 2 节还剩长度为 4 的一段，区间 [13,17)。",
+          "picture": {
+            "caption": "输出最后一段",
+            "cards": [
+              {
+                "value": "13…17",
+                "detail": "区间",
+                "active": true
+              },
+              {
+                "value": "17",
+                "detail": "覆盖令牌数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 4\n1 2\n1 3\n2 8\n2 4\n",
+          "output": "0 5 1\n5 11 2\n11 13 2\n13 17 2\n"
+        },
+        {
+          "input": "5 0\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "5 3\n4 2\n4 3\n4 1\n",
+          "output": "0 5 4\n5 6 4\n"
+        },
+        {
+          "input": "2 1\n0 6\n",
+          "output": "0 2 0\n2 4 0\n4 6 0\n"
+        },
+        {
+          "input": "5 2\n4 1\n5 1\n",
+          "output": "0 1 4\n1 2 5\n"
+        },
+        {
+          "input": "1000000000 3\n1 1000000000\n1 1000000000\n1 1000000000\n",
+          "output": "0 1000000000 1\n1000000000 2000000000 1\n2000000000 3000000000 1\n"
+        }
+      ]
+    }
+  ]
+}

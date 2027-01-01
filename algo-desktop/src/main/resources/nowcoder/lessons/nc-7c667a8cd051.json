@@ -1,0 +1,226 @@
+{
+  "prompt": "短视频被大量用户反复点赞和取消，怎样既查得出“我点过吗”，又能给直播间展示总数？消息有重试和乱序，如果允许连点累计，设计要改哪里？",
+  "idea": "先约定每人对同一对象至多贡献一赞。接口提交目标状态，服务端对每个用户与对象的组合分配递增版本。关系表以对象和用户为联合主键，保存状态、版本及时间，另建用户维度的查询索引。前端可先显示预期状态，再按确认结果校正。",
+  "proof": "消费时只接收更新的版本，按新状态减旧状态得出增量。把关系和分桶计数放在同一分片事务里，或在同一事务中写出可去重的变更事件。按用户散列分桶，合并热点计数后周期性推送带版本的总数，后台按关系表校准。总数可以稍有延迟，查自己则读最新关系。",
+  "complexity": "输入多组“用户编号 版本 目标状态”，状态只取 0 或 1，版本从 1 开始。单对象模拟把用户分入两个桶，输出本次结果、两个桶和总数。关系读写平均 O(1)，B 个桶汇总 O(B)，保存 U 个关系及桶用 O(U + B) 空间。",
+  "boundary": "取消时仍需保留版本，否则旧点赞消息可能恢复已取消的关系。示例串行演示分桶，不含网络推送。如果直播间允许连点，每次有效点击或批次都要有唯一事件号，按事件去重后累加，不能再按用户去重。",
+  "form": "解答要点",
+  "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record State(long version, int liked) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var relation = new HashMap<Integer, State>();\n        long[] counts = new long[2];\n        while (in.hasNextInt()) {\n            int user = in.nextInt();\n            long version = in.nextLong();\n            int desired = in.nextInt();\n            State old = relation.getOrDefault(user, new State(0, 0));\n            String result;\n            if (version <= old.version()) {\n                result = \"STALE\";\n            } else {\n                int bucket = Math.floorMod(user, counts.length);\n                int delta = desired - old.liked();\n                counts[bucket] += delta;\n                relation.put(user, new State(version, desired));\n                result = delta == 0 ? \"SAME\" : delta > 0 ? \"PLUS\" : \"MINUS\";\n            }\n            long total = counts[0] + counts[1];\n            System.out.println(result + \" \" + counts[0] + \" \" + counts[1] + \" \" + total);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "初次查询用户 7",
+          "text": "第一条事件为 7 1 1。还没有存储关系，默认版本为零、未点赞。",
+          "picture": {
+            "caption": "初次查询用户 7",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "用户",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "旧版本",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "旧状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "将计数压力分散",
+          "text": "7 对 2 取余为 1。同一个用户的后续操作仍然落到相同的桶。",
+          "picture": {
+            "caption": "将计数压力分散",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "偶数桶",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "奇数桶",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "只计算状态变化",
+          "text": "目标 1 减旧状态 0 得到 +1。可以直接从结果看出这次操作对总数的影响。",
+          "picture": {
+            "caption": "只计算状态变化",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "旧状态",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "目标",
+                "active": false
+              },
+              {
+                "value": "+1",
+                "detail": "增量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "只更新对应桶",
+          "text": "奇数桶变为 1，偶数桶保持 0。随后记录用户 7 的版本及点赞状态。",
+          "picture": {
+            "caption": "只更新对应桶",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "偶数桶",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "奇数桶",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "同一条消息重发",
+          "text": "用户 7 的版本 1 已处理，不能再加一。之后用户 8 点赞，偶数桶也变成 1。",
+          "picture": {
+            "caption": "同一条消息重发",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已处理版本",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "重发版本",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "本次增量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "用户 7 先收到取消",
+          "text": "版本 3 的目标为 0，奇数桶减一并保留取消记录。之后到达的版本 2 会被拒绝。",
+          "picture": {
+            "caption": "用户 7 先收到取消",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "最新版本",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "用户 7",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "总赞数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "用户 8 再次设为已赞",
+          "text": "用户 8 的版本 2 更新了版本号，但状态仍为 1，增量为零。",
+          "picture": {
+            "caption": "用户 8 再次设为已赞",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧状态",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新状态",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "增量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "汇总两个分桶",
+          "text": "最终只有用户 8 仍点赞，两个桶的和与真实关系数一致。",
+          "picture": {
+            "caption": "汇总两个分桶",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "偶数桶",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "奇数桶",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "总赞数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 1 1  7 1 1  8 1 1  7 3 0  7 2 1  8 2 1\n",
+          "output": "PLUS 0 1 1\nSTALE 0 1 1\nPLUS 1 1 2\nMINUS 1 0 1\nSTALE 1 0 1\nSAME 1 0 1\n"
+        },
+        {
+          "input": "2 2 0  2 1 1  2 3 1  2 4 0\n",
+          "output": "SAME 0 0 0\nSTALE 0 0 0\nPLUS 1 0 1\nMINUS 0 0 0\n"
+        },
+        {
+          "input": "1 1 1  3 1 1  1 2 0  3 2 0\n",
+          "output": "PLUS 0 1 1\nPLUS 0 2 2\nMINUS 0 1 1\nMINUS 0 0 0\n"
+        },
+        {
+          "input": "0 1 0  0 2 0\n",
+          "output": "SAME 0 0 0\nSAME 0 0 0\n"
+        }
+      ]
+    }
+  ]
+}

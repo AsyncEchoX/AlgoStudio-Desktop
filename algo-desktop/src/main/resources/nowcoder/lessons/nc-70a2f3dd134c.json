@@ -1,0 +1,146 @@
+{
+  "prompt": "输入父盒子的上外边距 p、首个普通流子盒子的上外边距 c，以及子盒子内容高 h。对比普通块和设置 display: flow-root 的父盒子，分别输出父盒子顶部坐标、子盒子顶部坐标和父盒子的内容区高度。父子均无边框、内边距或下外边距。",
+  "idea": "BFC 是块级格式化上下文，约束内部块盒与浮动的排布。普通块首个普通流子盒子的上外边距，如果与父盒子上外边距相邻且满足折叠条件，会和父外边距合并。本题两者都非负，所以折叠值为两者的较大值。",
+  "proof": "让父盒子形成新的 BFC，内部子盒子外边距不再跨这条边界与父外边距折叠。父盒子顶部只由 p 决定，子盒子顶部再加 c。父盒子高度自动计算时就包含内部留下的 c。",
+  "complexity": "新的 BFC 还可以包含内部浮动，避免自身边框盒与同一外部排版环境中的浮动重叠。flow-root 适合直接表达建立独立排版上下文。使用 overflow: hidden 也能触发，但会带来裁剪风险。建立 BFC 不会禁止内部所有相邻兄弟的外边距折叠。",
+  "boundary": "Java 只模拟正向水平书写模式下给定的父子上外边距。外层已阻止继续向祖先折叠，没有前置内容、清除浮动或其他限高，父高度为 auto。p、c 为非负整数，h 为正数，各值不超过一百万。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_display/Block_formatting_context",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int p = in.nextInt(), c = in.nextInt(), h = in.nextInt();\n        for (boolean flowRoot : new boolean[]{false, true}) {\n            int outside = flowRoot ? p : Math.max(p, c);\n            int inside = flowRoot ? c : 0;\n            int parentTop = outside;\n            int childTop = parentTop + inside;\n            int parentHeight = inside + h;\n            System.out.println(parentTop + \" \" + childTop + \" \" + parentHeight);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "还原盒子",
+          "text": "父外边距 12，子外边距 30，子内容高 80。",
+          "picture": {
+            "caption": "还原盒子",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "12",
+                "active": true
+              },
+              {
+                "value": "子",
+                "detail": "30",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "普通块折叠",
+          "text": "较大的 30 成为外部留白，父盒子顶部来到 30。",
+          "picture": {
+            "caption": "普通块折叠",
+            "cards": [
+              {
+                "value": "父顶",
+                "detail": "30",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "检查内部留白",
+          "text": "子上外边距已折叠到外侧，不再额外占内部空间。",
+          "picture": {
+            "caption": "检查内部留白",
+            "cards": [
+              {
+                "value": "内部",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "核对第一行",
+          "text": "子盒子也从 30 开始，父高度只有 80。",
+          "picture": {
+            "caption": "核对第一行",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "30 30 80",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "新建 BFC",
+          "text": "父盒子回到自己的起点 12，内部留下子外边距 30。",
+          "picture": {
+            "caption": "新建 BFC",
+            "cards": [
+              {
+                "value": "父顶",
+                "detail": "12",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "加入内部空间",
+          "text": "子顶部到 42，父高度变成 30 加 80。",
+          "picture": {
+            "caption": "加入内部空间",
+            "cards": [
+              {
+                "value": "高度",
+                "detail": "110",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "对照两行",
+          "text": "第二行是 12 42 110，两个顶部已不重合。",
+          "picture": {
+            "caption": "对照两行",
+            "cards": [
+              {
+                "value": "子顶",
+                "detail": "42",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "12 30 80\n",
+          "output": "30 30 80\n12 42 110\n"
+        },
+        {
+          "input": "40 10 50\n",
+          "output": "40 40 50\n40 50 60\n"
+        },
+        {
+          "input": "0 20 10\n",
+          "output": "20 20 10\n0 20 30\n"
+        },
+        {
+          "input": "5 0 80\n",
+          "output": "5 5 80\n5 5 80\n"
+        }
+      ]
+    }
+  ]
+}

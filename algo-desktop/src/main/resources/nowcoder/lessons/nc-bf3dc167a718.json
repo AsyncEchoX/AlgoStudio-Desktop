@@ -1,0 +1,254 @@
+{
+  "prompt": "一个工程分成多个模块，单元测试和接口测试会反复执行相同代码。怎样算整体代码行覆盖率？行、分支和方法覆盖率的分母各是什么？请合并同一构建的多轮命中记录，去掉重复计数。",
+  "idea": "以 Java 的 JaCoCo 为例，在受控测试环境采集执行数据，配合同一构建的 class 文件生成报告。要定位到代码行，编译时需保留行号等调试信息。行覆盖的分母是有可执行指令的源代码行，任一对应指令执行过就可算作该行已命中。注释、空白和无可执行指令的行不应放进分母。一行中还有未执行的指令时，报告可显示部分覆盖。",
+  "proof": "分支覆盖关注 if 与 switch 等判断的各个分支，JaCoCo 不把异常处理本身算作这个计数器的分支。方法覆盖关注有指令的方法是否至少执行过一条指令，构造器等也可能在内。多个方法可能共享同一源代码行，按方法相加会重复计数。汇总模块时先统一排除规则，再对独立覆盖点去重计数，不能直接平均各模块百分比。",
+  "complexity": "首行给覆盖清单行数 M、命中记录数 N。接下来先给 M 行清单再给 N 行命中。每条是类别 LINE、BRANCH 或 METHOD、模块、模块内标识。标识分别指文件与行号、判定与出口、类与方法签名，均为短词。三项共同确定一个覆盖点。只计清单内的不同命中，清单外记录按行数单独输出 outside。U 个不同覆盖点下，期望时间 O(M + N)，额外空间 O(U)。",
+  "boundary": "各类输出命中数与总数、两位小数的百分比，分母为零时显示 NA。Java 只合并合成的清单和记录，不执行插桩、不解析真实 JaCoCo 文件。生产统计若发现清单外记录，应检查模块、版本和构建标识，核实后再发布报告。代码执行过并不代表检查过业务结果，还应查看失败断言和未覆盖的高风险路径。",
+  "form": "解答要点",
+  "reference": "https://www.jacoco.org/jacoco/trunk/doc/counters.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "合并多模块的行、分支和方法命中数据",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Point(String kind, String module, String key) {}\n    static Point read(Scanner in) {\n        return new Point(in.next(), in.next(), in.next());\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int m = in.nextInt(), n = in.nextInt();\n        Set<Point> scope = new HashSet<>(), hit = new HashSet<>();\n        for (int i = 0; i < m; i++) scope.add(read(in));\n        int outside = 0;\n        for (int i = 0; i < n; i++) {\n            Point p = read(in);\n            if (!scope.contains(p)) outside++;\n            else hit.add(p);\n        }\n        for (String kind : List.of(\"LINE\", \"BRANCH\", \"METHOD\")) {\n            long all = scope.stream().filter(p -> p.kind().equals(kind)).count();\n            long done = hit.stream().filter(p -> p.kind().equals(kind)).count();\n            String percent = all == 0 ? \"NA\"\n                : String.format(Locale.ROOT, \"%.2f%%\", 100.0 * done / all);\n            System.out.println(kind + \" \" + done + \"/\" + all + \" \" + percent);\n        }\n        System.out.println(\"outside \" + outside);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "先确定分母的来源",
+          "text": "样例给出 8 条清单和 7 次命中。命中记录可能重复，也可能来自错误的构建，不能直接把 7 除以 8。",
+          "picture": {
+            "caption": "先确定分母的来源",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "清单记录",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "命中记录",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "清理重复的源代码行",
+          "text": "清单中的模块 A、文件 Foo 第 8 行出现两次。放入集合后只贡献一个行覆盖点。",
+          "picture": {
+            "caption": "清理重复的源代码行",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "去重后行数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "区分模块与类别",
+          "text": "两个模块都包含 Foo 的第 8 行。因为模块不同，所以这两行应分开计入分母。",
+          "picture": {
+            "caption": "区分模块与类别",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "Foo.8",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "Foo.8",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "合并重复命中",
+          "text": "前两次记录都命中 A 的第 8 行，第二次插入集合不会改变计数。B 的第 8 行再贡献一次命中。",
+          "picture": {
+            "caption": "合并重复命中",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "不同的已命中行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "标记清单外记录",
+          "text": "模块 C 的第 8 行没有出现在当前清单。将这条记录单独统计，既不增加分子也不修改分母。",
+          "picture": {
+            "caption": "标记清单外记录",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "清单外记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "计算代码行总数",
+          "text": "模块 A 有第 8、9 行，模块 B 有第 8 行，共三行可执行代码。",
+          "picture": {
+            "caption": "计算代码行总数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "模块 A",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "模块 B",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "总数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "取已命中的独立行",
+          "text": "A 命中一行，B 也命中一行。两个模块共命中两行。",
+          "picture": {
+            "caption": "取已命中的独立行",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已命中",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "未命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "正确合并模块结果",
+          "text": "A 为 50%，B 为 100%，整体是 2 除以 3，约为 66.67%。直接平均为 75% 会偏高。",
+          "picture": {
+            "caption": "正确合并模块结果",
+            "cards": [
+              {
+                "value": "50%",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "100%",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "66.67%",
+                "detail": "整体",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "再看分支",
+          "text": "A 的一个条件有 yes 和 no 两个出口，只执行过 yes。即使条件所在行命中，仍然只覆盖一半分支。",
+          "picture": {
+            "caption": "再看分支",
+            "cards": [
+              {
+                "value": "1/2",
+                "detail": "分支",
+                "active": true
+              },
+              {
+                "value": "50.00%",
+                "detail": "比例",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "对照方法总数",
+          "text": "A 和 B 各有一个待测方法，两者均已执行。即使所有方法都被调用，仍可能有未运行的行或分支。",
+          "picture": {
+            "caption": "对照方法总数",
+            "cards": [
+              {
+                "value": "2/2",
+                "detail": "方法",
+                "active": true
+              },
+              {
+                "value": "100.00%",
+                "detail": "比例",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "标出统计异常",
+          "text": "最后一行列出一条清单外记录。正式出报告前应核对是不是混入了不同构建的结果。",
+          "picture": {
+            "caption": "标出统计异常",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "待核对",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 7\nLINE A Foo.8\nLINE A Foo.8\nLINE A Foo.9\nLINE B Foo.8\nBRANCH A if1.yes\nBRANCH A if1.no\nMETHOD A Foo.add\nMETHOD B Foo.add\nLINE A Foo.8\nLINE A Foo.8\nLINE B Foo.8\nBRANCH A if1.yes\nMETHOD A Foo.add\nMETHOD B Foo.add\nLINE C Foo.8\n",
+          "output": "LINE 2/3 66.67%\nBRANCH 1/2 50.00%\nMETHOD 2/2 100.00%\noutside 1\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "LINE 0/0 NA\nBRANCH 0/0 NA\nMETHOD 0/0 NA\noutside 0\n"
+        },
+        {
+          "input": "2 3\nLINE A x\nLINE A x\nLINE B x\nLINE B x\nLINE A x\n",
+          "output": "LINE 1/1 100.00%\nBRANCH 0/0 NA\nMETHOD 0/0 NA\noutside 2\n"
+        },
+        {
+          "input": "3 0\nLINE A a\nBRANCH A a\nMETHOD A a\n",
+          "output": "LINE 0/1 0.00%\nBRANCH 0/1 0.00%\nMETHOD 0/1 0.00%\noutside 0\n"
+        },
+        {
+          "input": "3 3\nLINE X L1\nLINE Y L1\nMETHOD X f\nLINE Y L1\nMETHOD X f\nMETHOD X f\n",
+          "output": "LINE 1/2 50.00%\nBRANCH 0/0 NA\nMETHOD 1/1 100.00%\noutside 0\n"
+        },
+        {
+          "input": "4 3\nBRANCH A X1\nBRANCH A X2\nBRANCH A X3\nBRANCH A X4\nBRANCH A X2\nBRANCH A X3\nBRANCH A X4\n",
+          "output": "LINE 0/0 NA\nBRANCH 3/4 75.00%\nMETHOD 0/0 NA\noutside 0\n"
+        }
+      ]
+    }
+  ]
+}

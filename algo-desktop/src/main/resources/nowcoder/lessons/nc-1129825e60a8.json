@@ -1,0 +1,328 @@
+{
+  "prompt": "工具库导出了多个函数，应用只用其中一个。打包后能直接把其他函数和它们所在的文件全部删掉吗？给出导出之间的依赖和必须执行的初始化逻辑，求哪些代码可以安全地从练习模型中移除。",
+  "idea": "Tree shaking 利用可证明的依赖关系消除无用代码。ES 模块的静态 import 和 export 便于在构建时解析绑定。保留 ES 模块语法直到打包阶段，检查 Webpack 的 usedExports 标记、sideEffects 声明以及生产压缩器能否删掉无用语句。仅负责注册组件、加载样式或安装补丁的文件也可能必须执行。把整个包误标为无副作用会破坏这些行为。",
+  "proof": "解析成语法树能看到调用形式，却未必能确定运行时的值。例如根据用户输入选取 require 路径、动态改写 module.exports 或按变量访问导出，可能需要保守保留候选代码。部分简单的 CommonJS 导出也能被工具静态识别。练习先给出必须保留的根，再沿依赖边传播。若一段代码被标记，从某个必需根一定有路径通向它。反过来，遍历会逐条走完所有此类路径，仅在未到达的纯代码之间相互引用不会使它们成为必需项。",
+  "complexity": "输入代码单元数 N 和依赖数 M，均在零至十万间。按编号 1 至 N 逐条给类别和估计字节数，字节数在零至十亿间。USE 是外部确实使用的导出，INIT 是运行路径上必须执行的初始化，PURE 是其余无副作用的候选。随后 M 对编号 a b 表示保留 a 必须保留 b。时间与空间均为 O(N + M)。",
+  "boundary": "首行输出保留数、可删除数和可删除字节总数。次行按编号升序输出可删除项，没有则输出 NONE。Java 使用已分析好的关系图，假定全部必要依赖均已列出，INIT 的必要性已由上游确认。工程中还要对照生产产物和行为测试验证，不能把单元字节相加当作实际压缩收益。",
+  "form": "解答要点",
+  "reference": "https://webpack.js.org/guides/tree-shaking/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "从已用导出和必要副作用标记保留范围",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt();\n        boolean[] keep = new boolean[n + 1];\n        long[] size = new long[n + 1];\n        Deque<Integer> queue = new ArrayDeque<>();\n        List<List<Integer>> needs = new ArrayList<>();\n        for (int i = 0; i <= n; i++) needs.add(new ArrayList<>());\n        for (int i = 1; i <= n; i++) {\n            String kind = in.next();\n            size[i] = in.nextLong();\n            if (!kind.equals(\"PURE\")) {\n                keep[i] = true;\n                queue.addLast(i);\n            }\n        }\n        for (int i = 0; i < m; i++) {\n            int a = in.nextInt(), b = in.nextInt();\n            needs.get(a).add(b);\n        }\n        while (!queue.isEmpty()) {\n            int a = queue.removeFirst();\n            for (int b : needs.get(a)) {\n                if (keep[b]) continue;\n                keep[b] = true;\n                queue.addLast(b);\n            }\n        }\n        long saved = 0;\n        int dropped = 0;\n        StringJoiner list = new StringJoiner(\" \");\n        for (int i = 1; i <= n; i++) {\n            if (keep[i]) continue;\n            list.add(Integer.toString(i));\n            saved += size[i];\n            dropped++;\n        }\n        System.out.println((n - dropped) + \" \" + dropped + \" \" + saved);\n        System.out.println(dropped == 0 ? \"NONE\" : list);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "明确删除对象",
+          "text": "本例分析九个代码单元，粒度可以细到某个导出或一段初始化逻辑。同个文件中的不同单元可能得到不同结论。",
+          "picture": {
+            "caption": "明确删除对象",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "单元",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "依赖",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "标出外部使用的导出",
+          "text": "入口明确调用 1，即使没有库内代码调用它也必须保留。",
+          "picture": {
+            "caption": "标出外部使用的导出",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "外部使用",
+                "active": true
+              },
+              {
+                "value": "40",
+                "detail": "字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "标出必要的初始化",
+          "text": "4 负责在启动时注册样式，虽然导出值没人读取，初始化仍然需要发生。",
+          "picture": {
+            "caption": "标出必要的初始化",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "导出",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "初始化",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "确定依赖边方向",
+          "text": "保留 1 需要 2 和 3。保留 4 需要 7。只能从使用者向其所需的代码传播。",
+          "picture": {
+            "caption": "确定依赖边方向",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "使用者",
+                "active": true
+              },
+              {
+                "value": "2、3",
+                "detail": "所需项",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "初始化",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "所需项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "从第一个根展开",
+          "text": "先取出 1，检查它的两个依赖。PURE 只说明没有可观察的副作用，仍可能被调用。",
+          "picture": {
+            "caption": "从第一个根展开",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "处理项",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "待处理",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "加入必要的纯函数",
+          "text": "标记 2、3 并入队。现在有四个单元已经确认必须保留。",
+          "picture": {
+            "caption": "加入必要的纯函数",
+            "cards": [
+              {
+                "value": "1、4",
+                "detail": "根",
+                "active": false
+              },
+              {
+                "value": "2、3",
+                "detail": "刚标记",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "已保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "沿初始化继续传播",
+          "text": "4 使用的 7 也要保留，不能仅因入口没有直接引用 7 就删掉它。",
+          "picture": {
+            "caption": "沿初始化继续传播",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "初始化",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "新增",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "已保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "跳过重复依赖",
+          "text": "2 和 7 都依赖 3，而 3 已由 1 标记。无需再次入队。",
+          "picture": {
+            "caption": "跳过重复依赖",
+            "cards": [
+              {
+                "value": "2、7",
+                "detail": "使用者",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "已标记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "从小到大检查剩余项",
+          "text": "扫到 5 和 6 时两者都未标记。它们虽然相互引用，但没有必需根能到达这个环。",
+          "picture": {
+            "caption": "从小到大检查剩余项",
+            "cards": [
+              {
+                "value": "5、6",
+                "detail": "可删除",
+                "active": true
+              },
+              {
+                "value": "1、2、3、4",
+                "detail": "已保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "累加可删除字节",
+          "text": "5、6 共 80 字节，8、9 再贡献 9 字节。7 已标记，因此其 12 字节不会算作节省量。",
+          "picture": {
+            "caption": "累加可删除字节",
+            "cards": [
+              {
+                "value": "80",
+                "detail": "环内",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "其他",
+                "active": false
+              },
+              {
+                "value": "89",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "核对保留范围",
+          "text": "保留单元为 1、2、3、4、7，四项可以删除，数量之和仍然是九。",
+          "picture": {
+            "caption": "核对保留范围",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "删除",
+                "active": false
+              },
+              {
+                "value": "89",
+                "detail": "可删字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "生成复核清单",
+          "text": "按升序给出四项候选。发布前检查样式注册等初始化效果，并确认生产包中相关代码是否真的消失。",
+          "picture": {
+            "caption": "生成复核清单",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "候选",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "候选",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "候选",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "9 9\nUSE 40\nPURE 20\nPURE 10\nINIT 6\nPURE 50\nPURE 30\nPURE 12\nPURE 5\nPURE 4\n1 2\n2 3\n1 3\n4 7\n7 3\n5 6\n6 5\n8 9\n5 3\n",
+          "output": "5 4 89\n5 6 8 9\n"
+        },
+        {
+          "input": "3 2\nINIT 20\nPURE 10\nPURE 1\n1 2\n2 3\n",
+          "output": "3 0 0\nNONE\n"
+        },
+        {
+          "input": "2 2\nPURE 1\nPURE 5\n1 2\n2 1\n",
+          "output": "0 2 6\n1 2\n"
+        },
+        {
+          "input": "2 1\nUSE 8\nPURE 7\n2 1\n",
+          "output": "1 1 7\n2\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "0 0 0\nNONE\n"
+        },
+        {
+          "input": "4 1\nPURE 1000000000\nPURE 1000000000\nPURE 1000000000\nINIT 0\n4 4\n",
+          "output": "1 3 3000000000\n1 2 3\n"
+        },
+        {
+          "input": "3 4\nPURE 7\nPURE 6\nUSE 8\n3 1\n3 1\n1 3\n2 2\n",
+          "output": "2 1 6\n2\n"
+        }
+      ]
+    }
+  ]
+}

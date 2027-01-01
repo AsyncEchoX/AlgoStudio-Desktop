@@ -1,0 +1,303 @@
+{
+  "prompt": "上线自动化回归后，流水线每天执行几千条用例，团队真的因此节约了时间吗？给出逐期的人力与漏检记录，算出首次收回投入的时间、之后能一直保持收回状态的起点，以及是否需要复核质量。",
+  "idea": "先选稳定、重复频繁、业务风险明确的回归场景，按同版本、同数据、同覆盖范围建立人工基线。一次性投入包括脚本、框架、环境和培训。持续投入包括脚本维护、失败排查、误报复核与仍需保留的人工检查。机器并行运行时间不能直接当成人工节省量。若比较货币成本，需另行折算人员单价、算力和工具费用，并保证同一口径。",
+  "proof": "每期净节约等于人工基线减去三项持续人工成本。累计值从负的初期投入开始。首次非负对应首次收回投入，最后一次为负的下一期才是本次观察窗口内持续非负的起点。还要检查严重缺陷漏检、误报、脚本不稳定、反馈延迟与覆盖风险。可以比较一组已知缺陷在人工与自动化流程中分别能否被发现，再用后续线上数据复核，不能仅凭运行次数或工时判断质量。",
+  "complexity": "输入正整数期数 N 和初期投入。每期给六个非负整数，依次为等价人工流程的分钟数、保留人工分钟数、维护分钟数、失败复核分钟数、对同一组已知缺陷人工流程的漏检数、自动化后整套流程的漏检数。N 不超过十万，其余值均不超过十亿。三类持续成本互不重叠。顺序扫描，时间 O(N)，额外空间 O(1)。",
+  "boundary": "输出最后累计净节约分钟数、首次收回期、持续收回起始期、质量标记。期号从 1 开始，找不到的期号记为 0。只要任一期漏检数增加就标 REVIEW，否则标 CLEAR。Java 根据给定对照数据计算，CLEAR 仅表示本次样本未触发报警。投入收回情况只覆盖已观察的期间，不代表未来一定持续。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/certifications/certified-tester-test-automation-strategy-ct-tas/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "计算自动化回归收回投入的时间并复核漏检",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        long net = -in.nextLong();\n        int first = 0, lastNegative = 0;\n        boolean review = false;\n        for (int i = 1; i <= n; i++) {\n            long manual = in.nextLong(), remaining = in.nextLong();\n            long upkeep = in.nextLong(), triage = in.nextLong();\n            int before = in.nextInt(), after = in.nextInt();\n            long saved = manual - remaining - upkeep - triage;\n            net += saved;\n            if (net < 0) lastNegative = i;\n            else if (first == 0) first = i;\n            if (after > before) review = true;\n        }\n        int sustained = lastNegative == n ? 0 : lastNegative + 1;\n        String status = review ? \"REVIEW\" : \"CLEAR\";\n        System.out.println(net + \" \" + first + \" \" + sustained + \" \" + status);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "记下启动投入",
+          "text": "五期回归之前，团队已投入 100 分钟搭建脚本与环境，所以累计净节约从负 100 开始。",
+          "picture": {
+            "caption": "记下启动投入",
+            "cards": [
+              {
+                "value": "−100",
+                "detail": "初始净额",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "期数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "对齐第一期基线",
+          "text": "完全人工需要 100 分钟。上线自动化后仍要 20 分钟人工执行、20 分钟维护与 10 分钟失败复核。",
+          "picture": {
+            "caption": "对齐第一期基线",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "基线",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "保留人工",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "维护",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "复核",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "计算第一期节约",
+          "text": "从 100 减去三项成本，实际节约 50 分钟。自动化脚本的机器运行时间没有重复计入。",
+          "picture": {
+            "caption": "计算第一期节约",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "本期节约",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "标记未收回的期间",
+          "text": "扣除初期投入后仍差 50 分钟，记录第 1 期是当前最后一个累计为负的时期。",
+          "picture": {
+            "caption": "标记未收回的期间",
+            "cards": [
+              {
+                "value": "−50",
+                "detail": "累计",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "最后负值期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "识别首次收回",
+          "text": "第二期节约 60，累计变为正 10。把首次收回期记为 2，之后不再重写。",
+          "picture": {
+            "caption": "识别首次收回",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "新增",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "累计",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "首次收回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "算入一次较大的脚本维护",
+          "text": "第三期维护需要 90 分钟，连同保留人工与复核共消耗 130。本期净额为负 30，累计回落到负 20。",
+          "picture": {
+            "caption": "算入一次较大的脚本维护",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "基线",
+                "active": false
+              },
+              {
+                "value": "130",
+                "detail": "成本",
+                "active": false
+              },
+              {
+                "value": "−20",
+                "detail": "累计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "修正最后负值期",
+          "text": "当前累计重新为负，最后负值期从 1 改到 3。首次收回和持续收回不能混为一个日期。",
+          "picture": {
+            "caption": "修正最后负值期",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "首次收回",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "最后负值期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检查质量变化",
+          "text": "第三期同一组缺陷中的漏检数从 1 增至 2。即使后续工时节约，也需要回看漏掉的场景。",
+          "picture": {
+            "caption": "检查质量变化",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "人工漏检",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新流程漏检",
+                "active": false
+              },
+              {
+                "value": "REVIEW",
+                "detail": "需复核",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "完成余下两期",
+          "text": "第四期净增 30，累计回到 10。第五期再节约 55，累计为 65。",
+          "picture": {
+            "caption": "完成余下两期",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "第四期末",
+                "active": false
+              },
+              {
+                "value": "55",
+                "detail": "第五期增量",
+                "active": false
+              },
+              {
+                "value": "65",
+                "detail": "最终",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "确认持续收回起点",
+          "text": "最后一次累计为负发生在第三期。第四期和第五期均非负，观察窗口内的持续收回期为 4。",
+          "picture": {
+            "caption": "确认持续收回起点",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "最后负值期",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "持续起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "给出完整评估",
+          "text": "净节约 65 分钟，首次收回在第二期，持续收回从第四期开始。漏检报警仍需复核。",
+          "picture": {
+            "caption": "给出完整评估",
+            "cards": [
+              {
+                "value": "65",
+                "detail": "分钟",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "首次",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "持续",
+                "active": false
+              },
+              {
+                "value": "REVIEW",
+                "detail": "质量",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 100\n100 20 20 10 1 1\n120 30 20 10 0 0\n100 20 90 20 1 2\n110 25 35 20 1 1\n100 20 15 10 0 0\n",
+          "output": "65 2 4 REVIEW\n"
+        },
+        {
+          "input": "1 50\n100 25 15 10 3 1\n",
+          "output": "0 1 1 CLEAR\n"
+        },
+        {
+          "input": "2 30\n20 10 1 1 0 0\n20 9 2 0 0 0\n",
+          "output": "-13 0 0 CLEAR\n"
+        },
+        {
+          "input": "2 0\n10 0 0 0 0 0\n1 2 5 8 1 1\n",
+          "output": "-4 1 0 CLEAR\n"
+        },
+        {
+          "input": "3 0\n0 0 0 0 0 0\n0 0 0 0 0 0\n0 0 0 0 0 1\n",
+          "output": "0 1 1 REVIEW\n"
+        },
+        {
+          "input": "3 5\n8 3 3 3 0 0\n10 1 2 1 0 0\n10 1 2 1 0 0\n",
+          "output": "6 2 2 CLEAR\n"
+        },
+        {
+          "input": "1 1000000000\n0 1000000000 1000000000 1000000000 0 0\n",
+          "output": "-4000000000 0 0 CLEAR\n"
+        }
+      ]
+    }
+  ]
+}

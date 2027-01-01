@@ -1,0 +1,146 @@
+{
+  "prompt": "输入多组代理方式 static 或 dynamic、操作 send 或 read 和消息单词。输出代理记录的方法名与目标对象返回的内容。两种代理共用同一目标。",
+  "idea": "静态代理自己实现接口并逐个编写转发方法，编译期能检查这些方法。JDK 动态代理运行时创建接口实现，调用交给统一的 InvocationHandler。动态指代理类生成和分发方式，静态代理也可通过构造参数更换目标。",
+  "proof": "静态方式把方法名写在相应实现中，动态方式从 Method 获取名称。两者都要调用真实目标，若处理器反过来调用代理本身的同一个方法，可能反复进入处理器。",
+  "complexity": "方法少且业务逻辑差别大时，显式代理清晰。许多接口共享日志、计时等行为时，统一处理器可以减少重复。实际代价与框架、反射调用及运行时优化相关，不能只看代码长度。",
+  "boundary": "示例仅调用两个返回字符串的接口方法。生产代理要单独考虑 equals 等 Object 方法和 InvocationTargetException 中的原始异常。JDK 接口代理不能替代所有基于子类的代理。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Proxy.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.lang.reflect.Proxy;\n\npublic class Main {\n    interface Service {\n        String send(String s);\n        String read(String s);\n    }\n    static class Local implements Service {\n        public String send(String s) { return \"S-\" + s; }\n        public String read(String s) { return \"R-\" + s; }\n    }\n    record Wrapper(Service target) implements Service {\n        public String send(String s) { return \"send \" + target.send(s); }\n        public String read(String s) { return \"read \" + target.read(s); }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Service target = new Local();\n        Service fixed = new Wrapper(target);\n        Service generated = (Service) Proxy.newProxyInstance(\n                Service.class.getClassLoader(), new Class<?>[]{Service.class},\n                (proxy, method, values) -> method.getName() + \" \" + method.invoke(target, values));\n        while (in.hasNext()) {\n            Service a = in.next().equals(\"static\") ? fixed : generated;\n            String op = in.next(), msg = in.next();\n            System.out.println(op.equals(\"send\") ? a.send(msg) : a.read(msg));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "建立目标",
+          "text": "两个代理都调用同一个 Local 实例。",
+          "picture": {
+            "caption": "建立目标",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "Local",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "显式包装",
+          "text": "Wrapper 逐个实现 send 和 read。",
+          "picture": {
+            "caption": "显式包装",
+            "cards": [
+              {
+                "value": "静态",
+                "detail": "两个方法",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "生成代理",
+          "text": "JDK 根据 Service 接口和统一处理器建立代理。",
+          "picture": {
+            "caption": "生成代理",
+            "cards": [
+              {
+                "value": "动态",
+                "detail": "一个入口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "选择路径",
+          "text": "static send hi 选中 Wrapper。",
+          "picture": {
+            "caption": "选择路径",
+            "cards": [
+              {
+                "value": "路径",
+                "detail": "静态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "显式转发",
+          "text": "send 方法拼接方法名并调用真实对象，打印 send S-hi。",
+          "picture": {
+            "caption": "显式转发",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "send S-hi",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "统一处理",
+          "text": "dynamic send hi 取出同样的方法名和参数，反射调用目标。",
+          "picture": {
+            "caption": "统一处理",
+            "cards": [
+              {
+                "value": "方法",
+                "detail": "send",
+                "active": true
+              },
+              {
+                "value": "参数",
+                "detail": "hi",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "换一个方法",
+          "text": "dynamic read ok 不必再写一个处理器，打印 read R-ok。",
+          "picture": {
+            "caption": "换一个方法",
+            "cards": [
+              {
+                "value": "方法",
+                "detail": "read",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "static send hi dynamic send hi dynamic read ok\n",
+          "output": "send S-hi\nsend S-hi\nread R-ok\n"
+        },
+        {
+          "input": "static read z\n",
+          "output": "read R-z\n"
+        },
+        {
+          "input": "dynamic read hi static read hi\n",
+          "output": "read R-hi\nread R-hi\n"
+        },
+        {
+          "input": "dynamic send X\n",
+          "output": "send S-X\n"
+        }
+      ]
+    }
+  ]
+}

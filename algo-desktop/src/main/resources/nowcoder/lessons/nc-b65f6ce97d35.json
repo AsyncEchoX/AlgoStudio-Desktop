@@ -1,0 +1,235 @@
+{
+  "prompt": "Linux 服务崩溃，转储中保留了多个线程。怎样列出所有线程的调用栈并查看某一线程的局部变量？调试仍在运行的程序时，如何减少其他线程对单步观察的干扰？",
+  "idea": "载入与现场匹配的可执行文件、调试符号、共享库和 core 文件。用 info threads 看线程清单、星号标出的当前线程和系统线程标识。用 thread apply all bt 总览调用链，优先看接收故障信号的线程和关联业务栈。GDB 左侧线程编号与系统 TID 可能不同。",
+  "proof": "例如列表中目标的 GDB 编号为 2，用 thread 2 切换，再用 bt 或 bt -full 回溯，frame 1 选择调用者，info args 和 info locals 查看参数与局部量。帧 0 通常是当前所在位置。优化、缺符号或损坏的栈可能让变量不可见，仅凭某线程在等待不能证明发生死锁。",
+  "complexity": "在支持的实时调试目标上，默认全停模式下停止时各线程都暂停，继续执行时其他线程仍可能运行。先用 show scheduler-locking 查看原设置，短时用 set scheduler-locking step 限制单步期间的调度，需要时用 on 让当前线程独自运行。它若等待其他线程释放锁就会卡住，应及时恢复原设置。转储只供检查，不能继续执行。",
+  "boundary": "Java 让两个工作线程用 StackWalker 各自采集一次当前调用链，仅保留业务方法，按固定展示编号排列。输入展示编号和从 0 开始的帧号。这演示选择逻辑，两次采样非同一时刻，编号也非系统标识。它不读取真实 core，无法代替 GDB 的现场检查。",
+  "form": "解答要点",
+  "reference": "https://sourceware.org/gdb/current/onlinedocs/gdb.html/Threads.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static List<String> dispatch(int id) {\n        return id == 1 ? decode() : store();\n    }\n    static List<String> decode() { return snapshot(); }\n    static List<String> store() { return flush(); }\n    static List<String> flush() { return snapshot(); }\n    static List<String> snapshot() {\n        Set<String> names = Set.of(\"decode\", \"store\", \"flush\", \"dispatch\");\n        return StackWalker.getInstance().walk(frames -> frames\n            .map(StackWalker.StackFrame::getMethodName)\n            .filter(names::contains)\n            .toList());\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int id = in.nextInt(), frame = in.nextInt();\n        var stacks = new TreeMap<Integer, List<String>>();\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            Future<List<String>> a = pool.submit(() -> dispatch(1));\n            Future<List<String>> b = pool.submit(() -> dispatch(2));\n            stacks.put(1, a.get(3, TimeUnit.SECONDS));\n            stacks.put(2, b.get(3, TimeUnit.SECONDS));\n        }\n        for (var e : stacks.entrySet())\n            System.out.println(e.getKey() + \"=\" + String.join(\">\", e.getValue()));\n        List<String> chosen = stacks.get(id);\n        if (chosen == null) System.out.println(\"NO_THREAD\");\n        else if (frame < 0 || frame >= chosen.size()) System.out.println(\"NO_FRAME\");\n        else System.out.println(chosen.get(frame));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "先给出两个不同的编号",
+          "text": "输入 2 1。2 选择要调查的线程，1 选择该线程里的调用者。",
+          "picture": {
+            "caption": "查看的对象",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "展示编号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "帧号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "让线程清单顺序稳定",
+          "text": "按展示编号保存调用栈，避免把线程结束先后误当作编号顺序。",
+          "picture": {
+            "caption": "栈集合",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已收集",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "分别采集两条业务路径",
+          "text": "一个工作线程执行解码，另一个走存储路径。每个线程只采自己的栈。",
+          "picture": {
+            "caption": "任务分支",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "解码",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "存储",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "保留业务帧",
+          "text": "从栈顶向外遍历，排除采样函数和线程池内部帧，只保留本题列出的四个方法。",
+          "picture": {
+            "caption": "观察方向",
+            "cards": [
+              {
+                "value": "当前方法",
+                "detail": "靠前",
+                "active": true
+              },
+              {
+                "value": "调用者",
+                "detail": "靠后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "收到第一份调用链",
+          "text": "解码路径由 dispatch 调用 decode。按栈顶在前显示，编号 1 的第 0 帧是 decode。",
+          "picture": {
+            "caption": "线程 1",
+            "cards": [
+              {
+                "value": "decode",
+                "detail": "帧 0",
+                "active": true
+              },
+              {
+                "value": "dispatch",
+                "detail": "帧 1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "收到第二份调用链",
+          "text": "存储路径中 dispatch 调用 store，store 又调用 flush，返回的列表按相反方向排列。",
+          "picture": {
+            "caption": "线程 2",
+            "cards": [
+              {
+                "value": "flush",
+                "detail": "帧 0",
+                "active": true
+              },
+              {
+                "value": "store",
+                "detail": "帧 1",
+                "active": false
+              },
+              {
+                "value": "dispatch",
+                "detail": "帧 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "先整体回溯",
+          "text": "输出两行清单，用途类似 thread apply all bt。仅看其中一条会错过另一处可能相关的业务路径。",
+          "picture": {
+            "caption": "按线程展开",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "共 2 帧",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "共 3 帧",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "选中编号 2",
+          "text": "后续查找只在第二份栈中进行，实际 GDB 应以 info threads 第一列为准。",
+          "picture": {
+            "caption": "当前选择",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "存储线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "检查帧号范围",
+          "text": "第二份有三帧，合法编号为 0、1、2。相同帧号在不同线程里含义不同。",
+          "picture": {
+            "caption": "允许选择",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "栈顶",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "调用者",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "外层",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "找到调用 flush 的方法",
+          "text": "末行输出 store。输入 1 1 时得到 dispatch，输入 1 2 时得到 NO_FRAME。",
+          "picture": {
+            "caption": "目标调用者",
+            "cards": [
+              {
+                "value": "store",
+                "detail": "帧 1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 1\n",
+          "output": "1=decode>dispatch\n2=flush>store>dispatch\nstore\n"
+        },
+        {
+          "input": "2 0\n",
+          "output": "1=decode>dispatch\n2=flush>store>dispatch\nflush\n"
+        },
+        {
+          "input": "1 1\n",
+          "output": "1=decode>dispatch\n2=flush>store>dispatch\ndispatch\n"
+        },
+        {
+          "input": "1 2\n",
+          "output": "1=decode>dispatch\n2=flush>store>dispatch\nNO_FRAME\n"
+        },
+        {
+          "input": "3 0\n",
+          "output": "1=decode>dispatch\n2=flush>store>dispatch\nNO_THREAD\n"
+        }
+      ]
+    }
+  ]
+}

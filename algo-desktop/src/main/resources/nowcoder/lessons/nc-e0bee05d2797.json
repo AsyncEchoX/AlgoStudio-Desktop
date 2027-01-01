@@ -1,0 +1,171 @@
+{
+  "prompt": "假设堆内每个对象恰占一个槽位。输入由大写英文字母和点号组成的非空字符串。字母代表从根可达的存活对象，点号代表不可达对象。依次输出标记清除后的布局、保持次序的标记整理结果与移动数、复制到空白目标区的结果与复制数。",
+  "idea": "通常先从根集合追踪可达对象。标记清除回收不可达对象原来的槽位，存活对象保持原址，可能留下许多小空洞。整理将存活对象移向一端，腾出连续空间，并需要修正相关引用。",
+  "proof": "复制也会搬运存活对象，但需要把它们放到其他可用区域并更新引用。示例中整理只计算位置确实改变的对象数，复制按每个存活对象一次计数，目标区与源区长度相同。",
+  "complexity": "扫描时写指针表示已经遇到的存活对象数，它恰好等于下一个对象整理后的目标位置。写指针不超过读指针，原地向左搬运不会覆盖尚未处理的内容。示例扫描时间和可视化缓冲空间均为 O(n)。",
+  "boundary": "本题已经给出可达性结果，省略了对象图标记、引用更新与并发协调。实际收集器通常组合多种策略，例如 G1 会将选定区域中的存活对象转移出去。真实对象大小可变，复制顺序也未必与原地址顺序一致。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-g1-garbage-collector1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String marked = in.next();\n        char[] compact = new char[marked.length()];\n        Arrays.fill(compact, '.');\n        int live = 0, moved = 0;\n        for (int i = 0; i < marked.length(); i++) {\n            char id = marked.charAt(i);\n            if (id == '.') continue;\n            if (i != live) moved++;\n            compact[live++] = id;\n        }\n        String layout = new String(compact);\n        System.out.println(marked);\n        System.out.println(layout + \" \" + moved);\n        System.out.println(layout + \" \" + live);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "查看标记",
+          "text": "A、B、C 存活，两个空洞夹在它们中间。",
+          "picture": {
+            "caption": "查看标记",
+            "cards": [
+              {
+                "value": "原区",
+                "detail": "A.B.C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "准备结果槽位",
+          "text": "未写入的格子都用点号表示空闲。",
+          "picture": {
+            "caption": "准备结果槽位",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": ".....",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "保留 A",
+          "text": "A 原本就在位置 0，整理时不需要移动。",
+          "picture": {
+            "caption": "保留 A",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "A....",
+                "active": true
+              },
+              {
+                "value": "移动",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "经过空洞",
+          "text": "槽位 1 没有存活对象，写入位置仍然是 1。",
+          "picture": {
+            "caption": "经过空洞",
+            "cards": [
+              {
+                "value": "下一位置",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "搬移 B 和 C",
+          "text": "B 从 2 移到 1，C 从 4 移到 2，共两次。",
+          "picture": {
+            "caption": "搬移 B 和 C",
+            "cards": [
+              {
+                "value": "移动",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "查看标记清除",
+          "text": "清除后两个空槽分散，存活对象仍在原位。",
+          "picture": {
+            "caption": "查看标记清除",
+            "cards": [
+              {
+                "value": "原区",
+                "detail": "A.B.C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "查看整理",
+          "text": "存活对象连在一起，尾部留下两个连续空位。",
+          "picture": {
+            "caption": "查看整理",
+            "cards": [
+              {
+                "value": "布局",
+                "detail": "ABC..",
+                "active": true
+              },
+              {
+                "value": "移动",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "查看复制",
+          "text": "若复制到另一区域，连 A 也必须跨区复制。",
+          "picture": {
+            "caption": "查看复制",
+            "cards": [
+              {
+                "value": "布局",
+                "detail": "ABC..",
+                "active": true
+              },
+              {
+                "value": "复制",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A.B.C\n",
+          "output": "A.B.C\nABC.. 2\nABC.. 3\n"
+        },
+        {
+          "input": "ABC\n",
+          "output": "ABC\nABC 0\nABC 3\n"
+        },
+        {
+          "input": "...\n",
+          "output": "...\n... 0\n... 0\n"
+        },
+        {
+          "input": "..X.\n",
+          "output": "..X.\nX... 1\nX... 1\n"
+        }
+      ]
+    }
+  ]
+}

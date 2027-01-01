@@ -1,0 +1,211 @@
+{
+  "prompt": "团队已有持续运行的 Kafka Streams 关联分析作业，又要做订单到期提醒和本地交易状态回查。若希望尽可能直接复用现成机制，应优先评估哪个产品？什么时候需要分开看两条链路？",
+  "idea": "先把需求说具体。保留事件、回溯消费和多组订阅两边都有相应能力。已有 Kafka Streams 作业、按分区维护处理进度、需要 Kafka 内事务性读写时，Kafka 链路更直接。若需要服务端按指定时刻投递、在本地交易结果不明时回查生产端，可评估 RocketMQ 5.x 对应类型的主题与客户端。",
+  "proof": "Kafka 的事务可将输出记录和消费位点一起提交，不会自动把业务数据库纳入事务。RocketMQ 事务消息让服务端根据本地交易状态决定半消息的去留，也不会替消费者提交数据库。定时消息和事务消息属于不同用法，不能因为两种能力都有就假定单条消息能任意叠加。",
+  "complexity": "实际决策还要看分区或队列规划、顺序范围、重放时长、失败恢复、客户端版本、团队维护成本和同条件压测结果。跨两套系统会增加同步、运维和监控成本，可先比较补建一个定时服务或本地消息表与引入第二套系统的代价。",
+  "boundary": "Java 做离线需求核对。三个布尔值依次代表保留现有 Kafka Streams 作业、要求原生定时投递、要求半消息回查。输出每套方案还需解决的事项。BOTH 表示两者均可进入评估，REVIEW 表示没有一套能直接满足全部硬条件，不能仅按缺项数裁决。",
+  "form": "解答要点",
+  "reference": "https://rocketmq.apache.org/docs/featureBehavior/04transactionmessage/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        boolean jobs = in.nextBoolean(), timer = in.nextBoolean(), check = in.nextBoolean();\n        var kafka = new ArrayList<String>();\n        var rocket = new ArrayList<String>();\n        if (jobs) rocket.add(\"streams\");\n        if (timer) kafka.add(\"timer\");\n        if (check) kafka.add(\"checkback\");\n        System.out.println(\"Kafka \" + kafka);\n        System.out.println(\"RocketMQ \" + rocket);\n        boolean fitsK = kafka.isEmpty(), fitsR = rocket.isEmpty();\n        String result;\n        if (fitsK && fitsR) result = \"BOTH\";\n        else if (fitsK) result = \"Kafka\";\n        else if (fitsR) result = \"RocketMQ\";\n        else result = \"REVIEW\";\n        System.out.println(result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "同时提出三项硬要求",
+          "text": "三个输入均为 true，团队暂时不希望迁移现有流作业，也不希望自己补建定时和回查逻辑。",
+          "picture": {
+            "caption": "需求集合",
+            "cards": [
+              {
+                "value": "流作业",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "定时",
+                "detail": "原生",
+                "active": false
+              },
+              {
+                "value": "回查",
+                "detail": "原生",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "从空的待办清单开始",
+          "text": "两份列表只记录给定环境中要额外解决的事项，不给产品综合打分。",
+          "picture": {
+            "caption": "初始待办",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "Kafka",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "RocketMQ",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "核实现有流作业",
+          "text": "当前作业要求 Kafka Streams 的数据源和运行方式。只用 RocketMQ 需要迁移或桥接，记入 streams。",
+          "picture": {
+            "caption": "迁移工作",
+            "cards": [
+              {
+                "value": "streams",
+                "detail": "需评估",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "核实定时投递",
+          "text": "要求指定时刻后才向普通消费者投递。Kafka 常规主题需要额外的到期调度逻辑。",
+          "picture": {
+            "caption": "Kafka 侧待办",
+            "cards": [
+              {
+                "value": "timer",
+                "detail": "定时投递",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "核实本地事务回查",
+          "text": "业务方要求半消息与本地状态回查协议，不能用 Kafka 内的位点事务直接代替。",
+          "picture": {
+            "caption": "Kafka 侧再补一项",
+            "cards": [
+              {
+                "value": "timer",
+                "detail": "定时",
+                "active": false
+              },
+              {
+                "value": "checkback",
+                "detail": "回查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "查看 Kafka 缺项",
+          "text": "清单为 timer 和 checkback。可分别评估调度服务和其他一致性方案是否满足放宽后的目标。",
+          "picture": {
+            "caption": "第一份清单",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "待解决",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "查看 RocketMQ 缺项",
+          "text": "清单为 streams。现成定时和回查能力仍需对应的主题、客户端及业务回查实现。",
+          "picture": {
+            "caption": "第二份清单",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "待解决",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查是否有单套直接匹配",
+          "text": "两份清单都非空，没有一套可原样满足所有要求。",
+          "picture": {
+            "caption": "硬条件",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "Kafka",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "RocketMQ",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "标记需要进一步比较",
+          "text": "不能自然地推断迁移一个流处理作业比解决两个其他缺项更便宜。",
+          "picture": {
+            "caption": "决策",
+            "cards": [
+              {
+                "value": "REVIEW",
+                "detail": "评估改造",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "改变需求验证结论",
+          "text": "本轮输出 REVIEW。只保留流作业选 Kafka，只要求定时与回查则选 RocketMQ。",
+          "picture": {
+            "caption": "可选方案",
+            "cards": [
+              {
+                "value": "REVIEW",
+                "detail": "本轮",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true true true\n",
+          "output": "Kafka [timer, checkback]\nRocketMQ [streams]\nREVIEW\n"
+        },
+        {
+          "input": "true false false\n",
+          "output": "Kafka []\nRocketMQ [streams]\nKafka\n"
+        },
+        {
+          "input": "false true true\n",
+          "output": "Kafka [timer, checkback]\nRocketMQ []\nRocketMQ\n"
+        },
+        {
+          "input": "false false false\n",
+          "output": "Kafka []\nRocketMQ []\nBOTH\n"
+        }
+      ]
+    }
+  ]
+}

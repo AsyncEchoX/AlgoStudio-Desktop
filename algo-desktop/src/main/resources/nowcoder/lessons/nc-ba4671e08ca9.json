@@ -1,0 +1,262 @@
+{
+  "prompt": "需要先检索资料、整理约束，再生成并审核答案。怎样让彼此独立的智能体并发工作？输入节点数 n、边数 m，后面每行 a b 表示 a 成功后 b 才能启动，编号为 0 到 n−1。按批输出满足依赖的节点，同批从小到大。若图含环，只输出 CYCLE，空图输出 EMPTY。n、m 各不超过 10 万。",
+  "idea": "先固定计划和每个节点的输入输出，再调度。用入度记录每个节点仍在等待的前置边数。把当前入度为 0 的节点组成一批。假设整批都成功，逐一解除它们的出边，把新就绪节点放到下一批。本例先验证完整图，再输出计划，避免有环时只启动一部分任务。",
+  "proof": "每次进入下一批前，剩余入度恰好等于尚未完成的依赖边数。因此同一批的两个节点间不可能有直接依赖。若还有任务而没有零入度节点，沿未完成的前驱一直走，有限图中一定遇到重复节点。反过来，环中节点不能成为环里第一个解除依赖的节点。",
+  "complexity": "建图与更新边需 O(n+m) 时间。同批排序总计至多 O(n log(n+1))，辅助空间 O(n+m)。这里用批次表现可以并行的工作，未模拟模型调用时长。",
+  "boundary": "串行链便于审查，有并行分支且依赖明确时可使用这类图。真正执行时可在前驱全部成功后立即调度，不必等待同批慢任务。限制并发与费用，按任务编号归档结果，失败时显式阻塞或降级依赖节点。需要根据中间结果改计划时，先检查新边与安全预算。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static List<List<Integer>> batches(int n, int[][] edges) {\n        var out = new ArrayList<List<Integer>>();\n        int[] degree = new int[n];\n        for (int i = 0; i < n; i++) out.add(new ArrayList<>());\n        for (int[] e : edges) {\n            out.get(e[0]).add(e[1]);\n            degree[e[1]]++;\n        }\n        var ready = new ArrayList<Integer>();\n        for (int i = 0; i < n; i++) if (degree[i] == 0) ready.add(i);\n        var plan = new ArrayList<List<Integer>>();\n        int done = 0;\n        while (!ready.isEmpty()) {\n            Collections.sort(ready);\n            plan.add(ready);\n            done += ready.size();\n            var next = new ArrayList<Integer>();\n            for (int u : ready) {\n                for (int v : out.get(u))\n                    if (--degree[v] == 0) next.add(v);\n            }\n            ready = next;\n        }\n        return done == n ? plan : null;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt();\n        int[][] edges = new int[m][2];\n        for (int[] e : edges) {\n            e[0] = in.nextInt();\n            e[1] = in.nextInt();\n        }\n        var plan = batches(n, edges);\n        if (plan == null) System.out.println(\"CYCLE\");\n        else if (plan.isEmpty()) System.out.println(\"EMPTY\");\n        else for (var batch : plan)\n            System.out.println(String.join(\" \", batch.stream().map(String::valueOf).toList()));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "画出依赖",
+          "text": "0 检索，1 整理约束，2 生成答案，3 审核。生成依赖 0 和 1，审核依赖 2。",
+          "picture": {
+            "caption": "画出依赖",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "检索",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "约束",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "生成",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "审核",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "取出第一批",
+          "text": "0 和 1 无前置要求，可同时运行。其余节点继续等待。",
+          "picture": {
+            "caption": "取出第一批",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "入度 0",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "入度 0",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "入度 2",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "入度 1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "固定当前批次",
+          "text": "列表中只有 0 和 1，刚刚就绪的节点会放进另一个列表。",
+          "picture": {
+            "caption": "固定当前批次",
+            "cards": [
+              {
+                "value": "0 1",
+                "detail": "本批",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "下批",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "检索成功",
+          "text": "2 的未完成前驱由 2 个变为 1 个，还不能启动。",
+          "picture": {
+            "caption": "检索成功",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已完成",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "剩余依赖",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "约束整理成功",
+          "text": "2 的入度降至零，进入下一批。",
+          "picture": {
+            "caption": "约束整理成功",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已完成",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "剩余依赖",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已就绪",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "生成答案",
+          "text": "2 独占第二批，它能看到两份输入。",
+          "picture": {
+            "caption": "生成答案",
+            "cards": [
+              {
+                "value": "0 1",
+                "detail": "第一批",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "第二批",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "审核就绪",
+          "text": "2 成功后 3 的最后一条依赖解除。",
+          "picture": {
+            "caption": "审核就绪",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "完成",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "核验整张图",
+          "text": "审核进入第三批，四个节点都已排进计划。",
+          "picture": {
+            "caption": "核验整张图",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "已排入",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "节点总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "输出三行",
+          "text": "同一行的任务可并行，行与行之间保留依赖。",
+          "picture": {
+            "caption": "输出三行",
+            "cards": [
+              {
+                "value": "0 1",
+                "detail": "批次 1",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "批次 2",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "批次 3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 3\n0 2\n1 2\n2 3\n",
+          "output": "0 1\n2\n3\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "3 0\n",
+          "output": "0 1 2\n"
+        },
+        {
+          "input": "2 2\n0 1\n1 0\n",
+          "output": "CYCLE\n"
+        },
+        {
+          "input": "3 2\n1 2\n2 1\n",
+          "output": "CYCLE\n"
+        },
+        {
+          "input": "1 1\n0 0\n",
+          "output": "CYCLE\n"
+        },
+        {
+          "input": "2 2\n1 0\n1 0\n",
+          "output": "1\n0\n"
+        },
+        {
+          "input": "5 4\n0 4\n0 3\n1 3\n3 2\n",
+          "output": "0 1\n3 4\n2\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,336 @@
+{
+  "prompt": "工具一次性返回 n 条记录，给这次结果的预算为 B。先读 n、B 和原文引用成本 H，再按原序读每条的必需标志及词元数，标志 1 表示必须保留。全文放得下时输出 FULL 和原始总量。否则先保留引用及全部必需记录，放不下就输出 BLOCK。还有空间时按第 1 条、末条、第 2 条、倒数第 2 条的次序向中间扫描，已选或放不下的跳过。输出 PREVIEW、含引用的用量和按原始顺序排列的保留编号，编号从 1 开始。n 最多十万，单项用量为不超过十亿的非负整数。",
+  "idea": "在结果交给模型前，由工具适配层按记录边界读取。状态码、关键错误和必需字段由可信规则标注。先判断是否能返回全文，否则将获准保留的原始结果保存到受控位置，以短引用标识本次调用。把引用、遗漏说明和访问元数据的成本计入 H，再按约定顺序构造预览。这样无需把超长原文先交给同样有窗口上限的小模型。",
+  "proof": "初始预览预算包括所有必需项和引用。以后每次只接收尚未保留且成本不超过剩余空间的完整记录，所以预览不会超预算。左右指针每步向内移动一次，奇数长度时中间记录只检查一次。最后按原索引输出可以还原消息先后，扫描优先级只决定选谁。这个策略不承诺最大化记录条数。",
+  "complexity": "先统计总量和必需项，再选择可选记录并整理编号，合计 O(n) 时间。成本和标记数组需要 O(n) 空间。实际写入受控存储和读取原始内容还会产生与数据量有关的开销。",
+  "boundary": "单条必需记录特别长时，应让上游提供更小的结构化结果或分页内容，不能静默丢掉错误。预览未出现某个字段也不代表原文中不存在。引用必须与调用、租户和权限关联，二次读取时按需指定区间并再次核查访问范围。预览中的工具文本作为数据处理，不得据此授予新权限。",
+  "form": "解答要点",
+  "reference": "https://java.agentscope.io/v2.0.5/en/docs/harness/compaction",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "保留必需项并从两端生成预览",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        long budget = in.nextLong(), handle = in.nextLong();\n        int[] cost = new int[n];\n        boolean[] keep = new boolean[n];\n        long full = 0, used = handle;\n        for (int i = 0; i < n; i++) {\n            keep[i] = in.nextInt() == 1;\n            cost[i] = in.nextInt();\n            full += cost[i];\n            if (keep[i]) used += cost[i];\n        }\n        if (full <= budget) {\n            System.out.println(\"FULL \" + full);\n            return;\n        }\n        if (used > budget) {\n            System.out.println(\"BLOCK\");\n            return;\n        }\n        int left = 0, right = n - 1;\n        boolean fromHead = true;\n        while (left <= right) {\n            int pos = fromHead ? left++ : right--;\n            fromHead = !fromHead;\n            if (keep[pos] || cost[pos] > budget - used) continue;\n            used += cost[pos];\n            keep[pos] = true;\n        }\n        StringBuilder out = new StringBuilder(\"PREVIEW \").append(used);\n        for (int i = 0; i < n; i++) {\n            if (keep[i]) out.append(\" \").append(i + 1);\n        }\n        System.out.println(out);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "给工具结果单独分配预算",
+          "text": "总共可以使用 25 个词元。预览需要附带一份短引用和遗漏说明，成本为 4。",
+          "picture": {
+            "caption": "给工具结果单独分配预算",
+            "cards": [
+              {
+                "value": "25",
+                "detail": "结果预算",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "引用成本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先测算全文",
+          "text": "7 条记录成本依次是 4、9、2、7、1、3、5，全文共 31，无法一次放进窗口。",
+          "picture": {
+            "caption": "先测算全文",
+            "cards": [
+              {
+                "value": "31",
+                "detail": "全文",
+                "active": true
+              },
+              {
+                "value": "25",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "给重要行保留位置",
+          "text": "第 4 条是关键诊断信息。即使它位于中间，也先保留这一整条。",
+          "picture": {
+            "caption": "给重要行保留位置",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "引用",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "关键内容",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "已占用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "判断能否生成预览",
+          "text": "必需项共占 11，还可以从其他记录里选择最多 14 个词元的内容。",
+          "picture": {
+            "caption": "判断能否生成预览",
+            "cards": [
+              {
+                "value": "25",
+                "detail": "预算",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "已占用",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "从开头取第一条",
+          "text": "第 1 条长 4，装入后总占用从 11 增至 15。",
+          "picture": {
+            "caption": "从开头取第一条",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "所选编号",
+                "active": true
+              },
+              {
+                "value": "15",
+                "detail": "已占用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "检查最后一条",
+          "text": "第 7 条包含结尾信息，长 5，可以完整保留。当前已用 20。",
+          "picture": {
+            "caption": "检查最后一条",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "新增编号",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "该条长度",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "已占用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "跳过过长的第二条",
+          "text": "第 2 条需要 9，剩余只有 5。这里跳过它，后面短记录仍有机会被选中。",
+          "picture": {
+            "caption": "跳过过长的第二条",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "所需",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "取倒数第二条",
+          "text": "第 6 条需要 3，加入后只剩 2。",
+          "picture": {
+            "caption": "取倒数第二条",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "新增编号",
+                "active": true
+              },
+              {
+                "value": "23",
+                "detail": "已占用",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "恰好装下第三条",
+          "text": "第 3 条需要 2，把预算正好用完。",
+          "picture": {
+            "caption": "恰好装下第三条",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "新增编号",
+                "active": true
+              },
+              {
+                "value": "25",
+                "detail": "已占用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "结束中间两项检查",
+          "text": "第 5 条即使只需 1 也放不下。第 4 条早已作为必需项保留，不会重复扣费。",
+          "picture": {
+            "caption": "结束中间两项检查",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "已保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "恢复原始编号顺序",
+          "text": "第 2、5 条留在受控原件中，预览按原始先后保留另外五条。",
+          "picture": {
+            "caption": "恢复原始编号顺序",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首条",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "必需",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "末条",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "输出预览与用量",
+          "text": "五条记录占 21，引用占 4，合计正好 25。需要缺漏内容时可以再按区间读取。",
+          "picture": {
+            "caption": "输出预览与用量",
+            "cards": [
+              {
+                "value": "PREVIEW",
+                "detail": "返回方式",
+                "active": true
+              },
+              {
+                "value": "21",
+                "detail": "正文",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "引用",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 25 4\n0 4\n0 9\n0 2\n1 7\n0 1\n0 3\n0 5\n",
+          "output": "PREVIEW 25 1 3 4 6 7\n"
+        },
+        {
+          "input": "2 7 20\n1 3\n0 4\n",
+          "output": "FULL 7\n"
+        },
+        {
+          "input": "3 12 3\n1 4\n0 12\n1 5\n",
+          "output": "PREVIEW 12 1 3\n"
+        },
+        {
+          "input": "1 5 2\n1 6\n",
+          "output": "BLOCK\n"
+        },
+        {
+          "input": "2 4 3\n0 5\n0 6\n",
+          "output": "PREVIEW 3\n"
+        },
+        {
+          "input": "4 11 2\n0 7\n0 8\n0 3\n0 2\n",
+          "output": "PREVIEW 11 1 4\n"
+        },
+        {
+          "input": "3 8 1\n0 30\n0 2\n0 4\n",
+          "output": "PREVIEW 7 2 3\n"
+        },
+        {
+          "input": "0 0 5\n",
+          "output": "FULL 0\n"
+        },
+        {
+          "input": "4 1000000000 0\n0 1000000000\n0 1000000000\n1 0\n0 1000000000\n",
+          "output": "PREVIEW 1000000000 1 3\n"
+        }
+      ]
+    }
+  ]
+}

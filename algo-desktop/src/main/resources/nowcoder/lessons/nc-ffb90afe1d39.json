@@ -1,0 +1,244 @@
+{
+  "prompt": "两个 goroutine 同时为同一个键准备不同候选值，希望都取得最终生效的结果，还要知道谁真正完成首次安装。sync.Map 应该使用哪种操作？它的实现是否一直依赖 read 和 dirty 两张表？",
+  "idea": "Go 的 sync.Map 提供并发安全的单键操作。LoadOrStore 已有值时返回已有值和真，否则安装候选值并返回该值和假。这里的布尔值表示是否读到了已有绑定。某次读观察到相应写入的效果时，两者之间具备同步关系。",
+  "proof": "Go 1.23 的实现有只读索引 read 与受锁保护的 dirty，需要加锁查 dirty 的读操作累计到阈值后可提升 dirty。Go 1.24 改用了并发哈希前缀树实现，读取可沿原子发布的节点查找，修改通常在相关节点内协调。接口语义不依赖某一种布局。",
+  "complexity": "适合一次写入后反复读取，或多个调用者多在不同键集上操作。若还要维护多个键之间的约束，普通带类型的 map 和一把明确的锁往往更易维护。Range 不承诺某个时刻的全表一致快照。",
+  "boundary": "Java 示例用 ConcurrentHashMap.putIfAbsent 对照首次安装，并自行还原已有标记。该 Java 方法返回旧值且这里不允许 null，和 Go 接口的双返回值不同。两边都可能在调用前各自算出候选值，不能由安装一次推断只计算一次。",
+  "form": "解答要点",
+  "reference": "https://go.dev/src/sync/map.go",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    record Reply(String actual, boolean loaded) {}\n    static final ConcurrentHashMap<String, String> cache = new ConcurrentHashMap<>();\n    static final CyclicBarrier start = new CyclicBarrier(2);\n\n    static Reply propose(String candidate) throws Exception {\n        start.await(3, TimeUnit.SECONDS);\n        String old = cache.putIfAbsent(\"k\", candidate);\n        if (old == null) return new Reply(candidate, false);\n        return new Reply(old, true);\n    }\n\n    public static void main(String[] args) throws Exception {\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var a = pool.submit(() -> propose(\"A\"));\n            var b = pool.submit(() -> propose(\"B\"));\n            Reply x = a.get();\n            Reply y = b.get();\n            int installed = (x.loaded() ? 0 : 1) + (y.loaded() ? 0 : 1);\n            System.out.println(installed);\n            System.out.println(x.actual().equals(y.actual()));\n            System.out.println(x.actual().equals(cache.get(\"k\")));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "键 k 还不存在",
+          "text": "使用 Java 并发表模拟只允许首次安装的协议。内部结构不用于推断 Go 版本。",
+          "picture": {
+            "caption": "初始缓存",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "键 k",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "甲准备候选 A",
+          "text": "A 已经计算完成，即将参与首次安装。",
+          "picture": {
+            "caption": "候选一",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "甲提交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "乙准备候选 B",
+          "text": "两项任务都在屏障准备好后继续，先后次序由调度决定。",
+          "picture": {
+            "caption": "两份候选",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "甲",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "乙",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "假设甲首先安装",
+          "text": "putIfAbsent 首次调用没有旧值，返回 null，映射中保存 A。",
+          "picture": {
+            "caption": "第一次生效",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已有绑定",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "还原首次安装的返回值",
+          "text": "对照 Go 语义，实际结果为 A，loaded 为 false，表示本次完成了存入。",
+          "picture": {
+            "caption": "首个调用",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "实际值",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "已有标记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "乙取得已有值",
+          "text": "乙的 putIfAbsent 读到 A，不会把 B 写进去。",
+          "picture": {
+            "caption": "第二个调用",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "候选",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "读到旧值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "还原复用结果的标记",
+          "text": "乙拿到原来的 A 和 true，表示本次复用了已存在的映射。",
+          "picture": {
+            "caption": "复用已有绑定",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "实际值",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "已有标记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "收到甲的结果",
+          "text": "主线程按提交次序取回甲的记录，先取结果并不代表甲一定先安装。",
+          "picture": {
+            "caption": "示例顺序下的甲",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "实际值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "收到乙的结果",
+          "text": "乙记录里也是 A。若乙先安装，两份记录里都会是 B。",
+          "picture": {
+            "caption": "两项达成一致",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "本轮示意",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "统计真正的写入者",
+          "text": "这里只把 loaded 为 false 的调用计为首次安装。",
+          "picture": {
+            "caption": "标记的意义",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首次存入",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "复用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "验证只有一个首次安装",
+          "text": "无论哪一项先到，第一行始终打印 1。",
+          "picture": {
+            "caption": "唯一的安装者",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "安装次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "比较两次返回值",
+          "text": "两个调用返回相同的实际值，比较结果为 true。",
+          "picture": {
+            "caption": "两次读取一致",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "结果相等",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "与最终映射再比较",
+          "text": "返回的值和表中实际绑定也相同，验证没有被另一份候选覆盖。",
+          "picture": {
+            "caption": "最终核对",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "与表相同",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "1\ntrue\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

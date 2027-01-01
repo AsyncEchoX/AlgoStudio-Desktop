@@ -1,0 +1,160 @@
+{
+  "prompt": "输入希望停止的阶段 E、S、c 或 link，其后依次给出三个 0 或 1，表示头文件可找到、声明与调用类型相容、链接时提供了相应的外部定义。输出已经产生的最后文件和故障阶段，成功输出 ok。",
+  "idea": "以 GCC 常见流程为例，预处理处理包含和宏等指令，C++ 预处理文件常用 .ii。编译阶段解析、检查类型、优化并可输出 .s 汇编。汇编器生成 .o 目标文件，其中可能保留待解析的外部符号。",
+  "proof": "链接器把需要的目标文件和库组合起来，解析符号和处理重定位。在本例中，声明足以描述如何调用，缺少定义却无法完成最终链接。目标文件有机器指令也不等于已组成可执行程序。",
+  "complexity": "阶段停得越早，越看不到后续错误。排错时先确定失败在哪一步，找不到头文件就检查包含路径，类型不符检查签名，未定义引用再核查定义、所用库与符号。",
+  "boundary": "Java 依次检查前置条件，固定只有一个必需的外部函数。未调用编译器。真实工具链可能合并阶段、使用链接时优化或省略中间文件，后缀也因平台不同而变化。",
+  "form": "解答要点",
+  "reference": "https://gcc.gnu.org/onlinedocs/gcc/Overall-Options.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        String stop = in.next();\n        boolean header = in.nextInt() == 1, typed = in.nextInt() == 1;\n        boolean defined = in.nextInt() == 1;\n        String file = \"main.cpp\";\n        String status = \"ok\";\n        for (String step : List.of(\"E\", \"S\", \"c\", \"link\")) {\n            if (step.equals(\"E\") && !header) { status = \"include\"; break; }\n            if (step.equals(\"S\") && !typed) { status = \"type\"; break; }\n            if (step.equals(\"link\") && !defined) { status = \"undefined\"; break; }\n            file = switch (step) {\n                case \"E\" -> \"main.ii\";\n                case \"S\" -> \"main.s\";\n                case \"c\" -> \"main.o\";\n                default -> \"app\";\n            };\n            if (step.equals(stop)) break;\n        }\n        System.out.println(file + \" \" + status);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "指定目标",
+          "text": "link 1 1 0 要求走完整流程，只有函数定义缺少。",
+          "picture": {
+            "caption": "指定目标",
+            "cards": [
+              {
+                "value": "起点",
+                "detail": "main.cpp",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "排好次序",
+          "text": "先预处理，后编译和汇编，再链接。",
+          "picture": {
+            "caption": "排好次序",
+            "cards": [
+              {
+                "value": "E",
+                "detail": "预处理",
+                "active": true
+              },
+              {
+                "value": "S",
+                "detail": "编译",
+                "active": false
+              },
+              {
+                "value": "c",
+                "detail": "汇编",
+                "active": false
+              },
+              {
+                "value": "link",
+                "detail": "链接",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "找到头文件",
+          "text": "预处理完成，得到 main.ii。",
+          "picture": {
+            "caption": "找到头文件",
+            "cards": [
+              {
+                "value": "文件",
+                "detail": "main.ii",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查声明",
+          "text": "调用符合类型要求，可以生成汇编。",
+          "picture": {
+            "caption": "检查声明",
+            "cards": [
+              {
+                "value": "文件",
+                "detail": "main.s",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "汇编完成",
+          "text": "main.o 存在，外部函数仍待链接。",
+          "picture": {
+            "caption": "汇编完成",
+            "cards": [
+              {
+                "value": "文件",
+                "detail": "main.o",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "解析失败",
+          "text": "定义没有提供，无法生成最终程序。",
+          "picture": {
+            "caption": "解析失败",
+            "cards": [
+              {
+                "value": "链接",
+                "detail": "undefined",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "验证停点",
+          "text": "输出 main.o undefined。用 c 代替 link 会得到 main.o ok。",
+          "picture": {
+            "caption": "验证停点",
+            "cards": [
+              {
+                "value": "最后成功",
+                "detail": "目标文件",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "link 1 1 0\n",
+          "output": "main.o undefined\n"
+        },
+        {
+          "input": "link 1 1 1\n",
+          "output": "app ok\n"
+        },
+        {
+          "input": "c 1 1 0\n",
+          "output": "main.o ok\n"
+        },
+        {
+          "input": "S 1 0 1\n",
+          "output": "main.ii type\n"
+        },
+        {
+          "input": "E 0 1 1\n",
+          "output": "main.cpp include\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,339 @@
+{
+  "prompt": "假设数据和请求均匀分布，各库配置相同，每个库分相同数量的表。读入八个整数，依次为现有行数、每日净增长、规划天数、峰值每秒请求数、单库安全行数、单库安全每秒请求数、单表安全行数，以及一个业务键已算好的有符号 64 位哈希值。输出最少库数、该库数下每库最少表数、目标库号、目标表号。库表编号从 0 开始，空表也保留一库一表。前三个容量上限必须为正，所有量和乘加中间结果保证可由 long 表示。",
+  "idea": "先确认慢的是哪一类请求，检验索引、归档、缓存和读副本能否解决问题。确实要拆时，按实际保留的数据和压测曲线留出余量，得到题目给定的安全上限。按容量和吞吐分别向上取整，取较大的库数。再由每库最多分得的行数推算每库表数。优先选稳定、分布均匀且高频查询携带的业务键，例如按用户查订单可试用用户编号。",
+  "proof": "若总行数为 N，单库限额为 C，数据库数量至少是 N 除以 C 向上取整。峰值请求数也给出一个独立下限。均匀假设下，两者取大可同时满足约束，按同样方法求表数。把全部库表视为从 0 开始连续编号的槽，对固定布局把哈希值取非负余数，再用每库表数拆出商和余数。同键总能到同一张表。",
+  "complexity": "已知容量预算和哈希值后，估算和一次路由的时间、额外空间均为 O(1)。若查询条件不含分片键，就可能需要访问所有库表并合并结果。拆成更多表并不会直接增加一台机器所能承受的总请求量。",
+  "boundary": "每日净增长要扣除归档和过期数据。大量更新同一行未必带来等量新行。压测需保持真实读写比例、热点和时延目标，检查最大分片而非均值。热用户可单独路由。这里的取模适用于固定布局，直接修改槽数会让旧键改道。线上扩容可用固定虚拟分片和版本化映射，分批复制、追平增量、对账、切流并保留回退路径。跨库查询和事务还需另行设计。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/architecture/patterns/sharding",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "估算分片下限并计算固定路由",
+      "code": "import java.util.*;\n\npublic class Main {\n    static long ceil(long n, long d) {\n        return n / d + (n % d == 0 ? 0 : 1);\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        long now = in.nextLong(), daily = in.nextLong(), days = in.nextLong();\n        long peak = in.nextLong(), cap = in.nextLong(), rate = in.nextLong();\n        long table = in.nextLong(), hash = in.nextLong();\n        long total = Math.addExact(now, Math.multiplyExact(daily, days));\n        long bySize = ceil(total, cap);\n        long byRate = ceil(peak, rate);\n        long dbs = Math.max(1, Math.max(bySize, byRate));\n        long perDb = ceil(total, dbs);\n        long tables = Math.max(1, ceil(perDb, table));\n        long slots = Math.multiplyExact(dbs, tables);\n        long slot = Math.floorMod(hash, slots);\n        long db = slot / tables, index = slot % tables;\n        System.out.println(dbs + \" \" + tables + \" \" + db + \" \" + index);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "明确规划窗口",
+          "text": "现在已有 1800 万行。以后每天净增 30 万行，按 30 天估算。",
+          "picture": {
+            "caption": "明确规划窗口",
+            "cards": [
+              {
+                "value": "1800万",
+                "detail": "现有",
+                "active": true
+              },
+              {
+                "value": "30万",
+                "detail": "日增",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "天",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "读入安全上限",
+          "text": "峰值每秒 10 万请求。按目标时延压测后，每个库预算每秒 4 万请求，可放 1200 万行。",
+          "picture": {
+            "caption": "读入安全上限",
+            "cards": [
+              {
+                "value": "10万",
+                "detail": "峰值",
+                "active": false
+              },
+              {
+                "value": "4万",
+                "detail": "单库吞吐",
+                "active": true
+              },
+              {
+                "value": "1200万",
+                "detail": "单库行数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "算出窗口末尾的规模",
+          "text": "未来一个月净增 900 万行，加上现有数据合计 2700 万行。",
+          "picture": {
+            "caption": "算出窗口末尾的规模",
+            "cards": [
+              {
+                "value": "1800万",
+                "detail": "现有",
+                "active": false
+              },
+              {
+                "value": "900万",
+                "detail": "增量",
+                "active": false
+              },
+              {
+                "value": "2700万",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "从存储量估算",
+          "text": "两库最多放 2400 万行，仍然少了 300 万行，所以容量至少需要三库。",
+          "picture": {
+            "caption": "从存储量估算",
+            "cards": [
+              {
+                "value": "2400万",
+                "detail": "两库容量",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "容量下限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "再检查峰值吞吐",
+          "text": "每库按每秒 4 万请求计算，两库只能承担 8 万请求。吞吐也要求至少三库。",
+          "picture": {
+            "caption": "再检查峰值吞吐",
+            "cards": [
+              {
+                "value": "8万",
+                "detail": "两库吞吐",
+                "active": false
+              },
+              {
+                "value": "10万",
+                "detail": "峰值",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "吞吐下限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "同时满足两个约束",
+          "text": "同一批库同时贡献存储和吞吐能力，所以取两项下限的最大值。",
+          "picture": {
+            "caption": "同时满足两个约束",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "容量",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "吞吐",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "选定库数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "分摊到每个库",
+          "text": "理想均匀分布时，每库约有 900 万行。若实际热点集中，还要检查最忙的库。",
+          "picture": {
+            "caption": "分摊到每个库",
+            "cards": [
+              {
+                "value": "2700万",
+                "detail": "总行数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "库数",
+                "active": false
+              },
+              {
+                "value": "900万",
+                "detail": "每库行数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "计算每个库需要几张表",
+          "text": "一张表的安全行数为 400 万。两张装不下，每个库需要 3 张。",
+          "picture": {
+            "caption": "计算每个库需要几张表",
+            "cards": [
+              {
+                "value": "900万",
+                "detail": "每库行数",
+                "active": false
+              },
+              {
+                "value": "400万",
+                "detail": "单表行数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "每库表数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "给所有表连续编号",
+          "text": "3 个库，每库 3 张表，得到 9 个槽，编号为 0 到 8。",
+          "picture": {
+            "caption": "给所有表连续编号",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "库",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "表",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "总槽数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "把业务键映射到槽",
+          "text": "示例哈希值为 14，按 9 取非负余数，得到槽号 5。负哈希值也要保证槽号有效。",
+          "picture": {
+            "caption": "把业务键映射到槽",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "哈希值",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "槽数",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "槽号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "将一维槽号拆为库表坐标",
+          "text": "5 除以 3 商为 1、余 2。目标是第 1 号库的第 2 号表。",
+          "picture": {
+            "caption": "将一维槽号拆为库表坐标",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "库号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "表号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "反向校验一次",
+          "text": "用库号乘每库表数再加表号，得到 1 乘 3 加 2，恰好还原槽号 5。",
+          "picture": {
+            "caption": "反向校验一次",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "库数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "每库表数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "库号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "表号",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "18000000 300000 30 100000 12000000 40000 4000000 14\n",
+          "output": "3 3 1 2\n"
+        },
+        {
+          "input": "0 0 365 0 10 10 1 -1\n",
+          "output": "1 1 0 0\n"
+        },
+        {
+          "input": "10 0 0 26 10000 5 20 -1\n",
+          "output": "6 1 5 0\n"
+        },
+        {
+          "input": "20 5 1 1 10 1 4 -9223372036854775808\n",
+          "output": "3 3 0 1\n"
+        },
+        {
+          "input": "30 0 0 0 10 1 5 12\n",
+          "output": "3 2 0 0\n"
+        },
+        {
+          "input": "9223372036854775807 0 0 1 9223372036854775807 10 2 1\n",
+          "output": "1 4611686018427387904 0 1\n"
+        }
+      ]
+    }
+  ]
+}

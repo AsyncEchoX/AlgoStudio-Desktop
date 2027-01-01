@@ -1,0 +1,161 @@
+{
+  "prompt": "外层持有文档，函数内又持有一个共享句柄并独占一块临时缓冲。输入 ok、early、fail 或 partial 控制正常完成、提前返回、抛出异常或缓冲创建前失败。打印函数退出途中的清理记录、剩余共享计数和弱观察者是否过期。",
+  "idea": "RAII 把释放动作绑定到对象生存期。unique_ptr 独占缓冲区，离开作用域时由删除器负责释放。shared_ptr 的普通副本共享控制信息，销毁一个副本先减强计数，最后一个强持有者消失时才清理文档。",
+  "proof": "weak_ptr 不延长文档本身的生存期。文档销毁后，控制信息还需为观察者保留到适当时机。若要使用被观察对象，先尝试 lock 并持有返回的强引用。",
+  "complexity": "本例声明顺序是共享句柄在前、独占缓冲在后，逆序清理。无论是正常退出、提前返回还是传播到外层捕获点的异常，离开内层作用域后文档都因外层持有者而存活。",
+  "boundary": "Java 用 try-with-resources 代表确定性清理，用整数模拟强持有者，弱观察只读取状态。未模拟控制块内部弱计数、并发或异常未被捕获时的进程终止。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/util.smartptr.shared",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    interface Handle extends AutoCloseable {\n        @Override void close();\n    }\n    static Handle open(String mode, List<String> log) {\n        if (mode.equals(\"partial\")) throw new IllegalStateException();\n        return () -> log.add(\"free-buffer\");\n    }\n    static void use(String mode, int[] count, List<String> log) {\n        count[0]++;\n        try (Handle copy = () -> { count[0]--; log.add(\"drop-copy\"); };\n             Handle buffer = open(mode, log)) {\n            if (mode.equals(\"early\")) return;\n            if (mode.equals(\"fail\")) throw new IllegalStateException();\n            log.add(\"done\");\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int[] count = {1};\n        var log = new ArrayList<String>();\n        try {\n            use(in.next(), count, log);\n        } catch (IllegalStateException e) {\n            log.add(\"caught\");\n        }\n        System.out.println(log);\n        System.out.println(count[0] + \" \" + (count[0] == 0));\n        count[0]--;\n        System.out.println(count[0] + \" \" + (count[0] == 0));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "外层打开文档",
+          "text": "输入 fail。外层已有一份共享所有权。",
+          "picture": {
+            "caption": "外层打开文档",
+            "cards": [
+              {
+                "value": "强计数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "进入函数",
+          "text": "添加内层共享句柄，计数变成 2，并创建独占缓冲。",
+          "picture": {
+            "caption": "进入函数",
+            "cards": [
+              {
+                "value": "文档",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "缓冲",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "发生异常",
+          "text": "工作未完成，沿调用栈离开当前作用域。",
+          "picture": {
+            "caption": "发生异常",
+            "cards": [
+              {
+                "value": "路径",
+                "detail": "异常",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "释放临时缓冲",
+          "text": "后创建的独占资源先清理。",
+          "picture": {
+            "caption": "释放临时缓冲",
+            "cards": [
+              {
+                "value": "日志",
+                "detail": "free-buffer",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "放下共享句柄",
+          "text": "内部计数从 2 到 1，文档仍存在。",
+          "picture": {
+            "caption": "放下共享句柄",
+            "cards": [
+              {
+                "value": "文档",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "外层捕获",
+          "text": "处理器在资源释放之后追加 caught。",
+          "picture": {
+            "caption": "外层捕获",
+            "cards": [
+              {
+                "value": "日志",
+                "detail": "caught",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "观察状态",
+          "text": "文档尚有外部所有者，第一份过期判断为 false。",
+          "picture": {
+            "caption": "观察状态",
+            "cards": [
+              {
+                "value": "过期",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "放下最后一份",
+          "text": "计数归零，弱观察结果变成 true。",
+          "picture": {
+            "caption": "放下最后一份",
+            "cards": [
+              {
+                "value": "过期",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "fail\n",
+          "output": "[free-buffer, drop-copy, caught]\n1 false\n0 true\n"
+        },
+        {
+          "input": "early\n",
+          "output": "[free-buffer, drop-copy]\n1 false\n0 true\n"
+        },
+        {
+          "input": "ok\n",
+          "output": "[done, free-buffer, drop-copy]\n1 false\n0 true\n"
+        },
+        {
+          "input": "partial\n",
+          "output": "[drop-copy, caught]\n1 false\n0 true\n"
+        }
+      ]
+    }
+  ]
+}

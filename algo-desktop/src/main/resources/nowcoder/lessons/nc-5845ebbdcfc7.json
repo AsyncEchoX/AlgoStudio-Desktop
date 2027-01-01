@@ -1,0 +1,262 @@
+{
+  "prompt": "同一个线程池，核心数为 1、最大数为 2，连续提交三个暂不允许结束的任务。输入 array、linked 或 direct，分别使用容量为 1 的数组队列、未指定容量的链表队列或直接移交队列。输出线程数、排队数和拒绝数。",
+  "idea": "ArrayBlockingQueue 是定长先进先出队列。LinkedBlockingQueue 也按先进先出取任务，可显式限制容量，未指定时上限为 Integer.MAX_VALUE。SynchronousQueue 没有存储槽位，只有已经有接收者等待时，非阻塞的 offer 才能直接移交。",
+  "proof": "第一个任务占住线程。数组队列收下第二项，第三项促使扩容。默认链表队列能存下后两项，线程数停在 1。直接移交时第二项需要新线程，第三项既没有接收者也不能再扩容，因此被拒绝。",
+  "complexity": "看重积压上限时用有界队列。需要立即处理或快速失败时可考虑直接移交并限制线程数。有优先级时可考虑 PriorityBlockingQueue，同时设计任务比较规则、容量保护和低优先级任务的等待上限。",
+  "boundary": "BlockingQueue 支持阻塞操作，ThreadPoolExecutor 提交时却尝试立即入队，不会自动等出一个空位。把队列加大可能延缓扩容，抬高排队延迟。优先队列默认也没有实用的容量上限。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String mode = new Scanner(System.in).next();\n        BlockingQueue<Runnable> queue = switch (mode) {\n            case \"array\" -> new ArrayBlockingQueue<>(1);\n            case \"linked\" -> new LinkedBlockingQueue<>();\n            case \"direct\" -> new SynchronousQueue<>();\n            default -> throw new IllegalArgumentException(mode);\n        };\n        var gate = new CountDownLatch(1);\n        Callable<Void> task = () -> {\n            gate.await();\n            return null;\n        };\n        try (var pool = new ThreadPoolExecutor(1, 2, 30, TimeUnit.SECONDS, queue)) {\n            int rejected = 0;\n            try {\n                for (int i = 1; i <= 3; i++) {\n                    try {\n                        pool.submit(task);\n                    } catch (RejectedExecutionException e) {\n                        rejected++;\n                    }\n                }\n                System.out.println(pool.getPoolSize() + \" \" + queue.size()\n                        + \" \" + rejected);\n            } finally {\n                gate.countDown();\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "以直接移交为例",
+          "text": "首组输入是 direct。后两组只改变队列类型。",
+          "picture": {
+            "caption": "本轮队列类型",
+            "cards": [
+              {
+                "value": "direct",
+                "detail": "本次输入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "比较三种容量",
+          "text": "数组队列能放一项。链表队列的默认上限很大。直接移交没有等待位置。",
+          "picture": {
+            "caption": "等待区容量对照",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "数组",
+                "active": false
+              },
+              {
+                "value": "很大",
+                "detail": "默认链表",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "直接移交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "选中零容量队列",
+          "text": "插入与接收必须配对。没有等待接收的线程时，本次 offer 就会失败。",
+          "picture": {
+            "caption": "零缓冲且暂无接收者",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "存储槽位",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "接收者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "固定线程门槛",
+          "text": "核心数设为 1，工作线程最多能增至 2 个。",
+          "picture": {
+            "caption": "允许扩容一次",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "核心数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "最大数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "提交第一项",
+          "text": "当前线程数低于核心数，线程一直接获得任务一。",
+          "picture": {
+            "caption": "首个任务直接分配",
+            "cards": [
+              {
+                "value": "任务一",
+                "detail": "线程一",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "线程二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "先不让任务返回",
+          "text": "每个任务都必须等同一个闩锁打开。已经接到任务的线程无法接手另一项。",
+          "picture": {
+            "caption": "闩锁尚未放行",
+            "cards": [
+              {
+                "value": "关闭",
+                "detail": "闩锁",
+                "active": true
+              },
+              {
+                "value": "任务一",
+                "detail": "占用中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "再提交第二项",
+          "text": "没有等待取任务的线程。直接移交失败，池创建第二个线程执行任务二。",
+          "picture": {
+            "caption": "扩容额度已用完",
+            "cards": [
+              {
+                "value": "任务一",
+                "detail": "线程一",
+                "active": false
+              },
+              {
+                "value": "任务二",
+                "detail": "线程二",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "排队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "尝试第三项",
+          "text": "两个线程都已有任务，移交再次失败。此时也没有新增线程的余地。",
+          "picture": {
+            "caption": "移交失败且无法扩容",
+            "cards": [
+              {
+                "value": "2/2",
+                "detail": "线程数",
+                "active": false
+              },
+              {
+                "value": "任务三",
+                "detail": "无接收者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "记录一次拒绝",
+          "text": "默认拒绝策略抛出异常，主线程在提交处捕获并计数。",
+          "picture": {
+            "caption": "默认拒绝策略生效",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "拒绝数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "排队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "在放行前读取结果",
+          "text": "direct 得到 2 0 1。换成 array 得到 2 1 0，linked 得到 1 2 0，每组的三个数之和均为 3。",
+          "picture": {
+            "caption": "三项任务的去向",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "线程数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "排队数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "拒绝数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "让所有已接收任务结束",
+          "text": "在关闭线程池之前放行。排队的任务稍后进入时也能直接通过已打开的闩锁。",
+          "picture": {
+            "caption": "释放已分配的任务",
+            "cards": [
+              {
+                "value": "打开",
+                "detail": "闩锁",
+                "active": true
+              },
+              {
+                "value": "完成",
+                "detail": "已接收项",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "direct\n",
+          "output": "2 0 1\n"
+        },
+        {
+          "input": "array\n",
+          "output": "2 1 0\n"
+        },
+        {
+          "input": "linked\n",
+          "output": "1 2 0\n"
+        }
+      ]
+    }
+  ]
+}

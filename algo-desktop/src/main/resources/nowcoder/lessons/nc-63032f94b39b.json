@@ -1,0 +1,314 @@
+{
+  "prompt": "晚高峰接口从 50 毫秒涨到 500 毫秒，CPU 和数据库负载都正常。如何区分客户端等待、网络、服务内排队和下游调用？给一条正常样本和一条慢样本，找出最值得先查的时间段。",
+  "idea": "先按接口、版本和机房看请求量、错误率、P50、P95、P99，与发布变更对齐。用同一请求的追踪标识串起客户端、网关和服务。对照快慢样本的时间线，找出新增等待，再用队列深度、连接池借用耗时或下游日志验证。",
+  "proof": "每行依次给端到端、服务内、排队、数据库、远程调用耗时，单位为毫秒。假设数据库查询和远程调用在排队结束时同时开始，且都要等完，合流耗时取较大值。服务内再扣掉排队和合流，剩下的记为 other。端到端减服务内记为 outside。",
+  "complexity": "outside 增长时，继续拆分客户端排队、域名解析、建连、首字节等待和下载。queue 增长时查工作线程与连接池。join 增长时查拖慢合流的调用。影响扩大时先限流、降级或回退可疑变更，再复查相同流量下的尾延迟和错误率。",
+  "boundary": "本例比较两条具体请求，不能直接相减各环节的 P99。并行耗时相加会重复计时，启动时间不同要看实际起止和依赖关系。outside 还含网关等未覆盖时间，不能全部归因于网络。负数或时间不自洽时先核对采样口径。",
+  "form": "解答要点",
+  "reference": "https://opentelemetry.io/docs/concepts/signals/traces/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Timing(long[] parts, String lane) {}\n\n    static Timing split(Scanner in) {\n        long total = in.nextInt(), server = in.nextInt(), queue = in.nextInt();\n        long db = in.nextInt(), rpc = in.nextInt();\n        long join = Math.max(db, rpc);\n        long outside = total - server;\n        long other = server - queue - join;\n        if (db < 0 || rpc < 0 || queue < 0 || outside < 0 || other < 0) return null;\n        String lane = db == rpc ? \"both\" : db > rpc ? \"db\" : \"rpc\";\n        return new Timing(new long[]{outside, queue, join, other}, lane);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Timing before = split(in);\n        Timing after = split(in);\n        if (before == null || after == null) {\n            System.out.println(\"invalid timing\");\n            return;\n        }\n        String[] names = {\"outside\", \"queue\", \"join\", \"other\"};\n        long[] delta = new long[names.length];\n        for (int i = 0; i < names.length; i++) {\n            delta[i] = after.parts()[i] - before.parts()[i];\n        }\n        long change = Arrays.stream(delta).sum();\n        System.out.println(\"total \" + change);\n        for (int i = 0; i < names.length; i++) {\n            System.out.println(names[i] + \" \" + delta[i]);\n        }\n        System.out.println(\"longer \" + before.lane() + \" -> \" + after.lane());\n        if (change > 0) {\n            long peak = Arrays.stream(delta).max().orElseThrow();\n            StringJoiner focus = new StringJoiner(\" \").add(\"check\");\n            for (int i = 0; i < names.length; i++) {\n                if (delta[i] == peak) focus.add(names[i]);\n            }\n            System.out.println(focus);\n        } else {\n            System.out.println(\"no slowdown\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "先选对照样本",
+          "text": "从同一接口、相近请求规模中选出正常样本和慢样本。第一行表示正常请求。",
+          "picture": {
+            "caption": "对照请求的端到端时间",
+            "cards": [
+              {
+                "value": "50 ms",
+                "detail": "正常总耗时",
+                "active": true
+              },
+              {
+                "value": "500 ms",
+                "detail": "异常总耗时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "读正常请求",
+          "text": "客户端共计时 50 毫秒，服务端记录 40 毫秒，其中排队 5 毫秒。",
+          "picture": {
+            "caption": "各段单位均为毫秒",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "端到端",
+                "active": false
+              },
+              {
+                "value": "40",
+                "detail": "服务内",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "排队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "找到并行合流点",
+          "text": "数据库用 10 毫秒，远程调用用 20 毫秒。两者同时起跑，20 毫秒后才能继续。",
+          "picture": {
+            "caption": "共同起点，等待两项完成",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "数据库",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "远程调用",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "合流耗时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "分出服务外耗时",
+          "text": "从 50 中减去服务内的 40，剩下 10 毫秒还没有细分。",
+          "picture": {
+            "caption": "尚未被服务端计时覆盖的部分",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "端到端",
+                "active": false
+              },
+              {
+                "value": "40",
+                "detail": "服务内",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "服务外",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "计算服务内其余部分",
+          "text": "40 减排队 5，再减合流 20，剩余 15 毫秒。",
+          "picture": {
+            "caption": "服务端 40 毫秒的去向",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "排队",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "合流",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "其他",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "用同一口径拆慢请求",
+          "text": "总耗时 500 毫秒，服务内 490 毫秒，排队从 5 增至 455 毫秒。",
+          "picture": {
+            "caption": "慢请求的服务端用时",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "端到端",
+                "active": false
+              },
+              {
+                "value": "490",
+                "detail": "服务内",
+                "active": false
+              },
+              {
+                "value": "455",
+                "detail": "排队",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "核实时间能否对上",
+          "text": "慢请求剩余 490 − 455 − 20 = 15 毫秒，所有分段都非负。",
+          "picture": {
+            "caption": "四段相加应等于 500 毫秒",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "服务外",
+                "active": false
+              },
+              {
+                "value": "455",
+                "detail": "排队",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "合流",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "其他",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "比较新增耗时",
+          "text": "各段分别做差，只有排队多花了 450 毫秒。",
+          "picture": {
+            "caption": "分段耗时差值，单位为毫秒",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "服务外",
+                "active": false
+              },
+              {
+                "value": "+450",
+                "detail": "排队",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "合流",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "其他",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "校验总差值",
+          "text": "四段增量之和恰好等于 500 减 50。",
+          "picture": {
+            "caption": "增量可以相互核对",
+            "cards": [
+              {
+                "value": "450 ms",
+                "detail": "分段增量之和",
+                "active": true
+              },
+              {
+                "value": "450 ms",
+                "detail": "总耗时之差",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "区分最长与变慢",
+          "text": "前后都是远程调用最后结束，但它两次都只用了 20 毫秒，解释不了新增耗时。",
+          "picture": {
+            "caption": "受影响的分支未变慢",
+            "cards": [
+              {
+                "value": "rpc",
+                "detail": "原较慢分支",
+                "active": false
+              },
+              {
+                "value": "rpc",
+                "detail": "现较慢分支",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "合流增量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "确定下一个检查点",
+          "text": "优先查排队的起止位置、线程池活跃数和等待队列。工作线程都在等连接时，CPU 仍可能很低。",
+          "picture": {
+            "caption": "排队解释了全部新增耗时",
+            "cards": [
+              {
+                "value": "queue",
+                "detail": "先查排队",
+                "active": true
+              },
+              {
+                "value": "450 ms",
+                "detail": "新增等待",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "50 40 5 10 20\n500 490 455 10 20\n",
+          "output": "total 450\noutside 0\nqueue 450\njoin 0\nother 0\nlonger rpc -> rpc\ncheck queue\n"
+        },
+        {
+          "input": "50 40 5 10 20\n500 40 5 10 20\n",
+          "output": "total 450\noutside 450\nqueue 0\njoin 0\nother 0\nlonger rpc -> rpc\ncheck outside\n"
+        },
+        {
+          "input": "50 40 5 10 20\n200 190 5 170 100\n",
+          "output": "total 150\noutside 0\nqueue 0\njoin 150\nother 0\nlonger rpc -> db\ncheck join\n"
+        },
+        {
+          "input": "50 40 5 10 20\n100 90 30 45 45\n",
+          "output": "total 50\noutside 0\nqueue 25\njoin 25\nother 0\nlonger rpc -> both\ncheck queue join\n"
+        },
+        {
+          "input": "50 40 5 10 20\n50 40 5 30 25\n",
+          "output": "total 0\noutside 0\nqueue 0\njoin 10\nother -10\nlonger rpc -> db\nno slowdown\n"
+        },
+        {
+          "input": "50 40 5 10 20\n60 45 30 20 10\n",
+          "output": "invalid timing\n"
+        }
+      ]
+    }
+  ]
+}

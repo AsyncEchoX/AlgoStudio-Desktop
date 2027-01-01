@@ -1,0 +1,146 @@
+{
+  "prompt": "输入若干组 模式 描述 值，模式为 local 或 global，描述和值均为单词。local 类比 Symbol(描述)，global 类比 Symbol.for(描述)。每个键都在同一个对象上写入值。逐次输出已存在的符号键个数、被覆盖的旧值和能从注册表反查到的名字，缺失用横杠表示。",
+  "idea": "Symbol 是一种原始值。Symbol('tag') 每次创建不同身份，描述只用于说明。因此两个模块即使使用相同描述，也能各自保留属性。需要双方有意共享一个键时用 Symbol.for，同一注册表内同名查询会复用符号。",
+  "proof": "Symbol.keyFor 只对注册表中的符号返回键名。Symbol.iterator 这类内置符号则用于约定协议，例如 for…of 会用迭代协议取值。内置符号、注册符号与本地新建符号有不同来源。",
+  "complexity": "符号属性不会出现在普通 Object.keys 结果中，但 Reflect.ownKeys 等方式仍能发现它们。适合减少名字冲突，不应当作保密机制。字段需要稳定序列化时也要考虑常规 JSON 会忽略符号键。",
+  "boundary": "Java 用不重写 equals 的 Token 对象模拟符号身份，用 Map 表示注册表和属性。输出顺序是写入过程，模拟的注册表只在一次程序内共享，未实现 JavaScript 内置协议。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Token {\n        final String registered;\n        Token(String registered) { this.registered = registered; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var registry = new HashMap<String, Token>();\n        var properties = new HashMap<Token, String>();\n        while (in.hasNext()) {\n            String mode = in.next(), name = in.next(), value = in.next();\n            Token key = mode.equals(\"local\")\n                ? new Token(null)\n                : registry.computeIfAbsent(name, Token::new);\n            String old = properties.put(key, value);\n            System.out.println(properties.size() + \" \" + Objects.toString(old, \"-\")\n                + \" \" + Objects.toString(key.registered, \"-\"));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "准备注册表",
+          "text": "只有 global 分支查询这个表。",
+          "picture": {
+            "caption": "准备注册表",
+            "cards": [
+              {
+                "value": "登记",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "准备属性表",
+          "text": "属性按键身份存储。",
+          "picture": {
+            "caption": "准备属性表",
+            "cards": [
+              {
+                "value": "属性",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "第一组",
+          "text": "模块 A 选择 local，描述是 tag。",
+          "picture": {
+            "caption": "第一组",
+            "cards": [
+              {
+                "value": "模式",
+                "detail": "local",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "独立身份",
+          "text": "两次 local 都会创建新键，描述相同也不覆盖。",
+          "picture": {
+            "caption": "独立身份",
+            "cards": [
+              {
+                "value": "属性",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "建立共享键",
+          "text": "首次 global tag 产生第三个键，能反查出名字 tag。",
+          "picture": {
+            "caption": "建立共享键",
+            "cards": [
+              {
+                "value": "属性",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "登记",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "再次共享",
+          "text": "复用同一注册键，把 C 换成 D，取出旧值 C。",
+          "picture": {
+            "caption": "再次共享",
+            "cards": [
+              {
+                "value": "旧值",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "核验冲突",
+          "text": "末行是 3 C tag，两个本地符号的属性仍在。",
+          "picture": {
+            "caption": "核验冲突",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "3 C tag",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "local tag A local tag B global tag C global tag D\n",
+          "output": "1 - -\n2 - -\n3 - tag\n3 C tag\n"
+        },
+        {
+          "input": "global x 1 global y 2\n",
+          "output": "1 - x\n2 - y\n"
+        },
+        {
+          "input": "local a 4 local a 4\n",
+          "output": "1 - -\n2 - -\n"
+        },
+        {
+          "input": "global k P local k Q global k R\n",
+          "output": "1 - k\n2 - -\n2 P k\n"
+        }
+      ]
+    }
+  ]
+}

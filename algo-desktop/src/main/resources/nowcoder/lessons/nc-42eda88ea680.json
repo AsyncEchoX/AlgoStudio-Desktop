@@ -1,0 +1,259 @@
+{
+  "prompt": "两颗可用逻辑处理器共同处理 24 个单位的纯计算。改用四个或八个可运行的平台线程，会不会让总耗时继续下降？哪些开销需要实测？",
+  "idea": "可同时运行的计算线程数受 CPU 配额、可用核心和并行程度限制。可运行线程过多时，调度器需要轮换执行，保存和恢复寄存器状态。频繁抢占还可能影响缓存局部性。共享数据上的锁竞争、内存带宽及跨核访问也会限制吞吐。",
+  "proof": "平台线程各自需要栈和系统管理资源，栈的预留空间不等于常驻物理内存。更多线程还会增加待处理的上下文和任务持有的对象。阻塞等待比例高时，额外并发可能掩盖等待，仍要受下游连接数、超时和内存预算约束。虚拟线程也不能增加可用算力。",
+  "complexity": "固定相同工作量做分档压测。联合观察吞吐、尾延迟、CPU 占用、可运行队列、上下文切换、锁等待和内存。切换多且有效吞吐下降时尝试减少可运行线程、合并小任务或降低共享写争用。只有等待多而 CPU 空闲时才有理由优先试着增加并发。",
+  "boundary": "Java 离线模拟两个固定核心，各有一条轮转队列。输入线程数和每次切换的成本，24 个单位均分给 1、2、3、4、6 或 8 个线程，按编号奇偶分核，每次执行一单位。首次调度免费，仅相邻执行者不同才收费。每线程假定预留 512 KiB 栈。数字用于推演，不代表真实系统配置或耗时。",
+  "form": "解答要点",
+  "reference": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Task(int id, int left) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int workers = in.nextInt(), cost = in.nextInt();\n        if (!Set.of(1, 2, 3, 4, 6, 8).contains(workers) || cost < 0 || cost > 100)\n            throw new IllegalArgumentException();\n        int reserve = workers * 512;\n        int share = 24 / workers;\n        int switches = 0, elapsed = 0;\n        for (int core = 0; core < 2; core++) {\n            var ready = new ArrayDeque<Task>();\n            for (int i = core; i < workers; i += 2)\n                ready.addLast(new Task(i, share));\n            int previous = -1, time = 0;\n            while (!ready.isEmpty()) {\n                Task t = ready.removeFirst();\n                if (previous != -1 && previous != t.id()) {\n                    time += cost;\n                    switches++;\n                }\n                time++;\n                previous = t.id();\n                if (t.left() > 1) ready.addLast(new Task(t.id(), t.left() - 1));\n            }\n            elapsed = Math.max(elapsed, time);\n        }\n        System.out.println(reserve + \" \" + switches + \" \" + elapsed);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "固定总量和切换代价",
+          "text": "输入 4 1。两个核心可同时工作，每次换人多花一个时间单位。",
+          "picture": {
+            "caption": "初始参数",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "核心",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "切换代价",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "计算四份栈预留",
+          "text": "每份约定为 512 KiB，预留总量 2048 KiB，不能据此直接推断物理内存增量。",
+          "picture": {
+            "caption": "预留预算",
+            "cards": [
+              {
+                "value": "2048",
+                "detail": "KiB",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "均分 24 个计算单位",
+          "text": "四个工作者各得到六个计算单位，增加线程不会减少计算总量。",
+          "picture": {
+            "caption": "每人份额",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "计算量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "将线程固定分到两个核",
+          "text": "第一个核运行编号 0 和 2，另一核稍后独立计算编号 1 和 3 的时间。",
+          "picture": {
+            "caption": "第一个核的队列",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余 6",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "剩余 6",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "首次领取一个时间片",
+          "text": "编号 0 先执行一个单位。因为还没有上一个线程，本次无需支付切换成本。",
+          "picture": {
+            "caption": "首次运行",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "累计切换",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "将未完成任务重新排队",
+          "text": "编号 0 剩五个单位，重新排到编号 2 之后。",
+          "picture": {
+            "caption": "轮转队列",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "下一个",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余 5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "对不同执行者收取成本",
+          "text": "接下来由编号 2 执行。先付一个切换单位，再做一个单位的有效工作。",
+          "picture": {
+            "caption": "第一次换人",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "前一个",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "切换耗时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "算完第一个核的时间",
+          "text": "两人交替完成 12 份工作，相邻切换共 11 次，用时 12 加 11 等于 23。",
+          "picture": {
+            "caption": "第一核小计",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "工作",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "切换",
+                "active": false
+              },
+              {
+                "value": "23",
+                "detail": "总时长",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "两核重叠执行只取较慢者",
+          "text": "另一个核同样用时 23。切换次数累计为 22，整体完成时间取两个核的最大值。",
+          "picture": {
+            "caption": "并行时间",
+            "cards": [
+              {
+                "value": "23",
+                "detail": "第一核",
+                "active": false
+              },
+              {
+                "value": "23",
+                "detail": "第二核",
+                "active": false
+              },
+              {
+                "value": "23",
+                "detail": "总时长",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "对照每核一个线程",
+          "text": "输出 2048 22 23。改用 2 1 得到 1024 0 12。若切换成本为零，四个线程也只需 12 个时间单位。",
+          "picture": {
+            "caption": "三个观测量",
+            "cards": [
+              {
+                "value": "2048",
+                "detail": "栈 KiB",
+                "active": true
+              },
+              {
+                "value": "22",
+                "detail": "切换数",
+                "active": false
+              },
+              {
+                "value": "23",
+                "detail": "完成时间",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 1\n",
+          "output": "2048 22 23\n"
+        },
+        {
+          "input": "2 1\n",
+          "output": "1024 0 12\n"
+        },
+        {
+          "input": "1 1\n",
+          "output": "512 0 24\n"
+        },
+        {
+          "input": "3 1\n",
+          "output": "1536 15 31\n"
+        },
+        {
+          "input": "4 0\n",
+          "output": "2048 22 12\n"
+        },
+        {
+          "input": "8 2\n",
+          "output": "4096 22 34\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,280 @@
+{
+  "prompt": "准备给问答系统替换知识库。怎样判断新版资料是否覆盖关键主题、可信、及时且少重复？练习在同一份人工清单上分别检查旧版 A 和新版 B，找出新增、丢失的有效主题。这里考察知识本身，检索与生成效果还要另测。",
+  "idea": "先按实际任务列出需要回答的事实、允许引用的来源、有效版本和更新时间。分层抽查高频与低频主题，核对来源、事实、冲突和文档解析结果。标注者需要记录依据，遇到冲突由领域专家复核。对版本更新、删除和重新切分分别检查，确认陈旧片段不会混入有效内容。",
+  "proof": "输入首行是正整数 K，后接 K 行互异的主题短名与指定有效版本号。两份快照依次先给条目数，再逐条给主题、版本、人工核对是否通过的标志 1 或 0。按清单外、版本不符、核对未通过、重复有效内容的次序分类。只有首次通过全部检查的主题计入覆盖，重复内容按相同主题的同一条事实处理。",
+  "complexity": "每份输出覆盖数与清单总数，以及 outside、version、rejected、duplicate 条数。最后输出 B 相对 A 新增和失去的覆盖数。集合保证每个必需主题最多贡献一次。两份合计 N 条记录，主题长度有界时哈希处理期望耗时 O(K+N)，额外空间 O(K)。",
+  "boundary": "Java 使用合成的核对结果，同主题可有多条互补知识的真实资料需细化到事实或片段，不能照搬此处的重复规则。还应固定问题集和检索参数做新旧库对照，区分缺资料、切分遗漏和有资料却检索失败。整体覆盖相同也可能丢失关键主题，不能只看平均数。",
+  "form": "解答要点",
+  "reference": "https://arxiv.org/abs/2104.08663",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "对照知识版本和主题覆盖",
+      "code": "import java.util.*;\n\npublic class Main {\n    static Set<String> audit(Scanner in, String name, Map<String, Integer> required) {\n        Set<String> covered = new HashSet<>();\n        int outside = 0, version = 0, rejected = 0, duplicate = 0;\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            String topic = in.next();\n            int current = in.nextInt(), verified = in.nextInt();\n            Integer wanted = required.get(topic);\n            if (wanted == null) outside++;\n            else if (current != wanted) version++;\n            else if (verified != 1) rejected++;\n            else if (!covered.add(topic)) duplicate++;\n        }\n        System.out.printf(\"%s covered %d/%d outside %d version %d rejected %d duplicate %d%n\",\n                name, covered.size(), required.size(), outside, version, rejected, duplicate);\n        return covered;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int k = in.nextInt();\n        Map<String, Integer> required = new HashMap<>();\n        for (int i = 0; i < k; i++) required.put(in.next(), in.nextInt());\n        Set<String> old = audit(in, \"A\", required);\n        Set<String> updated = audit(in, \"B\", required);\n        int gained = 0, lost = 0;\n        for (String key : required.keySet()) {\n            if (!old.contains(key) && updated.contains(key)) gained++;\n            if (old.contains(key) && !updated.contains(key)) lost++;\n        }\n        System.out.println(\"gained \" + gained + \" lost \" + lost);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "先定义评测范围",
+          "text": "把借阅、续借、归还三个主题作为清单。每个主题在分母中只算一次，不能按库里堆了多少篇文档打分。",
+          "picture": {
+            "caption": "先定义评测范围",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "必需主题",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "固定正确版本",
+          "text": "借阅 borrow 采用第 2 版，续借 renew 采用第 4 版，归还 return 采用第 1 版。两个快照共用这个标准。",
+          "picture": {
+            "caption": "固定正确版本",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "borrow",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "renew",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "return",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "从旧版开始",
+          "text": "A 有六条记录。先为它建立独立集合，防止 B 的内容提前改变结果。",
+          "picture": {
+            "caption": "从旧版开始",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "旧版条目",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已覆盖",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "识别有效重复",
+          "text": "前两条都是通过核对的 borrow 第 2 版，只能覆盖一个主题。第二条进入重复计数。",
+          "picture": {
+            "caption": "识别有效重复",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已有覆盖",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "重复条目",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "判断知识时效",
+          "text": "renew 的记录只有第 3 版，与清单要求的第 4 版不符，即使曾经核对正确，也无法覆盖当前需求。",
+          "picture": {
+            "caption": "判断知识时效",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已有版本",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "指定版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "分开核查事实",
+          "text": "return 第 1 版第一次核对未通过，第二条通过后才算有效。错误记录不会占掉后续正确材料的机会。",
+          "picture": {
+            "caption": "分开核查事实",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "未通过",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "有效",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "识别范围外的内容",
+          "text": "travel 没有列在本次标准里，不能增加覆盖分子。它可能对其他任务有用，需要另外评价。",
+          "picture": {
+            "caption": "识别范围外的内容",
+            "cards": [
+              {
+                "value": "travel",
+                "detail": "清单外",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "看旧库的整体结果",
+          "text": "六条内容分成两条首次有效记录与四种各一条的问题或范围外记录。A 覆盖 borrow 和 return。",
+          "picture": {
+            "caption": "看旧库的整体结果",
+            "cards": [
+              {
+                "value": "2/3",
+                "detail": "覆盖",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "版本不符",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "未通过",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "重复",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "清单外",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "用相同方法检查新版",
+          "text": "B 的 borrow 和 renew 均可用，return 仍未通过核对。覆盖率还是 2/3，看上去没有变化。",
+          "picture": {
+            "caption": "用相同方法检查新版",
+            "cards": [
+              {
+                "value": "2/3",
+                "detail": "新版覆盖",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "检查新增",
+          "text": "续借主题从过时变为有效，是新版新增的一项覆盖。",
+          "picture": {
+            "caption": "检查新增",
+            "cards": [
+              {
+                "value": "renew",
+                "detail": "新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "检查损失",
+          "text": "归还主题在 A 中有一份通过核对的材料，B 中失去这份支持，需要在上线前查明原因。",
+          "picture": {
+            "caption": "检查损失",
+            "cards": [
+              {
+                "value": "return",
+                "detail": "丢失",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "不让总数掩盖变动",
+          "text": "两版覆盖数相同，但有效集合发生变化。应继续确认丢失的主题是否影响关键用户路径。",
+          "picture": {
+            "caption": "不让总数掩盖变动",
+            "cards": [
+              {
+                "value": "2/3",
+                "detail": "各自覆盖",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新增",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "丢失",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\nborrow 2\nrenew 4\nreturn 1\n6\nborrow 2 1\nborrow 2 1\nrenew 3 1\nreturn 1 0\nreturn 1 1\ntravel 1 1\n3\nborrow 2 1\nrenew 4 1\nreturn 1 0\n",
+          "output": "A covered 2/3 outside 1 version 1 rejected 1 duplicate 1\nB covered 2/3 outside 0 version 0 rejected 1 duplicate 0\ngained 1 lost 1\n"
+        },
+        {
+          "input": "1\nread 1\n0\n1\nread 1 1\n",
+          "output": "A covered 0/1 outside 0 version 0 rejected 0 duplicate 0\nB covered 1/1 outside 0 version 0 rejected 0 duplicate 0\ngained 1 lost 0\n"
+        },
+        {
+          "input": "1\na 1\n2\na 1 1\na 1 1\n0\n",
+          "output": "A covered 1/1 outside 0 version 0 rejected 0 duplicate 1\nB covered 0/1 outside 0 version 0 rejected 0 duplicate 0\ngained 0 lost 1\n"
+        },
+        {
+          "input": "2\nx 4\ny 7\n3\nz 2 0\nx 5 0\ny 7 0\n3\nx 4 0\nx 4 1\ny 7 1\n",
+          "output": "A covered 0/2 outside 1 version 1 rejected 1 duplicate 0\nB covered 2/2 outside 0 version 0 rejected 1 duplicate 0\ngained 2 lost 0\n"
+        },
+        {
+          "input": "1\na 1\n0\n0\n",
+          "output": "A covered 0/1 outside 0 version 0 rejected 0 duplicate 0\nB covered 0/1 outside 0 version 0 rejected 0 duplicate 0\ngained 0 lost 0\n"
+        }
+      ]
+    }
+  ]
+}

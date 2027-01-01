@@ -1,0 +1,304 @@
+{
+  "prompt": "首页、详情和编辑页共用一批依赖。怎样把不常用的代码延后加载，又避免用户切换页面时多次下载同一份库？给出一套候选分包和用户访问路径，计算每一步需要新增多少请求与传输字节。",
+  "idea": "从实际访问路径出发，把路由页、低频编辑器和大型图表放在动态 import() 边界内。独立入口、动态导入和公共依赖提取解决不同问题。Webpack 5 的 optimization.splitChunks 可以选择处理哪些代码块，通过 cacheGroups 归类依赖，结合 minSize、minChunks 和并行请求限制决定是否值得拆分。一个在首屏被静态引用的模块，即使别处使用动态导入，也可能仍然需要首屏加载。",
+  "proof": "先用构建统计验证共享依赖是否真的只保留一份，再在浏览器中按冷启动和重复切换两种情况查看网络记录。练习中每个代码块的编号代表一个稳定地址，第一次使用才付出传输成本。访问过的编号一直留在集合里，恰好对应已经下载的代码块。拆得太碎会增加请求开销，还可能出现串行依赖。实际要同时观察首屏、首次切页、总体流量和回访缓存命中。",
+  "complexity": "输入代码块数 N、路由数 R、访问次数 Q 和每次下载的固定附加字节 H。按编号 1 至 N 给出各代码块正文大小，再按路由编号 1 至 R 给出各自需要的块数及块编号，最后给 Q 个访问的路由编号。N、R、Q 均为一至十万，H 和每块大小为零至十亿。路由表共 M 项引用，各次访问扫描的引用总数为 K，时间 O(N + R + Q + M + K)，空间 O(N + R + M)。",
+  "boundary": "每次输出路由编号、新请求数、含附加开销的新增字节。最后输出 TOTAL、分包累计字节、一次下载全部代码的单包字节。单包假设每个代码块的正文只出现一次，且只收一次 H。Java 模拟理想的会话内复用，不计预取、重试、实际压缩率变化和版本升级。H 是本题的估算值，不能直接当作协议固定开销。",
+  "form": "解答要点",
+  "reference": "https://webpack.js.org/guides/code-splitting/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按用户的路由切换顺序核算共享代码块",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), routes = in.nextInt(), q = in.nextInt();\n        long overhead = in.nextLong();\n        long[] size = new long[n + 1];\n        long whole = overhead;\n        for (int i = 1; i <= n; i++) {\n            size[i] = in.nextLong();\n            whole += size[i];\n        }\n        int[][] required = new int[routes + 1][];\n        for (int r = 1; r <= routes; r++) {\n            required[r] = new int[in.nextInt()];\n            for (int j = 0; j < required[r].length; j++) {\n                required[r][j] = in.nextInt();\n            }\n        }\n        boolean[] downloaded = new boolean[n + 1];\n        long total = 0;\n        for (int visit = 0; visit < q; visit++) {\n            int r = in.nextInt();\n            long added = 0;\n            int requests = 0;\n            for (int chunk : required[r]) {\n                if (downloaded[chunk]) continue;\n                downloaded[chunk] = true;\n                requests++;\n                added += size[chunk] + overhead;\n            }\n            total += added;\n            System.out.println(r + \" \" + requests + \" \" + added);\n        }\n        System.out.println(\"TOTAL \" + total + \" \" + whole);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "建立可比较的基线",
+          "text": "五个代码块正文合计 850。假设所有代码一次下载，加 5 字节开销就是 855。",
+          "picture": {
+            "caption": "建立可比较的基线",
+            "cards": [
+              {
+                "value": "850",
+                "detail": "正文",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "开销",
+                "active": false
+              },
+              {
+                "value": "855",
+                "detail": "单包",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "确认路由共享关系",
+          "text": "首页需要 1 和 2，详情需要 1 至 4，编辑页需要 1、3、5。块 1 三页共享。",
+          "picture": {
+            "caption": "确认路由共享关系",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "公共块",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "详情专用",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "编辑专用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "从冷缓存出发",
+          "text": "一开始没有下载过任何代码块。整个访问序列共用这一份状态。",
+          "picture": {
+            "caption": "从冷缓存出发",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已下载块",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "访问次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "首次访问首页",
+          "text": "路由 1 只会触发 1 和 2。没有预取或额外依赖时，后三个块可以等待。",
+          "picture": {
+            "caption": "首次访问首页",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首页",
+                "active": true
+              },
+              {
+                "value": "1、2",
+                "detail": "所需块",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "记录第一次下载",
+          "text": "块 1 首次出现，标记为已下载。现在即使从别的路由再次引用它也能直接使用。",
+          "picture": {
+            "caption": "记录第一次下载",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已下载",
+                "active": true
+              },
+              {
+                "value": "120",
+                "detail": "正文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "计算首页传输量",
+          "text": "两个代码块正文分别为 120 和 80，两个请求共额外计 10。首屏总量为 210。",
+          "picture": {
+            "caption": "计算首页传输量",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "块1",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "块2",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "开销",
+                "active": false
+              },
+              {
+                "value": "210",
+                "detail": "首页",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "进入详情复用旧依赖",
+          "text": "路由 2 虽然列出了四项，但前两项已经在本地。",
+          "picture": {
+            "caption": "进入详情复用旧依赖",
+            "cards": [
+              {
+                "value": "1、2",
+                "detail": "复用",
+                "active": false
+              },
+              {
+                "value": "3、4",
+                "detail": "新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "累加详情页新增成本",
+          "text": "3 和 4 的正文共 260，附加 10，本轮新增 270。到目前为止累计 480。",
+          "picture": {
+            "caption": "累加详情页新增成本",
+            "cards": [
+              {
+                "value": "210",
+                "detail": "此前",
+                "active": false
+              },
+              {
+                "value": "270",
+                "detail": "新增",
+                "active": false
+              },
+              {
+                "value": "480",
+                "detail": "累计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "返回首页",
+          "text": "路由 1 的依赖都在本地，新增请求与字节均为零。",
+          "picture": {
+            "caption": "返回首页",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首页",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "新请求",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "首次打开编辑器",
+          "text": "1 和 3 已下载，只缺 5。它本身 390 字节，加上 5 字节开销，本次需 395 字节。",
+          "picture": {
+            "caption": "首次打开编辑器",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "新块",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "新请求",
+                "active": false
+              },
+              {
+                "value": "395",
+                "detail": "字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "检查整条访问路径",
+          "text": "分包把首次加载从 855 降到 210。用户访问了所有页面后累计 875，比单包多 20，来自额外四次请求。",
+          "picture": {
+            "caption": "检查整条访问路径",
+            "cards": [
+              {
+                "value": "875",
+                "detail": "分包累计",
+                "active": true
+              },
+              {
+                "value": "855",
+                "detail": "一次全量",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "多出的字节",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 3 4 5\n120 80 50 210 390\n2 1 2\n4 1 2 3 4\n3 1 3 5\n1 2 1 3\n",
+          "output": "1 2 210\n2 2 270\n1 0 0\n3 1 395\nTOTAL 875 855\n"
+        },
+        {
+          "input": "2 1 2 2\n5 123\n3 1 1 1\n1 1\n",
+          "output": "1 1 7\n1 0 0\nTOTAL 7 130\n"
+        },
+        {
+          "input": "1 1 1 0\n15\n1 1\n1\n",
+          "output": "1 1 15\nTOTAL 15 15\n"
+        },
+        {
+          "input": "2 2 2 10\n0 20\n0\n1 1\n1 2\n",
+          "output": "1 0 0\n2 1 10\nTOTAL 10 30\n"
+        },
+        {
+          "input": "3 2 3 1\n10 20 30\n2 1 2\n2 3 2\n2 1 2\n",
+          "output": "2 2 52\n1 1 11\n2 0 0\nTOTAL 63 61\n"
+        },
+        {
+          "input": "2 1 1 1000000000\n1000000000 1000000000\n2 1 2\n1\n",
+          "output": "1 2 4000000000\nTOTAL 4000000000 3000000000\n"
+        }
+      ]
+    }
+  ]
+}

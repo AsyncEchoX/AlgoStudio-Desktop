@@ -1,0 +1,232 @@
+{
+  "prompt": "网页正在执行一段同步代码，同时安排定时回调和一条会接着创建微任务的操作。为什么定时器到期也不能马上执行？若允许多个线程同时任意修改同一份页面，会多出哪些困难？",
+  "idea": "在普通网页的同一主线程执行环境中，一段同步脚本通常会先运行到结束，其他排队的任务不会任意插入。这样可以按顺序修改页面状态。若多个线程能并行写同一节点，就要协调例如一方删除节点、另一方继续插入内容的冲突，并定义事件观察顺序。",
+  "proof": "浏览器可以在主线程以外推进网络、计时等工作，等条件满足再安排回调。常规脚本任务结束后，事件循环在微任务检查点处理已经排队的微任务，包括处理期间新加入的微任务。已兑现的 Promise 所登记的回调属于常见微任务，定时器回调是后续任务。",
+  "complexity": "长同步计算会推迟输入响应和渲染，微任务不断追加也可能延迟其他工作。可把计算切成后续任务，或交给 Web Worker，并通过消息返回结果。Worker 有独立执行环境，不能直接操作页面 DOM。跨异步边界读写同一状态仍要防止旧结果覆盖新结果。",
+  "boundary": "Java 用两个队列和逻辑时间对照浏览器的这一种执行次序，不运行 JavaScript。假定定时任务已经就绪且没有其他任务竞争。输入同步耗时与微任务个数，均为 0 到 20，每个微任务耗时一单位。实际浏览器约束、任务源选择和渲染时机更复杂。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int work = in.nextInt(), count = in.nextInt();\n        if (work < 0 || work > 20 || count < 0 || count > 20)\n            throw new IllegalArgumentException();\n        var tasks = new ArrayDeque<String>();\n        var micro = new ArrayDeque<Integer>();\n        int now = 0;\n        System.out.println(\"begin \" + now);\n        tasks.addLast(\"timer\");\n        if (count > 0) micro.addLast(1);\n        now += work;\n        System.out.println(\"end \" + now);\n        while (!micro.isEmpty()) {\n            int id = micro.removeFirst();\n            System.out.println(\"M\" + id + \" \" + now);\n            now++;\n            if (id < count) micro.addLast(id + 1);\n        }\n        System.out.println(tasks.removeFirst() + \" \" + now);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "设定两段工作",
+          "text": "同步脚本耗时四单位，微任务链共两项。",
+          "picture": {
+            "caption": "逻辑开销",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "同步耗时",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "微任务数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "分开两类待办",
+          "text": "普通任务与微任务使用各自的队列，等待顺序不能简单合成一个先进先出队列。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "任务队列",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "微任务队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "当前脚本已经开始",
+          "text": "输出 begin 0。此时脚本拥有执行机会，后续待办先排队。",
+          "picture": {
+            "caption": "当前任务",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "开始时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "定时任务已经就绪",
+          "text": "即使定时器已到期，也要等待当前脚本交出执行机会。",
+          "picture": {
+            "caption": "等待普通任务",
+            "cards": [
+              {
+                "value": "timer",
+                "detail": "已就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "只放入第一项微任务",
+          "text": "微任务一先排队，微任务二将在第一项执行时动态加入。",
+          "picture": {
+            "caption": "待执行",
+            "cards": [
+              {
+                "value": "timer",
+                "detail": "普通任务",
+                "active": false
+              },
+              {
+                "value": "M1",
+                "detail": "微任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "同步工作完成",
+          "text": "逻辑时钟推进到 4，输出 end 4。之前没有插入任何异步回调。",
+          "picture": {
+            "caption": "同步段结束",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "当前时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "进入微任务检查点",
+          "text": "先检查微任务队列，即使定时任务更早排队，也要先处理 M1。",
+          "picture": {
+            "caption": "调度选择",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "先执行",
+                "active": true
+              },
+              {
+                "value": "timer",
+                "detail": "仍等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第一项在时刻四开始",
+          "text": "输出 M1 4，执行一单位后时钟到达 5。",
+          "picture": {
+            "caption": "第一项开销",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "开始",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "结束",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "新加入的微任务仍要处理",
+          "text": "第一项完成前把第二项放入队列，本轮检查尚未结束。",
+          "picture": {
+            "caption": "队列更新",
+            "cards": [
+              {
+                "value": "M2",
+                "detail": "新微任务",
+                "active": true
+              },
+              {
+                "value": "timer",
+                "detail": "待执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第二项继续运行",
+          "text": "输出 M2 5，耗时一单位后不再添加新微任务，时刻达到 6。",
+          "picture": {
+            "caption": "检查点即将结束",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "开始",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "结束",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "取出后续定时任务",
+          "text": "最后一行是 timer 6。若输入 4 0，没有微任务延迟，定时任务可在时刻 4 运行。",
+          "picture": {
+            "caption": "定时回调",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "开始时刻",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 2\n",
+          "output": "begin 0\nend 4\nM1 4\nM2 5\ntimer 6\n"
+        },
+        {
+          "input": "4 0\n",
+          "output": "begin 0\nend 4\ntimer 4\n"
+        },
+        {
+          "input": "0 1\n",
+          "output": "begin 0\nend 0\nM1 0\ntimer 1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,378 @@
+{
+  "prompt": "一个采集线程不断交付任务，一个处理线程按交付顺序取走。容量固定，满时直接返回失败，空时直接报告没有任务。怎样用数组和 CAS 完成这两种操作？实现前先确认题目是否允许单生产者单消费者，也就是 SPSC。下面的代码只适用这一约束。",
+  "idea": "预先分配一圈原子引用，null 代表空槽，所以任务不能为 null。只有生产者读写写下标，只有消费者读写读下标。生产者用一次 CAS 把当前槽从 null 改为任务，成功后前进一格，失败就报告已满。消费者读取当前槽，非空就保存引用、将槽清空并前进。到达数组末端后回到下标 0。",
+  "proof": "从空队列开始，两边各自只在操作成功后前进，不能越过尚未交付或尚未领取的槽位。因此写位置被占用就说明环已满，读位置是空就说明无任务可取。成功的 CAS 发布任务，消费者通过原子读取看到发布前的初始化。清空槽位后才允许再次写入。即使容量只有 1，槽内的引用也能区分空和满。",
+  "complexity": "每次尝试 O(1)，存储 O(容量)，入队不分配链表节点。假设底层原子操作具备无锁进展保证，两个队列方法都不获取互斥锁，不等待对方，也不循环重试。多个生产者会争用普通写下标，多个消费者可能重复领取同一任务。若题目要求多生产者、多消费者，可考虑带每槽序号和原子位置分配的专用算法，或选经验证的并发队列，并另行核对容量和进展保证。",
+  "boundary": "输入容量 1 到 64，随后 P 加一个无空格标记表示尝试入队，Q 表示尝试取出。入队输出 OK 或 FULL，出队输出 ITEM 和标记，或 EMPTY。命令循环按指定交错次序演示两个角色。实际并发使用时应先安全发布队列，固定一个线程调用 offer、另一个线程调用 poll，任务交付后避免继续修改共享内容。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicReferenceArray.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.atomic.AtomicReferenceArray;\n\npublic class Main {\n    static final class Spsc {\n        private final AtomicReferenceArray<String> slots;\n        private int write; // 仅生产者访问\n        private int read;  // 仅消费者访问\n\n        Spsc(int capacity) {\n            if (capacity < 1 || capacity > 64) throw new IllegalArgumentException();\n            slots = new AtomicReferenceArray<>(capacity);\n        }\n\n        boolean offer(String job) {\n            Objects.requireNonNull(job);\n            if (!slots.compareAndSet(write, null, job)) return false;\n            write = (write + 1) % slots.length();\n            return true;\n        }\n\n        String poll() {\n            String job = slots.get(read);\n            if (job == null) return null;\n            slots.set(read, null);\n            read = (read + 1) % slots.length();\n            return job;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Spsc queue = new Spsc(in.nextInt());\n        while (in.hasNext()) {\n            switch (in.next()) {\n                case \"P\" -> {\n                    String job = in.next();\n                    boolean ok = queue.offer(job);\n                    System.out.println(ok ? \"OK\" : \"FULL\");\n                }\n                case \"Q\" -> {\n                    String job = queue.poll();\n                    System.out.println(job == null ? \"EMPTY\" : \"ITEM \" + job);\n                }\n                default -> throw new IllegalArgumentException();\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 33,
+          "title": "固定两个角色",
+          "text": "输入容量 2，两个槽初始化为空。读和写下标都从 0 开始，分属不同角色。",
+          "picture": {
+            "caption": "固定两个角色",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "读下标",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "写下标",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "先试一次出队",
+          "text": "第一条 Q 让消费者检查自己的当前位置，不查生产者的下标。",
+          "picture": {
+            "caption": "先试一次出队",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "读取位置",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "槽0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "空时直接返回",
+          "text": "读取槽 0 得到 null，输出 EMPTY。读下标仍然是 0。",
+          "picture": {
+            "caption": "空时直接返回",
+            "cards": [
+              {
+                "value": "EMPTY",
+                "detail": "返回",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "读下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "交付 A",
+          "text": "生产者通过 P A 尝试占用槽 0，任务内容已经准备好。",
+          "picture": {
+            "caption": "交付 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待写入",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "写下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "成功发布",
+          "text": "CAS 只会在当前槽为空时写入，槽 0 从空变为 A。消费者现在可以读到 A。",
+          "picture": {
+            "caption": "成功发布",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "槽0",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "槽1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "写下标前进",
+          "text": "生产者将自己的写位置改为 1，不修改读位置。",
+          "picture": {
+            "caption": "写下标前进",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "读下标",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "写下标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "交付第二项",
+          "text": "接着收到 P B，槽 1 现在为空，原子替换成功。生产者只写自己的当前位置。",
+          "picture": {
+            "caption": "交付第二项",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "槽0",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "槽1",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "写下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "写入 B 后绕回起点",
+          "text": "第二次发布也成功。写位置重新变成 0，两个槽都已占用。",
+          "picture": {
+            "caption": "写入 B 后绕回起点",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "槽0",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "槽1",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "写下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "第三次发布失败",
+          "text": "P C 尝试把槽 0 从空改为 C。槽内仍是 A，所以 CAS 失败，原值不变。",
+          "picture": {
+            "caption": "第三次发布失败",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "槽0",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "槽1",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "待交付",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "报告已满",
+          "text": "输出 FULL。方法没有等待消费者，调用者可以稍后再试，也可以自行处理积压。",
+          "picture": {
+            "caption": "报告已满",
+            "cards": [
+              {
+                "value": "FULL",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "写下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "领取 A",
+          "text": "消费者从槽 0 读取 A，先把这个引用保存在局部变量里。",
+          "picture": {
+            "caption": "领取 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "局部结果",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "读下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "允许生产者复用",
+          "text": "清空槽 0 后，生产者才能再次占用它。返回给调用者的 A 仍由局部引用持有。",
+          "picture": {
+            "caption": "允许生产者复用",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "槽0",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "槽1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "读下标转向 B",
+          "text": "消费者完成本次领取，下一次检查槽 1。",
+          "picture": {
+            "caption": "读下标转向 B",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "读下标",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "写下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "再次交付 C",
+          "text": "此时写位置已空。CAS 成功，物理数组看起来是 C、B，逻辑队首仍是 B。",
+          "picture": {
+            "caption": "再次交付 C",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "槽0",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "槽1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "读下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "按领取顺序核对",
+          "text": "后三次 Q 依次输出 ITEM B、ITEM C、EMPTY。打印顺序说明回绕没有让 C 插到 B 前面。",
+          "picture": {
+            "caption": "按领取顺序核对",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "先取",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "后取",
+                "active": false
+              },
+              {
+                "value": "EMPTY",
+                "detail": "最后",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 Q P A P B P C Q P C Q Q Q\n",
+          "output": "EMPTY\nOK\nOK\nFULL\nITEM A\nOK\nITEM B\nITEM C\nEMPTY\n"
+        },
+        {
+          "input": "1 P a P b Q P c Q Q\n",
+          "output": "OK\nFULL\nITEM a\nOK\nITEM c\nEMPTY\n"
+        },
+        {
+          "input": "1 Q Q P X Q P X Q\n",
+          "output": "EMPTY\nEMPTY\nOK\nITEM X\nOK\nITEM X\n"
+        },
+        {
+          "input": "3 P A P B Q P C P D P E Q Q Q\n",
+          "output": "OK\nOK\nITEM A\nOK\nOK\nFULL\nITEM B\nITEM C\nITEM D\n"
+        },
+        {
+          "input": "2 P A P A Q Q Q\n",
+          "output": "OK\nOK\nITEM A\nITEM A\nEMPTY\n"
+        },
+        {
+          "input": "64 P EMPTY P FULL Q Q Q\n",
+          "output": "OK\nOK\nITEM EMPTY\nITEM FULL\nEMPTY\n"
+        },
+        {
+          "input": "2 Q Q Q\n",
+          "output": "EMPTY\nEMPTY\nEMPTY\n"
+        }
+      ]
+    }
+  ]
+}

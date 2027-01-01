@@ -1,0 +1,313 @@
+{
+  "prompt": "待上线的查询接口在单次调用时很快，怎么决定并发用户数和测试时长？用多轮独立的稳态记录评估接口，给出每个实际测过的并发档位是否达标，再报告通过的最高实测档位。",
+  "idea": "约定代表性查询、数据量、缓存命中比例与正确性断言。根据峰值到达率和平均停留时间估算规模。在流量稳定且统计边界一致时，平均在途数约为每秒完成量乘平均停留秒数。模拟用户还可能有思考时间，需要区分用户数和在途请求数。由低并发测基线，再分档加压，在临界附近减小步长并重复测试。",
+  "proof": "单独预热。稳态窗口要覆盖足够多的请求、回收和缓存周期，慢性泄漏另做长时间测试。核对发压端能否稳定供给，观察接口 p95、业务失败率、有效吞吐与依赖队列。练习设定每档至少两轮合格时长且非空的记录，每轮均需有成功请求、成功 p95 不超限、失败率不超过 1%、成功吞吐达到目标。比较时先交叉相乘，避免整数除法截断。",
+  "complexity": "首行输入轮数 N、最短秒数、p95 毫秒上限、每秒最低成功数。每轮给并发数、稳态秒数、总数、失败数、成功 p95 毫秒。均为非负 int，秒数与并发数为正，失败数不超过总数，无成功时最后一列填 0。按并发升序输出有效轮数和 PASS、FAIL 或 MORE。有效轮不足两次先报 MORE，最后输出最高通过档或 NONE。K 个档位耗时 O(N log(K + 1))，空间 O(K)。",
+  "boundary": "Java 只分析给定的汇总记录，过短或空窗口保留下来供复查，不能用来证明通过。示例的两轮和 1% 是约定的验收规则，需要按实际服务目标调整。最高通过档只代表这组数据，若较低档失败而较高档通过要检查抖动、缓存和数据偏差。上线后继续按相同口径对比真实流量、错误率和延迟分布，预先约定回退条件。",
+  "form": "解答要点",
+  "reference": "https://sre.google/sre-book/monitoring-distributed-systems/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "比较接口在不同并发档位的多轮结果",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Trials {\n        int valid;\n        boolean failed;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), minSecs = in.nextInt();\n        int limit = in.nextInt(), floor = in.nextInt();\n        Map<Integer, Trials> levels = new TreeMap<>();\n        for (int i = 0; i < n; i++) {\n            int users = in.nextInt(), seconds = in.nextInt();\n            int total = in.nextInt(), bad = in.nextInt(), p95 = in.nextInt();\n            Trials t = levels.computeIfAbsent(users, k -> new Trials());\n            if (seconds < minSecs || total == 0) continue;\n            t.valid++;\n            long ok = (long) total - bad;\n            boolean enough = ok > 0 && ok >= (long) floor * seconds;\n            boolean reliable = 100L * bad <= total;\n            if (!enough || !reliable || p95 > limit) t.failed = true;\n        }\n        int best = 0;\n        for (var e : levels.entrySet()) {\n            int users = e.getKey();\n            Trials t = e.getValue();\n            String label = t.valid < 2 ? \"MORE\" : t.failed ? \"FAIL\" : \"PASS\";\n            if (label.equals(\"PASS\")) best = users;\n            System.out.println(users + \" \" + t.valid + \" \" + label);\n        }\n        System.out.println(\"best \" + (best == 0 ? \"NONE\" : Integer.toString(best)));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "约定测量口径",
+          "text": "样例的最短稳态窗口为 10 秒，成功 p95 最多 120 毫秒，每秒至少成功 9 次。",
+          "picture": {
+            "caption": "约定测量口径",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "秒数下限",
+                "active": true
+              },
+              {
+                "value": "120",
+                "detail": "延迟上限",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "成功速率下限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "按相同并发聚合",
+          "text": "第一轮是 20 个并发用户，创建这一档的累计记录。同一档的重复轮次可出现在输入的任意位置。",
+          "picture": {
+            "caption": "按相同并发聚合",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "并发",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "初始轮数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检查窗口能否比较",
+          "text": "第一轮正好 10 秒、总计 100 次，符合最短时长且并非空窗口，纳入判断。",
+          "picture": {
+            "caption": "检查窗口能否比较",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "时长",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "先减去失败数",
+          "text": "100 次请求中有 1 次失败，本轮有效成功量为 99。",
+          "picture": {
+            "caption": "先减去失败数",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "全部",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "失败",
+                "active": false
+              },
+              {
+                "value": "99",
+                "detail": "成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对有效吞吐",
+          "text": "10 秒要求至少 90 次成功。实际为 99 次，超过目标。",
+          "picture": {
+            "caption": "核对有效吞吐",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "最低成功数",
+                "active": false
+              },
+              {
+                "value": "99",
+                "detail": "实测",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "正好达到失败率上限",
+          "text": "1 乘 100 等于总数 100，满足不超过 1% 的要求。成功 p95 也恰好符合上限。",
+          "picture": {
+            "caption": "正好达到失败率上限",
+            "cards": [
+              {
+                "value": "1%",
+                "detail": "失败率",
+                "active": true
+              },
+              {
+                "value": "120",
+                "detail": "p95",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "标记超标轮次",
+          "text": "第二轮的 40 并发对应 p95 为 130 毫秒，超过 120。即使同一档后面的轮次更快，也要保留这次超标记录。",
+          "picture": {
+            "caption": "标记超标轮次",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "并发",
+                "active": true
+              },
+              {
+                "value": "130",
+                "detail": "超限延迟",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "识别过短的测试",
+          "text": "60 并发的首次记录仅 5 秒，不能累加有效轮次。该档稍后只有一轮合格时长。",
+          "picture": {
+            "caption": "识别过短的测试",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "并发",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "过短",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "最终有效轮",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "查看各档资料",
+          "text": "遍历时按并发从小到大取出。三档对应的有效轮数分别是 2、2、1。",
+          "picture": {
+            "caption": "查看各档资料",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "两轮",
+                "active": true
+              },
+              {
+                "value": "40",
+                "detail": "两轮",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "一轮",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "区分证据不足和实测失败",
+          "text": "20 并发两轮都通过，40 并发有一轮超限，60 并发需要补测。",
+          "picture": {
+            "caption": "区分证据不足和实测失败",
+            "cards": [
+              {
+                "value": "PASS",
+                "detail": "20 并发",
+                "active": true
+              },
+              {
+                "value": "FAIL",
+                "detail": "40 并发",
+                "active": false
+              },
+              {
+                "value": "MORE",
+                "detail": "60 并发",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "记录最高实测通过档",
+          "text": "只有通过时才更新最高并发值。较大的档位即便单轮表现很好，也可能证据不足。",
+          "picture": {
+            "caption": "记录最高实测通过档",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "最高通过档",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "限定结论范围",
+          "text": "当前数据支持报告 20 并发达标。要进一步估计边界，可在 20 与 40 之间加设档位并按同一规则重测。",
+          "picture": {
+            "caption": "限定结论范围",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "已验证",
+                "active": true
+              },
+              {
+                "value": "40",
+                "detail": "需定位",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "需补测",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 10 120 9\n20 10 100 1 120\n40 10 120 0 130\n60 5 100 0 80\n20 10 90 0 110\n40 10 100 0 100\n60 10 110 0 90\n",
+          "output": "20 2 PASS\n40 2 FAIL\n60 1 MORE\nbest 20\n"
+        },
+        {
+          "input": "0 30 100 5\n",
+          "output": "best NONE\n"
+        },
+        {
+          "input": "3 10 50 1\n1 10 0 0 0\n1 9 200 0 10\n2 20 30 0 99\n",
+          "output": "1 0 MORE\n2 1 MORE\nbest NONE\n"
+        },
+        {
+          "input": "2 5 50 0\n3 6 99 1 50\n3 6 100 1 50\n",
+          "output": "3 2 FAIL\nbest NONE\n"
+        },
+        {
+          "input": "2 10 55 10\n3 10 99 0 12\n3 10 105 0 12\n",
+          "output": "3 2 FAIL\nbest NONE\n"
+        },
+        {
+          "input": "4 1 2 1\n5 1 1 0 2\n7 1 1 0 1\n7 1 1 0 1\n5 1 1 0 1\n",
+          "output": "5 2 PASS\n7 2 PASS\nbest 7\n"
+        },
+        {
+          "input": "2 1 999 2147483647\n1 2147483647 2147483647 0 1\n1 1 2147483647 0 1\n",
+          "output": "1 2 FAIL\nbest NONE\n"
+        }
+      ]
+    }
+  ]
+}

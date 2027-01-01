@@ -1,0 +1,285 @@
+{
+  "prompt": "知序把文档索引交给一组后台进程。A 取到两条消息后失联，其中一篇可能已成功入库。怎样让 B 安全接手？哪些 Redis 数据结构可以用作队列？",
+  "idea": "只需先进先出可用 List，一边压入另一边弹出。BRPOP 直接移除元素，消费端此时退出就可能漏做。用 BLMOVE 转进处理中列表，成功再移除并另设超时回收，能保留待办证据。Pub/Sub 适合在线通知，离线订阅者不能补领。需要消费组、确认和积压检查时可用 Stream。",
+  "proof": "XADD 追加记录，XREADGROUP 以大于号读取组内新消息，正常确认模式把已交付的 ID 记入该组待确认列表。A 消失后，只读新消息取不到它领过的记录。用 XPENDING 观察，再用 Redis 6.2 起提供的 XAUTOCLAIM 分页接管闲置足够久的条目，成功落库后 XACK。",
+  "complexity": "超时不能证明 A 已停止。XACK 按流、消费组和消息 ID 确认，不校验当前执行者，业务提交仍要按文档和版本去重，必要时用版本条件防止旧结果覆盖新结果。确认仅移除本组的待确认项，不会直接删除流正文。保留时间、裁剪和持久化要能覆盖故障恢复期。",
+  "boundary": "Java 离线模拟一次完整的小表扫描，101 和 102 为简化的流 ID，分别在 0、20 毫秒交付。输入当前毫秒数和第一条是否已写入。只接管闲置超过 30 毫秒的项，样例避开恰好等于阈值的情况。输出接管数、新增索引数、剩余待确认数及流长度。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/xautoclaim/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Delivery(String owner, long since) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long now = in.nextLong();\n        boolean saved = in.nextBoolean();\n        if (now < 20) throw new IllegalArgumentException();\n        Map<Integer, String> stream = Map.of(101, \"d7-v2\", 102, \"d8-v1\");\n        var pending = new TreeMap<Integer, Delivery>();\n        pending.put(101, new Delivery(\"A\", 0));\n        pending.put(102, new Delivery(\"A\", 20));\n        Set<String> index = new HashSet<>();\n        if (saved) index.add(stream.get(101));\n        List<Integer> claimed = new ArrayList<>();\n        for (var entry : pending.entrySet()) {\n            long idle = now - entry.getValue().since();\n            if (idle <= 30) continue;\n            entry.setValue(new Delivery(\"B\", now));\n            claimed.add(entry.getKey());\n        }\n        int added = 0;\n        for (int id : claimed) {\n            String documentVersion = stream.get(id);\n            if (index.add(documentVersion)) added++;\n            pending.remove(id);\n        }\n        System.out.println(claimed.size() + \" \" + added + \" \" + pending.size() + \" \" + stream.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "还原失联时刻",
+          "text": "输入 40 true，当前是第 40 毫秒，A 失联前已经写好第一份索引。",
+          "picture": {
+            "caption": "模拟时钟",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "毫秒",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "首项已写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "把任务正文保存在流里",
+          "text": "同一个流存着 d7 的第 2 版和 d8 的第 1 版，正文独立于各组进度。",
+          "picture": {
+            "caption": "两条流记录",
+            "cards": [
+              {
+                "value": "101",
+                "detail": "d7-v2",
+                "active": true
+              },
+              {
+                "value": "102",
+                "detail": "d8-v1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "登记已经交给 A 的消息",
+          "text": "两条都还没有收到 XACK。第 101 条从 0 开始计时，第 102 条到 20 才交付。",
+          "picture": {
+            "caption": "本组待确认表",
+            "cards": [
+              {
+                "value": "101",
+                "detail": "A 在 0 领取",
+                "active": true
+              },
+              {
+                "value": "102",
+                "detail": "A 在 20 领取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "从业务表恢复事实",
+          "text": "第 101 条对应的索引已经存在，消费组尚不知道这次写入成功了。",
+          "picture": {
+            "caption": "两边进度不一致",
+            "cards": [
+              {
+                "value": "d7-v2",
+                "detail": "已存在",
+                "active": true
+              },
+              {
+                "value": "101",
+                "detail": "未确认",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "检查第一条的闲置时间",
+          "text": "40 减去 0 得 40，超过本例 30 毫秒的接管线。",
+          "picture": {
+            "caption": "可以接管",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "闲置",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "门槛",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "将第一条交给 B",
+          "text": "改变负责者并更新交付时刻。先收集 ID，遍历完成后再删除已确认项。",
+          "picture": {
+            "caption": "更新负责人",
+            "cards": [
+              {
+                "value": "101",
+                "detail": "消息号",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "新负责人",
+                "active": true
+              },
+              {
+                "value": "40",
+                "detail": "新起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再检查第二条",
+          "text": "第 102 条只闲置了 20 毫秒，A 也可能正在处理它。",
+          "picture": {
+            "caption": "交付时间较晚",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "闲置",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "门槛",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保留尚未超时的记录",
+          "text": "这次扫描跳过第 102 条，它仍留在本组待确认表中。",
+          "picture": {
+            "caption": "继续观察",
+            "cards": [
+              {
+                "value": "102",
+                "detail": "留给 A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "读取接管的正文",
+          "text": "B 从流 ID 101 找到稳定的业务标识 d7-v2，重试不会换一个文档版本。",
+          "picture": {
+            "caption": "找回原任务",
+            "cards": [
+              {
+                "value": "101",
+                "detail": "流记录",
+                "active": false
+              },
+              {
+                "value": "d7-v2",
+                "detail": "业务键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "按业务键防止重复写入",
+          "text": "集合已经包含 d7-v2，新增数保持 0。把 true 改为 false 会补建一份。",
+          "picture": {
+            "caption": "已经完成",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "新增索引",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "在确认业务结果后移除待办",
+          "text": "对 101 执行相当于 XACK 的动作，102 与两条流正文均保留。",
+          "picture": {
+            "caption": "本轮确认",
+            "cards": [
+              {
+                "value": "101",
+                "detail": "已确认",
+                "active": true
+              },
+              {
+                "value": "102",
+                "detail": "仍待处理",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "核对四项计数",
+          "text": "输出 1 0 1 2。接管了一次，没有重复建索引，一条仍待确认，两条仍可查。",
+          "picture": {
+            "caption": "接管与完成分开算",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "接管",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新增",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "待确认",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "流长度",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "40 true\n",
+          "output": "1 0 1 2\n"
+        },
+        {
+          "input": "40 false\n",
+          "output": "1 1 1 2\n"
+        },
+        {
+          "input": "20 false\n",
+          "output": "0 0 2 2\n"
+        },
+        {
+          "input": "52 true\n",
+          "output": "2 1 0 2\n"
+        },
+        {
+          "input": "60 false\n",
+          "output": "2 2 0 2\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,357 @@
+{
+  "prompt": "A 与 B 可以并行，C 要同时使用两者的结果。另一道题把前置工作增加到五项，第六项需要全部五份数据。怎样让调用者在等待期间继续工作，既不提前启动 C，也不因工作线程互相等待而卡住？",
+  "idea": "给每个前置任务一个可独立完成的 CompletableFuture。两个任务可以用 thenCombineAsync 直接接收两份结果。为了让两项、五项共用一段代码，这里用 allOf 组合所有完成信号，再用 thenApplyAsync 把唯一的汇总任务交给指定线程池。提交方法直接返回最后一个阶段的句柄，调用方可继续处理其他请求，或注册后续回调。",
+  "proof": "allOf 在所有前置阶段都结束后才完成。全部成功才会运行汇总，此时逐个 join 读取的是已就绪结果，顺序由任务列表决定。任一前置任务失败，组合阶段也会异常完成，成功回调被跳过。它不会在首个错误出现时自动取消其他任务。线程池里没有任务占着工作线程等待尚未调度的前置任务，所以即使线程比任务少也能推进。",
+  "complexity": "n 个任务需要 O(n) 个句柄，汇总耗时 O(n)。工作线程足够且无其他开销时，两项并行的总时间约为较慢的一项加上汇总时间。若改用任务队列，可在每个前置任务成功后原子递减依赖数，只有减到零的完成者可投递汇总任务，还要去重并记录失败。真实请求还应设置超时、限制在途工作量，单纯让等待超时无法保证底层工作停止。",
+  "boundary": "输入前置任务数 n（2 或 5）、失败编号（0 表示全部成功，否则为 1 至 n），再输入每项的整数结果。第一行 PENDING 表示提交方法在前置工作启动前就已返回。第二行显示 SUM、总和与汇总次数，或 FAILED 和汇总次数。启动信号只用于稳定演示这一时序。主程序最后限时等候以打印结果，提交方法本身不等待。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    static CompletableFuture<Long> submit(int[] values, int fail,\n            CompletableFuture<Void> start, Executor workers, AtomicInteger runs) {\n        var parts = new ArrayList<CompletableFuture<Integer>>();\n        for (int i = 0; i < values.length; i++) {\n            int id = i + 1, data = values[i];\n            parts.add(start.thenApplyAsync(ignored -> {\n                if (id == fail) throw new IllegalStateException(\"task \" + id);\n                return data;\n            }, workers));\n        }\n        var all = CompletableFuture.allOf(parts.toArray(CompletableFuture<?>[]::new));\n        return all.thenApplyAsync(ignored -> {\n            runs.incrementAndGet();\n            long total = 0;\n            for (var part : parts) total += part.join();\n            return total;\n        }, workers);\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), fail = in.nextInt();\n        if ((n != 2 && n != 5) || fail < 0 || fail > n)\n            throw new IllegalArgumentException();\n        int[] values = new int[n];\n        for (int i = 0; i < n; i++) values[i] = in.nextInt();\n        var start = new CompletableFuture<Void>();\n        var runs = new AtomicInteger();\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var result = submit(values, fail, start, pool, runs);\n            System.out.println(result.isDone() ? \"EARLY\" : \"PENDING\");\n            start.complete(null);\n            try {\n                long sum = result.get(4, TimeUnit.SECONDS);\n                System.out.println(\"SUM \" + sum + \" \" + runs.get());\n            } catch (ExecutionException failed) {\n                System.out.println(\"FAILED \" + runs.get());\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "列出两个独立请求",
+          "text": "输入 2 0 7 11。两项分别给出 7 和 11，没有故障。任务 C 需要两份结果。",
+          "picture": {
+            "caption": "列出两个独立请求",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "前置数",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "请求A",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "请求B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "暂缓启动",
+          "text": "用一个尚未完成的信号控制实验。注册依赖时不需要让工作线程先阻塞在门口。",
+          "picture": {
+            "caption": "暂缓启动",
+            "cards": [
+              {
+                "value": "未完成",
+                "detail": "启动信号",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "汇总次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "交给两个工作线程",
+          "text": "把前置值、失败编号、启动信号和线程池交给提交方法。",
+          "picture": {
+            "caption": "交给两个工作线程",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "失败编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "登记前置工作",
+          "text": "每次循环保存自己的编号和数值。两项都在等待同一个启动信号，互相没有执行依赖。",
+          "picture": {
+            "caption": "登记前置工作",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "等待启动",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "等待启动",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "组合完成通知",
+          "text": "allOf 保存的是两项全部结束的信号。具体结果仍要从各自的句柄中取得。",
+          "picture": {
+            "caption": "组合完成通知",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "未完成",
+                "detail": "组合阶段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "注册唯一的汇总",
+          "text": "注册一次成功回调后直接返回句柄。任何前置失败都会让这个回调被跳过。",
+          "picture": {
+            "caption": "注册唯一的汇总",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "回调数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "调用者继续工作",
+          "text": "此时连启动信号都还没有发出，调用者已经可以打印 PENDING。",
+          "picture": {
+            "caption": "调用者继续工作",
+            "cards": [
+              {
+                "value": "PENDING",
+                "detail": "第一行",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已完成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "放行两个任务",
+          "text": "启动信号完成，工作线程可以先后或并行执行 A、B。谁先完成都不改变结果。",
+          "picture": {
+            "caption": "放行两个任务",
+            "cards": [
+              {
+                "value": "已放行",
+                "detail": "启动信号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "产生两份数据",
+          "text": "A 交付 7，B 交付 11。这里展示两项都成功后的状态，不假定某项先返回。",
+          "picture": {
+            "caption": "产生两份数据",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "结果A",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "结果B",
+                "active": false
+              },
+              {
+                "value": "成功",
+                "detail": "组合阶段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "只启动一次 C",
+          "text": "两份结果都已经可用，成功回调开始，汇总次数由零增至一。",
+          "picture": {
+            "caption": "只启动一次 C",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "汇总次数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "完成项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "读取已完成的句柄",
+          "text": "按列表顺序加上 7 和 11，得到 18。即使 B 先返回，第一项依然对应 A。",
+          "picture": {
+            "caption": "读取已完成的句柄",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "请求A",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "请求B",
+                "active": false
+              },
+              {
+                "value": "18",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "交付汇总值",
+          "text": "返回 long 结果，最终阶段正常完成。主程序可以取得它。",
+          "picture": {
+            "caption": "交付汇总值",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "汇总结果",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "执行次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "演示程序取得最终结果",
+          "text": "限时等待只出现在打印前。若实际调用方是界面线程，可以登记完成回调，将结果交给界面线程显示。",
+          "picture": {
+            "caption": "演示程序取得最终结果",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "已取得",
+                "active": true
+              },
+              {
+                "value": "4秒",
+                "detail": "等待上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "核对输出和失败分支",
+          "text": "输出 SUM 18 1。若将失败编号改成 2，第二项抛错，输出会是 FAILED 0。",
+          "picture": {
+            "caption": "核对输出和失败分支",
+            "cards": [
+              {
+                "value": "SUM",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "18",
+                "detail": "总和",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "执行次数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 0 7 11\n",
+          "output": "PENDING\nSUM 18 1\n"
+        },
+        {
+          "input": "5 0 1 2 3 4 5\n",
+          "output": "PENDING\nSUM 15 1\n"
+        },
+        {
+          "input": "2 2 7 11\n",
+          "output": "PENDING\nFAILED 0\n"
+        },
+        {
+          "input": "5 1 7 7 8 8 9\n",
+          "output": "PENDING\nFAILED 0\n"
+        },
+        {
+          "input": "5 5 1 2 3 4 5\n",
+          "output": "PENDING\nFAILED 0\n"
+        },
+        {
+          "input": "5 3 9 8 7 6 5\n",
+          "output": "PENDING\nFAILED 0\n"
+        },
+        {
+          "input": "2 0 -9 9\n",
+          "output": "PENDING\nSUM 0 1\n"
+        },
+        {
+          "input": "5 0 2147483647 2147483647 2147483647 2147483647 2147483647\n",
+          "output": "PENDING\nSUM 10737418235 1\n"
+        }
+      ]
+    }
+  ]
+}

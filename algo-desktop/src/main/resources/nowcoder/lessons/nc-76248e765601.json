@@ -1,0 +1,196 @@
+{
+  "prompt": "接口平时每秒可处理 1000 次请求，活动时突然变成 3000 到 4000 次。哪些指标会先恶化？怎样让支付等核心操作继续工作，又不把压力转移给数据库？",
+  "idea": "先按路由、租户和重试来源拆分到达量，核对成功吞吐、P99 延迟、排队时间、线程池与数据库连接池。请求变慢会占住更多在途资源，超时重试又增加到达量。预案应提前压测最窄环节、预热缓存和实例，保留核心请求的独立配额与连接。",
+  "proof": "突发时先在入口按优先级限流，给写操作设并发上限和短队列，商品摘要可用有时效标记的缓存兜底，推荐等非关键调用可暂停。单个依赖异常要设置超时和熔断，重试需幂等、退避并限制次数。观察成功量和尾延迟回稳后再分批恢复，核对积压和丢弃量。",
+  "complexity": "输入每秒主通道容量、每秒缓存兜底容量，再输入每秒的“核心数 可降级数”。输出正常核心数、正常非核心数、缓存响应数、拒绝数、假设不限流时的累计积压。各秒按批量做 O(1) 计算，用 O(1) 状态。若每秒到达 3000、只能处理 1000，积压每秒会增加 2000。",
+  "boundary": "示例假定单秒内请求等成本，先给核心分配容量且不跨秒排队，最后一列仅用于对照。线上请求随时到来，需预留容量并考虑单次成本，不能靠事后排序。缓存兜底须有独立容量，不能拿陈旧数据确认支付或库存。",
+  "form": "解答要点",
+  "reference": "https://sre.google/sre-book/handling-overload/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long capacity = in.nextLong(), cacheBudget = in.nextLong();\n        long backlog = 0;\n        while (in.hasNextLong()) {\n            long core = in.nextLong(), optional = in.nextLong();\n            backlog = Math.max(0, backlog + core + optional - capacity);\n            long critical = Math.min(core, capacity);\n            long regular = Math.min(optional, capacity - critical);\n            long cached = Math.min(optional - regular, cacheBudget);\n            long refused = (core - critical) + (optional - regular - cached);\n            System.out.println(critical + \" \" + regular + \" \" + cached\n                + \" \" + refused + \" \" + backlog);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先测两条通道的容量",
+          "text": "第一组主通道每秒处理一千项，缓存另能兜底一千二百项。第一秒到达 600 加 400，恰好全部正常处理。",
+          "picture": {
+            "caption": "先测两条通道的容量",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "主通道",
+                "active": true
+              },
+              {
+                "value": "1200",
+                "detail": "兜底",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "积压",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "对比放任排队的后果",
+          "text": "第二秒共到达三千项。若全部排进同一个通道，服务一千项后仍有两千项在等。",
+          "picture": {
+            "caption": "对比放任排队的后果",
+            "cards": [
+              {
+                "value": "3000",
+                "detail": "到达",
+                "active": false
+              },
+              {
+                "value": "1000",
+                "detail": "处理",
+                "active": false
+              },
+              {
+                "value": "2000",
+                "detail": "无保护积压",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "优先完成核心操作",
+          "text": "第二秒的九百项核心请求全部处理，还剩一百个主通道名额。",
+          "picture": {
+            "caption": "优先完成核心操作",
+            "cards": [
+              {
+                "value": "900",
+                "detail": "核心成功",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "剩余配额",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "非核心只用剩余额度",
+          "text": "其余两千一百项里有一百项正常执行，另两千项要考虑降级或拒绝。",
+          "picture": {
+            "caption": "非核心只用剩余额度",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "正常执行",
+                "active": true
+              },
+              {
+                "value": "2000",
+                "detail": "等待决策",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "缓存也有容量边界",
+          "text": "两千项候选都允许返回短时旧值，独立的缓存预算只能承接一千二百项。",
+          "picture": {
+            "caption": "缓存也有容量边界",
+            "cards": [
+              {
+                "value": "1200",
+                "detail": "缓存响应",
+                "active": true
+              },
+              {
+                "value": "800",
+                "detail": "未接收",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "第三秒核心也会超量",
+          "text": "一千五百项核心中有五百项超额。另有一千三百项非核心超额，共拒绝一千八百项。",
+          "picture": {
+            "caption": "第三秒核心也会超量",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "核心拒绝",
+                "active": false
+              },
+              {
+                "value": "1300",
+                "detail": "非核心拒绝",
+                "active": false
+              },
+              {
+                "value": "1800",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "流量回落后仍要看积压",
+          "text": "第四秒只来五百项，保护方案立即正常服务。若之前一直排队，此时还会剩四千五百项。",
+          "picture": {
+            "caption": "流量回落后仍要看积压",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "正常服务",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "拒绝",
+                "active": false
+              },
+              {
+                "value": "4500",
+                "detail": "无保护积压",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1000 1200  600 400  900 2100  1500 2500  400 100\n",
+          "output": "600 400 0 0 0\n900 100 1200 800 2000\n1000 0 1200 1800 5000\n400 100 0 0 4500\n"
+        },
+        {
+          "input": "1000 0  100 2900  0 0  0 0\n",
+          "output": "100 900 0 2000 2000\n0 0 0 0 1000\n0 0 0 0 0\n"
+        },
+        {
+          "input": "10 20  14 0  0 40\n",
+          "output": "10 0 0 4 4\n0 10 20 10 34\n"
+        },
+        {
+          "input": "0 10  1 8  0 12\n",
+          "output": "0 0 8 1 9\n0 0 10 2 21\n"
+        }
+      ]
+    }
+  ]
+}

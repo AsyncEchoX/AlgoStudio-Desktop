@@ -1,0 +1,151 @@
+{
+  "prompt": "输入跟踪标识、整个请求的截止时刻、一个子任务希望的截止时刻，然后是按时间递增或持平排列的事件。每个事件写为时刻加 work、stopChild 或 stopAll。输出标识、父任务状态、子任务状态。以毫秒为单位，时刻都是非负整数。",
+  "idea": "Go 的 Context 可以跨 API 传递请求级数据、截止时间和取消信号。通常把 ctx 放在第一个参数，用 WithTimeout 等派生带预算的子上下文，用完调用 cancel。日志可读取同一跟踪标识，普通业务参数仍应显式传递。",
+  "proof": "父上下文先到期时，子任务的预算不能突破它。单独取消子任务不影响父任务。收到取消请求是协作信号，工作函数应在等待和耗时循环里观察 Done 或调用支持 Context 的接口，再检查 Err 并释放资源。",
+  "complexity": "使用请求级上下文能减少无用工作，但取消不会直接杀死 goroutine，也不会撤销已完成的写入。Context 可并发传递，放进去的可变值仍要自行同步。跨网络时需要传输层另外传播约定的元数据。",
+  "boundary": "Java 按给定时钟重放父子两个状态，分别用 active、timeout、cancel 表示进行、到期与主动取消。约定同一时刻先处理截止事件，首次结束原因保留。没有启动线程、定时器或网络请求。",
+  "form": "解答要点",
+  "reference": "https://go.dev/blog/context",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String trace = in.next();\n        long limit = in.nextLong(), childLimit = Math.min(limit, in.nextLong());\n        String parent = \"active\", child = \"active\";\n        while (in.hasNextLong()) {\n            long time = in.nextLong();\n            String op = in.next();\n            if (parent.equals(\"active\") && time >= limit) parent = \"timeout\";\n            if (child.equals(\"active\") && time >= childLimit) child = \"timeout\";\n            if (op.equals(\"stopAll\") && parent.equals(\"active\")) parent = \"cancel\";\n            if (child.equals(\"active\") && (op.equals(\"stopChild\") || parent.equals(\"cancel\"))) {\n                child = \"cancel\";\n            }\n            System.out.println(trace + \" \" + parent + \" \" + child);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "传递标识",
+          "text": "请求标识 R7 供两层共用。",
+          "picture": {
+            "caption": "传递标识",
+            "cards": [
+              {
+                "value": "标识",
+                "detail": "R7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "分配预算",
+          "text": "子任务想工作到 12，父任务截止在 9，因此最迟到 9。",
+          "picture": {
+            "caption": "分配预算",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "子",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "首次工作",
+          "text": "时刻 2 都未到期，两个状态都是 active。",
+          "picture": {
+            "caption": "首次工作",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "提前放弃子任务",
+          "text": "时刻 4 只有子任务收到取消请求。",
+          "picture": {
+            "caption": "提前放弃子任务",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "active",
+                "active": false
+              },
+              {
+                "value": "子",
+                "detail": "cancel",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "父任务继续",
+          "text": "时刻 6 仍能处理主请求，子任务保持已取消。",
+          "picture": {
+            "caption": "父任务继续",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "active",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "请求到期",
+          "text": "时刻 9 父任务进入 timeout。",
+          "picture": {
+            "caption": "请求到期",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "timeout",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "保留先前原因",
+          "text": "子任务在时刻 4 就已结束，最后输出 R7 timeout cancel。",
+          "picture": {
+            "caption": "保留先前原因",
+            "cards": [
+              {
+                "value": "子",
+                "detail": "cancel",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "R7 9 12 2 work 4 stopChild 6 work 9 work\n",
+          "output": "R7 active active\nR7 active cancel\nR7 active cancel\nR7 timeout cancel\n"
+        },
+        {
+          "input": "A 20 3 3 work 7 stopAll\n",
+          "output": "A active timeout\nA cancel timeout\n"
+        },
+        {
+          "input": "B 5 8 1 stopAll 7 work\n",
+          "output": "B cancel cancel\nB cancel cancel\n"
+        },
+        {
+          "input": "C 0 5 0 work\n",
+          "output": "C timeout timeout\n"
+        }
+      ]
+    }
+  ]
+}

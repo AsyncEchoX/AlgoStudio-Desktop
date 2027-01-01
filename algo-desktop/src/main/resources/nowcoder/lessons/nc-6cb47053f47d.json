@@ -1,0 +1,141 @@
+{
+  "prompt": "输入 local、foreign、fake、typed、like 中的若干项。分别代表当前窗口的数组、另一个窗口创建的数组、把当前 Array.prototype 接到原型链上的普通对象、Uint8Array 和只有 length 及数字键的普通对象。每行依次预测 Array.isArray、instanceof Array、typeof 的结果。",
+  "idea": "优先使用 Array.isArray(value)。它识别值是否具有真正的数组语义，可以识别另一个窗口的数组，普通对象仅靠伪造原型并不能成为数组。TypedArray 属于另一类对象。",
+  "proof": "普通 instanceof Array 沿右侧构造器对应的原型做身份匹配。跨窗口的数组拥有另一套内建对象，可能匹配失败。相反，Object.create(Array.prototype) 可以匹配当前窗口的数组原型，内部却不是数组。",
+  "complexity": "typeof 对这几类对象都给出 object。看 length 或能否遍历也不能区分数组和类数组。Object.prototype.toString 还可能受 Symbol.toStringTag 影响。先问业务需要的是数组、可迭代值还是连续的二进制数据。",
+  "boundary": "Java 用一个标志和一个原型链列表模拟限定情形。假定两个窗口的内建原型彼此独立且没有被修改，排除 Proxy、自定义 Symbol.hasInstance 等行为。没有在 JVM 中真正调用浏览器 API。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/isArray",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String kind = in.next();\n            boolean array = kind.equals(\"local\") || kind.equals(\"foreign\");\n            List<String> chain = switch (kind) {\n                case \"local\", \"fake\" -> List.of(\"ArrayA\", \"ObjectA\");\n                case \"foreign\" -> List.of(\"ArrayB\", \"ObjectB\");\n                case \"typed\" -> List.of(\"Uint8\", \"TypedArray\", \"ObjectA\");\n                case \"like\" -> List.of(\"ObjectA\");\n                default -> throw new IllegalArgumentException(kind);\n            };\n            boolean matches = chain.contains(\"ArrayA\");\n            System.out.println(array + \" \" + matches + \" object\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "先看同一窗口",
+          "text": "第一项 local 来自当前窗口 A。",
+          "picture": {
+            "caption": "先看同一窗口",
+            "cards": [
+              {
+                "value": "来源",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "查数组身份",
+          "text": "local 和 foreign 都是真数组。",
+          "picture": {
+            "caption": "查数组身份",
+            "cards": [
+              {
+                "value": "真数组",
+                "detail": "2 类",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "当前窗口原型",
+          "text": "local 的原型链里能找到 ArrayA，两项判定都为 true。",
+          "picture": {
+            "caption": "当前窗口原型",
+            "cards": [
+              {
+                "value": "local",
+                "detail": "true true",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "切换窗口",
+          "text": "foreign 的数组原型属于 B，instanceof 当前窗口的 Array 失败。",
+          "picture": {
+            "caption": "切换窗口",
+            "cards": [
+              {
+                "value": "foreign",
+                "detail": "true false",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "反过来测试",
+          "text": "fake 借用了 ArrayA，通过原型链检查，却没有数组身份。",
+          "picture": {
+            "caption": "反过来测试",
+            "cards": [
+              {
+                "value": "fake",
+                "detail": "false true",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "类型化数组",
+          "text": "Uint8Array 走另一套原型，两项判定均为 false。",
+          "picture": {
+            "caption": "类型化数组",
+            "cards": [
+              {
+                "value": "typed",
+                "detail": "false false",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "对照 typeof",
+          "text": "四行末尾都是 object，单用 typeof 无法区分。",
+          "picture": {
+            "caption": "对照 typeof",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "object",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "local foreign fake typed\n",
+          "output": "true true object\ntrue false object\nfalse true object\nfalse false object\n"
+        },
+        {
+          "input": "like\n",
+          "output": "false false object\n"
+        },
+        {
+          "input": "foreign\n",
+          "output": "true false object\n"
+        },
+        {
+          "input": "fake local\n",
+          "output": "false true object\ntrue true object\n"
+        }
+      ]
+    }
+  ]
+}

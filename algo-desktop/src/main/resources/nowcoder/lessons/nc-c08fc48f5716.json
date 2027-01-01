@@ -1,0 +1,219 @@
+{
+  "prompt": "设计一个初始关闭、只能打开一次的闸门。线程可以限时等待，闸门一旦打开，当前等待者和后续调用者都能通过。怎样把规则交给 AbstractQueuedSynchronizer？",
+  "idea": "AQS 管理一个由子类解释的整数状态和等待队列。这里 0 表示关闭，1 表示打开。共享获取失败返回负数，成功返回正数以允许后继继续尝试。共享释放用 CAS 将 0 改为 1，只有首次改变才报告需要传播信号。",
+  "proof": "调用方使用 AQS 提供的限时共享获取。条件不满足时，框架负责排队、必要时停放线程并处理超时或中断。状态变化触发后继唤醒，等待者再次检查状态才算通过。状态保持为 1，后到者无须等待。",
+  "complexity": "独占模式适合一次只允许一个持有者的规则，共享模式适合多个线程可以一起满足的条件。若只需要一次性闸门，用 CountDownLatch(1) 更直接。这里重写两个方法是为了观察分工。",
+  "boundary": "队列中存在等待者不代表锁一定公平。唤醒只提供重试机会。示例只在闸门仍关、等待者不会正常通过的阶段观察队列，用于固定演示顺序，不能用队列长度替代同步状态。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/AbstractQueuedSynchronizer.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.locks.*;\n\npublic class Main {\n    static final class Gate extends AbstractQueuedSynchronizer {\n        @Override\n        protected int tryAcquireShared(int ignored) {\n            return getState() == 1 ? 1 : -1;\n        }\n\n        @Override\n        protected boolean tryReleaseShared(int ignored) {\n            return compareAndSetState(0, 1);\n        }\n\n        boolean await(long seconds) throws InterruptedException {\n            return tryAcquireSharedNanos(1, TimeUnit.SECONDS.toNanos(seconds));\n        }\n\n        boolean open() {\n            return releaseShared(1);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var gate = new Gate();\n        System.out.println(gate.await(0));\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            var waiting = pool.submit(() -> gate.await(5));\n            try {\n                long start = System.nanoTime();\n                while (!gate.hasQueuedThreads()) {\n                    if (System.nanoTime() - start > TimeUnit.SECONDS.toNanos(3))\n                        throw new TimeoutException();\n                    LockSupport.parkNanos(100_000);\n                }\n                System.out.println(gate.open());\n                System.out.println(waiting.get(3, TimeUnit.SECONDS));\n                System.out.println(gate.open());\n                System.out.println(gate.await(0));\n            } finally {\n                gate.open();\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 26,
+          "title": "初始状态取零",
+          "text": "AQS 的初始同步状态为 0，本例把它解释为闸门关闭。",
+          "picture": {
+            "caption": "关闭状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "零等待时间试探",
+          "text": "限时获取仍会先检查一次条件，闸门关闭且不等待，返回 false。",
+          "picture": {
+            "caption": "第一次未通过",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "立即通过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "创建真正的等待者",
+          "text": "后台任务给自己五秒的等待上限，正常路径会由主线程主动开门。",
+          "picture": {
+            "caption": "后台任务",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "请求通过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "子类报告条件不满足",
+          "text": "共享获取钩子看到状态 0，返回负数。排队和等待的细节由 AQS 处理。",
+          "picture": {
+            "caption": "获取判定",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "状态",
+                "active": false
+              },
+              {
+                "value": "-1",
+                "detail": "钩子返回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "确认已有等待者",
+          "text": "主线程等到后台任务出现在等待队列中。此时不能仅凭入队就通过。",
+          "picture": {
+            "caption": "等待队列",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "已排队",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "发出共享释放请求",
+          "text": "open 调用 releaseShared，请求 AQS 执行子类定义的开门动作。",
+          "picture": {
+            "caption": "谁决定打开条件",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "请求释放",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "首次把零改为一",
+          "text": "比较交换成功，钩子返回 true，框架可以通知后续等待者。",
+          "picture": {
+            "caption": "状态发生变化",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "旧状态",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "重新检查状态",
+          "text": "后台任务继续尝试共享获取，读到 1，返回正数表示条件成立且后续也可通过。",
+          "picture": {
+            "caption": "再次获取",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "钩子返回",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "已排队的任务返回",
+          "text": "主线程取到后台任务的 true。它通过闸门后不会把状态改回零。",
+          "picture": {
+            "caption": "首位等待者通过",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "等待结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "第二次开门",
+          "text": "状态已经是 1，比较交换预期 0 因而失败，第二次 open 返回 false。",
+          "picture": {
+            "caption": "重复请求无须通知",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "再次打开",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "验证后到者",
+          "text": "即使等待预算为零，已打开的闸门也允许立即通过。",
+          "picture": {
+            "caption": "状态长期保持",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "立即通过",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "状态",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "false\ntrue\ntrue\nfalse\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

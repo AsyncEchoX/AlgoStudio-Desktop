@@ -1,0 +1,235 @@
+{
+  "prompt": "修改宽度、修改颜色、移动已有合成层，分别会触发哪些工作？输入若干命令，size 改变几何尺寸，color 只改变外观，move 平移已具备独立合成条件的图层，read 读取布局，frame 提交一帧。最后自动再提交一次。",
+  "idea": "浏览器先确定样式，布局阶段计算几何位置和尺寸，绘制阶段记录或生成需要呈现的内容，合成阶段把图层组合成最终画面。几何变化可能连带影响相邻元素，改变颜色一般可以跳过布局，合适的变换有时只需合成。",
+  "proof": "模型用三个待办标记合并连续写入。改变尺寸同时标记布局、绘制和合成。读取布局时若几何已失效，先同步结清布局工作。到帧边界再处理其他待办。程序输出三个阶段各触发了多少次。",
+  "complexity": "先集中读尺寸，再集中写样式，通常比反复写入后立刻读取更容易避免强制同步布局。对动画可优先尝试 transform 或 opacity，但额外图层也有内存开销，要用性能工具确认真实路径。",
+  "boundary": "Java 假定所有更改确实影响可见结果。读取只强制布局，不强制绘制，连续 frame 没有待办则不计数。真实引擎还可能局部更新、复用或省略工作，合成层也不能仅由属性名称推断。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/rendering-performance",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static class Pipeline {\n        boolean layout, paint, compose;\n        int layouts, paints, composites;\n        void measure() {\n            if (layout) layouts++;\n            layout = false;\n        }\n        void frame() {\n            measure();\n            if (paint) paints++;\n            if (compose) composites++;\n            paint = compose = false;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Pipeline p = new Pipeline();\n        while (in.hasNext()) {\n            switch (in.next()) {\n                case \"size\" -> p.layout = p.paint = p.compose = true;\n                case \"color\" -> p.paint = p.compose = true;\n                case \"move\" -> p.compose = true;\n                case \"read\" -> p.measure();\n                case \"frame\" -> p.frame();\n            }\n        }\n        p.frame();\n        System.out.println(p.layouts + \" \" + p.paints + \" \" + p.composites);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "初始化",
+          "text": "输入 size size read size color frame move。三个阶段都没有待办。",
+          "picture": {
+            "caption": "次数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "布局",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "绘制",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "合成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "连续改宽",
+          "text": "两次写入只把相同的三个标记设为真。此时尚未执行布局。",
+          "picture": {
+            "caption": "待处理",
+            "cards": [
+              {
+                "value": "布局",
+                "detail": "是",
+                "active": true
+              },
+              {
+                "value": "绘制",
+                "detail": "是",
+                "active": false
+              },
+              {
+                "value": "合成",
+                "detail": "是",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "同步读尺寸",
+          "text": "read 迫使模型先执行一次布局。绘制和合成仍然等待帧边界。",
+          "picture": {
+            "caption": "读取后",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "布局",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "绘制",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "合成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "再写尺寸和颜色",
+          "text": "新的 size 再次使布局失效。随后 color 对绘制的请求可以合并。",
+          "picture": {
+            "caption": "待处理",
+            "cards": [
+              {
+                "value": "布局",
+                "detail": "是",
+                "active": false
+              },
+              {
+                "value": "绘制",
+                "detail": "是",
+                "active": true
+              },
+              {
+                "value": "合成",
+                "detail": "是",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "处理帧",
+          "text": "到 frame 才一起执行第二次布局、第一次绘制与合成。",
+          "picture": {
+            "caption": "累计次数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "布局",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "绘制",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "合成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "仅移动合成层",
+          "text": "最后的 move 在既定条件下只把 compose 标记置为真。",
+          "picture": {
+            "caption": "剩余待办",
+            "cards": [
+              {
+                "value": "布局",
+                "detail": "否",
+                "active": false
+              },
+              {
+                "value": "绘制",
+                "detail": "否",
+                "active": false
+              },
+              {
+                "value": "合成",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "处理最后一帧",
+          "text": "只追加一次合成，布局和绘制次数保持不变。",
+          "picture": {
+            "caption": "累计次数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "布局",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "绘制",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "合成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "验证差别",
+          "text": "输出 2 1 2。删除输入中的 read 再试，前面三次几何写入可合并，输出 1 1 2。",
+          "picture": {
+            "caption": "对照",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "夹杂读取",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "集中写入",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "size size read size color frame move\n",
+          "output": "2 1 2\n"
+        },
+        {
+          "input": "size size size color frame move\n",
+          "output": "1 1 2\n"
+        },
+        {
+          "input": "color color\n",
+          "output": "0 1 1\n"
+        },
+        {
+          "input": "move frame move\n",
+          "output": "0 0 2\n"
+        },
+        {
+          "input": "read frame\n",
+          "output": "0 0 0\n"
+        }
+      ]
+    }
+  ]
+}

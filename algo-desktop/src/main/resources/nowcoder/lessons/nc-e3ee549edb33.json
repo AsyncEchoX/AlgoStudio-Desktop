@@ -1,0 +1,240 @@
+{
+  "prompt": "Linux 上怎样列出正在运行的程序，找到刚启动的那一个？知道服务仍在运行，用 ps -ef 加关键词过滤却看不到它，该从哪里核对？",
+  "idea": "procps-ng 的 ps -ef 中，-e 选择所有可见进程，-f 使用完整列表格式。要看最新启动的进程，可用 ps -e -o pid,ppid,etimes,stat,comm --sort=etimes。etimes 表示已运行的秒数，越小越新，不能简单按 PID 大小判断启动顺序。",
+  "proof": "先按服务管理器记录的 PID 核对启动时间，再比对 comm 短名和 args 命令行。服务可能显示为 java，关键词只在启动参数里。pgrep -x 按短名精确匹配，pgrep -f 按完整命令行的正则匹配。过滤不到还要查输出截断、取样时间、用户可见范围和 PID 命名空间。避免只命中过滤命令本身。",
+  "complexity": "Java 演示不调用系统命令。首行给时间上限和目标短名，后续各行是 PID、父 PID、运行秒数、状态、短名。先精确过滤名字，再保留运行秒数不超过上限的行，选择运行时间最短者，同秒选较小 PID。单遍扫描 n 行需 O(n) 次比较，额外只保留一条候选。",
+  "boundary": "短名与命令行可能被截断或改变，短名相同也不能唯一定位服务。示例约定状态与短名不含空格，真实输出若可能带空格要明确字段边界。运行秒数相同只说明本次采样分辨不清，示例的编号规则只用于稳定展示。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/ps.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Row(int pid, int ppid, long age, String state, String name) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long limit = in.nextLong();\n        String wanted = in.next();\n        int count = 0;\n        Row newest = null;\n        while (in.hasNext()) {\n            Row row = new Row(in.nextInt(), in.nextInt(), in.nextLong(),\n                    in.next(), in.next());\n            if (!row.name().equals(wanted)) continue;\n            if (row.age() > limit) continue;\n            count++;\n            if (newest == null || row.age() < newest.age()\n                    || (row.age() == newest.age() && row.pid() < newest.pid())) {\n                newest = row;\n            }\n        }\n        System.out.println(\"recent \" + count);\n        if (newest != null) {\n            System.out.printf(\"pid %d parent %d age %d state %s%n\",\n                    newest.pid(), newest.ppid(), newest.age(), newest.state());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "定义刚启动",
+          "text": "用运行秒数判断。年龄不超过十秒的记录才参与选择，十秒整也算。",
+          "picture": {
+            "caption": "定义刚启动",
+            "cards": [
+              {
+                "value": "10 秒",
+                "detail": "窗口上限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "明确要查的列",
+          "text": "要查的名字是 worker。此处按短名做完整相等判断。",
+          "picture": {
+            "caption": "明确要查的列",
+            "cards": [
+              {
+                "value": "worker",
+                "detail": "目标名称",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "读一行快照",
+          "text": "PID 900 所属进程的父 PID 是 1，已运行十一秒。进程号大不代表刚启动。",
+          "picture": {
+            "caption": "读一行快照",
+            "cards": [
+              {
+                "value": "900",
+                "detail": "进程",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "父进程",
+                "active": false
+              },
+              {
+                "value": "11 秒",
+                "detail": "年龄",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "排除窗口外的进程",
+          "text": "第一行名字正确，运行时间却超过十秒，因此它不会增加计数。",
+          "picture": {
+            "caption": "排除窗口外的进程",
+            "cards": [
+              {
+                "value": "11 秒",
+                "detail": "实际值",
+                "active": false
+              },
+              {
+                "value": "10 秒",
+                "detail": "允许上限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "排除相似名字",
+          "text": "第二行 worker-helper 只运行了一秒，但它与 worker 不是同一个短名。",
+          "picture": {
+            "caption": "排除相似名字",
+            "cards": [
+              {
+                "value": "worker",
+                "detail": "指定值",
+                "active": false
+              },
+              {
+                "value": "worker-helper",
+                "detail": "跳过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "接受边界值",
+          "text": "第三行 PID 72 已经运行十秒。排除条件是大于上限，所以它通过。",
+          "picture": {
+            "caption": "接受边界值",
+            "cards": [
+              {
+                "value": "72",
+                "detail": "首个候选",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "选择更近期的记录",
+          "text": "PID 35 只运行两秒。比较年龄后，它替换运行十秒的 PID 72。",
+          "picture": {
+            "caption": "选择更近期的记录",
+            "cards": [
+              {
+                "value": "72",
+                "detail": "前一个候选",
+                "active": false
+              },
+              {
+                "value": "35",
+                "detail": "新候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "为同秒候选确定顺序",
+          "text": "PID 21 也运行两秒，按较小编号选它。这里没有使用进程状态推断年龄。",
+          "picture": {
+            "caption": "为同秒候选确定顺序",
+            "cards": [
+              {
+                "value": "35",
+                "detail": "两秒",
+                "active": false
+              },
+              {
+                "value": "21",
+                "detail": "两秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对数量",
+          "text": "编号 72、35、21 都在时间范围内，恰好三条。",
+          "picture": {
+            "caption": "核对数量",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "近期同名进程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "保留父进程线索",
+          "text": "输出最新候选的编号、父编号、年龄和状态，可据此继续核对启动来源。",
+          "picture": {
+            "caption": "保留父进程线索",
+            "cards": [
+              {
+                "value": "21",
+                "detail": "进程",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "父进程",
+                "active": false
+              },
+              {
+                "value": "2 秒",
+                "detail": "年龄",
+                "active": false
+              },
+              {
+                "value": "S",
+                "detail": "睡眠状态",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 worker\n900 1 11 S worker\n500 1 1 R worker-helper\n72 11 10 R worker\n35 11 2 S worker\n21 11 2 S worker\n",
+          "output": "recent 3\npid 21 parent 11 age 2 state S\n"
+        },
+        {
+          "input": "0 api\n5 1 1 S api\n8 1 0 R+ api\n",
+          "output": "recent 1\npid 8 parent 1 age 0 state R+\n"
+        },
+        {
+          "input": "5 java\n12 4 1 R javac\n4 1 19 S java\n",
+          "output": "recent 0\n"
+        },
+        {
+          "input": "12 service\n",
+          "output": "recent 0\n"
+        },
+        {
+          "input": "4 job\n8 1 1 R job\n9 2 3 S job\n",
+          "output": "recent 2\npid 8 parent 1 age 1 state R\n"
+        }
+      ]
+    }
+  ]
+}

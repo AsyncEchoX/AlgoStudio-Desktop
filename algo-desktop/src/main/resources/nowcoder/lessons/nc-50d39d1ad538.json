@@ -1,0 +1,232 @@
+{
+  "prompt": "从空的 C++ vector 开始追加 n 个整数，再给另一份 vector 预留 n 个位置。哪几次尾插要重分配？输入 1 到 16 的整数，用 Java 数组实现一个容量翻倍的模型，比较迁移总量。",
+  "idea": "size 统计已构造的元素，capacity 表示当前存储最多能容纳的元素。空间足够时，push_back 只需在尾部构造新元素。超过容量后需要更大的连续存储，还要把原有元素迁过去。",
+  "proof": "比较每次追加前后的容量。若容量变大，就把原 size 加进迁移总量。沿用从 1 开始翻倍的示例，旧元素总量为 0 + 1 + 2 + 4 + …，仍为 O(n)，所以连续尾插的均摊代价是 O(1)。",
+  "complexity": "单次扩容的代价可达 O(n)。知道数据量时可以先 reserve(n)，只预留容量，不提前构造 n 个元素。第二个计数只统计尾插阶段的迁移，不把最初的预留误计为已有元素搬移。",
+  "boundary": "C++ 标准没有指定固定扩容倍率。Java 模型手工规定翻倍，并按逻辑元素计数，不测量真实的构造次数。Java 数组中预留位置会初始化为零，C++ vector 的 reserve 不会构造额外元素。重分配会使旧元素的指针、引用和迭代器失效。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/vector.capacity",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Buffer {\n        int[] data;\n        int size;\n        Buffer(int capacity) { data = new int[capacity]; }\n\n        int add(int value) {\n            int copied = 0;\n            if (size == data.length) {\n                int next = Math.max(1, data.length * 2);\n                data = Arrays.copyOf(data, next);\n                copied = size;\n            }\n            data[size++] = value;\n            return copied;\n        }\n    }\n\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        Buffer plain = new Buffer(0);\n        Buffer ready = new Buffer(n);\n        int moved = 0, reserved = 0;\n        for (int value = 1; value <= n; value++) {\n            int old = plain.data.length;\n            int copied = plain.add(value);\n            moved += copied;\n            if (plain.data.length != old) {\n                System.out.println(value + \" \" + old + \" -> \" + plain.data.length);\n            }\n            reserved += ready.add(value);\n        }\n        System.out.println(\"moved \" + moved + \" reserved \" + reserved);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "设一组预留容量的对照",
+          "text": "输入 6，ready 至少有 6 个位置，两个容器的 size 都为 0。",
+          "picture": {
+            "caption": "区分容量和元素数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "两者大小",
+                "active": false
+              },
+              {
+                "value": "至少 6",
+                "detail": "预留容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "第一次追加前",
+          "text": "plain 的大小和容量都为 0，先记录容量，追加方法会按旧大小返回搬移量。",
+          "picture": {
+            "caption": "初次分配之前",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "旧容量",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "旧元素",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "加入第一个整数",
+          "text": "模型容量从 0 变成 1，当前没有旧元素要搬移。",
+          "picture": {
+            "caption": "第 1 次追加",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "旧容量",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新容量",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "迁移总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "第二次追加",
+          "text": "容量从 1 增到 2，之前已存在一个元素，迁移总量增至 1。",
+          "picture": {
+            "caption": "第 2 次追加",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧元素",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "累计迁移",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "第三次追加",
+          "text": "旧容量 2 被用满，新容量 4。要迁移 2 个元素，加上先前的 1 得到 3。",
+          "picture": {
+            "caption": "第 3 次追加",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "本次搬移",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "累计迁移",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "第四次已有空位",
+          "text": "大小从 3 变为 4，不需要重新分配，所以这一轮不输出容量事件。",
+          "picture": {
+            "caption": "第 4 次追加",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "当前大小",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "容量",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "累计迁移",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "第五次再次增长",
+          "text": "模型容量从 4 增至 8，本次搬移 4 个旧元素，累计 7 个。第六次直接使用剩余位置。",
+          "picture": {
+            "caption": "旧元素数之和",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第 2 次",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "第 3 次",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "第 5 次",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "对照预留容量的容器",
+          "text": "ready 的六次尾插都没有超过预留容量，因此尾插阶段无需搬移旧元素。",
+          "picture": {
+            "caption": "相同数据量，不同分配过程",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "已追加",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "对照组迁移",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "核对总量",
+          "text": "两个序列都以同样顺序装入 1 到 6。末行报告的是累计迁移元素数。",
+          "picture": {
+            "caption": "末行输出",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "逐步增长",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "预先保留",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6\n",
+          "output": "1 0 -> 1\n2 1 -> 2\n3 2 -> 4\n5 4 -> 8\nmoved 7 reserved 0\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1 0 -> 1\nmoved 0 reserved 0\n"
+        },
+        {
+          "input": "9\n",
+          "output": "1 0 -> 1\n2 1 -> 2\n3 2 -> 4\n5 4 -> 8\n9 8 -> 16\nmoved 15 reserved 0\n"
+        }
+      ]
+    }
+  ]
+}

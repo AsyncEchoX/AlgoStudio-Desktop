@@ -1,0 +1,170 @@
+{
+  "prompt": "重复打开并离开聊天页 n 次。每页新建一份消息对象，大小按 s 个单位记。输入 n、s、缓存容量 k、是否漏清监听器 keep 或 clean，再输入是否漏清定时器 keep 或 clean。每轮离开后输出全局监听、定时器、最近缓存分别持有的对象数与去重后的总量。",
+  "idea": "排查先建立可复现的操作循环，记录进入前、退出后和多轮操作后的内存趋势。用性能与内存面板比较回收后的基线、DOM 数和监听器数量。单次峰值或长对话本身占用高，不能直接判定泄漏。",
+  "proof": "对比堆快照的新增和保留对象，找脱离文档的节点、闭包和消息数组，沿 Retainers 查到仍存活的持有者。用分配时间线或调用栈定位创建点，再结合保留路径查漏掉的释放点。只看分配最多的函数容易找错原因。",
+  "complexity": "组件卸载时用同一监听函数和对应捕获设置解绑，清理定时器、订阅与未结束的流。为消息历史设置上限并按需分页。修复后重复同一脚本，确认退出后的基线趋稳。两条路径指向同一消息时，只清一条仍可能持续增长。",
+  "boundary": "Java 用三个集合模拟持有根，多处共享按对象编号只算一次。末列是总量单位，不是真实堆字节数或 GC 触发结果。n 取 1 到 100，k 非负，s 为不超过一百万的正整数。",
+  "form": "解答要点",
+  "reference": "https://developer.chrome.com/docs/devtools/memory-problems",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), size = in.nextInt(), k = in.nextInt();\n        boolean leakListener = in.next().equals(\"keep\");\n        boolean leakTimer = in.next().equals(\"keep\");\n        var listeners = new HashSet<Integer>();\n        var timers = new HashSet<Integer>();\n        var cache = new ArrayDeque<Integer>();\n        for (int page = 1; page <= n; page++) {\n            listeners.add(page);\n            timers.add(page);\n            cache.add(page);\n            if (!leakListener) listeners.remove(page);\n            if (!leakTimer) timers.remove(page);\n            while (cache.size() > k) cache.remove();\n            var retained = new HashSet<>(listeners);\n            retained.addAll(timers);\n            retained.addAll(cache);\n            System.out.println(listeners.size() + \" \" + timers.size() + \" \" + cache.size()\n                + \" \" + retained.size() * size);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "创建第一页",
+          "text": "一份消息总量 50，监听器和定时器各持有一次。",
+          "picture": {
+            "caption": "创建第一页",
+            "cards": [
+              {
+                "value": "页号",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "放入最近缓存",
+          "text": "缓存最多保留一页，三条路径都指向同一份数据。",
+          "picture": {
+            "caption": "放入最近缓存",
+            "cards": [
+              {
+                "value": "缓存",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "离开页面",
+          "text": "keep 表示没有解除全局监听。",
+          "picture": {
+            "caption": "离开页面",
+            "cards": [
+              {
+                "value": "监听",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "清理定时器",
+          "text": "clean 移除了定时器这条路径。",
+          "picture": {
+            "caption": "清理定时器",
+            "cards": [
+              {
+                "value": "定时器",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "计算可达并集",
+          "text": "同一个对象不重复算，第一轮保留总量为 50。",
+          "picture": {
+            "caption": "计算可达并集",
+            "cards": [
+              {
+                "value": "总量",
+                "detail": "50",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第二页退出",
+          "text": "缓存已淘汰第一页，但它仍被全局监听器持有。",
+          "picture": {
+            "caption": "第二页退出",
+            "cards": [
+              {
+                "value": "缓存",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "监听",
+                "detail": "1 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "找到增长来源",
+          "text": "第三轮存在三个不同监听器持有的对象，缓存只有最新的一项。",
+          "picture": {
+            "caption": "找到增长来源",
+            "cards": [
+              {
+                "value": "对象数",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "修复后复测",
+          "text": "第三行总量为 150，把 keep 换成 clean 再试，应稳定在 50。",
+          "picture": {
+            "caption": "修复后复测",
+            "cards": [
+              {
+                "value": "修复前",
+                "detail": "150",
+                "active": true
+              },
+              {
+                "value": "预期",
+                "detail": "50",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 50 1 keep clean\n",
+          "output": "1 0 1 50\n2 0 1 100\n3 0 1 150\n"
+        },
+        {
+          "input": "3 50 1 clean clean\n",
+          "output": "0 0 1 50\n0 0 1 50\n0 0 1 50\n"
+        },
+        {
+          "input": "2 8 0 keep keep\n",
+          "output": "1 1 0 8\n2 2 0 16\n"
+        },
+        {
+          "input": "3 4 2 clean clean\n",
+          "output": "0 0 1 4\n0 0 2 8\n0 0 2 8\n"
+        },
+        {
+          "input": "2 6 0 clean keep\n",
+          "output": "0 1 0 6\n0 2 0 12\n"
+        }
+      ]
+    }
+  ]
+}

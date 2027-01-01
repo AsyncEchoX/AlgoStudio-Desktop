@@ -1,0 +1,268 @@
+{
+  "prompt": "给出两个非递减排列的整数数组，将所有不同的数按升序输出。先输入两个长度 m、n，接着是第一个数组的 m 个整数和第二个数组的 n 个整数，数字用空白隔开。数组可空，没有结果时输出 EMPTY。",
+  "idea": "i 和 j 分别指向两个数组未处理的第一个数。取二者中的较小者，如果某一侧耗尽就只取另一侧。所有相同值在合并顺序中连续，第一次写入以后遇到相同值一律跳过。结果数组 k 之前存的是有效前缀。",
+  "proof": "下一项必定来自两个未处理后缀的首项。取走较小者后，尚未处理的值都不比它小，因此下一次遇到已经写过的值时，这个值必然位于输出末尾。每轮消耗一项，循环结束时两个数组都没有遗漏。",
+  "complexity": "每个元素恰好经过一次，用时 O(m+n)，示例预分配 O(m+n) 个整数作为输出区。若能直接写入流，只要另存一个前值和是否已输出的标记，额外工作空间 O(1)。",
+  "boundary": "输入含最小整数时不能用该值充当空标记。比较时不用做减法，避免两个极端整数相减溢出。与合并到原数组尾部的题目相比，这里额外要求去重，两边各自也可能有重复项。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var sc = new Scanner(System.in);\n        int[] a = new int[sc.nextInt()], b = new int[sc.nextInt()];\n        for (int i = 0; i < a.length; i++) a[i] = sc.nextInt();\n        for (int j = 0; j < b.length; j++) b[j] = sc.nextInt();\n        int[] c = new int[a.length + b.length];\n        int i = 0, j = 0, k = 0;\n        while (i < a.length || j < b.length) {\n            int x;\n            if (j == b.length || i < a.length && a[i] <= b[j]) {\n                x = a[i++];\n            } else {\n                x = b[j++];\n            }\n            if (k == 0 || c[k - 1] != x) {\n                c[k++] = x;\n            }\n        }\n        StringJoiner line = new StringJoiner(\" \");\n        for (int t = 0; t < k; t++) line.add(Integer.toString(c[t]));\n        System.out.println(k == 0 ? \"EMPTY\" : line);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "为两段数据预留空间",
+          "text": "左侧 1 1 4，右侧 1 2 4。最多放下六项。",
+          "picture": {
+            "caption": "为两段数据预留空间",
+            "cards": [
+              {
+                "value": "1 1 4",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "1 2 4",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "双指针归零",
+          "text": "两侧都从第一项读起，结果为空。",
+          "picture": {
+            "caption": "双指针归零",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "i",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "j",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "k",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "相等时先取左侧",
+          "text": "从 a 取 1，i 变为 1。",
+          "picture": {
+            "caption": "相等时先取左侧",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "i",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "j",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第一次写入",
+          "text": "k 为 0，跳过对前值的读取。",
+          "picture": {
+            "caption": "第一次写入",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "k",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "跳过左侧重复项",
+          "text": "第二个 1 来自 a，前值也是 1。",
+          "picture": {
+            "caption": "跳过左侧重复项",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "跳过",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "i",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "j",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "再看右边",
+          "text": "右侧 1 小于左侧 4，取走后仍是重复值。",
+          "picture": {
+            "caption": "再看右边",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "i",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "j",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "写入 2",
+          "text": "右侧下一个 2 小于 4，且不等于上一个写入值 1。",
+          "picture": {
+            "caption": "写入 2",
+            "cards": [
+              {
+                "value": "1 2",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "k",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "两端都有 4",
+          "text": "取走左边的 4，写入后左数组已经读完。",
+          "picture": {
+            "caption": "两端都有 4",
+            "cards": [
+              {
+                "value": "1 2 4",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "i",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "j",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "消耗最后一项",
+          "text": "右侧剩下的 4 已经写过。",
+          "picture": {
+            "caption": "消耗最后一项",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "跳过",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "j",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "k",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "只输出有效前缀",
+          "text": "k 是结果长度，后面预留的三个位置不用。",
+          "picture": {
+            "caption": "只输出有效前缀",
+            "cards": [
+              {
+                "value": "1 2 4",
+                "detail": "答案",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 3\n1 1 4\n1 2 4\n",
+          "output": "1 2 4\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "0 3\n-1 -1 2\n",
+          "output": "-1 2\n"
+        },
+        {
+          "input": "1 0\n9\n",
+          "output": "9\n"
+        },
+        {
+          "input": "3 2\n0 0 0\n0 0\n",
+          "output": "0\n"
+        },
+        {
+          "input": "2 2\n-2147483648 -1\n-2147483648 2147483647\n",
+          "output": "-2147483648 -1 2147483647\n"
+        },
+        {
+          "input": "3 2\n4 5 6\n1 2\n",
+          "output": "1 2 4 5 6\n"
+        }
+      ]
+    }
+  ]
+}

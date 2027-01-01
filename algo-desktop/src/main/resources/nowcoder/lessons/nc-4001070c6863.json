@@ -1,0 +1,266 @@
+{
+  "prompt": "即时通讯服务把所有会话的未读数放在一把锁下。会话零正在更新，为什么会话一也要等？若改用两把按编号分段的锁，哪些竞争还能消除，哪些仍会保留？",
+  "idea": "先找出共享约束、热点键和锁内耗时，把可独立完成的解析、计算、网络等待移到锁外，提交前再校验依赖的状态是否变化。若每个会话只修改自己的计数，就能让同一会话始终选择同一把锁，不同分段的更新互不阻塞。",
+  "proof": "这里会话零和二映射到偶数段，会话一和三映射到奇数段。全局锁会拦住任何其他会话，分段后只有与会话零共用偶数段的写入必须等。跨段维护总量或搬移记录要在固定顺序取得有关的锁，或换成能覆盖整项约束的方案。",
+  "complexity": "读多写少、读取本身有一定开销时可评估读写锁。简单计数可评估原子操作，但高争用会增加重试成本。公平锁可能改善等待分布，却未必带来更高吞吐。先测锁等待、持有时间与尾部延迟，再用相同负载验证收益。",
+  "boundary": "Java 用主线程持锁，另一个线程通过立即返回的 tryLock 探测两份独立计数表。输入目标会话 0 到 3。失败写入在释放后只补一次。这个试验检查能否立即进入，不能根据布尔值推算实际节省了多少时间。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\nimport java.util.concurrent.locks.ReentrantLock;\n\npublic class Main {\n    record Result(boolean global, boolean striped) {}\n    static boolean increment(ReentrantLock lock, int[] counts, int key) {\n        if (!lock.tryLock()) return false;\n        try {\n            counts[key]++;\n            return true;\n        } finally {\n            lock.unlock();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        int key = new Scanner(System.in).nextInt();\n        if (key < 0 || key > 3) throw new IllegalArgumentException();\n        var global = new ReentrantLock();\n        ReentrantLock[] segments = {new ReentrantLock(), new ReentrantLock()};\n        int[] one = new int[4], two = new int[4];\n        var target = segments[key % 2];\n        var job = new FutureTask<>(() -> {\n            boolean a = increment(global, one, key);\n            boolean b = increment(target, two, key);\n            return new Result(a, b);\n        });\n        Result result;\n        global.lock();\n        segments[0].lock();\n        try {\n            Thread.startVirtualThread(job);\n            result = job.get(4, TimeUnit.SECONDS);\n            System.out.println(result.global() + \" \" + result.striped());\n        } finally {\n            segments[0].unlock();\n            global.unlock();\n        }\n        if (!result.global() && !increment(global, one, key)) throw new AssertionError();\n        if (!result.striped() && !increment(target, two, key)) throw new AssertionError();\n        System.out.println(one[key] + \" \" + two[key]);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "选取独立会话",
+          "text": "输入 1。它与正在更新的会话零没有跨记录的业务约束。",
+          "picture": {
+            "caption": "两个目标",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已占用",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新写入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "准备两份对照表",
+          "text": "第一份由单把全局锁保护，第二份由两把分段锁保护，各自有独立的计数数组。",
+          "picture": {
+            "caption": "实验设置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "全局锁数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "分段锁数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "计算锁的归属",
+          "text": "一对二取余得到 1，新写入选中奇数段。",
+          "picture": {
+            "caption": "分段规则",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "偶数段",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "奇数段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "模拟会话零正在修改",
+          "text": "主线程同时持有两份实验中会话零对应的锁，保持到探测结束。",
+          "picture": {
+            "caption": "已占用",
+            "cards": [
+              {
+                "value": "全局",
+                "detail": "第一份",
+                "active": true
+              },
+              {
+                "value": "偶数段",
+                "detail": "第二份",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "用另一线程尝试写入",
+          "text": "同一线程会重入自己的锁，不能拿它模拟竞争。因此交给独立线程探测。",
+          "picture": {
+            "caption": "访问角色",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持锁",
+                "active": false
+              },
+              {
+                "value": "子线程",
+                "detail": "尝试",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "全局方案遇到冲突",
+          "text": "全局锁在主线程手里，立即获取失败，第一份数组仍为零。",
+          "picture": {
+            "caption": "第一次尝试",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "全局锁",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "当前值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "奇数段可以立刻处理",
+          "text": "奇数段没有被占用，子线程进入临界区完成一次增量并释放奇数段锁。",
+          "picture": {
+            "caption": "第二次尝试",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "分段锁",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "当前值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "读取两次尝试结果",
+          "text": "输出 false true。如果目标换成会话二，它和会话零落在同段，会输出 false false。",
+          "picture": {
+            "caption": "当场完成情况",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "全局",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "分段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "结束会话零的占用",
+          "text": "主线程在清理块中释放两把锁，此后原先失败的请求可以再试。",
+          "picture": {
+            "caption": "可用锁",
+            "cards": [
+              {
+                "value": "全局",
+                "detail": "已释放",
+                "active": true
+              },
+              {
+                "value": "偶数段",
+                "detail": "已释放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "补做延后的更新",
+          "text": "第一份表刚才未成功，现在可以把会话一从零加到一。",
+          "picture": {
+            "caption": "全局方案",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "写入一次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "已完成的操作不能再加",
+          "text": "第二份表在第一次探测就成功，短路条件跳过重复增量。",
+          "picture": {
+            "caption": "分段方案",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "仍为一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "核对最终计数",
+          "text": "两种方案最后都输出 1 1，差别在于是否要等另一条会话释放锁。",
+          "picture": {
+            "caption": "最终结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "全局",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "分段",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1\n",
+          "output": "false true\n1 1\n"
+        },
+        {
+          "input": "2\n",
+          "output": "false false\n1 1\n"
+        },
+        {
+          "input": "0\n",
+          "output": "false false\n1 1\n"
+        },
+        {
+          "input": "3\n",
+          "output": "false true\n1 1\n"
+        }
+      ]
+    }
+  ]
+}

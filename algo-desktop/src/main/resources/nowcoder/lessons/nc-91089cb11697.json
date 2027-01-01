@@ -1,0 +1,277 @@
+{
+  "prompt": "聊天服务按收到的顺序写入同一会话的消息。输入一行用空格分隔的消息编号，共 1 至 100 项。用一个执行器依次处理它们，输出实际写入顺序和参与写入的不同工作线程数。相较于每条消息各建一个线程，有什么好处？",
+  "idea": "线程池复用工作线程，可以减少反复创建和销毁平台线程的开销，还能集中管理并发、排队和关闭。本例使用单线程执行器，让同一会话的写入一次只执行一项。没有并行写入，仍能让提交者与写入者分开工作。",
+  "proof": "只有主线程按输入顺序提交。这个执行器的唯一工作线程逐个处理任务，把编号写进日志，并把自己的线程对象加入集合。最后提交的快照任务在同一线程上读取两者，主线程用 Future.get 拿到完整快照。",
+  "complexity": "一条慢消息会拖住后续消息。需要扩展时，可把会话编号稳定映射到多个串行执行器，让不同会话同时处理。真实服务应限制每个队列的积压并监控最老任务的等待时间。",
+  "boundary": "newSingleThreadExecutor 的等待队列没有实用的容量上限。任务异常导致工作线程终止时，执行器可以补建线程，因此串行不保证整个生命周期内只有一个线程对象。多个来源并发提交时，还要用业务序号确定消息顺序。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Executors.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String[] ids = new Scanner(System.in).nextLine().trim().split(\"\\\\s+\");\n        var written = new StringJoiner(\">\");\n        var workers = new HashSet<Thread>();\n        try (var writer = Executors.newSingleThreadExecutor()) {\n            for (String id : ids) {\n                writer.execute(() -> {\n                    workers.add(Thread.currentThread());\n                    written.add(id);\n                });\n            }\n            Future<String> snapshot = writer.submit(() ->\n                    written + \" \" + workers.size());\n            System.out.println(snapshot.get());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "保留输入次序",
+          "text": "样例依次到达 m7、m2、m9。这里以到达次序为准，不对编号排序。",
+          "picture": {
+            "caption": "同一会话的三个编号",
+            "cards": [
+              {
+                "value": "m7",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "m2",
+                "detail": "第二项",
+                "active": false
+              },
+              {
+                "value": "m9",
+                "detail": "第三项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "把可变状态交给单个写入者",
+          "text": "只有工作线程访问日志和线程集合。主线程负责提交和读取最终字符串。",
+          "picture": {
+            "caption": "提交者与写入者",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "提交",
+                "active": false
+              },
+              {
+                "value": "甲",
+                "detail": "串行写入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "每个编号提交一次",
+          "text": "三个任务捕获各自的编号，独立排队。示例按写入次序展开，提交和执行可以交错。",
+          "picture": {
+            "caption": "写入请求的先后次序",
+            "cards": [
+              {
+                "value": "m7",
+                "detail": "先提交",
+                "active": true
+              },
+              {
+                "value": "m2",
+                "detail": "随后",
+                "active": false
+              },
+              {
+                "value": "m9",
+                "detail": "最后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "记录首次执行者",
+          "text": "工作线程甲把自己的身份放入集合，当前有一个不同的线程对象。",
+          "picture": {
+            "caption": "线程集合第一次变化",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "写入线程",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "集合大小",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "写入第一条",
+          "text": "任务把 m7 追加到初始为空的日志中。",
+          "picture": {
+            "caption": "日志中已有一项",
+            "cards": [
+              {
+                "value": "m7",
+                "detail": "已写入",
+                "active": true
+              },
+              {
+                "value": "m2",
+                "detail": "待写",
+                "active": false
+              },
+              {
+                "value": "m9",
+                "detail": "待写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第二项复用甲",
+          "text": "甲再次把自己加入集合，重复对象不会使集合增大。",
+          "picture": {
+            "caption": "重复加入不增加计数",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "复用",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "集合大小",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "追加第二条",
+          "text": "日志顺序保持为 m7、m2，编号虽小也不会提前。",
+          "picture": {
+            "caption": "编号顺序保持不变",
+            "cards": [
+              {
+                "value": "m7",
+                "detail": "已写入",
+                "active": false
+              },
+              {
+                "value": "m2",
+                "detail": "已写入",
+                "active": true
+              },
+              {
+                "value": "m9",
+                "detail": "待写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "完成第三条",
+          "text": "甲继续处理 m9。没有任务异常，也没有换过写入线程。",
+          "picture": {
+            "caption": "三条消息全部写入",
+            "cards": [
+              {
+                "value": "m7",
+                "detail": "第一条",
+                "active": false
+              },
+              {
+                "value": "m2",
+                "detail": "第二条",
+                "active": false
+              },
+              {
+                "value": "m9",
+                "detail": "第三条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "让快照排在写入之后",
+          "text": "主线程在三个写入请求之后提交读取任务。该任务只有在三次写入完成后才会运行。",
+          "picture": {
+            "caption": "与写入共用一个执行器",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "写入请求",
+                "active": false
+              },
+              {
+                "value": "快照",
+                "detail": "随后读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "在写入线程中读取",
+          "text": "将日志和去重后的线程数拼成不可变字符串。",
+          "picture": {
+            "caption": "在同一线程生成快照",
+            "cards": [
+              {
+                "value": "m7>m2>m9",
+                "detail": "日志",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "线程数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "取回完整结果",
+          "text": "主线程等快照完成，打印三条消息的顺序和工作线程数量。",
+          "picture": {
+            "caption": "处理量与线程用量",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "写入次数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "不同线程",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "m7 m2 m9\n",
+          "output": "m7>m2>m9 1\n"
+        },
+        {
+          "input": "x\n",
+          "output": "x 1\n"
+        },
+        {
+          "input": "a b a c\n",
+          "output": "a>b>a>c 1\n"
+        }
+      ]
+    }
+  ]
+}

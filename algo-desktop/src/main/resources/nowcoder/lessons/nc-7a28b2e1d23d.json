@@ -1,0 +1,171 @@
+{
+  "prompt": "一条可复用工作线程先后处理两个请求。第一个输入为 keep 或 clean，决定请求结束时是否清理本地值，第二个输入为 ok 或 fail，最后输入不等于 empty 的用户编号。输出第一个请求的状态和第二个请求开始时看到的值。",
+  "idea": "ThreadLocal 按线程保存数据。线程池中的工作线程可能长期存活，如果请求退出后仍保留已经无用的上下文，就可能造成内存滞留，还可能让下一次请求读到旧身份。值中若挂着较大的对象图，影响会更明显。",
+  "proof": "示例把两个请求放在同一线程顺序执行，可靠地复现复用条件。第一个请求先设置值，再模拟成功或异常。clean 模式在 finally 中调用 remove，两条退出路径都能得到处理。",
+  "complexity": "常见实现中 ThreadLocalMap 的键是弱引用，值仍可能被表项强引用。本例键一直存在，不必等待弱键消失就能看到问题。一次未清理未必导致占用无限增长，但旧上下文确实可能超出应有生命周期。",
+  "boundary": "示例在观察后总会清理。真实项目应按请求边界收尾，若有嵌套上下文则需要恢复先前的值。排查时可从堆转储查看工作线程到旧请求的保留路径，并检查执行器交接和异常退出。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ThreadLocal.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean clean = in.next().equals(\"clean\");\n        boolean fail = in.next().equals(\"fail\");\n        String user = in.next();\n        ThreadLocal<String> local = new ThreadLocal<>();\n        try {\n            local.set(user);\n            if (fail) throw new IllegalStateException();\n            System.out.println(\"ok\");\n        } catch (IllegalStateException problem) {\n            System.out.println(\"fail\");\n        } finally {\n            if (clean) local.remove();\n        }\n        String next = local.get();\n        System.out.println(next == null ? \"empty\" : next);\n        local.remove();\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "选择未清理路径",
+          "text": "keep 表示第一个请求未主动清空上下文。",
+          "picture": {
+            "caption": "选择未清理路径",
+            "cards": [
+              {
+                "value": "清理",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "准备线程本地值",
+          "text": "初始未设置用户编号。",
+          "picture": {
+            "caption": "准备线程本地值",
+            "cards": [
+              {
+                "value": "内容",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "绑定本次用户",
+          "text": "第一个请求写入 user7。",
+          "picture": {
+            "caption": "绑定本次用户",
+            "cards": [
+              {
+                "value": "内容",
+                "detail": "user7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "模拟业务异常",
+          "text": "请求在正常输出前抛出异常。",
+          "picture": {
+            "caption": "模拟业务异常",
+            "cards": [
+              {
+                "value": "执行",
+                "detail": "异常",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "记录失败",
+          "text": "第一行输出 fail。",
+          "picture": {
+            "caption": "记录失败",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "fail",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "进入收尾",
+          "text": "finally 确实执行，但开关关闭导致没有调用 remove。",
+          "picture": {
+            "caption": "进入收尾",
+            "cards": [
+              {
+                "value": "内容",
+                "detail": "user7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "模拟下一次请求",
+          "text": "同一线程仍然能读到旧值。",
+          "picture": {
+            "caption": "模拟下一次请求",
+            "cards": [
+              {
+                "value": "读取",
+                "detail": "user7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "显示结果",
+          "text": "第二个请求尚未设置用户就得到了 user7。",
+          "picture": {
+            "caption": "显示结果",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "user7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "清理实验",
+          "text": "最后移除残留值。",
+          "picture": {
+            "caption": "清理实验",
+            "cards": [
+              {
+                "value": "内容",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "keep fail user7\n",
+          "output": "fail\nuser7\n"
+        },
+        {
+          "input": "clean fail user7\n",
+          "output": "fail\nempty\n"
+        },
+        {
+          "input": "clean ok A\n",
+          "output": "ok\nempty\n"
+        },
+        {
+          "input": "keep ok A\n",
+          "output": "ok\nA\n"
+        }
+      ]
+    }
+  ]
+}

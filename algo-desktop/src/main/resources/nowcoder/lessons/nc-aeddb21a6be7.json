@@ -1,0 +1,166 @@
+{
+  "prompt": "设倒计时从 0 毫秒开始，每隔 p 毫秒期望刷新一次，总时长为 d。随后输入浏览器实际调用回调的时间点，按行输出时刻、按回调次数计算的剩余时间、按截止时刻计算的剩余时间。哪一列更适合显示倒计时？",
+  "idea": "setTimeout 是一次性安排，setInterval 请求重复安排。计时条件满足后，回调还要等事件循环有机会处理对应任务。耗时的同步脚本、持续的微任务、后台标签页限频都可能延后执行。即使传入 0，回调也不会打断正在执行的代码。",
+  "proof": "每来一次就扣 p，默认时间和次数严格对应。实际时刻 2600 毫秒若才第二次收到回调，按一秒一步只扣了 2000。改为记录截止时刻，在回调中重新读取同一时钟，以截止时刻减当前时刻并将负值截为零。",
+  "complexity": "浏览器短时计量可用单调递增的 performance.now()。时间相关的显示可在页面恢复时重新计算，业务截止时间若跨设备或跨休眠，还需按服务端时间等业务基准校正。到期记得停止后续回调。每次刷新只需 O(1) 时间和空间。",
+  "boundary": "Java 按给定时间线计算，不休眠，也不假设浏览器补发或丢弃了几次回调。输入 p、d 为正整数，其余为非递减的非负毫秒值，各数不超过十亿。例子假设回调都在同一次计时中，最后一行可以超过截止时刻。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long p = in.nextLong(), deadline = in.nextLong();\n        long byCount = deadline;\n        while (in.hasNextLong()) {\n            long now = in.nextLong();\n            byCount = Math.max(0, byCount - p);\n            long byClock = Math.max(0, deadline - now);\n            System.out.println(now + \" \" + byCount + \" \" + byClock);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "定下截止时刻",
+          "text": "从 0 起算，计划每秒更新，截止在第 4000 毫秒。",
+          "picture": {
+            "caption": "定下截止时刻",
+            "cards": [
+              {
+                "value": "间隔",
+                "detail": "1000",
+                "active": true
+              },
+              {
+                "value": "截止",
+                "detail": "4000",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "第一次如期到达",
+          "text": "收到 1000，两种算法都将从 4000 中扣去 1000。",
+          "picture": {
+            "caption": "第一次如期到达",
+            "cards": [
+              {
+                "value": "时刻",
+                "detail": "1000",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "结果相同",
+          "text": "第一行两列剩余时间都是 3000。",
+          "picture": {
+            "caption": "结果相同",
+            "cards": [
+              {
+                "value": "按次数",
+                "detail": "3000",
+                "active": true
+              },
+              {
+                "value": "按时钟",
+                "detail": "3000",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第二次晚到",
+          "text": "在 2600 毫秒调用时，计数算法只会再扣一秒。",
+          "picture": {
+            "caption": "第二次晚到",
+            "cards": [
+              {
+                "value": "按次数",
+                "detail": "2000",
+                "active": true
+              },
+              {
+                "value": "当前",
+                "detail": "2600",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "重新看时钟",
+          "text": "截止在 4000，实际只剩 1400。两列已经差了 600。",
+          "picture": {
+            "caption": "重新看时钟",
+            "cards": [
+              {
+                "value": "按次数",
+                "detail": "2000",
+                "active": false
+              },
+              {
+                "value": "按时钟",
+                "detail": "1400",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "已经过期",
+          "text": "第三次回调到来时已是 4200，超过截止时刻。",
+          "picture": {
+            "caption": "已经过期",
+            "cards": [
+              {
+                "value": "时刻",
+                "detail": "4200",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "避免多等一秒",
+          "text": "按次数还剩一秒，按时钟截到零，可立即结束。",
+          "picture": {
+            "caption": "避免多等一秒",
+            "cards": [
+              {
+                "value": "按次数",
+                "detail": "1000",
+                "active": false
+              },
+              {
+                "value": "按时钟",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1000 4000 1000 2600 4200\n",
+          "output": "1000 3000 3000\n2600 2000 1400\n4200 1000 0\n"
+        },
+        {
+          "input": "500 1500 500 1000 1500\n",
+          "output": "500 1000 1000\n1000 500 500\n1500 0 0\n"
+        },
+        {
+          "input": "100 600 880\n",
+          "output": "880 500 0\n"
+        },
+        {
+          "input": "1000 2500 1100 2300 3350\n",
+          "output": "1100 1500 1400\n2300 500 200\n3350 0 0\n"
+        }
+      ]
+    }
+  ]
+}

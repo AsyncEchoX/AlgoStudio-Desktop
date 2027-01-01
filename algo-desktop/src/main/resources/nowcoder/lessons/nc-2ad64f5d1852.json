@@ -1,0 +1,265 @@
+{
+  "prompt": "怎样从一份本机 TCP 监听记录中找出端口对应的进程，或者按 PID 反查它监听的端口？输入首行是 port 8080 或 pid 42 这样的查询，其后给定离线的模拟 ss 文本。Java 程序仅解析这些样例，不访问机器或网络。",
+  "idea": "Linux 上 ss 的 -H 可省略表头，-l 选择监听项，-t 选择 TCP，-n 保留数字端口，-p 请求进程信息。以 ss -Hltnp 的常见格式为例，依次找状态、本地地址和末尾的进程信息。切分本地地址时看最后一个冒号，兼容带方括号的 IPv6。",
+  "proof": "端口查询要求本地端口完整相等，不匹配远端字段，也不能把 8080 当作 80。PID 查询则逐个比较进程条目。一个进程可监听多个地址，同一监听记录也可能列出多位持有人，因此要保留全部命中项。",
+  "complexity": "程序按输入顺序打印本地端点、PID 和进程名。端口存在但没有进程详情时展示两个问号。没有可见匹配项输出 NONE。实际排查还需确认时间、权限、网络命名空间和协议，快照只能表示采集时刻。",
+  "boundary": "这里只读取给定的模拟文本，接受示例中的 LISTEN 列顺序、数字 PID 和 fd。不同版本的 ss 可能有不同列或省略部分信息。看不到 PID 不代表端口无人使用，按 PID 查不到记录也不能断言进程不存在。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man8/ss.8.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.regex.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        String target = in.next();\n        in.nextLine();\n        Pattern owner = Pattern.compile(\"\\\\(\\\"([^\\\"]+)\\\",pid=(\\\\d+),fd=\\\\d+\\\\)\");\n        boolean any = false;\n        while (in.hasNextLine()) {\n            String[] row = in.nextLine().strip().split(\"\\\\s+\", 6);\n            if (row.length < 5 || !row[0].equals(\"LISTEN\")) continue;\n            String local = row[3];\n            int colon = local.lastIndexOf(':');\n            if (colon < 0) continue;\n            String port = local.substring(colon + 1);\n            if (mode.equals(\"port\") && !port.equals(target)) continue;\n            Matcher owners = owner.matcher(row.length == 6 ? row[5] : \"\");\n            boolean known = false;\n            while (owners.find()) {\n                known = true;\n                String pid = owners.group(2);\n                if (mode.equals(\"pid\") && !pid.equals(target)) continue;\n                System.out.println(local + \" \" + pid + \" \" + owners.group(1));\n                any = true;\n            }\n            if (!known && mode.equals(\"port\")) {\n                System.out.println(local + \" ? ?\");\n                any = true;\n            }\n        }\n        if (!any) System.out.println(\"NONE\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "明确查询方向",
+          "text": "第一组是 port 8080。只接受给定文本里的本地 TCP 监听项，输入行不作为系统命令执行。",
+          "picture": {
+            "caption": "精确查找端口",
+            "cards": [
+              {
+                "value": "8080",
+                "detail": "目标端口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "识别进程条目",
+          "text": "示例中一组括号内依次包含名字、pid 和 fd。正则分别捕获名字与 PID，一行可以重复多次。",
+          "picture": {
+            "caption": "每个条目的含义",
+            "cards": [
+              {
+                "value": "api",
+                "detail": "程序名",
+                "active": true
+              },
+              {
+                "value": "42",
+                "detail": "PID",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "文件描述符",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "保留末尾进程信息",
+          "text": "首条记录拆成最多六段。第 4 段是本地端点，第 5 段是对端，第 6 段保留所有进程条目。",
+          "picture": {
+            "caption": "首条记录",
+            "cards": [
+              {
+                "value": "LISTEN",
+                "detail": "状态",
+                "active": false
+              },
+              {
+                "value": "127.0.0.1:8080",
+                "detail": "本地",
+                "active": true
+              },
+              {
+                "value": "0.0.0.0:*",
+                "detail": "对端",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "排除其他状态",
+          "text": "只接受 LISTEN。即使已建立连接的本地端口也是 8080，也不会在此表中重复列出。",
+          "picture": {
+            "caption": "关注本机监听",
+            "cards": [
+              {
+                "value": "LISTEN",
+                "detail": "纳入",
+                "active": true
+              },
+              {
+                "value": "ESTAB",
+                "detail": "忽略",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "从末尾取端口",
+          "text": "在本地端点最后一个冒号后取出 8080。IPv6 地址中间还有冒号，也能按同样规则处理。",
+          "picture": {
+            "caption": "分离字段",
+            "cards": [
+              {
+                "value": "127.0.0.1",
+                "detail": "本地地址",
+                "active": false
+              },
+              {
+                "value": "8080",
+                "detail": "数字端口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "比较完整端口",
+          "text": "8080 恰好等于目标，继续读取进程信息。后面的 18080 会在这一步跳过。",
+          "picture": {
+            "caption": "不做子串搜索",
+            "cards": [
+              {
+                "value": "8080",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "18080",
+                "detail": "跳过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "遍历全部持有人",
+          "text": "首行有两个进程条目。第一次 find 读到 api，第二次读到 worker。",
+          "picture": {
+            "caption": "一条监听记录可有多个持有人",
+            "cards": [
+              {
+                "value": "api",
+                "detail": "第一个",
+                "active": true
+              },
+              {
+                "value": "worker",
+                "detail": "第二个",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "分开 PID 和文件描述符",
+          "text": "首项的进程号是 42，fd 为 3。第二组按 pid 42 查询时，对比的就是这里取得的进程号。",
+          "picture": {
+            "caption": "不将两个编号混用",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "进程号",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "文件描述符",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "输出两条命中",
+          "text": "第一行端点下分别列出 42 api 与 47 worker，不能找到一个 PID 就结束。",
+          "picture": {
+            "caption": "当前确认的进程",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "api",
+                "active": true
+              },
+              {
+                "value": "47",
+                "detail": "worker",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "保留无详情的监听项",
+          "text": "模拟的 [::1]:8080 没有进程详情。端口仍然命中，打印 [::1]:8080 ? ?。",
+          "picture": {
+            "caption": "区分监听存在和身份可见",
+            "cards": [
+              {
+                "value": "8080",
+                "detail": "监听存在",
+                "active": true
+              },
+              {
+                "value": "?",
+                "detail": "PID 不可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "判断是否有可见结果",
+          "text": "首组已经打印三行，无须补 NONE。第三组查询 pid 9，样例中没有可见的 9，才会打印 NONE。",
+          "picture": {
+            "caption": "对照查询结果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "端口查询输出行数",
+                "active": true
+              },
+              {
+                "value": "NONE",
+                "detail": "未匹配的 PID",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "port 8080\nLISTEN 0 128 127.0.0.1:8080 0.0.0.0:* users:((\"api\",pid=42,fd=3),(\"worker\",pid=47,fd=4))\nLISTEN 0 64 127.0.0.1:18080 0.0.0.0:* users:((\"demo\",pid=32,fd=5))\nLISTEN 0 64 [::1]:8080 [::]:*\nESTAB 0 0 127.0.0.1:8080 127.0.0.1:50900\n",
+          "output": "127.0.0.1:8080 42 api\n127.0.0.1:8080 47 worker\n[::1]:8080 ? ?\n"
+        },
+        {
+          "input": "pid 42\nLISTEN 0 128 127.0.0.1:8080 0.0.0.0:* users:((\"api\",pid=42,fd=3))\nLISTEN 0 64 [::1]:9090 [::]:* users:((\"api\",pid=42,fd=5))\nLISTEN 0 32 127.0.0.1:8081 0.0.0.0:* users:((\"demo\",pid=142,fd=3))\n",
+          "output": "127.0.0.1:8080 42 api\n[::1]:9090 42 api\n"
+        },
+        {
+          "input": "pid 9\nLISTEN 0 64 [::1]:9090 [::]:*\nLISTEN 0 128 127.0.0.1:8181 0.0.0.0:* users:((\"test\",pid=91,fd=9))\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "port 80\nLISTEN 0 32 127.0.0.1:8080 0.0.0.0:* users:((\"demo\",pid=123,fd=5))\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "port 8000\nLISTEN 0 32 127.0.0.1:8000 0.0.0.0:*\n",
+          "output": "127.0.0.1:8000 ? ?\n"
+        }
+      ]
+    }
+  ]
+}

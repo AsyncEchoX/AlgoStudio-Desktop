@@ -1,0 +1,298 @@
+{
+  "prompt": "知识库检索返回的前几条里可能只有部分证据，还可能包含重复片段。如何用精确率、召回率和平均倒数排名区分“找全了”和“有用资料排得靠前”？请按同一批人工标注的查询，计算前 K 个位置内的三个指标。",
+  "idea": "先固定文档、切分和索引版本，约定按文档还是按片段计数。对真实分布中的直接查询、同义改写、多证据问题和容易混淆的查询分别标注相关集合，交叉复核分歧。用同一批查询分别保存初次召回和重排后的列表，按类别比较不同检索参数的指标与耗时。",
+  "proof": "本题每条查询的相关集合视为完整。前 K 个位置命中的不同相关文档数记为 H。精确率为 H 除以 K，少于 K 条的空位也记作未命中。召回率为 H 除以相关文档总数。第一份相关文档排第 r 时，倒数排名为 1 除以 r，前 K 没有相关文档则为 0。重复结果占据原有位置，只能贡献一次命中。各题指标分别求算术平均，称为宏平均。",
+  "complexity": "输入查询数 N 和正整数 K，随后每条查询给相关数 G、G 个互异的相关文档编号、返回数 R、按排名排列的 R 个文档编号。所有编号是正整数。输出有相关标注的查询数、空相关集查询数，再输出精确率、召回率与 MRR，均保留四位小数。用集合移除已命中的文档，总期望时间 O(N + Σ(G + R))，额外空间 O(最大 G + 1)。",
+  "boundary": "空相关集不进入三个指标的平均，若无可评查询则输出 NA。实际应区分资料确实不足与标注不全，前者单独考核误召回和拒答，后者先补标。离线列表不能证明生成回答正确。自动化时固定基准版本、逐题保存命中差异，对大幅退步和高风险查询人工复核，另测生成结论及引用。",
+  "form": "解答要点",
+  "reference": "https://www.elastic.co/docs/reference/elasticsearch/rest-apis/search-rank-eval",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "从检索列表计算前 K 位的精确率、召回率和 MRR",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), k = in.nextInt();\n        int scored = 0;\n        double precision = 0, recall = 0, reciprocal = 0;\n        for (int i = 0; i < n; i++) {\n            int g = in.nextInt();\n            Set<Integer> remaining = new HashSet<>();\n            for (int j = 0; j < g; j++) remaining.add(in.nextInt());\n            int r = in.nextInt(), hits = 0, first = 0;\n            for (int pos = 0; pos < r; pos++) {\n                int id = in.nextInt();\n                if (pos >= k || !remaining.remove(id)) continue;\n                hits++;\n                if (first == 0) first = pos + 1;\n            }\n            if (g == 0) continue;\n            scored++;\n            precision += (double) hits / k;\n            recall += (double) hits / g;\n            if (first != 0) reciprocal += 1.0 / first;\n        }\n        System.out.println(\"scored \" + scored + \" empty \" + (n - scored));\n        if (scored == 0) System.out.println(\"P NA R NA MRR NA\");\n        else System.out.printf(Locale.ROOT, \"P %.4f R %.4f MRR %.4f%n\",\n            precision / scored, recall / scored, reciprocal / scored);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "固定比较范围",
+          "text": "样例有四个查询，每题都只评前三个位置。即使返回四条，第四条也不能计入命中。",
+          "picture": {
+            "caption": "固定比较范围",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "查询数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "K",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "建立第一题的相关集合",
+          "text": "人工确认文档 11 和 12 都包含需要的信息。每次命中后就从待找集合中移除。",
+          "picture": {
+            "caption": "建立第一题的相关集合",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "相关",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "相关",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查第一条结果",
+          "text": "排在第一位的 90 不属于相关集合。移除失败，命中数和第一名次都保持为零。",
+          "picture": {
+            "caption": "检查第一条结果",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "无关",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "标记真正命中",
+          "text": "文档 11 排第二，可以从集合中移除。现在还缺文档 12。",
+          "picture": {
+            "caption": "标记真正命中",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "仍缺",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "按原始位置记排名",
+          "text": "数组下标 1 对应名次 2，首次相关结果的倒数排名为 1/2。",
+          "picture": {
+            "caption": "按原始位置记排名",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "名次",
+                "active": true
+              },
+              {
+                "value": "0.5",
+                "detail": "倒数排名",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "不让重复结果刷高分数",
+          "text": "第三个位置再次出现 11，集合中已无此编号。文档 12 排第四，超过 K。两者都不再增加命中。",
+          "picture": {
+            "caption": "不让重复结果刷高分数",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "重复",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "超出范围",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "分别确定分母",
+          "text": "第一题只有一次命中，三个位置中占 1/3。第二题返回两条且都相关，精确率为 2/3，仍按三个位置计算。",
+          "picture": {
+            "caption": "分别确定分母",
+            "cards": [
+              {
+                "value": "1/3",
+                "detail": "第一题",
+                "active": true
+              },
+              {
+                "value": "2/3",
+                "detail": "第二题",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "检查是否找全",
+          "text": "第一题命中两份证据中的一份，第二题命中三份中的两份。第三题有相关文档却没有返回结果，召回率为零。",
+          "picture": {
+            "caption": "检查是否找全",
+            "cards": [
+              {
+                "value": "1/2",
+                "detail": "第一题",
+                "active": false
+              },
+              {
+                "value": "2/3",
+                "detail": "第二题",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "第三题",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "比较第一次出现的位置",
+          "text": "首个相关文档在第一题排第二，在第二题排第一。第三题没有命中，所以三个倒数排名加起来为 1.5。",
+          "picture": {
+            "caption": "比较第一次出现的位置",
+            "cards": [
+              {
+                "value": "0.5",
+                "detail": "第一题",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "第二题",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "第三题",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "排除空相关集",
+          "text": "第四题没有相关文档，无法定义本题的召回率。仍须读完返回列表，单独记录为空相关集。",
+          "picture": {
+            "caption": "排除空相关集",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "空相关集",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "核实平均分的样本量",
+          "text": "三题有人工确认的相关集合。第三题虽然没有返回任何结果，仍应进入平均值。",
+          "picture": {
+            "caption": "核实平均分的样本量",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "参与评分",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "另行评估",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "比较三个宏平均",
+          "text": "精确率为 1 除以 3，召回率为 7 除以 18，平均倒数排名为 1.5 除以 3。",
+          "picture": {
+            "caption": "比较三个宏平均",
+            "cards": [
+              {
+                "value": "0.3333",
+                "detail": "精确率",
+                "active": false
+              },
+              {
+                "value": "0.3889",
+                "detail": "召回率",
+                "active": true
+              },
+              {
+                "value": "0.5000",
+                "detail": "MRR",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 3\n2 11 12 4 90 11 11 12\n3 7 8 9 2 7 8\n1 33 0\n0 1 77\n",
+          "output": "scored 3 empty 1\nP 0.3333 R 0.3889 MRR 0.5000\n"
+        },
+        {
+          "input": "2 1\n0 0\n0 2 1 2\n",
+          "output": "scored 0 empty 2\nP NA R NA MRR NA\n"
+        },
+        {
+          "input": "1 2\n2 1 2 4 3 4 1 2\n",
+          "output": "scored 1 empty 0\nP 0.0000 R 0.0000 MRR 0.0000\n"
+        },
+        {
+          "input": "1 4\n2 5 6 4 5 5 6 6\n",
+          "output": "scored 1 empty 0\nP 0.5000 R 1.0000 MRR 1.0000\n"
+        },
+        {
+          "input": "1 3\n1 99 3 1 2 99\n",
+          "output": "scored 1 empty 0\nP 0.3333 R 1.0000 MRR 0.3333\n"
+        },
+        {
+          "input": "2 2\n1 1 1 1\n2 4 5 2 4 5\n",
+          "output": "scored 2 empty 0\nP 0.7500 R 1.0000 MRR 1.0000\n"
+        },
+        {
+          "input": "0 5\n",
+          "output": "scored 0 empty 0\nP NA R NA MRR NA\n"
+        }
+      ]
+    }
+  ]
+}

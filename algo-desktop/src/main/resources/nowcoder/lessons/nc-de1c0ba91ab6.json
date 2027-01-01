@@ -1,0 +1,181 @@
+{
+  "prompt": "输入连接类型 direct、queued 或 auto，再输入发射信号的当前线程名、接收对象所属线程名以及一个消息编号。演示先发出信号，再返回调用点，随后处理接收端队列。输出事件发生顺序和执行槽的线程。",
+  "idea": "Qt 中常用 QObject 与元对象系统描述信号，moc 为使用相应宏的类生成元对象相关代码。connect 把信号和接收端可调用对象关联起来。信号发出时，框架根据连接记录决定怎样分发给槽。",
+  "proof": "直接连接在当前发射线程同步调用槽。队列连接将调用所需的信息送入接收线程的事件队列，由其事件循环处理。自动连接在信号发出时比较当前发射线程与接收对象的线程归属，相同则直接调用，否则排队。",
+  "complexity": "本例中同一时刻只发出一条消息，并规定接收端在发射函数返回后才取队列。真实跨线程运行时，接收线程可以独立调度，排队只保证异步派发，不保证一定晚于发送函数返回。",
+  "boundary": "Java 用函数对象表示槽，用双端队列模拟消息投递。真实的队列连接要求参数能按框架规则传递，接收端也应能处理事件。跨线程强制直接调用需额外考虑线程安全，尤其不能随意从工作线程操作界面。",
+  "form": "解答要点",
+  "reference": "https://doc.qt.io/qt-6/signalsandslots.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next(), emitter = in.next(), owner = in.next(), id = in.next();\n        var trace = new ArrayList<String>();\n        Queue<Runnable> queue = new ArrayDeque<>();\n        boolean direct = mode.equals(\"direct\") || (mode.equals(\"auto\") && emitter.equals(owner));\n        String thread = direct ? emitter : owner;\n        Runnable slot = () -> trace.add(\"slot@\" + thread + \"-\" + id);\n        trace.add(\"emit\");\n        if (direct) slot.run();\n        else queue.add(slot);\n        trace.add(\"return\");\n        while (!queue.isEmpty()) queue.remove().run();\n        System.out.println(String.join(\" \", trace));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "读取连接信息",
+          "text": "使用 auto，当前线程为 worker，接收对象属于 ui。",
+          "picture": {
+            "caption": "读取连接信息",
+            "cards": [
+              {
+                "value": "发射",
+                "detail": "worker",
+                "active": true
+              },
+              {
+                "value": "接收",
+                "detail": "ui",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "准备事件队列",
+          "text": "初始没有待处理的槽调用。",
+          "picture": {
+            "caption": "准备事件队列",
+            "cards": [
+              {
+                "value": "待处理",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "比较线程",
+          "text": "两个线程不同，自动模式决定排队。",
+          "picture": {
+            "caption": "比较线程",
+            "cards": [
+              {
+                "value": "连接",
+                "detail": "queued",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "确定槽行为",
+          "text": "槽收到消息 7 后会记录执行线程 ui。",
+          "picture": {
+            "caption": "确定槽行为",
+            "cards": [
+              {
+                "value": "线程",
+                "detail": "ui",
+                "active": true
+              },
+              {
+                "value": "消息",
+                "detail": "7",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "发出信号",
+          "text": "先记录 emit。",
+          "picture": {
+            "caption": "发出信号",
+            "cards": [
+              {
+                "value": "事件",
+                "detail": "emit",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "投递调用",
+          "text": "将待执行的槽放入队列。",
+          "picture": {
+            "caption": "投递调用",
+            "cards": [
+              {
+                "value": "待处理",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "返回调用点",
+          "text": "本例规定当前函数先返回，队列仍保留一次调用。",
+          "picture": {
+            "caption": "返回调用点",
+            "cards": [
+              {
+                "value": "事件",
+                "detail": "return",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "模拟接收循环",
+          "text": "取出并运行槽，记录消息和接收线程。",
+          "picture": {
+            "caption": "模拟接收循环",
+            "cards": [
+              {
+                "value": "待处理",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查顺序",
+          "text": "主样例中槽调用记录出现在 return 后。",
+          "picture": {
+            "caption": "检查顺序",
+            "cards": [
+              {
+                "value": "末项",
+                "detail": "slot@ui-7",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "auto worker ui 7\n",
+          "output": "emit return slot@ui-7\n"
+        },
+        {
+          "input": "direct worker ui 8\n",
+          "output": "emit slot@worker-8 return\n"
+        },
+        {
+          "input": "auto ui ui 9\n",
+          "output": "emit slot@ui-9 return\n"
+        },
+        {
+          "input": "queued ui ui 0\n",
+          "output": "emit return slot@ui-0\n"
+        }
+      ]
+    }
+  ]
+}

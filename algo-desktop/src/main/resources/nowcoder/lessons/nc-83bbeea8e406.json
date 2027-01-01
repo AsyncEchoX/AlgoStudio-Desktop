@@ -1,0 +1,155 @@
+{
+  "prompt": "输入 unique 或 shared，再给 move 或 copy，最后给出先退出的角色 A 或 B。A 开始持有唯一资源，B 是接收方。每步输出当前持有人，没有持有人时输出 released。",
+  "idea": "unique_ptr 表达独占，可以移动，不可复制。移动后 A 为空，B 负责释放。shared_ptr 同样可以移动，也可复制形成多个拥有者。复制句柄不会深拷贝资源。",
+  "proof": "最后一份共享所有权消失才释放对象。仅需要使用资源时，不一定要增加持有人，可以在生存期明确时借用引用。观察者不应延长生命周期时可以选 weak_ptr。",
+  "complexity": "独占通常不需要引用计数，责任也更直观。只有当多个模块确实要分别决定持有多久，才值得引入共享计数和处理潜在循环引用的成本。",
+  "boundary": "Java 用持有人集合模拟对同一非空资源的交接。非法复制在 C++ 编译时通常就会被拒绝，本例用 rejected 表示这种结果，未生成非法代码。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/unique.ptr",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean unique = in.next().equals(\"unique\");\n        boolean copy = in.next().equals(\"copy\");\n        String first = in.next();\n        if (unique && copy) {\n            System.out.println(\"rejected\");\n            return;\n        }\n        Set<String> owners = new LinkedHashSet<>(List.of(\"A\"));\n        if (!copy) owners.remove(\"A\");\n        owners.add(\"B\");\n        System.out.println(owners);\n        for (String id : List.of(first, first.equals(\"A\") ? \"B\" : \"A\")) {\n            owners.remove(id);\n            System.out.println(owners.isEmpty() ? \"released\" : owners);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "选择共享",
+          "text": "输入 shared copy A，目标是复制句柄。",
+          "picture": {
+            "caption": "选择共享",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "shared",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "检查合法性",
+          "text": "共享指针允许复制。改为 unique 则在本例输出 rejected。",
+          "picture": {
+            "caption": "检查合法性",
+            "cards": [
+              {
+                "value": "复制",
+                "detail": "允许",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "记录所有者",
+          "text": "交接前只有 A 持有资源。",
+          "picture": {
+            "caption": "记录所有者",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "判断是否移走",
+          "text": "复制不会清空 A。若是移动，这里会先移去 A。",
+          "picture": {
+            "caption": "判断是否移走",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "交给 B",
+          "text": "现在有两个拥有者，却仍只有一份资源。",
+          "picture": {
+            "caption": "交给 B",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "持有",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "A 先退出",
+          "text": "留下 B，所以对象仍然存在。",
+          "picture": {
+            "caption": "A 先退出",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "最后退出",
+          "text": "B 放下资源，集合第一次变空，可以释放。",
+          "picture": {
+            "caption": "最后退出",
+            "cards": [
+              {
+                "value": "资源",
+                "detail": "释放",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "shared copy A\n",
+          "output": "[A, B]\n[B]\nreleased\n"
+        },
+        {
+          "input": "unique copy B\n",
+          "output": "rejected\n"
+        },
+        {
+          "input": "unique move A\n",
+          "output": "[B]\n[B]\nreleased\n"
+        },
+        {
+          "input": "shared move B\n",
+          "output": "[B]\nreleased\nreleased\n"
+        },
+        {
+          "input": "shared copy B\n",
+          "output": "[A, B]\n[A]\nreleased\n"
+        }
+      ]
+    }
+  ]
+}

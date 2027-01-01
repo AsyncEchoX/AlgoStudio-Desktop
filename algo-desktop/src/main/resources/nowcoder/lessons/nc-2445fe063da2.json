@@ -1,0 +1,207 @@
+{
+  "prompt": "输入两个不含空白的字符串，比较原引用、别名、新建的 String 和装有相同文本的 StringBuilder。哪些情形下 ==、equals 和内容比较会给出不同答案？",
+  "idea": "两个引用用 == 比较是否指向同一对象，或者是否都为 null。equals 是实例方法，默认按对象身份判断，具体类可以重写它。String.equals 要求另一方也是 String 并且字符序列相同。",
+  "proof": "用 new String 显式创建独立对象，可以把文本相等与身份相同分开观察。StringBuilder 能保存相同字符，但不会通过 String.equals 的类型检查。想比较字符序列，可用 String.contentEquals。",
+  "complexity": "别名比较用 ==。可能为空时可用 Objects.equals，它先处理空值，再按第一个非空对象的 equals 语义比较。本例最后一行分别比较两个空引用以及一个空引用和一个字符串。",
+  "boundary": "不要通过字符串常量偶然共享同一个对象的现象推断所有字符串的身份。两个基本类型间的 == 按基本类型规则比较。包装类与基本类型混用还可能发生拆箱。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String left = in.next();\n        String alias = left;\n        String right = new String(in.next());\n        System.out.println(left == alias);\n        System.out.println(left == right);\n        System.out.println(left.equals(right));\n        var buffer = new StringBuilder(right);\n        System.out.println(left.equals(buffer));\n        System.out.println(left.contentEquals(buffer));\n        String missing = null;\n        System.out.println(Objects.equals(missing, null) + \" \"\n                + Objects.equals(missing, left));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "给第一个对象取别名",
+          "text": "输入 tea tea。left 持有文本 tea，赋值给 alias 只是复制引用。",
+          "picture": {
+            "caption": "两个名字共用对象甲",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "left",
+                "active": true
+              },
+              {
+                "value": "甲",
+                "detail": "alias",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "显式构造另一个对象",
+          "text": "第二个单词也是 tea，new 确保 right 指向一个独立的 String 对象乙。",
+          "picture": {
+            "caption": "文本相同的两个对象",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "tea",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "tea",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "比同一对象的两个名字",
+          "text": "left 和 alias 都指向甲，第一行输出 true。",
+          "picture": {
+            "caption": "别名判断",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "同一对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "比较独立对象",
+          "text": "left 和 right 分别指向甲和乙，第二行输出 false。",
+          "picture": {
+            "caption": "身份比较",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "left",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "right",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "双等号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "按 String 规则判等",
+          "text": "两个对象都是 String，字符序列也一致，第三行变成 true。",
+          "picture": {
+            "caption": "类型和内容均相同",
+            "cards": [
+              {
+                "value": "tea",
+                "detail": "左侧",
+                "active": false
+              },
+              {
+                "value": "tea",
+                "detail": "右侧",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "equals",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "换一个容器",
+          "text": "buffer 的字符仍是 tea，但它是 StringBuilder，String.equals 返回 false。",
+          "picture": {
+            "caption": "先检查参数类型",
+            "cards": [
+              {
+                "value": "String",
+                "detail": "左侧",
+                "active": false
+              },
+              {
+                "value": "构建器",
+                "detail": "右侧",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "判等",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "只比字符序列",
+          "text": "contentEquals 可以跨字符序列类型比较，样例中的三个字符都一样。",
+          "picture": {
+            "caption": "同样的文本",
+            "cards": [
+              {
+                "value": "tea",
+                "detail": "字符串",
+                "active": true
+              },
+              {
+                "value": "tea",
+                "detail": "构建器",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "保留空引用的语义",
+          "text": "两个 null 相等，null 与非空 left 不相等。整个过程没有在空引用上调用方法。",
+          "picture": {
+            "caption": "最后一行",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "两边为空",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "仅一边为空",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "tea tea\n",
+          "output": "true\nfalse\ntrue\nfalse\ntrue\ntrue false\n"
+        },
+        {
+          "input": "tea Tea\n",
+          "output": "true\nfalse\nfalse\nfalse\nfalse\ntrue false\n"
+        },
+        {
+          "input": "7 7\n",
+          "output": "true\nfalse\ntrue\nfalse\ntrue\ntrue false\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "prompt": "输入 n 和 n 个整数。使用自顶向下的二路归并排序，把每次合并结果先写进共享缓冲区再复制回原区间。输出排序结果，以及累计写入缓冲区的元素数、缓冲区长度和最大拆分层数。长度 0 或 1 的区间无需拆分。",
+  "idea": "将区间 [lo, hi) 从中点分开，先完成左半和右半排序。合并时只需比较两段当前的第一项，把较小者放入缓冲区，值相等时优先左段。任何时候写好的前缀都是当前区间排序结果的前缀。",
+  "proof": "每次合并 m 项会向缓冲区写 m 次。相同层的区间互不重叠，合计至多 n 次。拆分深度为 ⌈log₂ n⌉，当 n 是 2 的幂时总写入次数正好为 n log₂ n。普通版本总时间 Θ(n log n)。",
+  "complexity": "所有调用共用长度为 n 的缓冲区。子调用在父调用合并前结束，因此相同临时位置可以被不同层复用。辅助数组占 O(n)，调用栈占 O(log n)，峰值合计 O(n)。相等时左边先出使合并保持稳定。",
+  "boundary": "n 在 0 到十万之间。本例不跳过已经有序的合并，计数不含复制回原数组的写入。若统计全部数组写入，应再加上回写的相同数量。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int levels;\n    static long writes;\n\n    static void sort(int[] a, int[] tmp, int lo, int hi, int depth) {\n        if (hi - lo <= 1) return;\n        levels = Math.max(levels, depth);\n        int mid = lo + (hi - lo) / 2;\n        sort(a, tmp, lo, mid, depth + 1);\n        sort(a, tmp, mid, hi, depth + 1);\n        int i = lo, j = mid;\n        for (int k = lo; k < hi; k++) {\n            boolean takeLeft = j == hi || (i < mid && a[i] <= a[j]);\n            tmp[k] = takeLeft ? a[i++] : a[j++];\n            writes++;\n        }\n        System.arraycopy(tmp, lo, a, lo, hi - lo);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int[] a = new int[in.nextInt()];\n        for (int i = 0; i < a.length; i++) a[i] = in.nextInt();\n        int[] tmp = new int[a.length];\n        sort(a, tmp, 0, a.length, 1);\n        System.out.println(Arrays.toString(a));\n        System.out.println(writes + \" \" + tmp.length + \" \" + levels);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 26,
+          "title": "申请一次",
+          "text": "输入 4、1、3、2，缓冲区长度为 4。",
+          "picture": {
+            "caption": "申请一次",
+            "cards": [
+              {
+                "value": "缓冲长度",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "处理整个区间",
+          "text": "开始时尚未写入，第一层要拆分四个元素。",
+          "picture": {
+            "caption": "处理整个区间",
+            "cards": [
+              {
+                "value": "范围",
+                "detail": "0 到 4 左闭右开",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "从中点拆分",
+          "text": "左边是 4、1，右边是 3、2。",
+          "picture": {
+            "caption": "从中点拆分",
+            "cards": [
+              {
+                "value": "左",
+                "detail": "4 1",
+                "active": true
+              },
+              {
+                "value": "右",
+                "detail": "3 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "处理左半",
+          "text": "长度 2 的区间再拆一次，达到第 2 层。",
+          "picture": {
+            "caption": "处理左半",
+            "cards": [
+              {
+                "value": "层数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "合并左半",
+          "text": "先取 1，再取 4，写入两个位置。",
+          "picture": {
+            "caption": "合并左半",
+            "cards": [
+              {
+                "value": "左",
+                "detail": "1 4",
+                "active": true
+              },
+              {
+                "value": "已写",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "处理右半",
+          "text": "右侧得到 2、3，累计写入四次。",
+          "picture": {
+            "caption": "处理右半",
+            "cards": [
+              {
+                "value": "左",
+                "detail": "1 4",
+                "active": false
+              },
+              {
+                "value": "右",
+                "detail": "2 3",
+                "active": true
+              },
+              {
+                "value": "累计",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "合并整个数组",
+          "text": "两段交替提供下一个最小值，原位置又被复用。",
+          "picture": {
+            "caption": "合并整个数组",
+            "cards": [
+              {
+                "value": "缓冲",
+                "detail": "1 2 3 4",
+                "active": true
+              },
+              {
+                "value": "累计",
+                "detail": "8",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "复制回原区间",
+          "text": "最后一次回写四个数，不增加缓冲区写入计数。",
+          "picture": {
+            "caption": "复制回原区间",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "1 2 3 4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "对照空间与工作量",
+          "text": "八次写入只用了四个临时槽位，一共两层拆分。",
+          "picture": {
+            "caption": "对照空间与工作量",
+            "cards": [
+              {
+                "value": "写入",
+                "detail": "8",
+                "active": true
+              },
+              {
+                "value": "长度",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "层数",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 4 1 3 2\n",
+          "output": "[1, 2, 3, 4]\n8 4 2\n"
+        },
+        {
+          "input": "0\n",
+          "output": "[]\n0 0 0\n"
+        },
+        {
+          "input": "1 4\n",
+          "output": "[4]\n0 1 0\n"
+        },
+        {
+          "input": "3 2 1 1\n",
+          "output": "[1, 1, 2]\n5 3 2\n"
+        },
+        {
+          "input": "5 1 2 3 4 5\n",
+          "output": "[1, 2, 3, 4, 5]\n12 5 3\n"
+        }
+      ]
+    }
+  ]
+}

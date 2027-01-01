@@ -1,0 +1,204 @@
+{
+  "prompt": "给出一个查询向量和 n 个键，怎样算出查询对各键的关注程度？读入 n 和维度 d，然后读一个 d 维查询向量、n 行 d 维键向量。输入分量为绝对值不超过 1000 的整数，1≤n≤2000，1≤d≤128。把查询与每个键的点积除以 √d，再对结果做 softmax。按键的原顺序输出权重，空格分隔，各保留六位小数。",
+  "idea": "查询表示当前需要的信息，键用来比较匹配程度。若分量独立、均值为零且方差为一，点积的方差随 d 增大，除以 √d 能把尺度拉回稳定范围。完成缩放后减去本行最大值，取指数并除以指数和。输出阶段才舍入。",
+  "proof": "所有分数减同一个值相当于让分子、分母同乘一个正数，归一化结果不变。减完后最大的指数项是 1，其余在 0 与 1 之间。即使很小的权重下溢为 0，分母仍至少为 1，不会因全部下溢而除零。",
+  "complexity": "计算 n 次点积，每次 d 项，耗时 O(nd)。顺序读取每个键，只需存查询向量和 n 个分数，额外空间 O(n+d)。若所有 n 个位置都要互相比较，点积工作量为 O(n²d)。",
+  "boundary": "分数可以全是负数，初始最大值不能随意设为 0。相同的键会获得相同权重，逐项舍入后的总和可能略偏离 1。权重只体现这一次计算的分配比例，不能据此判断答案是否正确。",
+  "form": "解答要点",
+  "reference": "https://arxiv.org/abs/1706.03762",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), d = in.nextInt();\n        double[] q = new double[d], score = new double[n];\n        for (int j = 0; j < d; j++) q[j] = in.nextInt();\n        double max = Double.NEGATIVE_INFINITY;\n        for (int i = 0; i < n; i++) {\n            double dot = 0;\n            for (int j = 0; j < d; j++) dot += q[j] * in.nextInt();\n            score[i] = dot / Math.sqrt(d);\n            max = Math.max(max, score[i]);\n        }\n        double sum = 0;\n        for (int i = 0; i < n; i++) {\n            score[i] = Math.exp(score[i] - max);\n            sum += score[i];\n        }\n        for (int i = 0; i < n; i++) {\n            if (i > 0) System.out.print(\" \");\n            System.out.printf(Locale.ROOT, \"%.6f\", score[i] / sum);\n        }\n        System.out.println();\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "读取查询",
+          "text": "查询有四个分量，只有第一个分量非零。",
+          "picture": {
+            "caption": "读取查询",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第 1 项",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "第 2 项",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "第 3 项",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "第 4 项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "对每个键做点积",
+          "text": "三个键的首项分别为 0、1、2，点积为 0、2、4。",
+          "picture": {
+            "caption": "对每个键做点积",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "键 1",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "键 2",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "键 3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "控制分数尺度",
+          "text": "d 为 4，每个点积除以 2，得到 0、1、2。",
+          "picture": {
+            "caption": "控制分数尺度",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "分数 1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "分数 2",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "分数 3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "保留最大值",
+          "text": "最后一个分数最大，选它作本行偏移量。",
+          "picture": {
+            "caption": "保留最大值",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "最大分数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "将最大指数项压到 1",
+          "text": "三个指数的自变量为 −2、−1、0。",
+          "picture": {
+            "caption": "将最大指数项压到 1",
+            "cards": [
+              {
+                "value": "0.1353",
+                "detail": "第一项",
+                "active": false
+              },
+              {
+                "value": "0.3679",
+                "detail": "第二项",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "第三项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "求出分母",
+          "text": "所有指数项的和约为 1.5032。",
+          "picture": {
+            "caption": "求出分母",
+            "cards": [
+              {
+                "value": "1.5032",
+                "detail": "归一化分母",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "输出三个权重",
+          "text": "第三个键占约 66.52%，但其余两个键也会影响最后的结果。",
+          "picture": {
+            "caption": "输出三个权重",
+            "cards": [
+              {
+                "value": "0.090031",
+                "detail": "键 1",
+                "active": false
+              },
+              {
+                "value": "0.244728",
+                "detail": "键 2",
+                "active": false
+              },
+              {
+                "value": "0.665241",
+                "detail": "键 3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 4\n2 0 0 0\n0 1 1 1\n1 0 0 0\n2 0 0 0\n",
+          "output": "0.090031 0.244728 0.665241\n"
+        },
+        {
+          "input": "1 1\n-1000\n1000\n",
+          "output": "1.000000\n"
+        },
+        {
+          "input": "3 1\n1\n3\n3\n3\n",
+          "output": "0.333333 0.333333 0.333333\n"
+        },
+        {
+          "input": "2 1\n1000\n-1000\n1000\n",
+          "output": "0.000000 1.000000\n"
+        },
+        {
+          "input": "2 1\n-1\n1\n2\n",
+          "output": "0.731059 0.268941\n"
+        },
+        {
+          "input": "2 2\n1 1\n0 1\n1 0\n",
+          "output": "0.500000 0.500000\n"
+        }
+      ]
+    }
+  ]
+}

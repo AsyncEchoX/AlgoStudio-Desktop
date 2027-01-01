@@ -1,0 +1,220 @@
+{
+  "prompt": "用 Java 工厂方法模式实现日志输出。首行输入 short 或 audit 选择输出格式，余下每行以 INFO、WARN 或 DEBUG 开头。DEBUG 忽略。short 输出 [级别] 内容，audit 输出 当前有效序号|级别|内容。遇到空行、缺少正文或未知等级，只输出 INVALID，序号不变。所有输出只写入当前控制台。",
+  "idea": "先确认是简单工厂、工厂方法还是抽象工厂。这里让抽象创建者 Logger 定义创建输出器的方法 make，两个子类各自构造自己的 Sink。公共流程只依赖 Sink 接口，负责解析、校验、去掉调试信息、递增序号和发送。输入模式只在入口处做一次选择。",
+  "proof": "每轮开始时序号等于此前已发送的有效日志数。DEBUG 和错误行不进入输出器，序号不动。每个有效行只递增一次并交给唯一的输出器，因此切换产品不会改变过滤规则和编号。工厂每次运行只创建一个产品，可在多行间复用。",
+  "complexity": "对总长度为 L 的输入做一次逐行扫描，用 O(L) 时间。设最长行为 M，额外空间 O(M)。忽略终端写入延迟。",
+  "boundary": "新增输出方式时添加具体创建者与产品，并在入口注册。如果只想按名字构造一种简单产品，集中式简单工厂就能完成。需要成套创建不同格式的写入器、读取器才考虑抽象工厂。真实文件资源要有明确的关闭责任，示例不写文件。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ServiceLoader.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    interface Sink {\n        void send(long n, String level, String message);\n    }\n    abstract static class Logger {\n        abstract Sink make();\n        final void process(Scanner in) {\n            Sink sink = make();\n            long count = 0;\n            while (in.hasNextLine()) {\n                String[] p = in.nextLine().strip().split(\"\\\\s+\", 2);\n                if (p.length < 2 || !p[0].matches(\"INFO|WARN|DEBUG\")) {\n                    System.out.println(\"INVALID\");\n                    continue;\n                }\n                if (p[0].equals(\"DEBUG\")) continue;\n                sink.send(++count, p[0], p[1]);\n            }\n        }\n    }\n    static final class ShortLogger extends Logger {\n        @Override Sink make() {\n            return (n,l,m) -> System.out.println(\"[\" + l + \"] \" + m);\n        }\n    }\n    static final class AuditLogger extends Logger {\n        @Override Sink make() {\n            return (n,l,m) -> System.out.println(n + \"|\" + l + \"|\" + m);\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in, java.nio.charset.StandardCharsets.UTF_8);\n        String kind = in.hasNextLine() ? in.nextLine().strip() : \"\";\n        Logger logger = switch (kind) {\n            case \"short\" -> new ShortLogger();\n            case \"audit\" -> new AuditLogger();\n            default -> null;\n        };\n        if (logger == null) { System.out.println(\"INVALID\"); return; }\n        logger.process(in);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 36,
+          "title": "先看调用方",
+          "text": "第一行选 audit。后面是 INFO login、DEBUG trace、WARN retry 三行。",
+          "picture": {
+            "caption": "先看调用方",
+            "cards": [
+              {
+                "value": "audit",
+                "detail": "模式",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "原始行数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "只选择一次",
+          "text": "入口创建 AuditLogger。若切换成 short，过滤和编号逻辑完全复用。",
+          "picture": {
+            "caption": "只选择一次",
+            "cards": [
+              {
+                "value": "AuditLogger",
+                "detail": "具体创建者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "调用公共流程",
+          "text": "客户端只调用 process，不直接拼接日志。",
+          "picture": {
+            "caption": "调用公共流程",
+            "cards": [
+              {
+                "value": "process",
+                "detail": "工作入口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "通过工厂方法创建产品",
+          "text": "父类流程调用 make，实际执行子类实现。产品只创建一次。",
+          "picture": {
+            "caption": "通过工厂方法创建产品",
+            "cards": [
+              {
+                "value": "Logger",
+                "detail": "公共流程",
+                "active": false
+              },
+              {
+                "value": "make",
+                "detail": "工厂方法",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "选择输出规则",
+          "text": "AuditLogger 构造一个符合 Sink 接口的输出器，格式为序号、等级和内容。",
+          "picture": {
+            "caption": "选择输出规则",
+            "cards": [
+              {
+                "value": "Sink",
+                "detail": "产品",
+                "active": true
+              },
+              {
+                "value": "audit",
+                "detail": "格式",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "解析首行",
+          "text": "用第一段空白把 INFO 和 login 分开，正文里其余空白不再拆分。",
+          "picture": {
+            "caption": "解析首行",
+            "cards": [
+              {
+                "value": "INFO",
+                "detail": "等级",
+                "active": true
+              },
+              {
+                "value": "login",
+                "detail": "内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "发送第一条",
+          "text": "增加序号并向输出器传值。打印 1、INFO、login，中间用竖线隔开。",
+          "picture": {
+            "caption": "发送第一条",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "序号",
+                "active": true
+              },
+              {
+                "value": "INFO",
+                "detail": "等级",
+                "active": false
+              },
+              {
+                "value": "login",
+                "detail": "内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "跳过 DEBUG",
+          "text": "第二条的级别为 DEBUG，不输出，不占有效编号。",
+          "picture": {
+            "caption": "跳过 DEBUG",
+            "cards": [
+              {
+                "value": "DEBUG",
+                "detail": "忽略",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "序号不变",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "发送下一条",
+          "text": "WARN retry 获得序号 2。相同数据改用 short 时格式不同，选中的两条消息相同。",
+          "picture": {
+            "caption": "发送下一条",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "序号",
+                "active": true
+              },
+              {
+                "value": "WARN",
+                "detail": "等级",
+                "active": false
+              },
+              {
+                "value": "retry",
+                "detail": "内容",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "audit\nINFO login\nDEBUG trace\nWARN retry\n",
+          "output": "1|INFO|login\n2|WARN|retry\n"
+        },
+        {
+          "input": "short\nWARN wait for peer\nDEBUG skip\nINFO done\n",
+          "output": "[WARN] wait for peer\n[INFO] done\n"
+        },
+        {
+          "input": "audit\nNO bad\nINFO\n\nINFO ok\n",
+          "output": "INVALID\nINVALID\nINVALID\n1|INFO|ok\n"
+        },
+        {
+          "input": "json\nINFO x\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "audit\nWARN  已收到\nINFO  已处理\n",
+          "output": "1|WARN|已收到\n2|INFO|已处理\n"
+        }
+      ]
+    }
+  ]
+}

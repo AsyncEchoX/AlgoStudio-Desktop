@@ -1,0 +1,184 @@
+{
+  "prompt": "数组能用下标直接取值。现在只给一个要找的值，能否同样在常数时间找到它？输入元素数 n、目标值及 n 个无序整数，n 不超过 10 万。按原顺序构造数组和链表。输出目标值首次出现的下标（找不到输出 −1），以及两种结构分别比较了几个元素。",
+  "idea": "在没有辅助索引、顺序也无保证时，两者都可从头顺序查找。数组递增下标，链表通过迭代器前进。第一次匹配就停止。逐个调用链表的 get(i) 可能反复从端点定位，造成额外的二次开销。",
+  "proof": "在读取首个匹配项以前，已查前缀都不含目标值。若跳过任何未读元素就声称不存在，把该元素改为目标值会让回答出错。因此未命中时必须遍历 n 项；首次命中下标 i 时顺序扫描都恰好比较 i+1 次。",
+  "complexity": "独立分析两次查询，各自最好 O(1)，最坏 O(n)，除输入结构外用 O(1) 空间。为构造两份样本需 O(n) 时间与空间。比较次数相同不代表实际耗时相同，数组常有更好的缓存局部性。",
+  "boundary": "已知下标时数组随机访问为 O(1)。有序数组可二分，多次成员查询可以额外建立散列表，代价是构建和维护索引。考虑重复值时，还要明确返回任意位置还是第一次出现的位置。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), target = in.nextInt();\n        int[] a = new int[n];\n        var list = new LinkedList<Integer>();\n        for (int i = 0; i < n; i++) {\n            a[i] = in.nextInt();\n            list.addLast(a[i]);\n        }\n        int index = -1, arrayComparisons = 0;\n        for (int i = 0; i < n; i++) {\n            arrayComparisons++;\n            if (a[i] == target) {\n                index = i;\n                break;\n            }\n        }\n        int listComparisons = 0, found = -1;\n        for (int value : list) {\n            listComparisons++;\n            if (value == target) {\n                found = listComparisons - 1;\n                break;\n            }\n        }\n        if (index != found) throw new IllegalStateException();\n        System.out.println(index + \" \" + arrayComparisons + \" \" + listComparisons);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "保持两个输入同序",
+          "text": "值 9 出现两次，但只需要最靠左的位置。",
+          "picture": {
+            "caption": "保持两个输入同序",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "索引 0",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "索引 1",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "索引 2",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "索引 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查数组前缀",
+          "text": "先排除 5 和 3，还没有命中。",
+          "picture": {
+            "caption": "检查数组前缀",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "比较次数",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "在数组中找到目标",
+          "text": "下标 2 对应第 3 次比较，后面的 9 可以不用读。",
+          "picture": {
+            "caption": "在数组中找到目标",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "下标",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "数组比较",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "从首节点顺序遍历",
+          "text": "每次沿着一个后继前进，无需重新查找第 i 个节点。",
+          "picture": {
+            "caption": "从首节点顺序遍历",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "第二项",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "下一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "链表也遇到第一个 9",
+          "text": "第 3 次比较命中，对应下标为 2。",
+          "picture": {
+            "caption": "链表也遇到第一个 9",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "当前值",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "链表比较",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "核对结果",
+          "text": "两次顺序扫描的首个命中位置和比较次数相同。",
+          "picture": {
+            "caption": "核对结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "下标",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "数组比较",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "链表比较",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 9 5 3 9 9\n",
+          "output": "2 3 3\n"
+        },
+        {
+          "input": "0 -1\n",
+          "output": "-1 0 0\n"
+        },
+        {
+          "input": "3 -1 -1 0 -1\n",
+          "output": "0 1 1\n"
+        },
+        {
+          "input": "2 4 1 2\n",
+          "output": "-1 2 2\n"
+        },
+        {
+          "input": "3 2000 1 2 2000\n",
+          "output": "2 3 3\n"
+        },
+        {
+          "input": "2 -2147483648 2147483647 -2147483648\n",
+          "output": "1 2 2\n"
+        }
+      ]
+    }
+  ]
+}

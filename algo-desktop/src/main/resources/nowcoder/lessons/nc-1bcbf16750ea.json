@@ -1,0 +1,241 @@
+{
+  "prompt": "两个 Handler 共用一个 Looper，消息最终交给谁？输入若干三元组，每组依次为非负到期时间、目标 A 或 B、任务类型 post 或整数编号。示例中 A 的 Callback 处理偶数编号，B 没有 Callback。",
+  "idea": "线程通过 Looper 依次处理关联 MessageQueue 中的消息。Handler 关联指定 Looper，发送时给消息设置目标。多个 Handler 可以共用同一队列，消息出队后由自己的 target 进行 dispatchMessage。",
+  "proof": "普通 Handler 的派发先看消息中有没有 Runnable，例如 post 传入的任务。有就直接运行。否则调用构造时提供的 Handler.Callback，若其返回 true 则结束，未提供或返回 false 才进入 Handler 自己的 handleMessage。",
+  "complexity": "把队列顺序和目标选择分开追踪。同一条消息只走一条最终处理路径。Callback 消费了编号消息后，再执行一次 handleMessage 会造成重复处理。创建 Handler 时显式指定 Looper 能明确任务运行在哪个线程。",
+  "boundary": "Java 用按时间和输入序号排序的队列模拟普通定时消息。假定所有任务从时刻零预先放入，耗时忽略，时间为相对刻度。没有 Android 线程、同步屏障、异步消息或队首插入。真实延迟表示最早可运行时机，积压会推迟执行。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/reference/android/os/Handler",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.IntPredicate;\n\npublic class Main {\n    record Message(int when, int seq, Endpoint target, Runnable task, int what) {}\n    record Endpoint(String name, IntPredicate callback) {\n        void dispatch(Message m) {\n            System.out.print(m.when() + \" \" + name + \" \");\n            if (m.task() != null) {\n                m.task().run();\n            } else if (callback != null && callback.test(m.what())) {\n                System.out.println(\"callback \" + m.what());\n            } else {\n                System.out.println(\"handle \" + m.what());\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var queue = new PriorityQueue<Message>(\n                Comparator.comparingInt(Message::when).thenComparingInt(Message::seq));\n        Endpoint a = new Endpoint(\"A\", n -> n % 2 == 0);\n        Endpoint b = new Endpoint(\"B\", null);\n        int seq = 0;\n        while (in.hasNext()) {\n            int at = in.nextInt();\n            Endpoint target = in.next().equals(\"A\") ? a : b;\n            String item = in.next();\n            Runnable task = item.equals(\"post\") ? () -> System.out.println(\"runnable\") : null;\n            int what = task == null ? Integer.parseInt(item) : 0;\n            queue.add(new Message(at, seq++, target, task, what));\n        }\n        while (!queue.isEmpty()) {\n            Message next = queue.remove();\n            next.target().dispatch(next);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "排好普通消息",
+          "text": "第一组输入依次为 5 A 3、2 B 2、2 A post、4 A 8。先按到期时刻，再按输入次序排序。",
+          "picture": {
+            "caption": "四条待派发记录",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "先到期",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "随后",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "最后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "配置 A",
+          "text": "给 A 一个只接受偶数编号的回调函数。",
+          "picture": {
+            "caption": "目标 A",
+            "cards": [
+              {
+                "value": "偶数",
+                "detail": "回调处理",
+                "active": true
+              },
+              {
+                "value": "奇数",
+                "detail": "继续传递",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "配置 B",
+          "text": "B 未提供编号回调。它仍可接受普通消息和 Runnable。",
+          "picture": {
+            "caption": "目标 B",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "没有 Callback",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "记录目的地",
+          "text": "第一条编号 3 交给 A，第二条编号 2 交给 B。共用队列不意味着共用处理器。",
+          "picture": {
+            "caption": "消息目标",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "编号 3",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "编号 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "填充整张队列表",
+          "text": "第三条有 Runnable，第四条是 A 的编号 8。输入序号用于演示同一时刻的先后。",
+          "picture": {
+            "caption": "出队次序",
+            "cards": [
+              {
+                "value": "B 2",
+                "detail": "时刻 2",
+                "active": true
+              },
+              {
+                "value": "A post",
+                "detail": "时刻 2",
+                "active": false
+              },
+              {
+                "value": "A 8",
+                "detail": "时刻 4",
+                "active": false
+              },
+              {
+                "value": "A 3",
+                "detail": "时刻 5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "取首项",
+          "text": "先取出 B 的编号 2，尽管第一组输入指定的是 A。",
+          "picture": {
+            "caption": "最早到期",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "编号 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "交给自己的目标",
+          "text": "取到 B 就调用 B.dispatch。A 的偶数规则不参与。",
+          "picture": {
+            "caption": "目标分派",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "自己的方法",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "走默认处理",
+          "text": "B 没有回调，输出 2 B handle 2。",
+          "picture": {
+            "caption": "第一条输出",
+            "cards": [
+              {
+                "value": "handle",
+                "detail": "普通处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "执行投递的任务",
+          "text": "第二条来自 A 的 post。直接运行任务，输出 2 A runnable，跳过编号判断。",
+          "picture": {
+            "caption": "第二条输出",
+            "cards": [
+              {
+                "value": "runnable",
+                "detail": "直接运行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "回调接管",
+          "text": "时刻 4，A 接受编号 8，输出 4 A callback 8。",
+          "picture": {
+            "caption": "第三条输出",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "消费结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "回调拒绝后继续",
+          "text": "时刻 5，A 的回调对 3 返回 false，交给默认处理，输出 5 A handle 3。",
+          "picture": {
+            "caption": "第四条输出",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "回调结果",
+                "active": false
+              },
+              {
+                "value": "handle",
+                "detail": "最终处理",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 A 3\n2 B 2\n2 A post\n4 A 8\n",
+          "output": "2 B handle 2\n2 A runnable\n4 A callback 8\n5 A handle 3\n"
+        },
+        {
+          "input": "0 A 0\n0 B post\n",
+          "output": "0 A callback 0\n0 B runnable\n"
+        },
+        {
+          "input": "1 B 2\n1 A 2\n",
+          "output": "1 B handle 2\n1 A callback 2\n"
+        },
+        {
+          "input": "9 A post\n1 A 1\n",
+          "output": "1 A handle 1\n9 A runnable\n"
+        }
+      ]
+    }
+  ]
+}

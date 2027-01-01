@@ -1,0 +1,218 @@
+{
+  "prompt": "单个智能体可能反复请求同一工具，多个智能体也可能把同一任务来回转派。输入全局最大执行步数 b、同一状态最多允许执行次数 k、待执行动作数 n。每个动作有四个字段，依次为执行者、动作、规范化参数、已验证的进度版本号。前三者是不含空格的词。模拟开始前已完成身份与参数检查。输出停止原因和实际放行次数，原因可为 LOOP、BUDGET、END。b、n 为 0 到 10 万，k 为正数。",
+  "idea": "所有参与者共用一个预算。一次准备执行的状态由四个字段共同确定。同一状态在同一个进度版本下最多执行 k 次。每步先看总预算，再检查状态计数，都通过才放行。版本只能在确认取得新事实、提交结果或推进任务阶段后由控制程序更新。",
+  "proof": "同一版本下若动作序列回到相同状态 k+1 次，第 k+1 次会在执行前中断。这也能发现 A、B 的交替循环。合理重查可随进展版本的变化得到新额度。即便参数一直变化或版本不断更新，实际执行也至多 b 步。",
+  "complexity": "字段长度有界、散列分布良好时，检查 n 个候选动作期望 O(n) 时间，存储不超过 min(n,b) 个已放行状态。跨执行流共享时，需要把校验和扣减放入同一次原子操作。",
+  "boundary": "END 只说明候选流耗尽，业务完成仍需验证。单独截断重复请求可能误杀轮询，应根据任务定义有效进展，给轮询设置等待间隔与截止时间。截止、费用、上下文和深度限制需要独立生效。中断时保存可复查的执行记录，不能把半成品当作成功。",
+  "form": "解答要点",
+  "reference": "https://java.agentscope.io/v2.0.5/en/docs/building-blocks/agent",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record State(String who, String action, String argument, int progress) {}\n    static final class Guard {\n        final Map<State, Integer> visits = new HashMap<>();\n        final int budget, limit;\n        int used;\n        Guard(int budget, int limit) {\n            this.budget = budget;\n            this.limit = limit;\n        }\n        synchronized String before(State state) {\n            if (used >= budget) return \"BUDGET\";\n            int prior = visits.getOrDefault(state, 0);\n            if (prior >= limit) return \"LOOP\";\n            visits.put(state, prior + 1);\n            used++;\n            return null;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int budget = in.nextInt(), limit = in.nextInt(), n = in.nextInt();\n        var guard = new Guard(budget, limit);\n        for (int i = 0; i < n; i++) {\n            State s = new State(in.next(), in.next(), in.next(), in.nextInt());\n            String stop = guard.before(s);\n            if (stop != null) {\n                System.out.println(stop + \" \" + guard.used);\n                return;\n            }\n        }\n        System.out.println(\"END \" + guard.used);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 26,
+          "title": "共用总额度",
+          "text": "最多执行 8 步，完全相同的状态最多出现 2 次。",
+          "picture": {
+            "caption": "共用总额度",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "总预算",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "状态上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "A 转给 B",
+          "text": "参数和进度一并计入状态，任务版本仍是 0。",
+          "picture": {
+            "caption": "A 转给 B",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "当前执行者",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "目标",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "进度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "第一次登记",
+          "text": "A 的这个动作还能再执行一次。",
+          "picture": {
+            "caption": "第一次登记",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A 转 B 次数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "总放行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "B 又转回 A",
+          "text": "两个动作的发起方不同，它们各自计数，扣减同一预算。",
+          "picture": {
+            "caption": "B 又转回 A",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A 转 B",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "B 转 A",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "总放行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "两边各自重复一次",
+          "text": "已执行 A、B、A、B 四步，仍未产生新进展。",
+          "picture": {
+            "caption": "两边各自重复一次",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A 转 B",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "B 转 A",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "总放行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查第五次候选",
+          "text": "总预算未用完，单看剩余预算发现不了眼前的循环。",
+          "picture": {
+            "caption": "检查第五次候选",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "剩余额度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "相同状态第三次到达",
+          "text": "A 再次想把版本 0 的任务转给 B，历史计数已达 2。",
+          "picture": {
+            "caption": "相同状态第三次到达",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "曾执行",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "阈值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "在副作用之前停止",
+          "text": "第五步没有放行，返回 LOOP 4。",
+          "picture": {
+            "caption": "在副作用之前停止",
+            "cards": [
+              {
+                "value": "LOOP",
+                "detail": "停止原因",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "实际执行",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 2 5\nA send B 0\nB send A 0\nA send B 0\nB send A 0\nA send B 0\n",
+          "output": "LOOP 4\n"
+        },
+        {
+          "input": "3 1 3\nA read key 1\nA read key 2\nA read key 3\n",
+          "output": "END 3\n"
+        },
+        {
+          "input": "2 1 3\nA read x 1\nA read y 1\nA read x 1\n",
+          "output": "BUDGET 2\n"
+        },
+        {
+          "input": "0 1 1\nA t x 1\n",
+          "output": "BUDGET 0\n"
+        },
+        {
+          "input": "0 1 0\n",
+          "output": "END 0\n"
+        },
+        {
+          "input": "3 1 2\nab c d 1\na bc d 1\n",
+          "output": "END 2\n"
+        },
+        {
+          "input": "3 1 2\nA read a 2\nA read a 2\n",
+          "output": "LOOP 1\n"
+        }
+      ]
+    }
+  ]
+}

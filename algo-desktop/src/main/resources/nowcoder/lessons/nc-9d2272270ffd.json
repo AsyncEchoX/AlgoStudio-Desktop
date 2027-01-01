@@ -1,0 +1,260 @@
+{
+  "prompt": "服务持续写日志，旧文件改了名字，同一路径又建了新文件。怎样先看最后 N 行再观察新增记录？为什么 tail 的小写 -f 和大写 -F 在轮转后可能看见不同内容？用同一组事件比较两种跟踪对象。",
+  "idea": "GNU tail -n 20 -f 文件名 先输出最后二十行，默认继续跟踪已打开的文件描述符。原文件被改名后，旧写入者仍可能向它追加。tail -n 20 -F 文件名 按文件名跟踪并持续重试，适合原路径被替换或短暂不存在的场景。只想观察之后的内容时可用 -n 0。",
+  "proof": "输入为最初的正整数文件标识和事件数。ROTATE x 表示同一路径改指新文件 x，GAP 表示路径暂时消失，WRITE x 文本 表示向文件 x 追加一条无空格记录。文件标识是抽象身份，每个新文件使用不同标识。演示假设每次替换都已被观察到，重试成功后再读下一条写入。",
+  "complexity": "仅输出 WRITE 事件。第一列是追加内容，第二列为小写跟踪是否可见，第三列为大写跟踪是否可见，1 可见、0 不可见。小写只看最初打开的身份，大写看当前已绑定的身份。定长事件下 N 步耗时 O(N)，额外存储 O(1) 条记录。",
+  "boundary": "Java 不读取文件，不轮询系统。离线模型从末尾开始，两种方式都不输出历史内容。GAP 期间按本例约定名称跟踪已经解除绑定。真实切换时间受通知、轮询与重新打开影响，轮转间隙可能漏看某些写入。原文件被截短还涉及读取偏移量，本题没有模拟。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/tail.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "轮转前后两种跟踪方式",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        long opened = in.nextLong();\n        int n = in.nextInt();\n        long byName = opened;\n        for (int i = 0; i < n; i++) {\n            String event = in.next();\n            if (event.equals(\"GAP\")) {\n                byName = 0;\n            } else if (event.equals(\"ROTATE\")) {\n                byName = in.nextLong();\n            } else {\n                long target = in.nextLong();\n                String message = in.next();\n                int descriptor = target == opened ? 1 : 0;\n                int name = target == byName ? 1 : 0;\n                System.out.printf(\"%s %d %d%n\", message, descriptor, name);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "记住最初打开的文件",
+          "text": "初始日志文件的身份是 7。小写跟踪始终保留这个值，即使路径随后指向其他文件。",
+          "picture": {
+            "caption": "记住最初打开的文件",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "原文件",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "让两种方式从同一点开始",
+          "text": "开始时路径也指向 7。第一次追加 start 时两种跟踪方式都能看见。",
+          "picture": {
+            "caption": "让两种方式从同一点开始",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "描述符",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "路径",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "读出共同可见的记录",
+          "text": "第一条输出是 start 1 1。比较末尾两列就能判断两类跟踪在什么时候开始分开。",
+          "picture": {
+            "caption": "读出共同可见的记录",
+            "cards": [
+              {
+                "value": "start",
+                "detail": "内容",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "小写",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "大写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "轮转后只更新路径",
+          "text": "路径改指 8，原来的写入者仍可能保存文件 7 的描述符。两种跟踪方式从现在开始关注不同文件。",
+          "picture": {
+            "caption": "轮转后只更新路径",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "小写保持",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "大写更新",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "旧写入者继续追加",
+          "text": "old 写到文件 7，与 opened 相同。小写列为 1，大写列为 0。",
+          "picture": {
+            "caption": "旧写入者继续追加",
+            "cards": [
+              {
+                "value": "old",
+                "detail": "旧文件新增",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "小写",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "大写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "新写入者开始工作",
+          "text": "fresh 写入 8，只有当前的名称绑定匹配，所以大写列为 1。",
+          "picture": {
+            "caption": "新写入者开始工作",
+            "cards": [
+              {
+                "value": "fresh",
+                "detail": "新文件新增",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "小写",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "大写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "路径短暂消失",
+          "text": "合成事件说明名称跟踪已经解除旧绑定，先用保留值 0 表示正在等待。原始描述符仍指向 7。",
+          "picture": {
+            "caption": "路径短暂消失",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "描述符",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "等待名称",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "暂时没有可见记录",
+          "text": "hidden 写到文件 8。此时小写跟踪 7，路径还没恢复，两列都为 0。",
+          "picture": {
+            "caption": "暂时没有可见记录",
+            "cards": [
+              {
+                "value": "hidden",
+                "detail": "写入 8",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "小写",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "大写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "重新绑定可用路径",
+          "text": "路径后来指向 9，大写方式恢复跟踪，不必改变小写方式保留的文件身份。",
+          "picture": {
+            "caption": "重新绑定可用路径",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "小写",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "大写",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "对照最后一条",
+          "text": "latest 写到 9，只有大写方式看见。选择工具前应确认应用轮转后是继续向旧文件写，还是重新打开新文件。",
+          "picture": {
+            "caption": "对照最后一条",
+            "cards": [
+              {
+                "value": "latest",
+                "detail": "写入 9",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "小写",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "大写",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 8\nWRITE 7 start\nROTATE 8\nWRITE 7 old\nWRITE 8 fresh\nGAP\nWRITE 8 hidden\nROTATE 9\nWRITE 9 latest\n",
+          "output": "start 1 1\nold 1 0\nfresh 0 1\nhidden 0 0\nlatest 0 1\n"
+        },
+        {
+          "input": "12 2\nWRITE 12 a\nWRITE 12 b\n",
+          "output": "a 1 1\nb 1 1\n"
+        },
+        {
+          "input": "1 3\nGAP\nWRITE 1 old\nWRITE 2 missing\n",
+          "output": "old 1 0\nmissing 0 0\n"
+        },
+        {
+          "input": "100 4\nROTATE 101\nROTATE 102\nWRITE 101 skipped\nWRITE 102 present\n",
+          "output": "skipped 0 0\npresent 0 1\n"
+        },
+        {
+          "input": "3000000000 3\nGAP\nROTATE 3000000001\nWRITE 3000000001 你好\n",
+          "output": "你好 0 1\n"
+        }
+      ]
+    }
+  ]
+}

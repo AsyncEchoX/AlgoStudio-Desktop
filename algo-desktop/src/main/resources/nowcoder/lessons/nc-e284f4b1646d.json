@@ -1,0 +1,215 @@
+{
+  "prompt": "给定一棵有 n 个节点的树，根为 0。依次输入节点 1 到 n−1 的父编号，父编号小于当前编号。孩子按编号升序排列。分别输出先序深度优先遍历和逐层广度优先遍历。n 可以为 0。",
+  "idea": "两次遍历都从根开始，区别在于如何安排待处理节点。DFS 使用后进先出的栈。为了让编号小的孩子先出栈，要将孩子从大到小压入。BFS 使用先进先出的队列，按从小到大的顺序把孩子加入队尾。",
+  "proof": "栈会优先处理刚加入的后代，所以一条分支在其他兄弟之前被探索。队列会让已经入队的同层节点先出队，新发现的下一层节点排在它们之后。在无权图中，BFS 首次发现目标时的边数便是最短距离。",
+  "complexity": "两种遍历各访问每个节点一次，时间 O(n)。这里的 DFS 会同时保存尚未展开的兄弟节点，最坏与 BFS 一样都可能占用 O(n) 辅助空间。逐层遍历的队列规模还与树的宽度有关。",
+  "boundary": "输入至多一万个节点。父编号严格更小，每个非根节点只有一位父亲，因此不需要重复访问标记。在一般图中要设计访问标记以避免重复入队或陷入环。空树的两行都是空列表。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        var tree = new ArrayList<List<Integer>>();\n        for (int i = 0; i < n; i++) tree.add(new ArrayList<>());\n        for (int v = 1; v < n; v++) tree.get(in.nextInt()).add(v);\n        for (boolean dfs : new boolean[]{true, false}) {\n            var pending = new ArrayDeque<Integer>();\n            var order = new ArrayList<Integer>();\n            if (n > 0) pending.addLast(0);\n            while (!pending.isEmpty()) {\n                int v = dfs ? pending.removeLast() : pending.removeFirst();\n                order.add(v);\n                var children = tree.get(v);\n                if (dfs) {\n                    for (int j = children.size() - 1; j >= 0; j--)\n                        pending.addLast(children.get(j));\n                } else {\n                    pending.addAll(children);\n                }\n            }\n            System.out.println(order);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "还原父子关系",
+          "text": "0 的孩子为 1、2，1 的孩子为 3、4。",
+          "picture": {
+            "caption": "还原父子关系",
+            "cards": [
+              {
+                "value": "根",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "第一层",
+                "detail": "1 2",
+                "active": false
+              },
+              {
+                "value": "第二层",
+                "detail": "3 4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "从根启动 DFS",
+          "text": "把 0 放在末尾，DFS 也从末尾取。",
+          "picture": {
+            "caption": "从根启动 DFS",
+            "cards": [
+              {
+                "value": "待处理",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "逆序压入孩子",
+          "text": "先压 2 再压 1，末尾的 1 会先被处理。",
+          "picture": {
+            "caption": "逆序压入孩子",
+            "cards": [
+              {
+                "value": "栈底",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "栈顶",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "访问节点 1",
+          "text": "输出已经有 0、1，节点 2 还在等待。",
+          "picture": {
+            "caption": "访问节点 1",
+            "cards": [
+              {
+                "value": "已访问",
+                "detail": "0 1",
+                "active": true
+              },
+              {
+                "value": "等待",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "继续深入",
+          "text": "将 4、3 压到 2 上方，3 会紧接着被访问。",
+          "picture": {
+            "caption": "继续深入",
+            "cards": [
+              {
+                "value": "栈",
+                "detail": "2 4 3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "得到 DFS 顺序",
+          "text": "先处理完节点 1 的子树，才轮到 2。",
+          "picture": {
+            "caption": "得到 DFS 顺序",
+            "cards": [
+              {
+                "value": "DFS",
+                "detail": "0 1 3 4 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "重启 BFS",
+          "text": "第二次遍历使用全新的队列，只有根在队首。",
+          "picture": {
+            "caption": "重启 BFS",
+            "cards": [
+              {
+                "value": "队首",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "顺序入队",
+          "text": "先将 1、2 入队，访问 1 后把 3、4 追加在 2 后面。",
+          "picture": {
+            "caption": "顺序入队",
+            "cards": [
+              {
+                "value": "队首",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "队尾",
+                "detail": "3 4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "优先取出同层节点",
+          "text": "从队首取 2，第三项开始与 DFS 不同。",
+          "picture": {
+            "caption": "优先取出同层节点",
+            "cards": [
+              {
+                "value": "第三项",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "得到逐层顺序",
+          "text": "输出先是根，再是第一层，最后是第二层。",
+          "picture": {
+            "caption": "得到逐层顺序",
+            "cards": [
+              {
+                "value": "BFS",
+                "detail": "0 1 2 3 4",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 0 0 1 1\n",
+          "output": "[0, 1, 3, 4, 2]\n[0, 1, 2, 3, 4]\n"
+        },
+        {
+          "input": "0\n",
+          "output": "[]\n[]\n"
+        },
+        {
+          "input": "1\n",
+          "output": "[0]\n[0]\n"
+        },
+        {
+          "input": "4 0 1 2\n",
+          "output": "[0, 1, 2, 3]\n[0, 1, 2, 3]\n"
+        },
+        {
+          "input": "4 0 0 0\n",
+          "output": "[0, 1, 2, 3]\n[0, 1, 2, 3]\n"
+        }
+      ]
+    }
+  ]
+}

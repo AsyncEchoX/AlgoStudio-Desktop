@@ -1,0 +1,232 @@
+{
+  "prompt": "Hashtable 为什么可以让多个线程调用 get、put？如果两个键散列值相同，它们是否共用一个桶锁，不同桶就能独立修改？怎样在不访问私有字段的前提下验证锁对象？",
+  "idea": "在 OpenJDK 21 中，Hashtable 的 get、put、computeIfAbsent 等常用操作采用实例同步方法，监视器是当前表对象。只要调用需要同一监视器，不同键和不同桶也可能竞争。普通 HashMap 没有这种并发保护。",
+  "proof": "示例先放入字符串 Aa，再计算另一个键的缺失值。通过 Thread.holdsLock 记录回调执行时当前线程是否持有表和键的监视器。BB 与 Aa 的字符串散列值相同，X 则不同，两次都会观察到持有表监视器，未持有键监视器。",
+  "complexity": "只有确实缺失的映射才触发计算。回调处于表的同步范围内，不宜等待远程调用，也不要修改这张表。需要高并发按键访问时通常可换用 ConcurrentHashMap，需要跨多个操作维持约束则先设计整体同步。",
+  "boundary": "一次方法调用有同步保障，不会让分别调用 containsKey 与 put 自动成为不可分割的一步。这里观察的是指定 JDK 的实现，不能把持锁回调当成所有 Map 的统一约定。Hashtable 不接受空键或空值。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Hashtable.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String key = new Scanner(System.in).next();\n        var table = new Hashtable<String, Integer>();\n        table.put(\"Aa\", 8);\n        boolean sameHash = key.hashCode() == \"Aa\".hashCode();\n        boolean[] seen = new boolean[3];\n        int value = table.computeIfAbsent(key, k -> {\n            seen[0] = true;\n            seen[1] = Thread.holdsLock(table);\n            seen[2] = Thread.holdsLock(k);\n            return k.length();\n        });\n        System.out.println(sameHash + \" \" + value + \" \" + table.size());\n        System.out.println(Arrays.toString(seen));\n        System.out.println(Thread.holdsLock(table));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "读入第二个键",
+          "text": "主例用 BB，与即将存入的 Aa 内容不同。",
+          "picture": {
+            "caption": "待访问键",
+            "cards": [
+              {
+                "value": "BB",
+                "detail": "输入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "新建独立表对象",
+          "text": "这张表是需要检查的监视器候选者，键对象是另一个候选者。",
+          "picture": {
+            "caption": "两个候选",
+            "cards": [
+              {
+                "value": "表",
+                "detail": "对象一",
+                "active": true
+              },
+              {
+                "value": "键",
+                "detail": "对象二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "预存第一项",
+          "text": "Aa 对应数值 8。第一次调用结束后，此处没有外层同步块继续持有表锁。",
+          "picture": {
+            "caption": "已有映射",
+            "cards": [
+              {
+                "value": "Aa",
+                "detail": "键",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "检查散列碰撞",
+          "text": "Aa 与 BB 的散列值都是 2112，但内容并不相同，不能当作同一个键。",
+          "picture": {
+            "caption": "只碰撞不相等",
+            "cards": [
+              {
+                "value": "2112",
+                "detail": "Aa",
+                "active": true
+              },
+              {
+                "value": "2112",
+                "detail": "BB",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "计算缺失项",
+          "text": "BB 尚未存过，回调被执行。记录的第一位为 true，表示后两项确实经过测量。",
+          "picture": {
+            "caption": "执行回调",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "调用过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查表监视器",
+          "text": "Thread.holdsLock 检查当前线程本身。计算发生在同步实例方法内部，结果为 true。",
+          "picture": {
+            "caption": "当前持有",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "表监视器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查键监视器",
+          "text": "这里没有对键对象同步，所以第二个监视器检查为 false。",
+          "picture": {
+            "caption": "两种对象",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "持有表",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "持有键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "生成新映射",
+          "text": "返回字符串长度 2，表中现在可以同时保存两个不同键。",
+          "picture": {
+            "caption": "回调返回",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "输出碰撞与插入信息",
+          "text": "首行 true 2 2 表示散列相同、取值 2、表内两项。改输入 Aa 时沿用旧值 8，回调不执行。",
+          "picture": {
+            "caption": "表内结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "取值",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "映射数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "查看回调内的记录",
+          "text": "三位依次表示调用过回调、持有表锁、持有键锁。改成散列不同的 X 时，锁观察结果仍相同。",
+          "picture": {
+            "caption": "观察记录",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "回调",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "表锁",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "键锁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "再检查表监视器",
+          "text": "同步方法已经返回，外层也没有持有该监视器，所以输出 false。",
+          "picture": {
+            "caption": "方法外",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "持有表锁",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "BB\n",
+          "output": "true 2 2\n[true, true, false]\nfalse\n"
+        },
+        {
+          "input": "X\n",
+          "output": "false 1 2\n[true, true, false]\nfalse\n"
+        },
+        {
+          "input": "Aa\n",
+          "output": "true 8 1\n[false, false, false]\nfalse\n"
+        }
+      ]
+    }
+  ]
+}

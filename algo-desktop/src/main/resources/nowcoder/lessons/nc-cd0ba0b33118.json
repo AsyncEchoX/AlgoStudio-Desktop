@@ -1,0 +1,140 @@
+{
+  "prompt": "输入 static 或 shared、链接时库的版本、部署时版本及接口是否二进制兼容的 0 或 1。用 - 表示部署时缺库。版本名是单词。输出能否启动，以及实际采用的实现版本。",
+  "idea": "以 Linux 常见工具链为例，静态库通常是目标文件的归档。链接时把需要的目标代码纳入程序。如果只更新原来的静态库文件，已生成的程序不会自动采用新版实现。",
+  "proof": "动态链接通常在构建时确认所需符号并记录依赖，启动时由加载器定位共享对象。文件缺少或所需版本符号缺失可能在启动时报错。兼容替换有机会让下一次启动采用新版实现。",
+  "complexity": "静态链接简化特定库的运行依赖，却需要重链接才能带入更新。动态链接便于多个进程共享文件映射，但要管理搜索路径和 ABI。速度取决于调用方式与优化，不能由库类型直接判定。",
+  "boundary": "Java 只模拟一个必须立即解析的依赖，0 表示所需符号版本不满足。真实 ABI 不兼容有时能通过加载却在调用时出错。忽略延迟绑定、插件和程序所需的其他库。",
+  "form": "解答要点",
+  "reference": "https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean fixed = in.next().equals(\"static\");\n        String built = in.next(), deployed = in.next();\n        boolean compatible = in.nextInt() == 1;\n        String embedded = fixed ? built : null;\n        String result;\n        if (embedded != null) result = \"run \" + embedded;\n        else if (deployed.equals(\"-\")) result = \"missing\";\n        else if (!compatible) result = \"symbol-error\";\n        else result = \"run \" + deployed;\n        System.out.println(result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "记录两个时间点",
+          "text": "shared v1 v2 1 表示构建时 v1，部署时已有 v2。",
+          "picture": {
+            "caption": "记录两个时间点",
+            "cards": [
+              {
+                "value": "构建",
+                "detail": "v1",
+                "active": false
+              },
+              {
+                "value": "部署",
+                "detail": "v2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "确定依赖",
+          "text": "动态方式保留运行依赖，不在这里写入固定实现版本。",
+          "picture": {
+            "caption": "确定依赖",
+            "cards": [
+              {
+                "value": "实现",
+                "detail": "待解析",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "查找共享文件",
+          "text": "部署版本为 v2，文件存在。",
+          "picture": {
+            "caption": "查找共享文件",
+            "cards": [
+              {
+                "value": "共享库",
+                "detail": "找到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查符号",
+          "text": "输入 1，表示已满足这次需要的符号版本。",
+          "picture": {
+            "caption": "检查符号",
+            "cards": [
+              {
+                "value": "兼容",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "确定实现",
+          "text": "接下来采用部署的 v2。",
+          "picture": {
+            "caption": "确定实现",
+            "cards": [
+              {
+                "value": "执行",
+                "detail": "v2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "查看结果",
+          "text": "输出 run v2。若构建时采用 static 则固定为 v1。",
+          "picture": {
+            "caption": "查看结果",
+            "cards": [
+              {
+                "value": "动态",
+                "detail": "v2",
+                "active": true
+              },
+              {
+                "value": "静态",
+                "detail": "v1",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "shared v1 v2 1\n",
+          "output": "run v2\n"
+        },
+        {
+          "input": "static v1 v2 1\n",
+          "output": "run v1\n"
+        },
+        {
+          "input": "shared v1 - 0\n",
+          "output": "missing\n"
+        },
+        {
+          "input": "shared v1 v2 0\n",
+          "output": "symbol-error\n"
+        },
+        {
+          "input": "static v1 - 0\n",
+          "output": "run v1\n"
+        }
+      ]
+    }
+  ]
+}

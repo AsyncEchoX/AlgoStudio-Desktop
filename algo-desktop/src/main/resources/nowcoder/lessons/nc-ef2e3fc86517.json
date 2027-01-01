@@ -1,0 +1,126 @@
+{
+  "prompt": "取一个只有单一声明的普通函数体。输入 decl、expr 或 arrow，外加一个整数 x。三种方式分别表示函数声明、赋给 var f 的函数表达式、赋给 let f 的箭头函数，都计算 x+1。按顺序输出声明前的 typeof f、声明前调用 f(x) 的结果、执行声明语句后再次调用的结果。每次错误单独捕获。",
+  "idea": "先列出进入当前作用域时各个名字的初始状态。函数体内的普通函数声明提前绑定到函数对象。var 在此时已经初始化为 undefined。let 已建立词法绑定，但还不能读取。",
+  "proof": "再按语句顺序运行。var f = function… 中赋值要走到那条语句才发生。声明前调用 undefined 会抛 TypeError。let f 在初始化前即使用 typeof 也会抛 ReferenceError。函数声明则可以在位置靠前的代码里直接调用。",
+  "complexity": "提升是对这些现象的概括，无须假设引擎真的把源代码搬到了顶部。判断题先画作用域，再区分建立绑定、初始化和后续赋值三件事，尤其留意函数声明和函数表达式的差异。",
+  "boundary": "Java 用枚举模拟 JavaScript 的三种初始状态，并调用同一整数函数来验证就绪后的结果。排除同名参数、重复声明、条件块、模块循环引用和非严格模式历史兼容规则。x 加一在 int 范围内。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/var",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    enum State { UNINITIALIZED, UNDEFINED, FUNCTION }\n    static String call(State s, int x) {\n        return switch (s) {\n            case UNINITIALIZED -> \"ReferenceError\";\n            case UNDEFINED -> \"TypeError\";\n            case FUNCTION -> Integer.toString(x + 1);\n        };\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String kind = in.next();\n        int x = in.nextInt();\n        State entry = switch (kind) {\n            case \"decl\" -> State.FUNCTION;\n            case \"expr\" -> State.UNDEFINED;\n            case \"arrow\" -> State.UNINITIALIZED;\n            default -> throw new IllegalArgumentException(kind);\n        };\n        String type = switch (entry) {\n            case FUNCTION -> \"function\";\n            case UNDEFINED -> \"undefined\";\n            case UNINITIALIZED -> \"ReferenceError\";\n        };\n        String early = call(entry, x);\n        State after = State.FUNCTION;\n        String late = call(after, x);\n        System.out.println(type + \" \" + early + \" \" + late);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "建立绑定",
+          "text": "expr 表示把函数表达式赋给 var f。进入外层函数时 f 的值是 undefined。",
+          "picture": {
+            "caption": "建立绑定",
+            "cards": [
+              {
+                "value": "f",
+                "detail": "undefined",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "先取类型",
+          "text": "typeof f 可以读取该值，得到字符串 undefined。",
+          "picture": {
+            "caption": "先取类型",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "undefined",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "提前调用",
+          "text": "标识符已经存在，但当前值不能调用。",
+          "picture": {
+            "caption": "提前调用",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "不可调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "区分异常",
+          "text": "调用失败的原因是类型错误，输出 TypeError。",
+          "picture": {
+            "caption": "区分异常",
+            "cards": [
+              {
+                "value": "异常",
+                "detail": "TypeError",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "执行赋值",
+          "text": "走到函数表达式，把函数对象赋给 f。",
+          "picture": {
+            "caption": "执行赋值",
+            "cards": [
+              {
+                "value": "f",
+                "detail": "可调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "再次调用",
+          "text": "传入 4 得到 5。换成 decl 测试，第一次调用也会得到 5。",
+          "picture": {
+            "caption": "再次调用",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "expr 4\n",
+          "output": "undefined TypeError 5\n"
+        },
+        {
+          "input": "decl 4\n",
+          "output": "function 5 5\n"
+        },
+        {
+          "input": "arrow 4\n",
+          "output": "ReferenceError ReferenceError 5\n"
+        },
+        {
+          "input": "decl -1\n",
+          "output": "function 0 0\n"
+        }
+      ]
+    }
+  ]
+}

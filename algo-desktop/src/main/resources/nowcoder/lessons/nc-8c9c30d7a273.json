@@ -1,0 +1,200 @@
+{
+  "prompt": "为什么两个值相等的 Integer 用双等号比较可能得到不同结果？如果一边换成 int 呢？输入一个在 int 范围内的整数，观察对象身份、数值和空引用。",
+  "idea": "两个操作数都是引用类型时，== 判断是否指向同一对象。Integer.equals 比较同类对象的整数值。若与基本类型 int 做数值比较，另一个操作数会被拆箱。",
+  "proof": "常量 100 属于 Java 规定的小整数装箱共享范围。更大值可能被缓存，不能靠大数的 == 结果推断 JVM 配置。本例显式构造一个新对象，使“不同对象、同一数值”在各个环境都可复现。",
+  "complexity": "业务代码一般用自动装箱或 valueOf，只有这里为了演示才使用已被标记将移除的构造器。允许为空时可用 Objects.equals。",
+  "boundary": "对 null 拆箱会抛出 NullPointerException。不要把 Integer 与 Long 的 equals 当作跨类型数值比较。两边先选择合适的相同数值类型。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Integer.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        int x = new Scanner(System.in).nextInt();\n        Integer a = 100, b = 100;\n        System.out.println(a == b);\n        Integer left = Integer.valueOf(x);\n        @SuppressWarnings(\"removal\")\n        Integer fresh = new Integer(x);\n        System.out.println(left == fresh);\n        System.out.println(left.equals(fresh));\n        System.out.println(fresh == x);\n        Integer absent = null;\n        System.out.println(Objects.equals(absent, left));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "给常量 100 装箱",
+          "text": "a 和 b 来自相同的小整数常量，引用会共享。",
+          "picture": {
+            "caption": "给常量 100 装箱",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "b",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "比较对象身份",
+          "text": "两边都为 Integer，比较是否同一对象，得到 true。",
+          "picture": {
+            "caption": "比较对象身份",
+            "cards": [
+              {
+                "value": "同一个",
+                "detail": "对象",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "输出",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "强制建立新对象",
+          "text": "输入 1000。即使运行环境缓存了 1000，显式 new 也产生另一个对象。",
+          "picture": {
+            "caption": "强制建立新对象",
+            "cards": [
+              {
+                "value": "L",
+                "detail": "值 1000",
+                "active": false
+              },
+              {
+                "value": "F",
+                "detail": "值 1000",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "对象不同",
+          "text": "left 和 fresh 引用不同，所以结果为 false。",
+          "picture": {
+            "caption": "对象不同",
+            "cards": [
+              {
+                "value": "L",
+                "detail": "左引用",
+                "active": false
+              },
+              {
+                "value": "F",
+                "detail": "右引用",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "身份比较",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "比较整数值",
+          "text": "两个 Integer 都表示 1000，equals 返回 true。",
+          "picture": {
+            "caption": "比较整数值",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "左值",
+                "active": false
+              },
+              {
+                "value": "1000",
+                "detail": "右值",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "数值比较",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "触发拆箱",
+          "text": "右侧 x 是 int，左侧对象会拆成 int，再比较两个整数。",
+          "picture": {
+            "caption": "触发拆箱",
+            "cards": [
+              {
+                "value": "int",
+                "detail": "1000",
+                "active": true
+              },
+              {
+                "value": "int",
+                "detail": "1000",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "相等",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "保留空值语义",
+          "text": "Objects.equals 处理空引用不会拆箱。只有一边为空，得到 false。",
+          "picture": {
+            "caption": "保留空值语义",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "左侧",
+                "active": false
+              },
+              {
+                "value": "1000",
+                "detail": "右侧",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "返回",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1000\n",
+          "output": "true\nfalse\ntrue\ntrue\nfalse\n"
+        },
+        {
+          "input": "100\n",
+          "output": "true\nfalse\ntrue\ntrue\nfalse\n"
+        },
+        {
+          "input": "-128\n",
+          "output": "true\nfalse\ntrue\ntrue\nfalse\n"
+        },
+        {
+          "input": "0\n",
+          "output": "true\nfalse\ntrue\ntrue\nfalse\n"
+        },
+        {
+          "input": "2147483647\n",
+          "output": "true\nfalse\ntrue\ntrue\nfalse\n"
+        }
+      ]
+    }
+  ]
+}

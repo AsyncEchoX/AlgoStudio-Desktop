@@ -33,8 +33,9 @@ final class SqlPractice {
     private final CheckBox wrap=id(new CheckBox("换行"),"sql-wrap");
     private final VBox tables=new VBox(9);
     private final Label intro=para("","small","dim");
+    private final Label prompt=id(para("","prose"),"sql-question");
     private SplitPane columns;
-    private InterviewLesson lesson;
+    private SqlExercise lesson;
     private SqlJudge.Run active;
     private SqlJudge.Verdict last;
     private String submitted="";
@@ -74,7 +75,7 @@ final class SqlPractice {
         var opts=row(5,additional,spacer(),counts);
         additional.setOnAction(e->refreshTables());
         hint(additional,"只显示样例 B 相比 A 追加的输入行。判题始终使用两组完整数据。");
-        var body=style(new VBox(8,picks,opts,tables,intro),"sql-guide");
+        var body=style(new VBox(8,prompt,picks,opts,tables,intro),"sql-guide");
         body.setMinWidth(0);guide.setContent(body);guide.setFocusTraversable(false);
         guide.getStyleClass().add("sql-view");
         run.setGraphic(glyph("play"));hint(run,"运行自己的 SQL，在样例 A 和 B 上判题  Ctrl+Enter");
@@ -89,10 +90,15 @@ final class SqlPractice {
         editor.setLight(app.light);editor.setFontSize(app.fontSize);editor.setReduced(app.reduced);
     }
     void mount(SplitPane pair,InterviewLesson item,int selected){
+        mount(pair,SqlExercise.from(item),selected);
+    }
+    void mount(SplitPane pair,SqlExercise item,int selected){
         columns=pair;
-        if(lesson!=item){
+        if(lesson==null || !lesson.id().equals(item.id())){
             cancel();lesson=item;last=null;demo=false;submitted="";output.clear();
         }
+        prompt.setText(lesson.prompt());
+        show(prompt,!lesson.prompt().isBlank());
         String text=app.store.get("interview-draft",lesson.id());
         loading=true;
         try{editor.openSqlDraft(text);}
@@ -118,13 +124,14 @@ final class SqlPractice {
     private void showInput(int which){
         sample=which;
         for(int k=0;k<2;k++)cases[k].pseudoClassStateChanged(ON,k==sample);
-        show(additional,sample==1);
+        show(additional,sample==1 && lesson.appendOnly());
         refreshTables();guide.setVvalue(0);
     }
     private void refreshTables(){
         tables.getChildren().clear();
-        var names=SqlJudge.task(lesson.id()).tables();
-        boolean additions=sample==1&&additional.isSelected();
+        var names=lesson.task().tables();
+        boolean extended=sample==1&&lesson.appendOnly();
+        boolean additions=extended&&additional.isSelected();
         counts.setText(names.size()+" 张表 · 点击字段插入");
         for(int i=0;i<names.size();i++){
             String name=names.get(i);
@@ -135,9 +142,10 @@ final class SqlPractice {
             var insert=id(btn(name,()->editor.insertIdentifier(name),"sql-name"),"sql-insert-"+name);
             insert.setMnemonicParsing(false);
             hint(insert,"在光标处插入表名 "+name);
-            var meta=label(shown.rows().size()+" 行"+(sample==1&&!additions?"  ·  新增 "+added+" 行":""),"small","dim");
+            String change=sample==0||additions?"":extended?"  ·  新增 "+added+" 行":"  ·  独立样例";
+            var meta=label(shown.rows().size()+" 行"+change,"small","dim");
             var fields=new FlowPane(5,5);fields.setMinWidth(0);fields.setPrefWrapLength(178);
-            var ddl=SqlJudge.input(name).ddl().lines().map(String::strip).toList();
+            var ddl=lesson.inputs().get(name).ddl().lines().map(String::strip).toList();
             for(String field:data.columns()){
                 var chip=id(btn(field,()->editor.insertIdentifier(field),"sql-field"),"sql-field-"+name+"-"+field);
                 chip.setMnemonicParsing(false);
@@ -149,7 +157,7 @@ final class SqlPractice {
             var block=style(new VBox(6,row(6,insert,spacer(),meta),fields,showRows),"interview-block","sql-source");
             block.setMinWidth(0);tables.getChildren().add(block);
         }
-        var expected=lesson.steps().getLast().grid(sample);
+        var expected=lesson.expected().get(sample);
         tables.getChildren().add(section("预期结果 · "+expected.rows().size()+" 行",expected));
         intro.setText("写一条 SELECT 或 WITH 查询。Ctrl+Enter 同时验证 A、B 两组完整数据。列别名可不同，列顺序和行顺序要与题目一致。数值误差须小于 0.000001。文本和 NULL 分开判断。"+
                 "\n\n本机使用 SQLite，部分 MySQL 函数、除法和排序规则可能不同。两组通过仅说明样例符合预期。");
@@ -171,7 +179,8 @@ final class SqlPractice {
             if(full)collapse();
             banner("请先在右侧写入 SQL。","gold");editor.focusCode();return;
         }
-        var id=lesson.id();
+        var exercise=lesson;
+        var id=exercise.id();
         var job=new SqlJudge.Run();active=job;
         run.setText("停止");run.setGraphic(glyph("stop"));run.getStyleClass().add("stopping");
         hint(run,"停止当前查询");reference.setDisable(true);
@@ -179,7 +188,7 @@ final class SqlPractice {
         banner((trial?"试跑参考":"判题中")+"  ·  正在运行两组样例…","blue");
         app.workers.submit(()->{
             try{
-                var result=job.execute(id,sql);
+                var result=job.execute(exercise.task(),exercise.inputs(),sql);
                 Platform.runLater(()->{
                     if(active!=job||!mounted()||!lesson.id().equals(id))return;
                     idle();last=result;demo=trial;submitted=sql;
@@ -241,7 +250,12 @@ final class SqlPractice {
     private void display(){
         if(last==null)return;
         if(split.getHeight()<352){expandOnly();return;}
-        if(split.getItems().size()!=2)split.getItems().setAll(columns,output);else rememberRatio();
+        if(split.getItems().size()!=2){
+            split.getItems().setAll(columns,output);
+            // Initialize the new divider against both panes before restoring its saved ratio.
+            split.applyCss();
+            split.layout();
+        }else rememberRatio();
         full=false;output.enlarged(false);
         split.setDividerPositions(ratio);updateStatus();
     }

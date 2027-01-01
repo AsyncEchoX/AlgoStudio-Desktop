@@ -1,0 +1,179 @@
+{
+  "prompt": "面试中常见的偏向锁、轻量级锁和重量级锁是什么关系？迁移到 JDK 21 后，能否根据线程重入次数判断当前对象的锁形态？",
+  "idea": "偏向锁是旧版 HotSpot 针对同一线程反复加锁的优化，JDK 15 起默认禁用。以 OpenJDK 21 HotSpot 的默认配置为例，常用栈锁快速路径处理无竞争场景，竞争或 Object.wait 等情况可能需要膨胀为 ObjectMonitor。不同版本和参数下实现可变。",
+  "proof": "Java 规范保证的是互斥、可重入以及等待时释放和返回前重新取得监视器。示例让同一线程持锁两层，再限时等待。它能观测到返回时仍持锁，以及逐层退出后的状态，不能从这些布尔值读出对象头编码。",
+  "complexity": "许多无竞争同步操作可以走较短的路径。发生明显争用时，监视器承担阻塞与唤醒等协调。分析成本要先说明虚拟机版本和实际竞争场景，再结合运行时诊断或性能数据。",
+  "boundary": "不要把旧版示意图当作每个对象必经的固定路线。重入并不等于竞争。HotSpot 也有空闲监视器回收机制。这里的一毫秒用于让等待自行结束，不用于计时或判定锁形态。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/migrate/removed-tools-and-components.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "public class Main {\n    public static void main(String[] args) throws Exception {\n        Object lock = new Object();\n        System.out.println(Thread.holdsLock(lock));\n        synchronized (lock) {\n            System.out.println(Thread.holdsLock(lock));\n            synchronized (lock) {\n                lock.wait(1L);\n                System.out.println(Thread.holdsLock(lock));\n            }\n            System.out.println(Thread.holdsLock(lock));\n        }\n        System.out.println(Thread.holdsLock(lock));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 3,
+          "title": "创建监视器对象",
+          "text": "本例只使用标准 Java 接口，不读取虚拟机的私有对象头字段。",
+          "picture": {
+            "caption": "观察对象",
+            "cards": [
+              {
+                "value": "lock",
+                "detail": "唯一监视器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 4,
+          "title": "记录未进入时的状态",
+          "text": "当前线程未持有 lock，输出 false。这个结果只说明持有关系。",
+          "picture": {
+            "caption": "第一次持锁检查",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "进入无竞争的同步块",
+          "text": "示例中没有其他线程争抢这个对象。具体快速路径由虚拟机决定。",
+          "picture": {
+            "caption": "外层已进入",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "进入层数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "验证已经持有",
+          "text": "主线程读取到 true。检查函数没有告诉我们虚拟机使用了哪种表示。",
+          "picture": {
+            "caption": "持有语义可观察",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "持有",
+                "active": true
+              },
+              {
+                "value": "未知",
+                "detail": "内部形态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "同一线程再次进入",
+          "text": "这是同一持有者重入。进入两层并不代表有两个线程在竞争。",
+          "picture": {
+            "caption": "重入与争用分开看",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "进入层数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "持有线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "调用限时等待",
+          "text": "wait 等待时释放该对象的全部重入层次。HotSpot 可以借助膨胀监视器管理等待者。",
+          "picture": {
+            "caption": "等待期间",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "暂时持有层数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "返回前恢复持锁状态",
+          "text": "wait 正常返回前重新取得原有层数，当前线程再次检查得到 true。",
+          "picture": {
+            "caption": "返回后恢复",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "持有",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "恢复层数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "退出内层",
+          "text": "外层的同步范围仍在，检查继续返回 true。",
+          "picture": {
+            "caption": "保留外层持有",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "剩余层数",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "持有",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "完全退出",
+          "text": "最后打印 false，只证明当前线程不再持有该监视器。无法据此断言内部形态何时发生变化。",
+          "picture": {
+            "caption": "最后一次持锁检查",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "false\ntrue\ntrue\ntrue\nfalse\n"
+        }
+      ]
+    }
+  ]
+}

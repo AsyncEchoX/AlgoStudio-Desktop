@@ -1,0 +1,348 @@
+{
+  "prompt": "传入若干请求和并发上限 k。按输入次序派发，未完成的任务数不能超过 k，有空位时立即补充，不必等整批结束。按请求原顺序返回每项结果。示例输入 k（1 至 32）后跟一些整数作为本地请求参数，非负数返回其平方，负数模拟失败，记为 ERR。不会访问网络。",
+  "idea": "Java 用固定大小的线程池和完成队列。先只放入 k 个，再取出任意一个已完成任务的结果，立即从待办序列补入下一项。把原下标连同返回值交回，真正写结果的只有调度线程。JavaScript 里可用 Promise 加固定数量的异步工作循环；Promise.all 本身不限制已经发起的请求。Go 可以让固定数量的工作协程从通道取任务。",
+  "proof": "设 next 为已派发数，done 为已回收数。只在 next − done 小于 k 时派发，且每次递增 next，不会重复提交。即使任务失败也交回一个带原下标的结果，回收后总能继续补位。处理完 n 个结果即覆盖所有下标，完成顺序不影响输出。",
+  "complexity": "n 个任务共提交和回收各 n 次，调度开销均摊 O(n)。输入与结果占 O(n)，额外在途记录与工作线程 O(min(n,k))。耗时还取决于任务本身，不能仅用任务数除以并发度估计。",
+  "boundary": "将同步本地调用替换成远程请求时要设置连接与读取超时，区分可重试错误。若底层方法只启动异步请求就返回，必须等真实完成信号再归还名额。调度线程被中断时停止调度并关闭线程池，已发起操作能否取消取决于任务本身。动画展示一种可能的完成次序，实际运行可不同。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ExecutorCompletionService.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    record Result(int index, String value) {}\n    static String[] run(List<Callable<String>> jobs, int limit) throws Exception {\n        if (limit < 1) throw new IllegalArgumentException();\n        int n = jobs.size(), next = 0;\n        String[] values = new String[n];\n        if (n == 0) return values;\n        Iterator<Callable<String>> todo = jobs.iterator();\n        try (var workers = Executors.newFixedThreadPool(Math.min(limit, n))) {\n            var ready = new ExecutorCompletionService<Result>(workers);\n            for (int done = 0; done < n; done++) {\n                while (next < n && next - done < limit) {\n                    int index = next++;\n                    Callable<String> job = todo.next();\n                    ready.submit(() -> {\n                        try {\n                            return new Result(index, job.call());\n                        } catch (InterruptedException e) {\n                            Thread.currentThread().interrupt();\n                            throw e;\n                        } catch (Exception failure) {\n                            return new Result(index, \"ERR\");\n                        }\n                    });\n                }\n                Result answer = ready.take().get();\n                values[answer.index()] = answer.value();\n            }\n        }\n        return values;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int k = in.nextInt();\n        if (k < 1 || k > 32) { System.out.println(\"INVALID\"); return; }\n        var jobs = new ArrayList<Callable<String>>();\n        while (in.hasNextInt()) {\n            long x = in.nextInt();\n            jobs.add(() -> {\n                if (x < 0) throw new IllegalArgumentException(\"bad input\");\n                return Long.toString(x * x);\n            });\n        }\n        System.out.println(Arrays.toString(run(jobs, k)));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 38,
+          "title": "并发上限设为 2",
+          "text": "输入 2 5 -1 4 3。四个任务的下标依次是 0、1、2、3。",
+          "picture": {
+            "caption": "并发上限设为 2",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "并发上限",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "任务总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "先创建任务",
+          "text": "创建 Callable 不会立即执行。四个参数各自绑定到一个任务。",
+          "picture": {
+            "caption": "先创建任务",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "下标 0",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "下标 1",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "下标 2",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "下标 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "建立完成队列",
+          "text": "主线程负责派发与回收。哪个任务先完成，哪个就先进入完成队列。",
+          "picture": {
+            "caption": "建立完成队列",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已派发",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已回收",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "填满两个位置",
+          "text": "先提交 0、1。此时 next − done 为 2，暂时不能提交任务 2。",
+          "picture": {
+            "caption": "填满两个位置",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "在途",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "在途",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "第二个任务先失败",
+          "text": "假设下标 1 先运行。输入 −1 触发异常。",
+          "picture": {
+            "caption": "第二个任务先失败",
+            "cards": [
+              {
+                "value": "−1",
+                "detail": "失败参数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "另一个在途",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "失败也归还位置",
+          "text": "捕获业务异常，生成带下标的 ERR，避免错误吞掉一个名额。",
+          "picture": {
+            "caption": "失败也归还位置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原下标",
+                "active": true
+              },
+              {
+                "value": "ERR",
+                "detail": "错误结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "领取先完成的结果",
+          "text": "take 等待任意一个结果，当前取到下标 1，不需要先等下标 0。",
+          "picture": {
+            "caption": "领取先完成的结果",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "尚未完成",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "已回收",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "写回原位置",
+          "text": "ERR 写在第 2 个槽中。for 循环随后把已回收数加至 1。",
+          "picture": {
+            "caption": "写回原位置",
+            "cards": [
+              {
+                "value": "·",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "ERR",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "·",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "·",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "马上补位",
+          "text": "next 是 2，done 是 1，只剩一项未回收。把下标 2 送入池中。",
+          "picture": {
+            "caption": "马上补位",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "在途",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新任务",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "完成首项",
+          "text": "假设任务 0 返回 25，写回后继续提交最后一个任务 3。",
+          "picture": {
+            "caption": "完成首项",
+            "cards": [
+              {
+                "value": "25",
+                "detail": "下标 0",
+                "active": true
+              },
+              {
+                "value": "ERR",
+                "detail": "下标 1",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "参数 2",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "参数 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "收齐剩余任务",
+          "text": "任务 2 和 3 分别得到 16 和 9。每个下标恰好被写一次。",
+          "picture": {
+            "caption": "收齐剩余任务",
+            "cards": [
+              {
+                "value": "25",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "ERR",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "保持输入顺序",
+          "text": "打印 [25, ERR, 16, 9]。如果直接按完成次序追加，ERR 可能会跑到第一位。",
+          "picture": {
+            "caption": "保持输入顺序",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "任务数",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "已回收",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "在途",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 5 -1 4 3\n",
+          "output": "[25, ERR, 16, 9]\n"
+        },
+        {
+          "input": "1 -1 -10 8\n",
+          "output": "[ERR, ERR, 64]\n"
+        },
+        {
+          "input": "32\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "0 3\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "5 0\n",
+          "output": "[0]\n"
+        },
+        {
+          "input": "2 2147483647 1\n",
+          "output": "[4611686014132420609, 1]\n"
+        },
+        {
+          "input": "4 2 2 2 2 2\n",
+          "output": "[4, 4, 4, 4, 4]\n"
+        }
+      ]
+    }
+  ]
+}

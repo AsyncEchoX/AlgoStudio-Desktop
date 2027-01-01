@@ -1,0 +1,261 @@
+{
+  "prompt": "用户第一次下单成功但没有收到响应，于是原样重试，又换一个请求号提交一次。普通商品允许再次购买，限购活动要求同一用户只能成功一次。怎样既不多扣库存，又不误伤真正的复购？",
+  "idea": "先区分一次提交意图和活动资格。客户端对同一意图复用请求号，服务端按用户与请求号检查原订单。同号同参数返回原订单，同号异参报告冲突。若活动还要求一人一单，再按活动与用户建立独立唯一约束，不能指望请求号限制换号购买。",
+  "proof": "请求去重、资格占用、条件扣库存和创建订单应在同一原子操作内完成。数据库可以用唯一索引、带库存下界的条件更新和事务来落实。并发唯一键冲突时要正确结束失败事务，确认原请求结果后再响应。库存不足时回滚本轮未完成的写入。",
+  "complexity": "先检查已成功的请求再判断剩余库存，否则最后一件商品卖完后，原请求的重试反而会得到错误的缺货结果。前端禁用按钮只能减少重复点击。异步下单还要使消费端沿用原请求标识，区分已受理和订单已创建。",
+  "boundary": "Java 以单件商品、单场活动和同步方法模拟关键顺序。输入是否限购和初始库存 0 到 4。只保存已成功的订单。普通购买可换号再买，限购在本例中不会因退款重新开放。单进程同步不能代替跨实例的数据库唯一约束。",
+  "form": "解答要点",
+  "reference": "https://dev.mysql.com/doc/refman/8.4/en/constraint-primary-key.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Request(String user, int token) {}\n    record Order(String id, int units) {}\n    static final class Shop {\n        final boolean limited;\n        final Map<Request, Order> orders = new HashMap<>();\n        final Set<String> winners = new HashSet<>();\n        int stock;\n\n        Shop(boolean limited, int stock) {\n            this.limited = limited;\n            this.stock = stock;\n        }\n        synchronized String buy(String user, int token, int units) {\n            if (units <= 0) throw new IllegalArgumentException();\n            var key = new Request(user, token);\n            Order old = orders.get(key);\n            if (old != null) return old.units() == units ? old.id() : \"CONFLICT\";\n            if (limited && winners.contains(user)) return \"LIMIT\";\n            if (stock < units) return \"SOLD\";\n            String id = \"O\" + (orders.size() + 1);\n            stock -= units;\n            if (limited) winners.add(user);\n            orders.put(key, new Order(id, units));\n            return id;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        boolean limited = in.nextBoolean();\n        int stock = in.nextInt();\n        if (stock < 0 || stock > 4) throw new IllegalArgumentException();\n        var shop = new Shop(limited, stock);\n        System.out.println(shop.buy(\"A\", 1, 1));\n        System.out.println(shop.buy(\"A\", 1, 1));\n        System.out.println(shop.buy(\"A\", 1, 2));\n        System.out.println(shop.buy(\"A\", 2, 1));\n        System.out.println(shop.buy(\"B\", 1, 1));\n        System.out.println(shop.orders.size() + \" \" + shop.stock);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 34,
+          "title": "开启活动限购",
+          "text": "输入 true 2，库存两件，每位用户只能成功下一个订单。",
+          "picture": {
+            "caption": "活动约束",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "库存",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "每人限单",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "区分两类记账",
+          "text": "一张表按用户和请求号查订单，另一份集合记录哪些人已占到本场资格。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "订单",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "资格",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "A 使用请求号一",
+          "text": "第一次下单一件，之前既没有同号订单，也没有被占用的资格。",
+          "picture": {
+            "caption": "新请求",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "用户",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "请求号",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "记下订单和扣减",
+          "text": "生成 O1，扣掉一件，记录 A 已经参与。三个动作由同一个同步方法保护。",
+          "picture": {
+            "caption": "首次成功",
+            "cards": [
+              {
+                "value": "O1",
+                "detail": "订单",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "原样重试",
+          "text": "A 再次提交请求号一、数量一。此时应先找原订单。",
+          "picture": {
+            "caption": "再次点击",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "用户",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "原请求号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "直接复用返回值",
+          "text": "原参数匹配，返回相同的 O1，不检查限购也不重复扣库存。",
+          "picture": {
+            "caption": "请求去重",
+            "cards": [
+              {
+                "value": "O1",
+                "detail": "原结果",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "库存未变",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "同号改变数量",
+          "text": "A 改为请求两件，原请求只要一件，返回 CONFLICT。",
+          "picture": {
+            "caption": "内容冲突",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原数量",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "本次数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "换号后检查资格",
+          "text": "A 换成请求号二，绕过了请求号去重，但没有绕过活动限购。",
+          "picture": {
+            "caption": "新意图",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "新请求号",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "已参加",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "阻止重复占用活动名额",
+          "text": "A 已经有订单，返回 LIMIT，仍保留一件库存。",
+          "picture": {
+            "caption": "活动约束生效",
+            "cards": [
+              {
+                "value": "LIMIT",
+                "detail": "本轮",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "库存",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "另一名用户可以用相同编号",
+          "text": "用户 B 的请求号一与 A 的请求不冲突，成功创建 O2。",
+          "picture": {
+            "caption": "第二个订单",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "用户",
+                "active": true
+              },
+              {
+                "value": "O2",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "核对最终订单与库存",
+          "text": "输出 2 0。改为 false 2 时 A 的第二个请求号可成功，B 则因无库存失败。",
+          "picture": {
+            "caption": "活动结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "订单",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true 2\n",
+          "output": "O1\nO1\nCONFLICT\nLIMIT\nO2\n2 0\n"
+        },
+        {
+          "input": "false 2\n",
+          "output": "O1\nO1\nCONFLICT\nO2\nSOLD\n2 0\n"
+        },
+        {
+          "input": "false 1\n",
+          "output": "O1\nO1\nCONFLICT\nSOLD\nSOLD\n1 0\n"
+        },
+        {
+          "input": "true 0\n",
+          "output": "SOLD\nSOLD\nSOLD\nSOLD\nSOLD\n0 0\n"
+        }
+      ]
+    }
+  ]
+}

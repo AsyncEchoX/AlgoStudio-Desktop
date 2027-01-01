@@ -1,0 +1,190 @@
+{
+  "prompt": "假设 C++ 的 unique_ptr 使用自定义删除器归还编号为 A 的资源。依次输入 get、reset、release、adopt 或 move。get 借用指针，reset 换上新资源，release 把旧指针交给调用者，adopt 交回暂存的资源，move 将当前所有权交给临时接收者并让它立即退出。输出借用、交接和归还记录。",
+  "idea": "智能指针把清理责任绑定到对象生存期，让提前返回等路径也有明确的清理人。优先考虑独占所有权，常规堆对象可用 make_unique 创建，多方确实要共同延长寿命时才考虑 shared_ptr，只需观察共享对象时用 weak_ptr。",
+  "proof": "get 不改变持有者，借到的指针可能在持有者释放后失效。reset 先接管新指针，再调用删除器处理旧指针。release 返回原指针并清空当前持有，调用者必须另外安排接管或释放。能直接移动独占指针时通常应优先移动，避免出现没人自动清理的间隙。",
+  "complexity": "观察输出中的 free。一次资源交接应当只出现一次对应的清理。选择删除器时要与资源的获取方式匹配，不能把借来的地址交给另一个独立所有者。这里每个操作 O(1)，不计算资源本身的清理代价。",
+  "boundary": "Java 用 try-with-resources 模拟确定性清理，用字符串标记资源。move 分两步模拟一次所有权转交，真实 C++ 可直接移动构造。结束时若有未接管的资源，就报告 pending，不会真的泄漏本机资源。假设 get、move、release 操作时非空，release 时暂无暂存项，adopt 时有暂存项，reset 每次都取得全新编号。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/unique.ptr",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Owner implements AutoCloseable {\n        String value;\n        Owner(String value) { this.value = value; }\n        String release() {\n            String old = value;\n            value = null;\n            return old;\n        }\n        void reset(String next) {\n            String old = value;\n            value = next;\n            if (old != null) System.out.println(\"free \" + old);\n        }\n        public void close() { reset(null); }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int fresh = 0;\n        String raw = null;\n        try (var owner = new Owner(\"A\")) {\n            while (in.hasNext()) {\n                switch (in.next()) {\n                    case \"get\" -> System.out.println(\"borrow \" + owner.value);\n                    case \"reset\" -> owner.reset(\"R\" + ++fresh);\n                    case \"release\" -> {\n                        raw = owner.release();\n                        System.out.println(\"take \" + raw);\n                    }\n                    case \"adopt\" -> {\n                        owner.reset(raw);\n                        raw = null;\n                    }\n                    case \"move\" -> {\n                        try (var next = new Owner(owner.release())) {\n                            System.out.println(\"move \" + next.value);\n                        }\n                    }\n                }\n            }\n        }\n        if (raw != null) System.out.println(\"pending \" + raw);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "建立所有者",
+          "text": "第一个独占指针持有 A，暂存位置为空。",
+          "picture": {
+            "caption": "建立所有者",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "暂存",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "只借用",
+          "text": "打印 borrow A，清理责任仍归原所有者。",
+          "picture": {
+            "caption": "只借用",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "换上新资源",
+          "text": "reset 创建 R1 的标记，并把旧资源 A 交给删除器。",
+          "picture": {
+            "caption": "换上新资源",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "R1",
+                "active": true
+              },
+              {
+                "value": "归还",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "取出原指针",
+          "text": "打印 take R1。当前指针变空，没有打印 free R1。",
+          "picture": {
+            "caption": "取出原指针",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "暂存",
+                "detail": "R1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "重新接管",
+          "text": "R1 回到唯一所有者手中，暂存位置随即清空。",
+          "picture": {
+            "caption": "重新接管",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "R1",
+                "active": true
+              },
+              {
+                "value": "暂存",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "把责任交给接收者",
+          "text": "临时接收者持有 R1，打印 move R1。",
+          "picture": {
+            "caption": "把责任交给接收者",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "接收",
+                "detail": "R1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "接收者退出",
+          "text": "作用域结束时归还 R1，空的原所有者不会重复归还。",
+          "picture": {
+            "caption": "接收者退出",
+            "cards": [
+              {
+                "value": "归还",
+                "detail": "R1",
+                "active": true
+              },
+              {
+                "value": "当前",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "检查交接",
+          "text": "暂存位置为空，整个过程只处理过 A 和 R1 两份资源。",
+          "picture": {
+            "caption": "检查交接",
+            "cards": [
+              {
+                "value": "未接管",
+                "detail": "无",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "get reset release adopt move\n",
+          "output": "borrow A\nfree A\ntake R1\nmove R1\nfree R1\n"
+        },
+        {
+          "input": "get\n",
+          "output": "borrow A\nfree A\n"
+        },
+        {
+          "input": "release\n",
+          "output": "take A\npending A\n"
+        },
+        {
+          "input": "release reset adopt\n",
+          "output": "take A\nfree R1\nfree A\n"
+        },
+        {
+          "input": "move reset\n",
+          "output": "move A\nfree A\nfree R1\n"
+        }
+      ]
+    }
+  ]
+}

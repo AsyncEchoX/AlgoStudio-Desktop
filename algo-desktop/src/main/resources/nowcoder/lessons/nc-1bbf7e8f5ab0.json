@@ -1,0 +1,266 @@
+{
+  "prompt": "同一个线程池反复处理不同请求。现在要让工作日志同时带请求追踪号和模块名。为什么改线程名不够？提交后调用者已经切换到下一个请求，怎样保证已提交的任务仍打印原来的追踪号？",
+  "idea": "MDC 是日志诊断上下文，具体行为由日志实现提供。常见实现将一组键值与当前线程关联。线程名更适合标识长期存在的工作角色，频繁改名既不能承载多组结构化字段，又容易在复用和嵌套任务中残留上次标识。日志格式还要配置输出相应字段。",
+  "proof": "在提交处用 getCopyOfContextMap 捕获一份独立快照，执行前保存工作线程原有上下文。用 setContextMap 安装请求快照，如果没有请求上下文则清空，防止带出旧值。清理块中恢复原图，没有原图就清空。只追加字段可能混入旧请求，只清空可能破坏外层日志。",
+  "complexity": "请求快照要限制字段和敏感信息，不能把整份用户凭据写入日志。异步回调若再次切换线程，也要处理对应边界。日志上下文只解决关联字段，跨服务追踪还需显式传播追踪信息，并按追踪系统的规则管理调用跨度。",
+  "boundary": "Java 用线程局部的字符串映射模拟 MDC 的复制与替换，不依赖日志框架。输入有无请求上下文、任务是否故意失败。工作线程名称固定，调用者在提交后才修改自己的追踪号，用闩锁保证先后。观察任务内部、恢复后的工作线程和调用者三个位置的差异。",
+  "form": "解答要点",
+  "reference": "https://www.slf4j.org/apidocs/org/slf4j/MDC.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static final ThreadLocal<Map<String, String>> local = new ThreadLocal<>();\n    static Map<String, String> capture() {\n        Map<String, String> now = local.get();\n        return now == null ? null : new HashMap<>(now);\n    }\n    static void install(Map<String, String> data) {\n        if (data == null) local.remove();\n        else local.set(new HashMap<>(data));\n    }\n    static String fields() {\n        var context = local.get();\n        return context == null ? \"- -\" : context.get(\"trace\") + \" \" + context.get(\"module\");\n    }\n    static String log() {\n        return Thread.currentThread().getName() + \" \" + fields();\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        boolean present = in.nextBoolean(), fail = in.nextBoolean();\n        if (present) install(Map.of(\"trace\", \"R7\", \"module\", \"search\"));\n        Map<String, String> snapshot = capture();\n        var gate = new CountDownLatch(1);\n        var job = new FutureTask<String>(() -> {\n            install(Map.of(\"trace\", \"outer\", \"module\", \"pool\"));\n            try {\n                if (!gate.await(4, TimeUnit.SECONDS)) throw new TimeoutException();\n                var before = capture();\n                String result;\n                try {\n                    install(snapshot);\n                    String line = log();\n                    if (fail) throw new IllegalStateException(line);\n                    result = \"OK \" + line;\n                } catch (IllegalStateException ex) {\n                    result = \"FAIL \" + ex.getMessage();\n                } finally {\n                    install(before);\n                }\n                return result + \"\\n\" + log();\n            } finally {\n                local.remove();\n            }\n        });\n        Thread.ofVirtual().name(\"worker\").start(job);\n        try {\n            install(Map.of(\"trace\", \"R8\", \"module\", \"next\"));\n            gate.countDown();\n            System.out.println(job.get(5, TimeUnit.SECONDS));\n            System.out.println(fields());\n        } finally {\n            gate.countDown();\n            local.remove();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "安排带追踪号的失败任务",
+          "text": "输入 true true，请求带完整上下文，业务执行后会抛出异常。",
+          "picture": {
+            "caption": "演示条件",
+            "cards": [
+              {
+                "value": "有",
+                "detail": "请求快照",
+                "active": true
+              },
+              {
+                "value": "是",
+                "detail": "故意失败",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "设置请求日志字段",
+          "text": "当前请求追踪号为 R7，所属模块是 search。两个字段分开存储。",
+          "picture": {
+            "caption": "提交前",
+            "cards": [
+              {
+                "value": "R7",
+                "detail": "追踪号",
+                "active": true
+              },
+              {
+                "value": "search",
+                "detail": "模块",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "固定提交时的字段",
+          "text": "保存一份独立副本，即使调用者后来切换请求，工作任务也能拿到原来的 R7。",
+          "picture": {
+            "caption": "上下文快照",
+            "cards": [
+              {
+                "value": "R7",
+                "detail": "已捕获",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "保留工作线程的外层上下文",
+          "text": "工作端先设置一组原有字段，然后等待调用者允许继续。工作线程的名字一直是 worker。",
+          "picture": {
+            "caption": "工作端已有字段",
+            "cards": [
+              {
+                "value": "outer",
+                "detail": "追踪号",
+                "active": false
+              },
+              {
+                "value": "pool",
+                "detail": "模块",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "调用者已经处理另一请求",
+          "text": "主线程把自己的上下文换成 R8 和 next，然后放行任务。工作端设置原值与这次修改互不依赖。",
+          "picture": {
+            "caption": "当前调用者",
+            "cards": [
+              {
+                "value": "R8",
+                "detail": "追踪号",
+                "active": true
+              },
+              {
+                "value": "next",
+                "detail": "模块",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "备份工作端的原值",
+          "text": "保存 outer 和 pool，任务结束后还要回到这个外层作用域。",
+          "picture": {
+            "caption": "恢复依据",
+            "cards": [
+              {
+                "value": "outer",
+                "detail": "原追踪号",
+                "active": true
+              },
+              {
+                "value": "pool",
+                "detail": "原模块",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "整体替换为提交快照",
+          "text": "当前工作线程使用 R7 和 search，没有混入外层字段。如果提交处无上下文，这里会清空绑定。",
+          "picture": {
+            "caption": "业务作用域",
+            "cards": [
+              {
+                "value": "R7",
+                "detail": "追踪号",
+                "active": true
+              },
+              {
+                "value": "search",
+                "detail": "模块",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "生成失败时的日志",
+          "text": "生成 worker R7 search，并把这条诊断信息放进模拟异常。",
+          "picture": {
+            "caption": "失败位置",
+            "cards": [
+              {
+                "value": "worker",
+                "detail": "线程名",
+                "active": false
+              },
+              {
+                "value": "R7",
+                "detail": "本次请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "记录本次任务失败",
+          "text": "捕获示例业务异常，结果以 FAIL 开头。失败分支仍然需要走清理逻辑。",
+          "picture": {
+            "caption": "本轮结果",
+            "cards": [
+              {
+                "value": "FAIL",
+                "detail": "异常已观察",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "恢复原日志上下文",
+          "text": "清理块重新安装 outer 和 pool，不让下一段日志冒用 R7。",
+          "picture": {
+            "caption": "工作端恢复",
+            "cards": [
+              {
+                "value": "outer",
+                "detail": "追踪号",
+                "active": true
+              },
+              {
+                "value": "pool",
+                "detail": "模块",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "再写一条工作端日志",
+          "text": "第二行 worker outer pool，线程名没变，两条日志的字段来自各自的作用域。",
+          "picture": {
+            "caption": "退出业务作用域",
+            "cards": [
+              {
+                "value": "worker",
+                "detail": "线程",
+                "active": false
+              },
+              {
+                "value": "outer",
+                "detail": "追踪号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "对比主线程",
+          "text": "末行 R8 next。若输入 false true，第一行是 FAIL worker - -，说明缺失请求字段时也没有沿用外层追踪号。",
+          "picture": {
+            "caption": "调用者结果",
+            "cards": [
+              {
+                "value": "R8",
+                "detail": "自己的追踪号",
+                "active": true
+              },
+              {
+                "value": "next",
+                "detail": "模块",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true true\n",
+          "output": "FAIL worker R7 search\nworker outer pool\nR8 next\n"
+        },
+        {
+          "input": "false true\n",
+          "output": "FAIL worker - -\nworker outer pool\nR8 next\n"
+        },
+        {
+          "input": "true false\n",
+          "output": "OK worker R7 search\nworker outer pool\nR8 next\n"
+        },
+        {
+          "input": "false false\n",
+          "output": "OK worker - -\nworker outer pool\nR8 next\n"
+        }
+      ]
+    }
+  ]
+}

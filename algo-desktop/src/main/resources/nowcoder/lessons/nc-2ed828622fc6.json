@@ -1,0 +1,323 @@
+{
+  "prompt": "接口压到每秒两千次后，加并发也不再提高成功吞吐量。怎样判断是发压端、应用框架、连接池还是缓存拖慢了系统？用一组分档压测记录标出平台期，并给出需要继续查证的方向。",
+  "idea": "先统一一次成功的定义。每秒请求数 QPS 与每秒成功业务事务数 TPS 可能不同，一次业务事务可能包含多个请求。固定请求比例、数据规模和缓存状态，预热后分档增加负载，记录每档实际发出、成功完成、错误率、响应时延分位数和资源利用率。发压端先看 CPU、网络、连接和实际到达速率。发压机本身饱和或客户端等待响应造成发出不足时，不能直接宣布服务容量见顶。",
+  "proof": "确认真实负载上升而成功吞吐增长停滞，再对齐应用热点栈和垃圾回收、工作队列、数据库连接等待与慢查询、缓存命令延迟及网络。多个信号同时异常时都要记录。若怀疑框架转换开销，固定数据、机器和下游，保留业务结果一致，只替换该转换路径。多轮复测成功吞吐、尾延迟与错误率，并确认原热点同步下降。不能单凭 CPU 高或单次 QPS 上限认定根因。",
+  "complexity": "输入档数 N 和整条请求时延 P95 预算毫秒数。每档给目标、实际发出、成功的每秒速率，随后是本档请求 P95 毫秒数、发压端 CPU 百分比、应用 CPU 百分比、数据库连接池占用百分比、缓存请求 P95 毫秒数。各数值在零至十亿间，百分比在零至一百间，目标与发出速率均为正，成功不超过发出。一次请求对应一次业务操作，按稳定窗口归组。时间 O(N)，额外空间 O(1)。",
+  "boundary": "每档输出判断和服务达标标记。发压 CPU 至少 90% 或发出不足目标的 95% 标 GEN，不能作为下一档基线。没有相邻可比档或实际增幅不到 20% 标 BASE，成功吞吐大于前一档的 105% 标 GROW。其余为平台期，依序列出应用 CPU 至少 90% 的 APP、连接池占用至少 90% 的 POOL、缓存 P95 至少 20 毫秒的 CACHE，用加号连接，无信号标 TRACE。请求 P95 不超预算且成功率至少 99% 标 OK，否则标 MISS。Java 只分析离线数据，阈值均为练习约定。",
+  "form": "解答要点",
+  "reference": "https://sre.google/sre-book/monitoring-distributed-systems/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "识别吞吐平台期并排除发压端干扰",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        long budget = in.nextLong();\n        long lastSent = 0, lastOk = 0;\n        boolean comparable = false;\n        for (int i = 0; i < n; i++) {\n            long target = in.nextLong(), sent = in.nextLong(), ok = in.nextLong();\n            long latency = in.nextLong();\n            int generator = in.nextInt(), app = in.nextInt();\n            int pool = in.nextInt(), cache = in.nextInt();\n            boolean valid = generator < 90 && sent * 100 >= target * 95;\n            boolean meets = latency <= budget && ok * 100 >= sent * 99;\n            String result;\n            if (!valid) result = \"GEN\";\n            else if (!comparable || sent * 100 < lastSent * 120) result = \"BASE\";\n            else if (ok * 100 > lastOk * 105) result = \"GROW\";\n            else {\n                StringJoiner clues = new StringJoiner(\"+\");\n                if (app >= 90) clues.add(\"APP\");\n                if (pool >= 90) clues.add(\"POOL\");\n                if (cache >= 20) clues.add(\"CACHE\");\n                result = clues.length() == 0 ? \"TRACE\" : clues.toString();\n            }\n            System.out.println(result + (meets ? \" OK\" : \" MISS\"));\n            comparable = valid;\n            lastSent = sent;\n            lastOk = ok;\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "先约定比较口径",
+          "text": "六档独立稳定窗口，服务预算为 200 毫秒，成功率至少 99%。吞吐是否遇到瓶颈与服务是否达标分开判断。",
+          "picture": {
+            "caption": "先约定比较口径",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "档数",
+                "active": true
+              },
+              {
+                "value": "200",
+                "detail": "P95预算",
+                "active": false
+              },
+              {
+                "value": "99%",
+                "detail": "成功率",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第一档只建立基线",
+          "text": "目标 1000，实际发出 1000，成功也是 1000。没有上一档可比，给出 BASE OK。",
+          "picture": {
+            "caption": "第一档只建立基线",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "实际发出",
+                "active": true
+              },
+              {
+                "value": "1000",
+                "detail": "成功",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "P95",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第二档仍然增长",
+          "text": "实际发出提高 30%，成功从 1000 增至 1299，超过约定的 5% 增幅。",
+          "picture": {
+            "caption": "第二档仍然增长",
+            "cards": [
+              {
+                "value": "GROW",
+                "detail": "增长",
+                "active": true
+              },
+              {
+                "value": "1299",
+                "detail": "成功",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "P95",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查第三档是否发得出去",
+          "text": "目标与实际均为 1600，发压 CPU 为 50%。相对 1300 增幅超过 20%，可以比较。",
+          "picture": {
+            "caption": "检查第三档是否发得出去",
+            "cards": [
+              {
+                "value": "1600",
+                "detail": "实际",
+                "active": true
+              },
+              {
+                "value": "50%",
+                "detail": "发压CPU",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "判断第三档是否达标",
+          "text": "P95 已升至 240 毫秒，1350 次成功也低于每秒发出的 99%。这档服务未达标。",
+          "picture": {
+            "caption": "判断第三档是否达标",
+            "cards": [
+              {
+                "value": "MISS",
+                "detail": "判定",
+                "active": true
+              },
+              {
+                "value": "240",
+                "detail": "P95",
+                "active": false
+              },
+              {
+                "value": "1350",
+                "detail": "成功",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "核对平台期",
+          "text": "成功吞吐从 1299 到 1350，增幅约为 3.9%。实际发出增加明显，成功增幅没有超过 5%。",
+          "picture": {
+            "caption": "核对平台期",
+            "cards": [
+              {
+                "value": "1299",
+                "detail": "上一档",
+                "active": false
+              },
+              {
+                "value": "1350",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "3.9%",
+                "detail": "增幅",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "查看连接池",
+          "text": "应用 CPU 为 70%，连接池占用为 95%。先记录 POOL，再查获取连接的等待与下游执行时间。",
+          "picture": {
+            "caption": "查看连接池",
+            "cards": [
+              {
+                "value": "95%",
+                "detail": "池占用",
+                "active": true
+              },
+              {
+                "value": "70%",
+                "detail": "应用CPU",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "保留并发出现的信号",
+          "text": "缓存 P95 为 30 毫秒，达到本题的关注阈值。应同时记录 POOL 和 CACHE，避免过早认定单一原因。",
+          "picture": {
+            "caption": "保留并发出现的信号",
+            "cards": [
+              {
+                "value": "POOL+CACHE",
+                "detail": "排查方向",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "缓存P95",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第四档先排除发压端干扰",
+          "text": "目标 2000，实际 1850，只达到 92.5%。发压 CPU 也达到 92%，输出 GEN MISS。",
+          "picture": {
+            "caption": "第四档先排除发压端干扰",
+            "cards": [
+              {
+                "value": "GEN",
+                "detail": "先查发压",
+                "active": true
+              },
+              {
+                "value": "1850",
+                "detail": "实际",
+                "active": false
+              },
+              {
+                "value": "92%",
+                "detail": "发压CPU",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "第五档重新建立基线",
+          "text": "上一档发压异常，本档不能据它判断增长。2190 次成功且 P95 正好等于 200，输出 BASE OK。",
+          "picture": {
+            "caption": "第五档重新建立基线",
+            "cards": [
+              {
+                "value": "BASE",
+                "detail": "重建基线",
+                "active": true
+              },
+              {
+                "value": "2200",
+                "detail": "实际",
+                "active": false
+              },
+              {
+                "value": "2190",
+                "detail": "成功",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "第六档发现应用热点线索",
+          "text": "实际从 2200 升到 2800，成功只从 2190 升至 2250。应用 CPU 为 95%，连接池与缓存均未达关注阈值。",
+          "picture": {
+            "caption": "第六档发现应用热点线索",
+            "cards": [
+              {
+                "value": "APP",
+                "detail": "排查方向",
+                "active": true
+              },
+              {
+                "value": "95%",
+                "detail": "应用CPU",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "给出可复核的结论",
+          "text": "第六档报告 APP MISS。下一步采集热点和排队证据，再做单因素对照复测，才能检验框架是不是瓶颈。",
+          "picture": {
+            "caption": "给出可复核的结论",
+            "cards": [
+              {
+                "value": "APP",
+                "detail": "需要查证",
+                "active": true
+              },
+              {
+                "value": "MISS",
+                "detail": "未达标",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 200\n1000 1000 1000 80 40 30 20 2\n1300 1300 1299 100 42 45 50 5\n1600 1600 1350 240 50 70 95 30\n2000 1850 1800 350 92 95 98 40\n2200 2200 2190 200 50 60 67 10\n2800 2800 2250 320 60 95 80 12\n",
+          "output": "BASE OK\nGROW OK\nPOOL+CACHE MISS\nGEN MISS\nBASE OK\nAPP MISS\n"
+        },
+        {
+          "input": "2 10\n100 100 100 10 89 1 2 3\n120 120 105 11 30 90 90 20\n",
+          "output": "BASE OK\nAPP+POOL+CACHE MISS\n"
+        },
+        {
+          "input": "2 200\n100 100 90 100 4 10 20 3\n200 200 90 101 4 89 89 19\n",
+          "output": "BASE MISS\nTRACE MISS\n"
+        },
+        {
+          "input": "3 10\n100 95 95 1 89 10 20 0\n100 94 94 1 89 10 20 0\n100 100 100 1 90 10 20 0\n",
+          "output": "BASE OK\nGEN OK\nGEN OK\n"
+        },
+        {
+          "input": "3 100\n100 100 99 100 40 60 60 10\n119 119 116 90 40 60 60 10\n150 150 149 95 40 60 60 10\n",
+          "output": "BASE OK\nBASE MISS\nGROW OK\n"
+        },
+        {
+          "input": "2 50\n700000000 700000000 690000000 10 50 30 40 2\n1000000000 1000000000 990000000 50 50 40 20 1\n",
+          "output": "BASE MISS\nGROW OK\n"
+        },
+        {
+          "input": "2 100\n10 10 0 1000 2 2 2 3\n12 12 0 500 2 2 2 3\n",
+          "output": "BASE MISS\nTRACE MISS\n"
+        }
+      ]
+    }
+  ]
+}

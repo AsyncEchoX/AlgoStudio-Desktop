@@ -1,0 +1,241 @@
+{
+  "prompt": "创建笔记接口返回新笔记编号。客户端提交请求后连接断开，用户可能立即重试。怎样让同一次操作只创建一份笔记，又允许其他用户或新的请求创建同名笔记？",
+  "idea": "创建前由调用方为一次业务意图生成稳定请求号，超时重试必须沿用。服务端在已认证的用户或租户和接口范围内建立唯一约束，同时保留决定业务含义的参数。同号不同参数要拒绝，不能把别人的成功结果误交给当前请求。",
+  "proof": "并发到达时通过唯一插入或条件更新选出一个执行者。短事务可把业务写入和结果记录一起提交。需要先对外展示处理中状态时，单独持久化占位，再将写入与完成标记放在同一事务。遇到处理中返回可查询状态，已完成则复用原业务编号和约定的响应。",
+  "complexity": "为处理超时的占位设计恢复流程，先查业务记录再决定是否接手，接手后拒绝旧执行者提交。保留时长应覆盖可能重试窗口。锁过期、缓存被淘汰或服务重启并不意味着可以再次扣款。外部副作用还要向下游传递同一个稳定标识。",
+  "boundary": "Java 在内存中模拟原子占位和提交，分两次观察重试结果。第一份笔记固定由 A 以 K7 创建，标题为 memo。输入重试方、请求号和不含空格的标题，按原文精确比较。NEW 表示获得独立执行资格，WAIT 表示处理中，CONFLICT 表示参数矛盾，N 开头表示已创建的笔记编号。",
+  "form": "解答要点",
+  "reference": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Key(String user, String operation, String id) {}\n    record Entry(String title, String number) {}\n    static final class Service {\n        private final Map<Key, Entry> log = new HashMap<>();\n        private int created;\n\n        synchronized String begin(Key key, String title) {\n            Entry old = log.putIfAbsent(key, new Entry(title, null));\n            if (old == null) return \"NEW\";\n            if (!old.title().equals(title)) return \"CONFLICT\";\n            return old.number() == null ? \"WAIT\" : old.number();\n        }\n        synchronized String commit(Key key) {\n            Entry entry = Objects.requireNonNull(log.get(key));\n            if (entry.number() != null) return entry.number();\n            String number = \"N\" + (++created);\n            log.put(key, new Entry(entry.title(), number));\n            return number;\n        }\n        synchronized int count() { return created; }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Key retry = new Key(in.next(), \"create\", in.next());\n        String title = in.next();\n        Key original = new Key(\"A\", \"create\", \"K7\");\n        Service service = new Service();\n        if (!service.begin(original, \"memo\").equals(\"NEW\")) throw new AssertionError();\n        String early = service.begin(retry, title);\n        String first = service.commit(original);\n        if (early.equals(\"NEW\")) service.commit(retry);\n        String late = service.begin(retry, title);\n        System.out.println(early + \" \" + first + \" \" + late);\n        System.out.println(service.count());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "重放第一次调用",
+          "text": "输入 A K7 memo，用户、请求号、标题都与初次创建相同。",
+          "picture": {
+            "caption": "重试参数",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "用户",
+                "active": true
+              },
+              {
+                "value": "K7",
+                "detail": "请求号",
+                "active": false
+              },
+              {
+                "value": "memo",
+                "detail": "标题",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "将业务边界放入键",
+          "text": "用户 A、创建接口和 K7 一起定位一笔业务。同一个字符串请求号在另一用户下独立计数。",
+          "picture": {
+            "caption": "唯一范围",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "用户",
+                "active": false
+              },
+              {
+                "value": "create",
+                "detail": "接口",
+                "active": true
+              },
+              {
+                "value": "K7",
+                "detail": "意图",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "原请求先占位",
+          "text": "同步方法把请求键和标题写入处理中表，返回 NEW。当前还没有创建任何笔记。",
+          "picture": {
+            "caption": "初次受理",
+            "cards": [
+              {
+                "value": "K7",
+                "detail": "处理中",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "笔记数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "让第二个请求在完成前到达",
+          "text": "再次调用 begin 时命中原记录，不能另开一次写入。",
+          "picture": {
+            "caption": "并发重试",
+            "cards": [
+              {
+                "value": "K7",
+                "detail": "已有占位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "核对相同编号的参数",
+          "text": "原标题为 memo，重试标题完全相同，允许查看原请求的进度。换成 book 则报冲突。",
+          "picture": {
+            "caption": "语义校验",
+            "cards": [
+              {
+                "value": "memo",
+                "detail": "已保存",
+                "active": true
+              },
+              {
+                "value": "memo",
+                "detail": "重试",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "把处理中明确交给调用者",
+          "text": "结果编号尚为空，返回 WAIT。调用方可以稍后再查，无须另换请求号。",
+          "picture": {
+            "caption": "没有第二个执行者",
+            "cards": [
+              {
+                "value": "WAIT",
+                "detail": "稍后查询",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "首个执行者完成写入",
+          "text": "在同一持锁区间中分配 N1 并把它保存为原请求的成功结果。",
+          "picture": {
+            "caption": "创建完成",
+            "cards": [
+              {
+                "value": "N1",
+                "detail": "业务编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "判断重试是否有独立资格",
+          "text": "重试得到的是 WAIT，不会第二次提交。如果输入 B K7 memo，此处会提交 B 的独立请求。",
+          "picture": {
+            "caption": "本次没有新增",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "笔记总数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "完成后重试同一请求",
+          "text": "再查 K7，标题相符且已有成功编号，直接取出 N1。",
+          "picture": {
+            "caption": "依据原始记录响应",
+            "cards": [
+              {
+                "value": "N1",
+                "detail": "复用编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "比较不同时间的回答",
+          "text": "第一行输出 WAIT N1 N1。第一次没拿到结果，完成后可以找回同一个业务编号。",
+          "picture": {
+            "caption": "响应顺序",
+            "cards": [
+              {
+                "value": "WAIT",
+                "detail": "处理中",
+                "active": false
+              },
+              {
+                "value": "N1",
+                "detail": "原结果",
+                "active": false
+              },
+              {
+                "value": "N1",
+                "detail": "重试结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "核对真实写入数",
+          "text": "第二行输出 1。改用 A K8 memo 代表新的意图，第二行会变为 2。",
+          "picture": {
+            "caption": "业务效果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "创建总数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A K7 memo\n",
+          "output": "WAIT N1 N1\n1\n"
+        },
+        {
+          "input": "A K7 book\n",
+          "output": "CONFLICT N1 CONFLICT\n1\n"
+        },
+        {
+          "input": "A K8 memo\n",
+          "output": "NEW N1 N2\n2\n"
+        },
+        {
+          "input": "B K7 memo\n",
+          "output": "NEW N1 N2\n2\n"
+        }
+      ]
+    }
+  ]
+}

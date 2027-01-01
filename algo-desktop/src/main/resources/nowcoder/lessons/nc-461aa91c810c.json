@@ -1,0 +1,232 @@
+{
+  "prompt": "两个线程都看到缓存里还没有目标键，于是同时发起 put。它们能否各插入一条相等的键？如果只有散列值相同，结果又如何？",
+  "idea": "以 OpenJDK 21 的 putVal 为例，先拒绝空键与空值，扰动散列并定位桶，表尚未分配时先初始化。空桶用 CAS 安装节点，失败后回到循环重读。遇到迁移标记时尝试协助扩容，随后到新表继续查找。",
+  "proof": "普通非空桶以当前桶首节点作为同步对象，获得锁后再次核实它仍是桶首。沿链比较散列和键，找到相同键时 put 写新值并返回旧值，未找到则追加。树桶走相应的树查找与插入路径。新增后才增加映射计数并检查扩容，链过长还可能触发树化或先扩容。",
+  "complexity": "想要保留先到值可用 putIfAbsent，命中已有桶首时实现还可能直接返回。先查 containsKey 再 put 存在两次调用之间的竞争窗口。散列碰撞会增加同桶竞争，不会让不相等的两个键自动合并。桶锁只描述当前实现，接口保证的是操作语义。",
+  "boundary": "Java 用两个真实工作线程在屏障后写入同一张表。输入 put 表示同键覆盖，keep 表示同键保留，split 表示不同键但散列相同。任务结束后输出新增次数、最终映射数和第一次写入的值是否仍保留。程序不假定哪个线程先赢，也不依赖一定发生 CAS 失败。",
+  "form": "解答要点",
+  "reference": "https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    record Key(int id) {\n        public int hashCode() { return 7; }\n    }\n    static String write(ConcurrentHashMap<Key, String> map, Key key, String value,\n                        String mode, CyclicBarrier start) throws Exception {\n        start.await(3, TimeUnit.SECONDS);\n        if (mode.equals(\"keep\")) return map.putIfAbsent(key, value);\n        return map.put(key, value);\n    }\n\n    public static void main(String[] args) throws Exception {\n        String mode = new Scanner(System.in).next();\n        if (!Set.of(\"put\", \"keep\", \"split\").contains(mode))\n            throw new IllegalArgumentException();\n        var map = new ConcurrentHashMap<Key, String>();\n        var start = new CyclicBarrier(2);\n        Key a = new Key(1), b = new Key(mode.equals(\"split\") ? 2 : 1);\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            Future<String> left = pool.submit(() -> write(map, a, \"left\", mode, start));\n            Future<String> right = pool.submit(() -> write(map, b, \"right\", mode, start));\n            String oldA = left.get(4, TimeUnit.SECONDS);\n            String oldB = right.get(4, TimeUnit.SECONDS);\n            int inserted = (oldA == null ? 1 : 0) + (oldB == null ? 1 : 0);\n            String firstForA = oldA == null ? \"left\" : \"right\";\n            boolean kept = map.get(a).equals(firstForA);\n            System.out.println(inserted + \" \" + map.size() + \" \" + kept);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "使用允许覆盖的写入",
+          "text": "输入 put，两名写入者分别带来 left 和 right，允许替换已存在的值。",
+          "picture": {
+            "caption": "两次写入",
+            "cards": [
+              {
+                "value": "left",
+                "detail": "候选值",
+                "active": true
+              },
+              {
+                "value": "right",
+                "detail": "候选值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "从空表开始",
+          "text": "初始映射数为零。第一次写入才需要为桶表分配空间。",
+          "picture": {
+            "caption": "暂无映射",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "初始数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "制造相等但不同的键对象",
+          "text": "两次创建的 Key 都有编号 1，散列也都固定为 7，按值比较时属于同一个键。",
+          "picture": {
+            "caption": "相同业务身份",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "左编号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "右编号",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "相同散列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "把任务交给两个工作线程",
+          "text": "两项任务共用同一个起跑屏障。先提交的任务未必先完成写入。",
+          "picture": {
+            "caption": "并发起点",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "参与线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "让两名写入者都到位",
+          "text": "双方到达屏障后才能继续。屏障没有指定哪一个线程能先操作桶。",
+          "picture": {
+            "caption": "允许竞争",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已到位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "观察新增与替换",
+          "text": "先完成写入的一方创建映射并得到 null。另一方找到相等的键，写入自己的值，拿到先前的值。",
+          "picture": {
+            "caption": "同一键的两次效果",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "首次返回",
+                "active": true
+              },
+              {
+                "value": "旧值",
+                "detail": "后次返回",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "取回两次调用的旧值",
+          "text": "无论哪边先写，恰有一个任务返回 null。这里等待所有任务结束后才检查表的大小。",
+          "picture": {
+            "caption": "可验证的结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "空旧值",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "非空旧值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "按返回值统计新增次数",
+          "text": "此表禁止 null 值，且没有删除操作，所以 null 返回值在此处可用来判断真正的新增。",
+          "picture": {
+            "caption": "实际新增",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "找出先写入键 1 的值",
+          "text": "如果左侧旧值为空，左侧就是第一个写入者，否则是右侧。split 模式只有左侧写键 1。",
+          "picture": {
+            "caption": "不猜线程顺序",
+            "cards": [
+              {
+                "value": "旧值为空",
+                "detail": "先写入者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "检查第一次写入是否还在",
+          "text": "put 让第二次写入覆盖了第一次，两个字符串不同，因此结果为 false。",
+          "picture": {
+            "caption": "覆盖策略",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "未保留首值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "对比另外两种结果",
+          "text": "输出 1 1 false。改成 keep 得 1 1 true，改成 split 得 2 2 true，说明碰撞与键相等有区别。",
+          "picture": {
+            "caption": "新增和保留",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "新增",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "映射数",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "首值保留",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "put\n",
+          "output": "1 1 false\n"
+        },
+        {
+          "input": "keep\n",
+          "output": "1 1 true\n"
+        },
+        {
+          "input": "split\n",
+          "output": "2 2 true\n"
+        }
+      ]
+    }
+  ]
+}

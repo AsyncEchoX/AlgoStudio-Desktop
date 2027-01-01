@@ -1,0 +1,176 @@
+{
+  "prompt": "输入 singleton 或 prototype，再给获取次数 1 至 3。每次取到一个组件，使用已注入的前缀生成一行结果，然后关闭模拟容器。输出构造、注入、三种初始化回调、使用和销毁的次序。",
+  "idea": "典型正常路径是实例化、填充属性、相应 Aware 回调和初始化前处理。启用了注解处理且回调不同名时，依次可见 PostConstruct、InitializingBean 的 afterPropertiesSet、自定义 init，随后初始化后处理器可能返回代理。",
+  "proof": "单例完成初始化后可以复用。容器正常关闭时，受管单例依次可见 PreDestroy、DisposableBean 的 destroy 和自定义销毁方法。原型对象每次获取都创建，Spring 不替调用者自动运行其完整销毁流程。",
+  "complexity": "示例的注解阶段检查依赖是否已填充，接口阶段计算前缀，自定义阶段生成可用结果。故意调换顺序会破坏前置条件，比只记一串名词更能解释各阶段的职责。",
+  "boundary": "Java 用普通方法演示，假定单例延迟到首次请求创建，略去 Aware、代理、继承和异常链。日志里的 post、after、init 分别表示三种初始化回调，pre、destroy、close 表示三种销毁回调。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Widget {\n        final int id;\n        String source, text;\n        Widget(int id) { this.id = id; System.out.print(\"new\" + id + \" \"); }\n        void inject(String s) { source = s; System.out.print(\"inject \"); }\n        void post() { Objects.requireNonNull(source); System.out.print(\"post \"); }\n        void after() { text = source + \"-\"; System.out.print(\"after \"); }\n        void init() { text += id; System.out.print(\"init \"); }\n        void pre() { System.out.print(\"pre \"); }\n        void destroy() { source = null; System.out.print(\"destroy \"); }\n        void close() { text = null; System.out.println(\"close\"); }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean single = in.next().equals(\"singleton\");\n        int count = in.nextInt(), serial = 0;\n        Widget cached = null;\n        for (int i = 0; i < count; i++) {\n            Widget w = cached;\n            if (w == null) {\n                w = new Widget(++serial);\n                w.inject(\"item\");\n                w.post();\n                w.after();\n                w.init();\n                if (single) cached = w;\n            }\n            System.out.println(w.text);\n        }\n        if (cached != null) {\n            cached.pre();\n            cached.destroy();\n            cached.close();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "第一次获取",
+          "text": "singleton 2，开始时没有可复用组件。",
+          "picture": {
+            "caption": "第一次获取",
+            "cards": [
+              {
+                "value": "缓存",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "构造对象",
+          "text": "分配编号 1，依赖字段此时仍为空。",
+          "picture": {
+            "caption": "构造对象",
+            "cards": [
+              {
+                "value": "实例",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "填充依赖",
+          "text": "把商品前缀 item 放入组件。",
+          "picture": {
+            "caption": "填充依赖",
+            "cards": [
+              {
+                "value": "依赖",
+                "detail": "item",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "检查状态",
+          "text": "对应注解初始化阶段，验证注入已经发生。",
+          "picture": {
+            "caption": "检查状态",
+            "cards": [
+              {
+                "value": "post",
+                "detail": "通过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "构建展示数据",
+          "text": "接口回调得到 item-。",
+          "picture": {
+            "caption": "构建展示数据",
+            "cards": [
+              {
+                "value": "after",
+                "detail": "item-",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "完成初始化",
+          "text": "自定义回调补上编号，得到 item-1。",
+          "picture": {
+            "caption": "完成初始化",
+            "cards": [
+              {
+                "value": "init",
+                "detail": "item-1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "保存实例",
+          "text": "已经完成初始化的单例可供下一次查找使用。",
+          "picture": {
+            "caption": "保存实例",
+            "cards": [
+              {
+                "value": "缓存",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "两次使用",
+          "text": "第二次不再触发构造和初始化，仍显示 item-1。",
+          "picture": {
+            "caption": "两次使用",
+            "cards": [
+              {
+                "value": "首次",
+                "detail": "item-1",
+                "active": true
+              },
+              {
+                "value": "再次",
+                "detail": "item-1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "关闭容器",
+          "text": "单例按 pre、destroy、close 顺序清理一次。原型则需要另行管理。",
+          "picture": {
+            "caption": "关闭容器",
+            "cards": [
+              {
+                "value": "关闭",
+                "detail": "1 次",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "singleton 2\n",
+          "output": "new1 inject post after init item-1\nitem-1\npre destroy close\n"
+        },
+        {
+          "input": "prototype 2\n",
+          "output": "new1 inject post after init item-1\nnew2 inject post after init item-2\n"
+        },
+        {
+          "input": "singleton 1\n",
+          "output": "new1 inject post after init item-1\npre destroy close\n"
+        },
+        {
+          "input": "prototype 1\n",
+          "output": "new1 inject post after init item-1\n"
+        }
+      ]
+    }
+  ]
+}

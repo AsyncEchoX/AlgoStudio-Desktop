@@ -1,0 +1,224 @@
+{
+  "prompt": "通知中心准备把同一条业务消息投递到聊天应用和短信渠道。一个渠道支持交互卡片，另一个只能收文字。如果新渠道的确认流程、消息格式甚至会话模型都不同，接入时还需要改动哪些地方？",
+  "idea": "内部消息描述业务事件、目标身份、内容和必需能力。分发器先解析路由、权限和用户偏好，再从注册表选择渠道适配器，生成可执行的投递计划。适配器负责把目标、格式、回执和错误翻译成渠道协议。仅当业务明确允许，卡片才可以转换成等价的文本摘要。",
+  "proof": "聊天机器人还要把渠道、租户、群或私聊标识映射到内部会话，避免不同群误用同一上下文。新渠道只要满足已有能力就能注册新实现。若增加异步审批等新语义，还要扩充能力声明、回调处理和状态机。发送已受理、已送达和用户已确认是三个不同阶段。",
+  "complexity": "示例每次查注册表平均 O(1)，组装文本时间与内容长度成正比。线上按事件、渠道、目标和模板版本保存唯一投递记录，分开做限流、退避、回执对账。渠道失败不能连带重复发送其他已经成功的通知。",
+  "boundary": "输入每四个单词为一组，依次表示渠道 IM 或 SMS、目标、内容类型、正文。TEXT 为纯文字，CARD 允许退化为已有的文字摘要，ACTION 要求交互。模型输出本地生成的投递计划，未知渠道或不满足能力时明确报出原因。不会访问第三方服务，也不发送实际消息。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/architecture/patterns/anti-corruption-layer",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Notice(String target, String type, String body) {}\n\n    record Channel(boolean interactive, String route) {\n        String plan(Notice msg) {\n            boolean rich = !msg.type().equals(\"TEXT\");\n            if (msg.type().equals(\"ACTION\") && !interactive) {\n                return \"UNSUPPORTED\";\n            }\n            String format = rich && interactive ? msg.type() : \"TEXT\";\n            return route + \" \" + msg.target() + \" \" + format + \" \" + msg.body();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Map<String, Channel> channels = Map.of(\n            \"IM\", new Channel(true, \"CHAT\"),\n            \"SMS\", new Channel(false, \"PHONE\")\n        );\n        while (in.hasNext()) {\n            String name = in.next();\n            Notice notice = new Notice(in.next(), in.next(), in.next());\n            Channel channel = channels.get(name);\n            if (channel == null) {\n                System.out.println(\"UNKNOWN\");\n                continue;\n            }\n            System.out.println(channel.plan(notice));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "先登记渠道能力",
+          "text": "IM 可以生成卡片，SMS 只有文字能力。两者的目标地址也采用不同的表达。",
+          "picture": {
+            "caption": "先登记渠道能力",
+            "cards": [
+              {
+                "value": "IM",
+                "detail": "支持卡片",
+                "active": true
+              },
+              {
+                "value": "SMS",
+                "detail": "仅文字",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "读取一条业务通知",
+          "text": "目标为群 G，内容为活动提醒。业务方允许卡片在必要时降为文字。",
+          "picture": {
+            "caption": "读取一条业务通知",
+            "cards": [
+              {
+                "value": "G",
+                "detail": "目标",
+                "active": true
+              },
+              {
+                "value": "CARD",
+                "detail": "可降级",
+                "active": false
+              },
+              {
+                "value": "sale",
+                "detail": "摘要",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "找到 IM 适配器",
+          "text": "分发器只查注册表。是否展示卡片交给渠道能力判断。",
+          "picture": {
+            "caption": "找到 IM 适配器",
+            "cards": [
+              {
+                "value": "IM",
+                "detail": "聊天应用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "判断是否有卡片需求",
+          "text": "CARD 需要优先显示为卡片，当前渠道支持。",
+          "picture": {
+            "caption": "判断是否有卡片需求",
+            "cards": [
+              {
+                "value": "CARD",
+                "detail": "期望格式",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "选择卡片格式",
+          "text": "IM 能直接保留期望格式，无需转文字。",
+          "picture": {
+            "caption": "选择卡片格式",
+            "cards": [
+              {
+                "value": "CARD",
+                "detail": "实际格式",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "翻译目标地址",
+          "text": "聊天渠道采用 CHAT 类型的目标，将 G 交给其地址解析流程。",
+          "picture": {
+            "caption": "翻译目标地址",
+            "cards": [
+              {
+                "value": "CHAT",
+                "detail": "地址类型",
+                "active": true
+              },
+              {
+                "value": "G",
+                "detail": "群",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "输出第一份计划",
+          "text": "得到一份交给聊天适配器的卡片计划，尚未真正发送。",
+          "picture": {
+            "caption": "输出第一份计划",
+            "cards": [
+              {
+                "value": "CHAT",
+                "detail": "路由",
+                "active": false
+              },
+              {
+                "value": "CARD",
+                "detail": "样式",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第二次改走短信",
+          "text": "目标 U 的 CARD 已允许使用摘要。短信不支持卡片，本次转成 TEXT。",
+          "picture": {
+            "caption": "第二次改走短信",
+            "cards": [
+              {
+                "value": "SMS",
+                "detail": "渠道",
+                "active": false
+              },
+              {
+                "value": "TEXT",
+                "detail": "实际格式",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "明确拦下必须交互的消息",
+          "text": "第三次请求是 ACTION。若直接变成短信，收件人将无法点击确认，所以拒绝生成计划。",
+          "picture": {
+            "caption": "明确拦下必须交互的消息",
+            "cards": [
+              {
+                "value": "拒绝",
+                "detail": "缺少交互",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "拒绝未知渠道",
+          "text": "最后一条使用尚未登记的渠道，不能悄悄改走短信或发送给其他用户。",
+          "picture": {
+            "caption": "拒绝未知渠道",
+            "cards": [
+              {
+                "value": "UNKNOWN",
+                "detail": "无适配器",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "IM G CARD sale SMS U CARD sale SMS U ACTION approve MAIL K TEXT hi\n",
+          "output": "CHAT G CARD sale\nPHONE U TEXT sale\nUNSUPPORTED\nUNKNOWN\n"
+        },
+        {
+          "input": "IM A ACTION ok\n",
+          "output": "CHAT A ACTION ok\n"
+        },
+        {
+          "input": "SMS A TEXT ok\n",
+          "output": "PHONE A TEXT ok\n"
+        },
+        {
+          "input": "IM U TEXT ping SMS U TEXT ping\n",
+          "output": "CHAT U TEXT ping\nPHONE U TEXT ping\n"
+        },
+        {
+          "input": "X U CARD note\n",
+          "output": "UNKNOWN\n"
+        },
+        {
+          "input": "SMS K ACTION delete IM K ACTION delete\n",
+          "output": "UNSUPPORTED\nCHAT K ACTION delete\n"
+        }
+      ]
+    }
+  ]
+}

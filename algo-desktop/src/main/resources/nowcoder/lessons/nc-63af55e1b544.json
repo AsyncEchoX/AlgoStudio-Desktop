@@ -1,0 +1,249 @@
+{
+  "prompt": "订单通知分成付款和退款两种。财务只关心付款，审计两种都要收到。生产者只发送一次付款消息，怎样让两个部门都能读取？如果给审计服务再开一个实例，是否需要多加一个队列？",
+  "idea": "生产者把消息送到交换机并携带路由键。队列用绑定规则告诉交换机自己需要哪些消息，消费者再订阅具体队列。本例选 direct 交换机，用精确键匹配。财务队列绑定 paid，审计队列分别绑定 paid 和 refund。一条 paid 同时匹配两条队列，两边各得到一份。",
+  "proof": "若审计的两个实例要分摊同一份工作，它们应竞争同一队列中的投递。若两个处理方都必须收到，就需要各自的队列。前者仍可能因未确认而重新投递。若业务要求每份订单只交给一个合格处理方，需设计互斥路由或同类消费者共享队列，不能直接复制给两条独立队列。",
+  "complexity": "direct 按键相等选择，fanout 发给全部绑定目标，topic 允许按点分段和通配符匹配。演示按路由键维护有序目标集合，每条绑定平均 O(1)，查找并打印消息的目标平均 O(1 + k)，k 为匹配的队列数。处理无路由消息时要明确退回、备用交换机或告警策略。",
+  "boundary": "输入 B、路由键、队列名添加绑定，P、路由键发布一条模拟消息。输出匹配的队列列表，重复绑定不重复列出，无目标显示 UNROUTABLE。这里用集合演示 direct 的匹配关系，输出顺序仅方便核对。生产端收到确认也要单独检查是否成功路由到预期目的地。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/exchanges",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Map<String, Set<String>> routes = new HashMap<>();\n        int published = 0, copies = 0;\n        while (in.hasNext()) {\n            String action = in.next(), key = in.next();\n            if (action.equals(\"B\")) {\n                Set<String> bindings = routes.computeIfAbsent(key, k -> new LinkedHashSet<>());\n                bindings.add(in.next());\n            } else {\n                published++;\n                Set<String> targets = routes.getOrDefault(key, Set.of());\n                copies += targets.size();\n                if (targets.isEmpty()) {\n                    System.out.println(\"UNROUTABLE\");\n                } else {\n                    System.out.println(String.join(\" \", targets));\n                }\n            }\n        }\n        System.out.println(published + \" \" + copies);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "建立一个精确路由表",
+          "text": "交换机负责匹配路由规则，接收消息的目标由队列绑定决定。",
+          "picture": {
+            "caption": "建立一个精确路由表",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "绑定数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "准备付款路由",
+          "text": "第一次见到 paid，创建它对应的目标集合。",
+          "picture": {
+            "caption": "准备付款路由",
+            "cards": [
+              {
+                "value": "paid",
+                "detail": "键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "加入财务队列",
+          "text": "财务部门只接收付款事件，绑定到 finance。",
+          "picture": {
+            "caption": "加入财务队列",
+            "cards": [
+              {
+                "value": "paid",
+                "detail": "键",
+                "active": false
+              },
+              {
+                "value": "finance",
+                "detail": "目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "让审计也接收付款",
+          "text": "同一个键可以对应两个目标。现在付款通知会进入两个队列。",
+          "picture": {
+            "caption": "让审计也接收付款",
+            "cards": [
+              {
+                "value": "paid",
+                "detail": "键",
+                "active": false
+              },
+              {
+                "value": "finance",
+                "detail": "目标1",
+                "active": false
+              },
+              {
+                "value": "audit",
+                "detail": "目标2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "再订阅退款事件",
+          "text": "给 refund 建立到 audit 的绑定。一个队列可以同时接收多种事件。",
+          "picture": {
+            "caption": "再订阅退款事件",
+            "cards": [
+              {
+                "value": "refund",
+                "detail": "键",
+                "active": true
+              },
+              {
+                "value": "audit",
+                "detail": "目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "发布第一条付款消息",
+          "text": "生产者只需向交换机发布一次，不需要分别调用两个消费者。",
+          "picture": {
+            "caption": "发布第一条付款消息",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "发布次数",
+                "active": true
+              },
+              {
+                "value": "paid",
+                "detail": "路由键",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "查找完全相同的键",
+          "text": "路由表中有 paid 对应的集合，得到财务和审计两个目标。",
+          "picture": {
+            "caption": "查找完全相同的键",
+            "cards": [
+              {
+                "value": "finance",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "audit",
+                "detail": "命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "为两个队列各算一份",
+          "text": "目标数是二，发布数仍是一。审计有多少工作进程不改变这个数字。",
+          "picture": {
+            "caption": "为两个队列各算一份",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "发布",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "副本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "再发布一条退款消息",
+          "text": "refund 只绑定了 audit，只有审计应用需要处理。",
+          "picture": {
+            "caption": "再发布一条退款消息",
+            "cards": [
+              {
+                "value": "audit",
+                "detail": "唯一目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "取消事件没有匹配项",
+          "text": "键 cancel 未绑定任何目标。模型明确报告无法路由，以便调用方采取补救。",
+          "picture": {
+            "caption": "取消事件没有匹配项",
+            "cards": [
+              {
+                "value": "cancel",
+                "detail": "无匹配",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "汇总路由结果",
+          "text": "总共发布三条，分别产生二、一、零份队列副本。汇总数量相等不能证明每条都送到了。",
+          "picture": {
+            "caption": "汇总路由结果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "发布",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "队列副本",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "B paid finance B paid audit B refund audit P paid P refund P cancel\n",
+          "output": "finance audit\naudit\nUNROUTABLE\n3 3\n"
+        },
+        {
+          "input": "B A Q B A Q P A\n",
+          "output": "Q\n1 1\n"
+        },
+        {
+          "input": "P A B A Q P A\n",
+          "output": "UNROUTABLE\nQ\n2 1\n"
+        },
+        {
+          "input": "B a Q P A\n",
+          "output": "UNROUTABLE\n1 0\n"
+        },
+        {
+          "input": "B * Q P a P *\n",
+          "output": "UNROUTABLE\nQ\n2 1\n"
+        },
+        {
+          "input": "B A Q\n",
+          "output": "0 0\n"
+        }
+      ]
+    }
+  ]
+}

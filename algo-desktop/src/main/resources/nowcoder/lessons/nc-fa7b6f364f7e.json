@@ -1,0 +1,274 @@
+{
+  "prompt": "某个接口最近频繁回源，想把本地缓存容量扩大一倍。如果请求都是新键，扩容有帮助吗？怎么从真实记录区分冷启动、容量不足、过期过快或键设计不合理，并验证改动？",
+  "idea": "按同一时间段、同一实例和同一种请求口径统计。用命中数除以有效请求数，零请求时单独标明没有样本。启用 Caffeine 统计后可观察命中率、淘汰次数和加载耗时，结合重启、发布、过期和键分布找出变化。多台实例的命中率应先合计命中和请求数再相除。",
+  "proof": "本例只允许因容量淘汰，初始缓存为空。第一次见到某个键必然未命中。此后再次未命中，必然有之前写入却被淘汰的记录。将同一序列按两种 LRU 容量分别回放，命中差就是这次扩容在该序列上减少的回源次数。",
+  "complexity": "n 次请求平均耗时 O(n)，保存已见键和两份缓存共 O(u) 空间，u 为不同键数。第一次访问占比很高时优先检查随机参数、低复用请求和路由分散。若回放改善而线上无变化，继续核查有效期、主动失效、加载失败和淘汰策略。不能靠无限延长过期时间牺牲正确性。",
+  "boundary": "输入两个非负容量，第二个不小于第一个，随后为访问键。两行分别输出命中数、首次未命中数和重复未命中数，第三行给出节约的读取次数。模拟使用等大小条目和严格 LRU，不复现 Caffeine 的真实淘汰顺序。实际优化还应比较内存与用户延迟。",
+  "form": "解答要点",
+  "reference": "https://github.com/ben-manes/caffeine/wiki/Statistics",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int replay(List<String> keys, int capacity) {\n        Set<String> seen = new HashSet<>();\n        LinkedHashSet<String> cache = new LinkedHashSet<>();\n        int hits = 0, cold = 0, misses = 0;\n        for (String key : keys) {\n            if (cache.remove(key)) {\n                hits++;\n            } else if (seen.add(key)) {\n                cold++;\n            } else {\n                misses++;\n            }\n            cache.add(key);\n            if (cache.size() > capacity) {\n                cache.remove(cache.iterator().next());\n            }\n        }\n        System.out.println(hits + \" \" + cold + \" \" + misses);\n        return hits;\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int small = in.nextInt(), large = in.nextInt();\n        List<String> keys = new ArrayList<>();\n        while (in.hasNext()) keys.add(in.next());\n        int a = replay(keys, small);\n        int b = replay(keys, large);\n        System.out.println(\"SAVED \" + (b - a));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "只改变缓存容量",
+          "text": "对照组能放两项，实验组能放三项，其他条件保持一致。",
+          "picture": {
+            "caption": "只改变缓存容量",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "小缓存",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "大缓存",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "收集同一访问序列",
+          "text": "一共六次访问，顺序是 A、B、A、C、B、A。不能为了好看先把重复键放在一起。",
+          "picture": {
+            "caption": "收集同一访问序列",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "请求",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "不同键",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "先跑较小的缓存",
+          "text": "每次回放都从空缓存和空历史开始。",
+          "picture": {
+            "caption": "先跑较小的缓存",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "前两次均为首次访问",
+          "text": "A、B 都首次出现，无论缓存多大，第一次也无法命中。",
+          "picture": {
+            "caption": "前两次均为首次访问",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "最早",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "较新",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "冷未命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第三次访问命中 A",
+          "text": "A 仍在缓存里，把它移到最近使用的一端。此时 B 是更早一次访问的键。",
+          "picture": {
+            "caption": "第三次访问命中 A",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "最早",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "最新",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "首次读 C 挤走 B",
+          "text": "当前三项超过容量二，只移除最早使用的 B。",
+          "picture": {
+            "caption": "首次读 C 挤走 B",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "最新",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "淘汰",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "B 返回时已经不在",
+          "text": "历史集合见过 B，因此它属于重复未命中。随后淘汰 A，最后的 A 也重复未命中。",
+          "picture": {
+            "caption": "B 返回时已经不在",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "再次缺失",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "随后缺失",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "输出第一组",
+          "text": "六次请求中命中一次、首次未命中三次、重复未命中两次。三个数相加必须为六。",
+          "picture": {
+            "caption": "输出第一组",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "首次缺失",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "重复缺失",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "相同顺序再跑一次",
+          "text": "容量改为三，刚好能放下 A、B 和 C，三次首次访问仍无法避免。",
+          "picture": {
+            "caption": "相同顺序再跑一次",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "输出第二组",
+          "text": "A 的第二次访问和最后两次 B、A 都能命中。",
+          "picture": {
+            "caption": "输出第二组",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "首次缺失",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "重复缺失",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "算出减少的访问量",
+          "text": "从一次命中提升到三次，少回源两次。若六次访问的键都不同，两个容量都不会有命中。",
+          "picture": {
+            "caption": "算出减少的访问量",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "减少回源",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 3 A B A C B A\n",
+          "output": "1 3 2\n3 3 0\nSAVED 2\n"
+        },
+        {
+          "input": "1 10 A B C D\n",
+          "output": "0 4 0\n0 4 0\nSAVED 0\n"
+        },
+        {
+          "input": "0 1 A A A\n",
+          "output": "0 1 2\n2 1 0\nSAVED 2\n"
+        },
+        {
+          "input": "0 0 A B A\n",
+          "output": "0 2 1\n0 2 1\nSAVED 0\n"
+        },
+        {
+          "input": "1 3\n",
+          "output": "0 0 0\n0 0 0\nSAVED 0\n"
+        },
+        {
+          "input": "2 3 A B C A B C\n",
+          "output": "0 3 3\n3 3 0\nSAVED 3\n"
+        }
+      ]
+    }
+  ]
+}

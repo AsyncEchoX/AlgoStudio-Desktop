@@ -1,0 +1,279 @@
+{
+  "prompt": "模型给出的答案措辞肯定、格式完整，还列出几条来源，怎样判断其中的事实能否采信？请为一个使用固定版本资料的助手设计回答前后的核查流程，并对离线生成的每条断言检查引用是否存在、相关、有效且支持原结论。",
+  "idea": "把错误案例按阶段复现。在相同问题、资料和模型版本下，检查原始资料是否正确，切分是否遗漏限定条件，检索是否召回正确版本，重排后证据是否进入上下文。把经核验的资料直接交给模型再作答，可帮助区分检索问题与理解、推断问题。涉及外部状态时使用经授权且可核验的工具结果，并检查其时效。",
+  "proof": "生成前明确任务边界，要求逐条给出断言和对应证据。生成后先校验结构与字段，再核实来源能否支持主体、取值、时间和适用条件。没有证据时补检或说明无法确认，证据冲突时列明差异并交由人工复核。降低随机性、强制 JSON 或要求模型自查可以改善某些问题，却都不能保证内容真实。",
+  "complexity": "首行输入目标版本、证据条数 N 和断言数 Q。每条证据给唯一证据编号、事实键、值、版本。每条断言给事实键、声称的值和引用编号。键、值和编号为区分大小写的短词，版本为正整数。练习假定同一版本的事实键只允许一个值。建立编号索引，并为目标版本的每个键收集不同值，期望时间 O(N + Q)，额外空间 O(N)。",
+  "boundary": "依次判定 UNKNOWN 引用不存在、UNRELATED 键不符、STALE 版本不符、CONFLICT 有效材料冲突、MISMATCH 值不符或 SUPPORTED 有依据。只有非空且全部有依据才报 READY，否则报 REVIEW。Java 仅检查合成的结构化事实，不判断自然语言蕴含、来源权威性或遗漏重要事实。上线前用独立样本对照无依据断言比例、正确拒答与错误拒答，并将已定位的错误加入回归。",
+  "form": "解答要点",
+  "reference": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "逐条核对断言、资料版本与证据冲突",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Fact(String key, String value, int version) {}\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int version = in.nextInt(), n = in.nextInt(), q = in.nextInt();\n        Map<String, Fact> docs = new HashMap<>();\n        Map<String, Set<String>> valid = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            String id = in.next();\n            Fact fact = new Fact(in.next(), in.next(), in.nextInt());\n            docs.put(id, fact);\n            if (fact.version() == version)\n                valid.computeIfAbsent(fact.key(), x -> new HashSet<>()).add(fact.value());\n        }\n        boolean ready = q > 0;\n        for (int i = 0; i < q; i++) {\n            String key = in.next(), value = in.next(), source = in.next();\n            Fact f = docs.get(source);\n            String reason;\n            if (f == null) reason = \"UNKNOWN\";\n            else if (!key.equals(f.key())) reason = \"UNRELATED\";\n            else if (f.version() != version) reason = \"STALE\";\n            else if (valid.get(key).size() > 1) reason = \"CONFLICT\";\n            else if (!value.equals(f.value())) reason = \"MISMATCH\";\n            else reason = \"SUPPORTED\";\n            System.out.println((i + 1) + \" \" + reason);\n            if (!reason.equals(\"SUPPORTED\")) ready = false;\n        }\n        System.out.println(ready ? \"READY\" : \"REVIEW\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "固定目标版本",
+          "text": "要回答的是第 2 版规则，共有六条资料和六条待核对的断言。旧版资料仍会保留，便于解释过期引用。",
+          "picture": {
+            "caption": "固定目标版本",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "目标版本",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "资料",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "断言",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "保留引用身份",
+          "text": "证据 a 说明第 2 版最多借 5 本，证据 b 则记录第 1 版的 3 本。分别按证据编号保存。",
+          "picture": {
+            "caption": "保留引用身份",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "新版 5",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "旧版 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "汇总同版资料",
+          "text": "第 2 版的借阅天数 days 同时出现 14 和 21，形成冲突。两份同版资料都说上限是 5 本，只产生一个不同的值。",
+          "picture": {
+            "caption": "汇总同版资料",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "来源 c",
+                "active": false
+              },
+              {
+                "value": "21",
+                "detail": "来源 d",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "上限一致",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对第一条断言",
+          "text": "第一条声称上限为 5 并引用 a。这个引用能找到，事实键一致，且版本为 2。",
+          "picture": {
+            "caption": "核对第一条断言",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "存在",
+                "active": true
+              },
+              {
+                "value": "limit",
+                "detail": "事实键",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "检查值是否有依据",
+          "text": "有效版本中的 limit 只有 5 这一种取值，证据 a 与第一条断言一致，因此报告 SUPPORTED。",
+          "picture": {
+            "caption": "检查值是否有依据",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "相符",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "识别虚构来源",
+          "text": "第二条也声称上限是 5，但它引用的 z 不在给定资料中。不能借用第一条的证据让错误引用通过。",
+          "picture": {
+            "caption": "识别虚构来源",
+            "cards": [
+              {
+                "value": "z",
+                "detail": "不存在",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "识别无关引用",
+          "text": "第三条讨论借阅上限，却引用了关于开放状态的证据 e。即使来源真实存在，也无法证明这条断言。",
+          "picture": {
+            "caption": "识别无关引用",
+            "cards": [
+              {
+                "value": "limit",
+                "detail": "问题",
+                "active": false
+              },
+              {
+                "value": "open",
+                "detail": "来源主题",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "拦下过期信息",
+          "text": "第四条文字符合证据 b 的数值，但 b 对应旧版本。应重新检索当前版本的规则。",
+          "picture": {
+            "caption": "拦下过期信息",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "引用版本",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "要求版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "标记相互矛盾的资料",
+          "text": "第五条只引用了支持 14 天的 c，但同一版本还有声称 21 天的 d，需要确认适用条件或资料质量。",
+          "picture": {
+            "caption": "标记相互矛盾的资料",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "来源 c",
+                "active": false
+              },
+              {
+                "value": "21",
+                "detail": "来源 d",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "检查结论与原文是否一致",
+          "text": "第六条声称借阅上限是 8，引用 a 实际支持的是 5。即使引用和版本都正确，结论仍不成立。",
+          "picture": {
+            "caption": "检查结论与原文是否一致",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "声称",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "证据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "保留每条失败原因",
+          "text": "第一条能够确认，其余五条要按不同原因处理，正确的一条不能抵消错误引用或资料冲突。",
+          "picture": {
+            "caption": "保留每条失败原因",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "有依据",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "需复核",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "输出整体判定",
+          "text": "整组结果进入 REVIEW。真实系统可以暂缓相关结论，补充证据后重新核实，避免用户把未确认的数字当作规则。",
+          "picture": {
+            "caption": "输出整体判定",
+            "cards": [
+              {
+                "value": "REVIEW",
+                "detail": "需要复核",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 6 6\na limit 5 2\nb limit 3 1\nc days 14 2\nd days 21 2\ne open yes 2\nf limit 5 2\nlimit 5 a\nlimit 5 z\nlimit 5 e\nlimit 3 b\ndays 14 c\nlimit 8 a\n",
+          "output": "1 SUPPORTED\n2 UNKNOWN\n3 UNRELATED\n4 STALE\n5 CONFLICT\n6 MISMATCH\nREVIEW\n"
+        },
+        {
+          "input": "4 2 2\na x 9 4\nb y 0 4\nx 9 a\ny 0 b\n",
+          "output": "1 SUPPORTED\n2 SUPPORTED\nREADY\n"
+        },
+        {
+          "input": "1 0 0\n",
+          "output": "REVIEW\n"
+        },
+        {
+          "input": "3 0 1\nx a s\n",
+          "output": "1 UNKNOWN\nREVIEW\n"
+        },
+        {
+          "input": "2 3 2\na x a 2\nb x a 2\nc x b 1\nx a b\nx a a\n",
+          "output": "1 SUPPORTED\n2 SUPPORTED\nREADY\n"
+        },
+        {
+          "input": "5 3 3\na A 1 4\nb B 1 5\nc B 2 5\nA 1 a\nB 9 b\nC 1 a\n",
+          "output": "1 STALE\n2 CONFLICT\n3 UNRELATED\nREVIEW\n"
+        }
+      ]
+    }
+  ]
+}

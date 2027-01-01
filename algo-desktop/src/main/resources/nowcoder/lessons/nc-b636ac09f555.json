@@ -1,0 +1,274 @@
+{
+  "prompt": "设 Go 运行时的 GOMAXPROCS 为 2，已有三个可运行 goroutine。如果其中一条系统线程陷入较长的阻塞系统调用，为什么剩下的任务仍可能推进？系统线程数能否超过 2？",
+  "idea": "G 表示 goroutine 及其执行状态，M 表示操作系统线程，P 持有执行普通 Go 代码需要的调度与分配资源。M 需要持有 P 才能执行这类代码。P 的数量由 GOMAXPROCS 决定，M 的数量还会受系统调用等因素影响。",
+  "proof": "Java 模型先让 M1、M2 分别带着 P1、P2 执行 G1、G2。M1 带 G1 进入阻塞系统调用，假设运行时已经将 P1 分离并交给 M3，后者就能运行 G3。G1 返回后仍需要可用的 P 才能继续运行普通 Go 代码。",
+  "complexity": "真实调度器会利用本地和全局可运行队列、网络轮询以及工作窃取等方式寻找可运行任务。被通道操作挂起的 G 通常可以让原来的 M 继续做别的工作，和 M 本身陷入系统调用的情况有别。",
+  "boundary": "示例只用 Java 对象演算一种合法分配。P 不是物理核心，具体回收时点和选择哪个 M 没有固定顺序。GOMAXPROCS 不限制 goroutine 总数，也不能据此断定恰好有多少系统线程常驻。",
+  "form": "解答要点",
+  "reference": "https://go.dev/src/runtime/HACKING",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    // 仅模拟一个 P 及其当前分配，不调用 Go 运行时。\n    static final class Slot {\n        final String id;\n        String task;\n\n        Slot(String id) {\n            this.id = id;\n        }\n\n        void run(String thread, Deque<String> ready) {\n            if (task != null) throw new IllegalStateException();\n            task = ready.removeFirst();\n            System.out.println(id + \" \" + thread + \" \" + task);\n        }\n\n        String detach() {\n            String old = Objects.requireNonNull(task);\n            task = null;\n            return old;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var ready = new ArrayDeque<>(List.of(\"G1\", \"G2\", \"G3\"));\n        var p1 = new Slot(\"P1\");\n        var p2 = new Slot(\"P2\");\n        p1.run(\"M1\", ready);\n        p2.run(\"M2\", ready);\n        String blocked = p1.detach();\n        System.out.println(blocked + \" waiting\");\n        p1.run(\"M3\", ready);\n        ready.addLast(blocked);\n        String finished = p2.detach();\n        System.out.println(finished + \" done\");\n        p2.run(\"M2\", ready);\n        System.out.println(ready.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "三个任务先就绪",
+          "text": "Java 队列暂存 G1、G2、G3。真实运行时可以有多处队列，这里合并成一处。",
+          "picture": {
+            "caption": "可运行的 G",
+            "cards": [
+              {
+                "value": "G1",
+                "detail": "队首",
+                "active": true
+              },
+              {
+                "value": "G2",
+                "detail": "第二项",
+                "active": false
+              },
+              {
+                "value": "G3",
+                "detail": "第三项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "创建两个执行上下文",
+          "text": "按题设只建立 P1 和 P2，表示同时运行普通 Go 代码所需的两个上下文。",
+          "picture": {
+            "caption": "并行度上限",
+            "cards": [
+              {
+                "value": "P1",
+                "detail": "空闲",
+                "active": true
+              },
+              {
+                "value": "P2",
+                "detail": "空闲",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "第一次调度",
+          "text": "M1 带着 P1 取得队首 G1，开始执行。",
+          "picture": {
+            "caption": "第一组分配",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "系统线程",
+                "active": true
+              },
+              {
+                "value": "P1",
+                "detail": "执行上下文",
+                "active": false
+              },
+              {
+                "value": "G1",
+                "detail": "任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "第二次调度",
+          "text": "M2 使用 P2 运行 G2，G3 暂时留在队列里。",
+          "picture": {
+            "caption": "两个上下文均已使用",
+            "cards": [
+              {
+                "value": "G1",
+                "detail": "P1",
+                "active": false
+              },
+              {
+                "value": "G2",
+                "detail": "P2",
+                "active": true
+              },
+              {
+                "value": "G3",
+                "detail": "就绪",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "M1 遇到长系统调用",
+          "text": "G1 随 M1 等待。模型把进入阻塞和运行时分离 P1 两个动作合并为一步。",
+          "picture": {
+            "caption": "分离原有上下文",
+            "cards": [
+              {
+                "value": "G1",
+                "detail": "等待系统调用",
+                "active": true
+              },
+              {
+                "value": "P1",
+                "detail": "可再分配",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "保存等待中的 G1",
+          "text": "G1 尚未恢复，不能把它当成已经就绪的任务继续分派。",
+          "picture": {
+            "caption": "系统调用尚未返回",
+            "cards": [
+              {
+                "value": "G1",
+                "detail": "等待",
+                "active": true
+              },
+              {
+                "value": "G3",
+                "detail": "就绪",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "M3 取得 P1",
+          "text": "M3 现在可用 P1 执行 G3。出现了三条系统线程，仍只有两个 P。",
+          "picture": {
+            "caption": "上下文交接",
+            "cards": [
+              {
+                "value": "M3",
+                "detail": "系统线程",
+                "active": true
+              },
+              {
+                "value": "P1",
+                "detail": "执行上下文",
+                "active": false
+              },
+              {
+                "value": "G3",
+                "detail": "任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "系统调用结束",
+          "text": "假设此时还没有空闲 P，让 G1 重新进入可运行队列等待机会。",
+          "picture": {
+            "caption": "重新具备运行条件",
+            "cards": [
+              {
+                "value": "G1",
+                "detail": "就绪",
+                "active": true
+              },
+              {
+                "value": "G3",
+                "detail": "P1",
+                "active": false
+              },
+              {
+                "value": "G2",
+                "detail": "P2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "G2 完成本次工作",
+          "text": "P2 结束对 G2 的执行，可以重新选择任务。",
+          "picture": {
+            "caption": "释放一个执行位置",
+            "cards": [
+              {
+                "value": "P2",
+                "detail": "可分配",
+                "active": true
+              },
+              {
+                "value": "G1",
+                "detail": "待恢复",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "G1 在另一线程上继续",
+          "text": "本轮模型让 M2 使用 P2 运行 G1，恢复它之前保留的执行状态。",
+          "picture": {
+            "caption": "新的执行组合",
+            "cards": [
+              {
+                "value": "M2",
+                "detail": "系统线程",
+                "active": true
+              },
+              {
+                "value": "P2",
+                "detail": "执行上下文",
+                "active": false
+              },
+              {
+                "value": "G1",
+                "detail": "任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "核对队列",
+          "text": "G1 和 G3 都已获得执行位置，G2 已结束。就绪队列为空并不代表所有任务都结束。",
+          "picture": {
+            "caption": "最终队列",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "等待调度",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "运行中",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "P1 M1 G1\nP2 M2 G2\nG1 waiting\nP1 M3 G3\nG2 done\nP2 M2 G1\n0\n"
+        }
+      ]
+    }
+  ]
+}

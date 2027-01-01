@@ -1,0 +1,166 @@
+{
+  "prompt": "每次渲染给出两项输入，数量和门店标识。单价固定为 5。输出总价、实际计算总价的累计次数、提交函数的版本号，以及点击该函数会提交的门店。",
+  "idea": "useMemo 保存一次纯计算的结果，依赖是数量。useCallback 复用函数引用，函数只读取门店，依赖就只需门店。后者不会替你执行函数或缓存调用结果。",
+  "proof": "先逐项用 Object.is 对照依赖。只改数量，价格要重算，函数可以复用。只改门店，价格缓存有效，但回调必须捕获新的门店。漏掉依赖可能让点击仍提交旧值。",
+  "complexity": "缓存也有比较及内存成本。优先考虑确实昂贵的计算，或传给可跳过渲染的子组件且需要稳定引用的回调。memo 关心的是组件的属性，组件自身状态和上下文变化仍可触发更新。",
+  "boundary": "Java 用整数和单词作为依赖，用版本表示回调引用变化。假设同一组件、无重挂载、无编译器自动优化，忽略开发环境重复调用和缓存失效。不要用性能缓存保证业务正确性。",
+  "form": "解答要点",
+  "reference": "https://react.dev/reference/react/useCallback",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.Supplier;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Integer oldCount = null;\n        String oldShop = null;\n        long total = 0;\n        int runs = 0, version = 0;\n        Supplier<String> submit = null;\n        while (in.hasNextInt()) {\n            int count = in.nextInt();\n            String shop = in.next();\n            if (!Objects.equals(count, oldCount)) {\n                total = 5L * count;\n                oldCount = count;\n                runs++;\n            }\n            if (!shop.equals(oldShop)) {\n                submit = () -> shop;\n                oldShop = shop;\n                version++;\n            }\n            String target = submit.get();\n            System.out.println(total + \" \" + runs + \" \" + version + \" \" + target);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "首次渲染",
+          "text": "第一组是 2 A，数量和门店都没有历史值。",
+          "picture": {
+            "caption": "首次渲染",
+            "cards": [
+              {
+                "value": "数量",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "门店",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "计算结果",
+          "text": "得到总价 10，记录第一次计算。",
+          "picture": {
+            "caption": "计算结果",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "10",
+                "active": true
+              },
+              {
+                "value": "次数",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "保存函数",
+          "text": "新函数捕获门店 A，版本为 1。",
+          "picture": {
+            "caption": "保存函数",
+            "cards": [
+              {
+                "value": "回调",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "只改数量",
+          "text": "第二组 3 A 总价变成 15，门店不变，复用旧回调。",
+          "picture": {
+            "caption": "只改数量",
+            "cards": [
+              {
+                "value": "总价",
+                "detail": "15",
+                "active": true
+              },
+              {
+                "value": "回调",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "只改门店",
+          "text": "第三组 3 B 命中总价缓存，但需要新的函数。",
+          "picture": {
+            "caption": "只改门店",
+            "cards": [
+              {
+                "value": "总价",
+                "detail": "15",
+                "active": false
+              },
+              {
+                "value": "门店",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "检验闭包",
+          "text": "第二版函数实际返回 B。",
+          "picture": {
+            "caption": "检验闭包",
+            "cards": [
+              {
+                "value": "点击",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "全部不变",
+          "text": "又一次 3 B，计算次数和回调版本都保持 2。",
+          "picture": {
+            "caption": "全部不变",
+            "cards": [
+              {
+                "value": "计算",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "版本",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 A 3 A 3 B 3 B\n",
+          "output": "10 1 1 A\n15 2 1 A\n15 2 2 B\n15 2 2 B\n"
+        },
+        {
+          "input": "0 X 0 Y\n",
+          "output": "0 1 1 X\n0 1 2 Y\n"
+        },
+        {
+          "input": "1 K 2 K\n",
+          "output": "5 1 1 K\n10 2 1 K\n"
+        },
+        {
+          "input": "3 A 4 B 3 A\n",
+          "output": "15 1 1 A\n20 2 2 B\n15 3 3 A\n"
+        }
+      ]
+    }
+  ]
+}

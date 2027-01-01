@@ -1,0 +1,229 @@
+{
+  "prompt": "后台回收任务通常耗时几秒，偶尔要十几秒。生产者只发了一条，A 仍在处理时 B 却领到了同一任务。怎样减少这种重复交付，又保留处理进程退出后的恢复能力？",
+  "idea": "区分生产重试生成多条记录、同一消息被再次交付、同一业务被重复执行。先记录业务号、消息号、领取时刻、处理完成时刻及确认结果。本题固定只发布一次，关注处理权超时或确认未被服务端记录。",
+  "proof": "以 SQS 为例，接收消息后它会暂时不可见，处理完成再删除。可按处理耗时分布设置可见性超时，长任务在到期前按进度续期。太短容易在 A 尚未完成时重新投递，太长则延缓故障接管。失败时限制重试次数并安排隔离和告警。",
+  "complexity": "标准队列的至少一次语义允许重复，即使仍在不可见期也不能绝对排除。Kafka 的常规消费组依靠分区归属和已提交位点恢复，长时间不轮询引发重新分配也会重读。应限制单批耗时，协调处理与位点提交。两类系统都应让最终业务写入具备幂等性。",
+  "boundary": "Java 只模拟 SQS 式超时导致的第二次交付。输入工作秒数、是否在第 6 秒为尚未完成的任务续期、是否成功删除。初始截止为第 10 秒，续期后为第 16 秒。为便于推演，约定同一秒到期检查先于完成，B 在到期时立即领取一次。其他副本故障和后续重试不计入本例。",
+  "form": "解答要点",
+  "reference": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int finish = in.nextInt();\n        boolean heartbeat = in.nextBoolean(), deleted = in.nextBoolean();\n        if (finish <= 0 || finish > 3600) throw new IllegalArgumentException();\n        int deadline = 10;\n        boolean renew = heartbeat && finish > 6;\n        if (renew) deadline = 6 + 10;\n        boolean timely = finish < deadline;\n        boolean removed = timely && deleted;\n        int secondAt = removed ? -1 : deadline;\n        boolean concurrent = secondAt >= 0 && secondAt < finish;\n        String cause = removed ? \"DONE\" : (timely ? \"NO_DELETE\" : \"EXPIRED\");\n        System.out.println(deadline + \" \" + secondAt + \" \" + concurrent + \" \" + cause);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "选一项超过初始时限的任务",
+          "text": "输入 12 true false。A 要处理 12 秒，允许中途续期，但最后删除没有生效。",
+          "picture": {
+            "caption": "三个参数",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "完成时刻",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "准许续期",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "删除未生效",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "给 A 初始处理时限",
+          "text": "A 在第 0 秒接到任务，初始不可见期在第 10 秒结束。",
+          "picture": {
+            "caption": "原始截止",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "截止秒数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第 6 秒检查任务进度",
+          "text": "第 6 秒时任务仍未完成，符合本例一次续期的条件。",
+          "picture": {
+            "caption": "进度检查",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "预计结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "从续期时刻重新计算",
+          "text": "在第 6 秒将不可见时长设为 10 秒，新截止为 16。",
+          "picture": {
+            "caption": "新截止",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "续期时刻",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "截止时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "判断是否来得及完成",
+          "text": "A 在第 12 秒做完，距新截止还有 4 秒，本次没有执行超时。",
+          "picture": {
+            "caption": "时间充足",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "完成",
+                "active": true
+              },
+              {
+                "value": "16",
+                "detail": "截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "单独核对删除结果",
+          "text": "本例删除未生效，即使处理完成也仍可能在不可见期结束后被再次领取。",
+          "picture": {
+            "caption": "队列状态",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "未删除",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "计算第二次交付时刻",
+          "text": "B 在第 16 秒取得任务。若删除成功，本程序以 -1 表示没有发生这次重新交付。",
+          "picture": {
+            "caption": "第二次交付",
+            "cards": [
+              {
+                "value": "16",
+                "detail": "B 领取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "判断两人是否同时处理",
+          "text": "16 晚于 12，两个工作者没有重叠，但任务仍重复到达。",
+          "picture": {
+            "caption": "有无重叠",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "未重叠",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "区分超时和确认故障",
+          "text": "原因是 NO_DELETE。仅仅再延长处理时限仍无法补上未生效的删除。",
+          "picture": {
+            "caption": "排查方向",
+            "cards": [
+              {
+                "value": "NO_DELETE",
+                "detail": "删除未生效",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "对照三条路径",
+          "text": "输出 16 16 false NO_DELETE。输入 12 false true 时第 10 秒就会重投，输入 12 true true 则不会出现本例的第二次交付。",
+          "picture": {
+            "caption": "时限与确认",
+            "cards": [
+              {
+                "value": "16",
+                "detail": "到期",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "重投",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "重叠",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "12 true false\n",
+          "output": "16 16 false NO_DELETE\n"
+        },
+        {
+          "input": "12 false true\n",
+          "output": "10 10 true EXPIRED\n"
+        },
+        {
+          "input": "12 true true\n",
+          "output": "16 -1 false DONE\n"
+        },
+        {
+          "input": "17 true true\n",
+          "output": "16 16 true EXPIRED\n"
+        },
+        {
+          "input": "6 true true\n",
+          "output": "10 -1 false DONE\n"
+        },
+        {
+          "input": "10 false true\n",
+          "output": "10 10 false EXPIRED\n"
+        }
+      ]
+    }
+  ]
+}

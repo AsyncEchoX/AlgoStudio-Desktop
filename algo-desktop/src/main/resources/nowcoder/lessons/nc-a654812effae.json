@@ -1,0 +1,141 @@
+{
+  "prompt": "输入默认界面语言，接若干命令。mount 安装当前组件的请求拦截器，leave 卸载。send 后给出请求语言或横杠，以及 HTTP 状态码。请求拦截器补上缺失语言并分配跟踪号，响应处理区分成功与失败。每次输出最终语言、跟踪号、结果分支和剩余在途数，缺失用横杠表示。",
+  "idea": "为一组 API 创建独立 Axios 实例，把跟踪、公共配置等横切逻辑放在实例上。请求拦截器应返回配置或合适的拒绝结果，已有显式配置应按约定保留。响应拦截器处理通用错误时也要把结果或错误继续交给调用方。",
+  "proof": "组件级拦截器用 use 返回的编号做登记，在卸载时 eject。重复进入页面要避免装多份。若需要请求身份信息，通常在发出请求时从当前会话读取，只对可信的目标服务附带，排查时用无敏感内容的跟踪号即可。",
+  "complexity": "处理成功与失败两条路径都要收尾。用一个布尔值管理多个在途请求，任一完成就可能提前隐藏加载状态。生产实现还要考虑请求阶段抛错、取消以及 validateStatus 改变响应分支。",
+  "boundary": "Java 仅模拟一个可卸载的请求拦截器，加一层始终存在的响应处理。每个 send 同步完成，无真实网络、身份信息或页面。用编号模拟拦截器注册，同一时刻至多安装一个，成功固定为 2xx。",
+  "form": "解答要点",
+  "reference": "https://axios-http.com/docs/interceptors",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String fallback = in.next();\n        int registered = 0, activeId = 0, serial = 0, pending = 0;\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"mount\")) {\n                if (activeId == 0) activeId = ++registered;\n                continue;\n            }\n            if (op.equals(\"leave\")) { activeId = 0; continue; }\n            String language = in.next();\n            int status = in.nextInt();\n            String trace = \"-\";\n            if (activeId != 0) {\n                if (language.equals(\"-\")) language = fallback;\n                trace = \"R\" + (++serial);\n            }\n            pending++;\n            String branch;\n            try { branch = status >= 200 && status < 300 ? \"ok\" : \"error\"; }\n            finally { pending--; }\n            System.out.println(language + \" \" + trace + \" \" + branch + \" \" + pending);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "防止重复安装",
+          "text": "连续两次 mount，第二次看到已有登记，不再添加。",
+          "picture": {
+            "caption": "防止重复安装",
+            "cards": [
+              {
+                "value": "已安装",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "补充缺省值",
+          "text": "第一条 send 没有指定语言，取默认 zh。",
+          "picture": {
+            "caption": "补充缺省值",
+            "cards": [
+              {
+                "value": "语言",
+                "detail": "zh",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "生成跟踪号",
+          "text": "只经过一层，分配 R1。",
+          "picture": {
+            "caption": "生成跟踪号",
+            "cards": [
+              {
+                "value": "跟踪",
+                "detail": "R1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "处理成功",
+          "text": "HTTP 200 落在成功分支。",
+          "picture": {
+            "caption": "处理成功",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "ok",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "检查失败清理",
+          "text": "下一条保留 en，分配 R2。HTTP 503 失败也把计数减回零。",
+          "picture": {
+            "caption": "检查失败清理",
+            "cards": [
+              {
+                "value": "在途",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "卸载处理器",
+          "text": "清掉登记后，不再补语言和跟踪号。",
+          "picture": {
+            "caption": "卸载处理器",
+            "cards": [
+              {
+                "value": "已安装",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "最后一条",
+          "text": "响应层仍可用，204 返回成功，两个配置字段均为横杠。",
+          "picture": {
+            "caption": "最后一条",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "- - ok 0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "zh mount mount send - 200 send en 503 leave send - 204\n",
+          "output": "zh R1 ok 0\nen R2 error 0\n- - ok 0\n"
+        },
+        {
+          "input": "en send fr 404\n",
+          "output": "fr - error 0\n"
+        },
+        {
+          "input": "zh mount send en 200 leave mount send - 201\n",
+          "output": "en R1 ok 0\nzh R2 ok 0\n"
+        },
+        {
+          "input": "en mount send - 500\n",
+          "output": "en R1 error 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+{
+  "prompt": "两个任务分别填写数组中的一个位置，主线程要在两个结果都准备好后才求和。计数从 2 降到 1 和从 1 降到 0 有何区别？再调用一次 countDown 会怎样？",
+  "idea": "CountDownLatch 是一次性计数闩锁。OpenJDK 21 用 AQS 状态保存计数，countDown 尝试原子减一，最后一次把计数改成 0 时触发共享释放，等待线程重新检查后可通过。零值不会再减少。",
+  "proof": "第一项写入 7 并报告完成后，计数仍为 1，零时限 await 返回 false。第二项写入 5 再报告，主线程成功通过 await 后才读取全部数组，得到 12。各任务在 countDown 之前的写入对成功返回的等待者可见。",
+  "complexity": "计数对应要等待的事件数，不要求和工作线程数量相同。每轮任务需要新的闩锁，重复轮次或动态参与方可考虑 CyclicBarrier 或 Phaser。示例让第一项先完成，仅为观察中间计数。",
+  "boundary": "实践中常把 countDown 放在 finally 中防止异常路径漏报，但闩锁只表示事件已到达，不能代表任务都成功。失败原因仍要通过 Future 等渠道取得。限时 await 返回 false 时不可当作完成。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CountDownLatch.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        int[] parts = new int[2];\n        var done = new CountDownLatch(2);\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var a = pool.submit(() -> {\n                try {\n                    parts[0] = 7;\n                } finally {\n                    done.countDown();\n                }\n            });\n            a.get();\n            System.out.println(done.getCount());\n            System.out.println(done.await(0, TimeUnit.SECONDS));\n\n            var b = pool.submit(() -> {\n                try {\n                    parts[1] = 5;\n                } finally {\n                    done.countDown();\n                }\n            });\n            if (!done.await(3, TimeUnit.SECONDS)) throw new TimeoutException();\n            b.get();\n            System.out.println(parts[0] + parts[1]);\n            done.countDown();\n            System.out.println(done.getCount());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "按事件数量初始化",
+          "text": "两个数组位置需要分别填写，初始计数为 2。",
+          "picture": {
+            "caption": "两次完成信号",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "剩余事件",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "甲槽",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "乙槽",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第一项写入结果",
+          "text": "甲负责数组下标 0，先把它填为 7，再报告完成。",
+          "picture": {
+            "caption": "第一个位置已写入",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "甲槽",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "乙槽",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第一次递减",
+          "text": "finally 将计数从 2 降到 1，全部完成的条件还不成立。",
+          "picture": {
+            "caption": "仍缺一个事件",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "之前",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "之后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "主线程确认首项成功",
+          "text": "为了稳定看到中间值，先取第一项的 Future，第二项还没有提交。",
+          "picture": {
+            "caption": "观察时机",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "已完成",
+                "active": true
+              },
+              {
+                "value": "乙",
+                "detail": "未提交",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "读取诊断计数",
+          "text": "第一行打印 1。计数查询适合观察状态，等待完成应使用 await。",
+          "picture": {
+            "caption": "当前计数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "剩余事件",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "只检查不等待",
+          "text": "零秒预算下调用 await，计数非零，所以返回 false。",
+          "picture": {
+            "caption": "尚未放行",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "已完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "第二项写入结果",
+          "text": "提交第二个任务，它把数组下标 1 设为 5。主线程此时可以等待完成信号。",
+          "picture": {
+            "caption": "两个位置已写入",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "甲槽",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "乙槽",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "最后一次有效递减",
+          "text": "计数从 1 降为 0。已等待的线程可以继续，后到的等待者也能直接通过。",
+          "picture": {
+            "caption": "完成条件成立",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "之前",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "之后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "成功通过闩锁",
+          "text": "如果第二项已经完成就立即返回，否则在时限内等待。正常返回为 true 才继续。",
+          "picture": {
+            "caption": "结果已可见",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "等待结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "求和前检查任务结果",
+          "text": "也已通过 b.get 排除任务异常，读取两份结果，7 加 5 得到 12。",
+          "picture": {
+            "caption": "结果汇总",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "甲槽",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "乙槽",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "多发一次完成信号",
+          "text": "在计数已经为零时再调用 countDown 不会把闩锁重置或减成负数。",
+          "picture": {
+            "caption": "重复递减",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "计数不变",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "核对最终状态",
+          "text": "末行输出 0，闩锁会一直保持放行状态。",
+          "picture": {
+            "caption": "一次性闩锁已打开",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余事件",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "1\nfalse\n12\n0\n"
+        }
+      ]
+    }
+  ]
+}

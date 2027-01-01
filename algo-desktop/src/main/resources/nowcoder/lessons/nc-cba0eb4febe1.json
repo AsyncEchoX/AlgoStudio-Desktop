@@ -1,0 +1,292 @@
+{
+  "prompt": "一次智能体请求的截止时刻为 9，检索分支自定时刻 4，检索下的重排自定时刻 7，另一条生成分支自定时刻 15。子任务实际能用多久？若在时刻 2 取消检索，其他任务是否也停止？",
+  "idea": "Go 常规派生的 Context 持有父级关系，子级有效期限不能晚于父级。父级取消会向后代传播，取消子级不会反向取消父级或兄弟分支。任务等待 Done 通道关闭后检查 Err，可区分主动取消和期限已到。已终止的上下文保持首次终止结果。",
+  "proof": "标准库的可取消上下文通常用互斥锁维护子节点集合，按需提供通知通道。取消时记下原因，关闭通知通道并向仍关联的子级传播。遇到不支持直接登记的父级，内部还可通过回调或监视协程传播。调用方应依赖公开契约，不能依赖具体集合实现。",
+  "complexity": "派生后即使正常返回也要及时调用取消函数，释放计时器并解除父子关联。取消是协作信号，不替代等待任务退出。把 Context 传入支持取消的检索和网络调用，避免只在入口检查一次。若父级根本不能取消，其 Done 可能为空通道引用。",
+  "boundary": "Java 例子用树和逻辑时刻模拟常规派生，按树顺序输出四个有效期限以及时刻 2、4、9 的状态。A 表示活动，C 表示主动取消，T 表示超时。模型预先建好整棵树，省略真实计时器、并发保护和解绑，不覆盖主动切断继承关系的派生方式。",
+  "form": "解答要点",
+  "reference": "https://go.dev/src/context/context.go",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Scope {\n        final int deadline;\n        final List<Scope> children = new ArrayList<>();\n        char status = 'A';\n\n        Scope(Scope parent, int requested) {\n            deadline = parent == null ? requested : Math.min(parent.deadline, requested);\n            if (parent != null) parent.children.add(this);\n        }\n        void stop(char why) {\n            if (status != 'A') return;\n            status = why;\n            for (Scope child : children) child.stop(why);\n        }\n        void expire(int now) {\n            if (now >= deadline) stop('T');\n        }\n    }\n    static void show(List<Scope> nodes) {\n        for (Scope x : nodes) System.out.print(x.status);\n        System.out.println();\n    }\n\n    public static void main(String[] args) throws Exception {\n        String command = new Scanner(System.in).next();\n        if (!Set.of(\"none\", \"search\", \"root\").contains(command))\n            throw new IllegalArgumentException();\n        var root = new Scope(null, 9);\n        var search = new Scope(root, 4);\n        var rank = new Scope(search, 7);\n        var write = new Scope(root, 15);\n        var nodes = List.of(root, search, rank, write);\n        for (Scope x : nodes) System.out.print(x.deadline);\n        System.out.println();\n        if (command.equals(\"root\")) root.stop('C');\n        if (command.equals(\"search\")) search.stop('C');\n        show(nodes);\n        search.expire(4);\n        show(nodes);\n        root.expire(9);\n        show(nodes);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 28,
+          "title": "选择局部取消",
+          "text": "输入 search，约定在逻辑时刻 2 取消检索分支。",
+          "picture": {
+            "caption": "控制事件",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "发生时刻",
+                "active": true
+              },
+              {
+                "value": "检索",
+                "detail": "取消对象",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "根请求设总预算",
+          "text": "以零为起点，根请求最晚在时刻 9 结束。",
+          "picture": {
+            "caption": "根节点",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "截止",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "检索分支更紧",
+          "text": "检索选择时刻 4，小于根请求的截止时刻，因此采用 4。",
+          "picture": {
+            "caption": "局部期限",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "父级",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "检索",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "重排继承更早的期限",
+          "text": "自定时刻 7 晚于检索的时刻 4，实际仍按 4。",
+          "picture": {
+            "caption": "第一层继承",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "期望",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "有效",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "生成不能延长根期限",
+          "text": "生成与检索是同级分支，受根节点的 9 限制，不受检索的 4 限制。",
+          "picture": {
+            "caption": "另一条路径",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "期望",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "有效",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "固定观察顺序",
+          "text": "按根、检索、重排、生成的顺序，首行输出四个一位数 9449。",
+          "picture": {
+            "caption": "有效时刻",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "根",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "检索",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "重排",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "生成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "将取消传给后代",
+          "text": "先停止检索，再递归通知重排，不向父级发送取消。",
+          "picture": {
+            "caption": "传播范围",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "检索",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "重排",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "观察未受影响的分支",
+          "text": "输出 ACCA，根请求和生成仍能继续。",
+          "picture": {
+            "caption": "时刻二",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "根",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "检索",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "重排",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "生成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "原先的期限到达",
+          "text": "时刻 4 尝试用超时状态结束检索。此前的主动取消已经生效，不能覆盖。",
+          "picture": {
+            "caption": "原因保留",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "首次终止",
+                "active": true
+              },
+              {
+                "value": "T",
+                "detail": "后续事件",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "复查第一次结果",
+          "text": "仍然输出 ACCA。若输入 none，此处才会第一次结束检索与重排并输出 ATTA。",
+          "picture": {
+            "caption": "时刻四",
+            "cards": [
+              {
+                "value": "ACCA",
+                "detail": "局部取消",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "根请求超时",
+          "text": "根节点变为 T，仍活动的生成分支跟着超时。已经结束的检索分支不再改变。",
+          "picture": {
+            "caption": "根级传播",
+            "cards": [
+              {
+                "value": "T",
+                "detail": "根",
+                "active": true
+              },
+              {
+                "value": "T",
+                "detail": "生成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "核对最终状态",
+          "text": "输出 TCCT。若输入 root，四个节点在时刻 2 就全部进入 C，此后不再变化。",
+          "picture": {
+            "caption": "时刻九",
+            "cards": [
+              {
+                "value": "T",
+                "detail": "根",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "检索",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "重排",
+                "active": false
+              },
+              {
+                "value": "T",
+                "detail": "生成",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "search\n",
+          "output": "9449\nACCA\nACCA\nTCCT\n"
+        },
+        {
+          "input": "none\n",
+          "output": "9449\nAAAA\nATTA\nTTTT\n"
+        },
+        {
+          "input": "root\n",
+          "output": "9449\nCCCC\nCCCC\nCCCC\n"
+        }
+      ]
+    }
+  ]
+}

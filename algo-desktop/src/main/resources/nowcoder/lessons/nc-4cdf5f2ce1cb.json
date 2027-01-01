@@ -1,0 +1,217 @@
+{
+  "prompt": "只有一个可运行用户 Go 代码的 P，M1 正用它执行 G1，G2 已经就绪。G1 等待可轮询的网络连接、进入定时休眠或陷入长时间阻塞系统调用时，G2 各能怎样继续？",
+  "idea": "G 表示协程，M 是操作系统线程，P 提供执行用户 Go 代码需要的调度资源。运行时能管理的非阻塞网络描述符在暂时没数据时，可以登记就绪事件并停放 G1，M1 和 P 可继续运行 G2。正时长休眠通常由计时器唤醒，也可以只停放 G1。",
+  "proof": "若系统调用本身困住了 M1，运行时可以把 P 交给别的 M，让就绪任务继续。已知可能阻塞的路径可以主动交出 P，部分路径则允许短调用快速返回，必要时再由运行时收回。系统调用返回以后，原线程要重新取得 P 才能执行用户 Go 代码。",
+  "complexity": "网络就绪只表示可以再试一次读写，仍可能再次等待。被唤醒的 G 要等到获得执行机会才会运行。普通文件、外部库和某些系统调用的行为不能一律当成网络轮询。阻塞线程过多仍会消耗资源。",
+  "boundary": "Java 用状态机选择一条可能的调度轨迹。net 和 timer 表示由事件或定时器唤醒，sys 表示阻塞足够久、P 已转交给 M2。模型固定 G2 先执行，再让 G1 就绪，未指定 Go 运行时的公平顺序或实际线程标识。",
+  "form": "解答要点",
+  "reference": "https://go.dev/src/runtime/HACKING",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String kind = new Scanner(System.in).next();\n        String wake = switch (kind) {\n            case \"net\" -> \"ready\";\n            case \"timer\" -> \"alarm\";\n            case \"sys\" -> \"return\";\n            default -> throw new IllegalArgumentException();\n        };\n        var runnable = new ArrayDeque<>(List.of(\"G2\"));\n        boolean blocksM = kind.equals(\"sys\");\n        String thread = blocksM ? \"M2\" : \"M1\";\n        System.out.println(blocksM ? \"M1 blocked\" : \"G1 parked\");\n        String running = runnable.removeFirst();\n        System.out.println(thread + \" P \" + running);\n        runnable.addLast(\"G1\");\n        System.out.println(wake + \" \" + runnable.getFirst() + \" runnable\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "选择长系统调用",
+          "text": "输入 sys，G1 的调用要等一段时间才会从内核返回。",
+          "picture": {
+            "caption": "等待类别",
+            "cards": [
+              {
+                "value": "sys",
+                "detail": "长系统调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "确认唤醒来源",
+          "text": "sys 分支选中 return，代表稍后那次系统调用返回。此时只确定要等待的事件类型。",
+          "picture": {
+            "caption": "事件含义",
+            "cards": [
+              {
+                "value": "return",
+                "detail": "调用返回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "观察已有工作",
+          "text": "G1 此前正在执行，G2 已在就绪队列等待。此时只有一个 P。",
+          "picture": {
+            "caption": "调度现场",
+            "cards": [
+              {
+                "value": "G1",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "G2",
+                "detail": "就绪",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可用上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "判断被阻塞的对象",
+          "text": "这次调用会阻塞操作系统线程 M1。若只是可轮询网络等待，模型中停放 G1 即可。",
+          "picture": {
+            "caption": "阻塞范围",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "无法继续",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "把执行资源交出去",
+          "text": "在这条轨迹中，运行时让另一条线程 M2 接手 P。P 的总数仍然是一个。",
+          "picture": {
+            "caption": "资源接手",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "系统调用",
+                "active": false
+              },
+              {
+                "value": "M2",
+                "detail": "接手",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "P的数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "输出当前阻塞事实",
+          "text": "首行是 M1 blocked。网络或定时分支首行会是 G1 parked。",
+          "picture": {
+            "caption": "原线程状态",
+            "cards": [
+              {
+                "value": "blocked",
+                "detail": "M1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "查找下一个就绪协程",
+          "text": "P 可以用于执行 G2，不需要把 G1 的系统调用等待算成占用一个计算位置。",
+          "picture": {
+            "caption": "调度选择",
+            "cards": [
+              {
+                "value": "G2",
+                "detail": "出队",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "让其他工作前进",
+          "text": "第二行输出 M2 P G2。改用 net 或 timer 时 G2 可由 M1 直接运行。",
+          "picture": {
+            "caption": "正在执行",
+            "cards": [
+              {
+                "value": "M2",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "P",
+                "detail": "执行资源",
+                "active": false
+              },
+              {
+                "value": "G2",
+                "detail": "协程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "推演未立即取得 P 的情况",
+          "text": "假设返回时 P 仍由 M2 使用，G1 进入可运行队列等待以后调度。",
+          "picture": {
+            "caption": "返回之后",
+            "cards": [
+              {
+                "value": "G1",
+                "detail": "重新入队",
+                "active": true
+              },
+              {
+                "value": "G2",
+                "detail": "运行中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "区分就绪和执行",
+          "text": "输出 return G1 runnable。这一行没有承诺 G1 已经恢复执行，也没有承诺它一定回到 M1。",
+          "picture": {
+            "caption": "最后一帧",
+            "cards": [
+              {
+                "value": "runnable",
+                "detail": "G1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "sys\n",
+          "output": "M1 blocked\nM2 P G2\nreturn G1 runnable\n"
+        },
+        {
+          "input": "net\n",
+          "output": "G1 parked\nM1 P G2\nready G1 runnable\n"
+        },
+        {
+          "input": "timer\n",
+          "output": "G1 parked\nM1 P G2\nalarm G1 runnable\n"
+        }
+      ]
+    }
+  ]
+}

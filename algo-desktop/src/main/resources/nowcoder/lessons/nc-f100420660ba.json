@@ -1,0 +1,309 @@
+{
+  "prompt": "请给出 Redis 加锁并设置过期时间的命令。如果客户端发出第一条命令后就崩溃，把加锁和过期拆成两条命令有什么后果？用同一批请求比较两种写法，观察到期边界和失败重试。",
+  "idea": "单个 Redis 主实例可用 SET lock:order token NX PX 5000。token 是本次获取尝试独有的标识，NX 只在键不存在时写入，PX 用毫秒，EX 用秒。收到 OK 才确认获得锁。SETNX 没有过期参数，若先 SETNX，成功后再 PEXPIRE，客户端可能在两步间退出，留下没有期限的键。单条 SET 把条件判断、写入和期限交给服务器一次完成。",
+  "proof": "释放也要原子校验归属。旧客户端暂停太久，原锁可能已过期并被别人取得。常用 Lua 逻辑为 if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end。KEYS[1] 传锁键，ARGV[1] 传本次标识。续期也要核验归属。请求超时可能意味着回包丢失，不应直接开始受保护的写入。",
+  "complexity": "第一行是正的租期毫秒数、是否在首条命令成功后中断的标志和请求数 N。0 时刻 A 先取得锁。标志为 1 时两条命令的方案遗漏续设期限，为 0 时两步在同一时刻完成。随后给出 N 个非递减的非负毫秒时刻，B1 至 BN 分别尝试一次带期限的原子加锁，时刻加租期不超 long。每行输出时刻、拆分方案与单命令方案的持有者及到期时刻，inf 表示无期限。耗时 O(N)，额外保留 O(1) 条锁记录。",
+  "boundary": "示例只在内存里按输入顺序模拟两个独立的键。持有者不主动释放，到期瞬间即可被替换。真实系统要扣除请求耗时并考虑停顿、续期失败、主从异步复制及切换。过期不能让旧客户端立即停止工作，关键资源可用递增的凭据拒绝过期写入，或者用存储层条件更新保护业务状态。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "客户端中断前后的租期",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Lease(String owner, Long until) {}\n\n    static Lease acquire(Lease current, String token, long now, long ttl) {\n        if (current.until() == null || now < current.until()) return current;\n        return new Lease(token, Math.addExact(now, ttl));\n    }\n\n    static String show(Lease lock) {\n        return lock.owner() + \"@\" + (lock.until() == null ? \"inf\" : lock.until());\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        long ttl = in.nextLong();\n        boolean interrupted = in.nextInt() == 1;\n        int n = in.nextInt();\n        Lease split = new Lease(\"A\", null);\n        if (!interrupted) split = new Lease(\"A\", ttl);\n        Lease combined = new Lease(\"A\", ttl);\n        for (int i = 0; i < n; i++) {\n            long now = in.nextLong();\n            String token = \"B\" + (i + 1);\n            split = acquire(split, token, now, ttl);\n            combined = acquire(combined, token, now, ttl);\n            System.out.println(now + \" \" + show(split) + \" \" + show(combined));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "选定中断位置",
+          "text": "A 已在 0 毫秒成功发出第一条命令，随后退出。租期应为 5 毫秒，后面有五次新请求。",
+          "picture": {
+            "caption": "选定中断位置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "发生中断",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "毫秒租期",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "后续请求",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "单独执行设置",
+          "text": "左边模拟 SETNX 的效果。A 成为持有者，期限暂时为空。空期限与空键含义不同，键已存在。",
+          "picture": {
+            "caption": "单独执行设置",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "持有者",
+                "active": true
+              },
+              {
+                "value": "inf",
+                "detail": "尚未设期限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "漏掉第二步",
+          "text": "中断发生后，写入期限的语句没有机会执行。即使过了 5 毫秒，A 的这个键也不会按租期消失。",
+          "picture": {
+            "caption": "漏掉第二步",
+            "cards": [
+              {
+                "value": "A@inf",
+                "detail": "拆分方案",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "让写入自带期限",
+          "text": "右边的第一条命令已同时设置归属与过期时间。客户端接下来退出，服务器仍保存这个期限。",
+          "picture": {
+            "caption": "让写入自带期限",
+            "cards": [
+              {
+                "value": "A@inf",
+                "detail": "拆分",
+                "active": false
+              },
+              {
+                "value": "A@5",
+                "detail": "原子",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "在过期前尝试",
+          "text": "1 毫秒到来的 B1 在两边都遇到尚未失效的锁。失败请求不能更新旧持有者的期限。",
+          "picture": {
+            "caption": "在过期前尝试",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前毫秒",
+                "active": true
+              },
+              {
+                "value": "A@inf",
+                "detail": "拆分",
+                "active": false
+              },
+              {
+                "value": "A@5",
+                "detail": "原子",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "每次申请使用新标识",
+          "text": "第二次申请取名 B2。真实系统的标识必须在所有竞争者之间区分开，示例用序号代表本轮不同请求。",
+          "picture": {
+            "caption": "每次申请使用新标识",
+            "cards": [
+              {
+                "value": "B1",
+                "detail": "上次",
+                "active": false
+              },
+              {
+                "value": "B2",
+                "detail": "本次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "无期限的锁仍然存在",
+          "text": "在 5 毫秒尝试时，左边旧记录的期限为空，无法靠时间判断释放，仍然返回 A。",
+          "picture": {
+            "caption": "无期限的锁仍然存在",
+            "cards": [
+              {
+                "value": "A@inf",
+                "detail": "拆分结果",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "当前毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "检查另一把锁",
+          "text": "右边到期时间恰好等于当前时刻。租期覆盖从起点到到期前的区间，到期瞬间允许下一位竞争者获得锁。",
+          "picture": {
+            "caption": "检查另一把锁",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "到期时刻",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "当前时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "换掉已过期的记录",
+          "text": "B2 从 5 毫秒开始获得完整的 5 毫秒租期。新的到期时间从本次成功的时刻算起。",
+          "picture": {
+            "caption": "换掉已过期的记录",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "租期",
+                "active": false
+              },
+              {
+                "value": "B2@10",
+                "detail": "新记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "失败不能延长租期",
+          "text": "6 毫秒时 B3 的申请不满足 NX 条件，B2 的期限仍是 10 毫秒。",
+          "picture": {
+            "caption": "失败不能延长租期",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "当前毫秒",
+                "active": false
+              },
+              {
+                "value": "B3",
+                "detail": "竞争者",
+                "active": false
+              },
+              {
+                "value": "B2@10",
+                "detail": "保持原值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "同一时刻也要排序",
+          "text": "在 10 毫秒，B4 先接替 B2，B5 紧跟着访问时面对的是刚建立的新租期。",
+          "picture": {
+            "caption": "同一时刻也要排序",
+            "cards": [
+              {
+                "value": "B2@10",
+                "detail": "已过期",
+                "active": false
+              },
+              {
+                "value": "B4@15",
+                "detail": "先成功",
+                "active": true
+              },
+              {
+                "value": "B5",
+                "detail": "失败",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "读出两条路径的差异",
+          "text": "最后一行的左边仍是 A，右边已经轮换两次。若把中断标志改成 0，两列在这组理想时序中相同。",
+          "picture": {
+            "caption": "读出两条路径的差异",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "当前毫秒",
+                "active": false
+              },
+              {
+                "value": "A@inf",
+                "detail": "拆分",
+                "active": false
+              },
+              {
+                "value": "B4@15",
+                "detail": "原子",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 1 5\n1 5 6 10 10\n",
+          "output": "1 A@inf A@5\n5 A@inf B2@10\n6 A@inf B2@10\n10 A@inf B4@15\n10 A@inf B4@15\n"
+        },
+        {
+          "input": "5 0 4\n0 4 5 10\n",
+          "output": "0 A@5 A@5\n4 A@5 A@5\n5 B3@10 B3@10\n10 B4@15 B4@15\n"
+        },
+        {
+          "input": "10 1 2\n0 100\n",
+          "output": "0 A@inf A@10\n100 A@inf B2@110\n"
+        },
+        {
+          "input": "1 1 3\n1 1 1\n",
+          "output": "1 A@inf B1@2\n1 A@inf B1@2\n1 A@inf B1@2\n"
+        },
+        {
+          "input": "3000000000 0 2\n3000000000 3000000001\n",
+          "output": "3000000000 B1@6000000000 B1@6000000000\n3000000001 B1@6000000000 B1@6000000000\n"
+        },
+        {
+          "input": "1 1 1\n9223372036854775806\n",
+          "output": "9223372036854775806 A@inf B1@9223372036854775807\n"
+        }
+      ]
+    }
+  ]
+}

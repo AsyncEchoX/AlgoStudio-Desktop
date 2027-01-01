@@ -1,0 +1,151 @@
+{
+  "prompt": "给出指针宽度 p（4 或 8）、虚函数个数 v、对象个数 n，后两项为正整数且不超过一百万。类没有基类，依次声明一个 1 字节标记和一个 4 字节编号。按题定布局输出标记偏移、编号偏移、单对象大小、n 个对象的合计大小和共享虚函数槽的字节数。",
+  "idea": "先把语言语义和平台约定分开。C++ 保证虚调用的行为，没有规定一定存在虚表指针。在常见布局里，无基类的多态对象起始放一个虚表指针。相同动态类型的对象通常共享虚表，数据成员各自独立。",
+  "proof": "本题按类似 Itanium C++ ABI 的简化规则推演。先占 p 字节，接着放标记。将下一位置向上对齐到 4 字节边界再放编号。最后按 p 对齐对象大小。增加虚函数只改变模型中共享表的槽位数。",
+  "complexity": "多重继承可能出现多个虚表指针，还可能需要调整 this。虚继承、虚析构的多个入口及基类尾部填充的复用都可能改变结果。面试题若未给代码、编译器和目标平台，不宜给唯一字节数。",
+  "boundary": "Java 只计算偏移与总量。假设函数槽也宽 p，每个虚函数恰有一槽，不计类型信息、偏移元数据、静态成员和分配器开销。最后一列只算共享的函数槽，不能当作完整虚表大小或 Java 对象大小。",
+  "form": "解答要点",
+  "reference": "https://itanium-cxx-abi.github.io/cxx-abi/abi.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static long align(long x, long a) {\n        return (x + a - 1) / a * a;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long p = in.nextLong(), v = in.nextLong(), n = in.nextLong();\n        long tag = p;\n        long after = tag + 1;\n        long number = align(after, 4);\n        long bytes = align(number + 4, p);\n        long objects = n * bytes;\n        long slots = v * p;\n        System.out.println(tag + \" \" + number + \" \" + bytes + \" \" + objects + \" \" + slots);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "锁定题设",
+          "text": "指针宽 8，有 3 个虚函数，创建 5 个对象。",
+          "picture": {
+            "caption": "锁定题设",
+            "cards": [
+              {
+                "value": "p",
+                "detail": "8",
+                "active": true
+              },
+              {
+                "value": "v",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "n",
+                "detail": "5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "放虚表指针",
+          "text": "偏移 0 到 7 已占用，标记从偏移 8 开始。",
+          "picture": {
+            "caption": "放虚表指针",
+            "cards": [
+              {
+                "value": "标记",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "找空闲位置",
+          "text": "放完 1 字节标记，下一个空闲位置为 9。",
+          "picture": {
+            "caption": "找空闲位置",
+            "cards": [
+              {
+                "value": "可用",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "编号对齐",
+          "text": "补 3 字节后，编号从 12 开始。",
+          "picture": {
+            "caption": "编号对齐",
+            "cards": [
+              {
+                "value": "编号",
+                "detail": "12",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "对齐整个对象",
+          "text": "编号结束时来到 16，已经是 8 的倍数。",
+          "picture": {
+            "caption": "对齐整个对象",
+            "cards": [
+              {
+                "value": "单个",
+                "detail": "16",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "按对象计费",
+          "text": "5 个对象各占 16，共 80 字节。",
+          "picture": {
+            "caption": "按对象计费",
+            "cards": [
+              {
+                "value": "对象合计",
+                "detail": "80",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "单独算表",
+          "text": "三个槽共 24 字节，多一个对象不会多一份表。",
+          "picture": {
+            "caption": "单独算表",
+            "cards": [
+              {
+                "value": "共享槽",
+                "detail": "24",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 3 5\n",
+          "output": "8 12 16 80 24\n"
+        },
+        {
+          "input": "4 3 5\n",
+          "output": "4 8 12 60 12\n"
+        },
+        {
+          "input": "8 4 5\n",
+          "output": "8 12 16 80 32\n"
+        },
+        {
+          "input": "8 1 1\n",
+          "output": "8 12 16 16 8\n"
+        }
+      ]
+    }
+  ]
+}

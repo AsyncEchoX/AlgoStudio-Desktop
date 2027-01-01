@@ -1,0 +1,217 @@
+{
+  "prompt": "有的通道写了一次就卡住，有的可以一直写到填满。空通道、尚未初始化的通道和已关闭通道看起来都没有数据，它们的接收行为相同吗？",
+  "idea": "Go 通道的阻塞性取决于当时的操作和状态。没有缓冲时需要对应的收发方准备好交接。有缓冲时，尚有空间可以发送，尚有数据可以接收。发送成功只表示交接或入缓冲完成。容量有限，不消费就不能无限写入。",
+  "proof": "nil 通道上直接收发会一直阻塞，在 select 中该通信分支不会就绪。关闭通道后仍可取完缓冲中的旧值，此时附加布尔值为真。已关闭且排空时接收立即返回元素零值和假。向已关闭通道发送会引发 panic，即使 select 带 default 也不能用它来掩盖错误。",
+  "complexity": "select 带 default 能在没有通信可以进行时立即转去备用分支。若需要等到有空间或者上游取消，可把发送与取消信号一起放进选择语句。仅观察当前长度再发送存在检查与操作之间的竞争，反复空转也会浪费处理器时间。",
+  "boundary": "Java 按 Go 规范做状态判定，不实际阻塞或制造异常。输入 send 或 recv、open 或 nil 或 closed、容量、已存数量和对端此刻是否已就绪。最后一项只用于无缓冲的开放通道。两列分别是直接操作与仅有该操作和 default 的选择结果，两列使用同一个初始状态。",
+  "form": "解答要点",
+  "reference": "https://go.dev/ref/spec#Channel_types",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String op = in.next(), state = in.next();\n        int capacity = in.nextInt(), used = in.nextInt();\n        boolean peer = in.nextBoolean();\n        if (!Set.of(\"send\", \"recv\").contains(op)\n                || !Set.of(\"open\", \"nil\", \"closed\").contains(state)\n                || capacity < 0 || used < 0 || used > capacity\n                || (state.equals(\"nil\") && capacity != 0)) throw new IllegalArgumentException();\n        boolean send = op.equals(\"send\");\n        boolean nil = state.equals(\"nil\");\n        boolean closed = state.equals(\"closed\");\n        boolean space = used < capacity;\n        boolean data = used > 0;\n        boolean ready = capacity == 0 ? peer : (send ? space : data);\n        String direct;\n        if (nil) direct = \"WAIT\";\n        else if (closed && send) direct = \"PANIC\";\n        else if (closed && !data) direct = \"ZERO_FALSE\";\n        else direct = !ready ? \"WAIT\" : (send ? \"SENT\" : \"VALUE_TRUE\");\n        String selected = direct.equals(\"WAIT\") ? \"DEFAULT\" : direct;\n        System.out.println(direct + \" \" + selected);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "准备一个装满的缓冲通道",
+          "text": "输入 send open 2 2 false。当前已有两项，正要再写一项。",
+          "picture": {
+            "caption": "状态截面",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "容量",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "占用",
+                "active": false
+              },
+              {
+                "value": "send",
+                "detail": "发送",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "确认方向",
+          "text": "发送需要空位或可直接交接的对端，不能因为通道里有内容就认定可写。",
+          "picture": {
+            "caption": "本次操作",
+            "cards": [
+              {
+                "value": "send",
+                "detail": "发送",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "排除未初始化通道",
+          "text": "open 表示通道已经创建。若为 nil，直接收发将一直等待。",
+          "picture": {
+            "caption": "通道存在",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "并非 nil",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "确认没有关闭",
+          "text": "目前允许发送。若通道已经关闭，发送会引发 panic，不能简单归类为等待。",
+          "picture": {
+            "caption": "开放状态",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "未关闭",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查缓冲区是否还有余量",
+          "text": "已用量 2 等于容量 2，没有可供新元素占用的位置。",
+          "picture": {
+            "caption": "空余位置",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "同时确认接收方向的条件",
+          "text": "里面有两项，接收可直接拿走一项。发送方要检查的条件不同。",
+          "picture": {
+            "caption": "可读性",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "有数据",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "判断能否立即通信",
+          "text": "容量大于零，本次查看是否有空位，得到 false。",
+          "picture": {
+            "caption": "发送条件",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "尚未就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "直接操作需要等待",
+          "text": "没有立即可用的位置，直接发送要阻塞，直到出现新的进展。",
+          "picture": {
+            "caption": "直接发送",
+            "cards": [
+              {
+                "value": "WAIT",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "比较带备用分支的选择",
+          "text": "同样的初始状态下，只有一个发送分支且不可进行，select 选择 default，不会偷偷缓存第三项。",
+          "picture": {
+            "caption": "非阻塞选择",
+            "cards": [
+              {
+                "value": "DEFAULT",
+                "detail": "本次未写",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "验证其他边界",
+          "text": "输出 WAIT DEFAULT。把已存数量改成 1 得 SENT SENT。发送到关闭通道时两列都是 PANIC。",
+          "picture": {
+            "caption": "观察输出",
+            "cards": [
+              {
+                "value": "WAIT",
+                "detail": "直接操作",
+                "active": true
+              },
+              {
+                "value": "DEFAULT",
+                "detail": "备用路径",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "send open 2 2 false\n",
+          "output": "WAIT DEFAULT\n"
+        },
+        {
+          "input": "send open 2 1 false\n",
+          "output": "SENT SENT\n"
+        },
+        {
+          "input": "recv nil 0 0 false\n",
+          "output": "WAIT DEFAULT\n"
+        },
+        {
+          "input": "recv closed 2 1 false\n",
+          "output": "VALUE_TRUE VALUE_TRUE\n"
+        },
+        {
+          "input": "recv closed 2 0 false\n",
+          "output": "ZERO_FALSE ZERO_FALSE\n"
+        },
+        {
+          "input": "send closed 1 0 false\n",
+          "output": "PANIC PANIC\n"
+        },
+        {
+          "input": "recv open 0 0 true\n",
+          "output": "VALUE_TRUE VALUE_TRUE\n"
+        },
+        {
+          "input": "send open 0 0 false\n",
+          "output": "WAIT DEFAULT\n"
+        }
+      ]
+    }
+  ]
+}

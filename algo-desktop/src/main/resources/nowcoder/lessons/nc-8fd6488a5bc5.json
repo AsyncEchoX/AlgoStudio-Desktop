@@ -1,0 +1,141 @@
+{
+  "prompt": "给出对象名 A、B，后接若干操作。普通严格模式函数 f 只记录进入函数时的 this。method 表示 A.f()，plain 表示提取 f 后单独调用，call 表示 f.call(B)。bound 表示用 f.bind(A) 得到 g 再执行 g.call(B)。construct 表示 new g()，用 fresh 标记新实例。",
+  "idea": "对于普通函数，先看调用位置留下的接收者。定义时有没有函数名通常不决定 this。A.f() 会传入 A，把 f 取出存进新变量后直接调用则没有这个接收者。严格模式下普通独立调用得到 undefined，非严格模式会有替换与装箱规则。",
+  "proof": "call、apply 可以显式提供接收者。bind 返回新函数，普通调用时使用已绑定的值，再用 call 提供另一个值也不能覆盖。若目标可构造，用 new 调用绑定函数则忽略已绑定的 this，转而给构造过程使用新实例。",
+  "complexity": "箭头函数从外层词法环境取得 this，不能用这些调用方式强行改变它，也不能作为构造器。遇到事件监听或定时回调，还要核对宿主具体如何调用函数，不能只凭函数出现在哪个对象附近判断。",
+  "boundary": "Java 用显式参数和闭包演示普通、绑定和构造三条路径。仅处理严格模式下的普通可构造函数，记录的是函数体入口处的 this。题目没有给完调用表达式时，应按调用方式分别说明，不能推出单一输出。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.Function;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String a = in.next(), b = in.next();\n        Function<String, String> f = receiver -> receiver == null ? \"undefined\" : receiver;\n        Function<String, String> g = ignored -> f.apply(a);\n        while (in.hasNext()) {\n            String result = switch (in.next()) {\n                case \"method\" -> f.apply(a);\n                case \"plain\" -> f.apply(null);\n                case \"call\" -> f.apply(b);\n                case \"bound\" -> g.apply(b);\n                case \"construct\" -> f.apply(\"fresh\");\n                default -> throw new IllegalArgumentException();\n            };\n            System.out.println(result);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "提供两个对象",
+          "text": "A 和 B 是本次可能传入的两个接收者。",
+          "picture": {
+            "caption": "提供两个对象",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "A B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "创建绑定函数",
+          "text": "创建 g 时只保存 A，尚未执行 f。",
+          "picture": {
+            "caption": "创建绑定函数",
+            "cards": [
+              {
+                "value": "绑定",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "作为方法",
+          "text": "A.f() 的接收者是 A。",
+          "picture": {
+            "caption": "作为方法",
+            "cards": [
+              {
+                "value": "this",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "独立调用",
+          "text": "提取后丢失了 A，严格模式下是 undefined。",
+          "picture": {
+            "caption": "独立调用",
+            "cards": [
+              {
+                "value": "this",
+                "detail": "undefined",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "指定接收者",
+          "text": "f.call(B) 显式传入 B。",
+          "picture": {
+            "caption": "指定接收者",
+            "cards": [
+              {
+                "value": "this",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "再给绑定函数传 B",
+          "text": "g 普通调用只使用之前保存的 A。",
+          "picture": {
+            "caption": "再给绑定函数传 B",
+            "cards": [
+              {
+                "value": "this",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "改走构造路径",
+          "text": "new g() 使用新实例，忽略绑定的 A。",
+          "picture": {
+            "caption": "改走构造路径",
+            "cards": [
+              {
+                "value": "this",
+                "detail": "fresh",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A B method plain call bound construct\n",
+          "output": "A\nundefined\nB\nA\nfresh\n"
+        },
+        {
+          "input": "shop bag bound call\n",
+          "output": "shop\nbag\n"
+        },
+        {
+          "input": "x y plain method\n",
+          "output": "undefined\nx\n"
+        },
+        {
+          "input": "a b construct bound\n",
+          "output": "fresh\na\n"
+        }
+      ]
+    }
+  ]
+}

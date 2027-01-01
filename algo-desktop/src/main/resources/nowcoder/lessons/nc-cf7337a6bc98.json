@@ -1,0 +1,241 @@
+{
+  "prompt": "用户换了一条视频，数据库已记住新进度，缓存里怎么又出现了上一条？请推演删除缓存失败和旧查询迟到这两种时序，说明能承诺多强的一致性。",
+  "idea": "读时先查缓存，未命中再查库。写时在一次事务内更新记录、递增版本并登记失效事件，提交后尝试删除缓存。失败由后台重试，也可订阅 MySQL 行格式 binlog 中已提交的变更。多端更新先明确业务先后，再由数据库给有效变更分配单调版本。",
+  "proof": "失效时保留已见版本下限，只清除更旧的值。回填时同时检查下限和已有值的版本。两个操作分别在缓存内原子执行，乱序的旧事件也不能降低下限。若删除后只剩空键，迟到的旧查询仍能写回。失效未送达之前仍可能读旧，强一致读应走具有相应一致性保证的主库读路径。",
+  "complexity": "示例从 A 的版本 1 开始。R 暂存一次数据库读取，W 值 提交更新，F 回填暂存值，X 版本 表示投递失败，I 版本 表示收到失效事件。每步输出库值、普通缓存、带版本缓存、版本下限、待投递数。单键比较 O(1)，待发集合平均操作 O(1)，空间与积压量成正比。",
+  "boundary": "示例用单线程交错模拟事务和消息，未连接外部服务。下限若被淘汰，必须重建或回主库复核，不能让慢读越过保护。延迟双删和过期时间只能缩小风险窗口。要求写后立即可读时，可随请求携带最低版本，缓存落后就回主库。",
+  "form": "解答要点",
+  "reference": "https://dev.mysql.com/doc/refman/8.4/en/binary-log.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Row(int version, String value) {}\n    static String value(Row row) { return row == null ? \"-\" : row.value(); }\n\n    static class Cache {\n        int floor;\n        Row hit;\n\n        synchronized void invalidate(int version) {\n            floor = Math.max(floor, version);\n            if (hit != null && hit.version() < floor) hit = null;\n        }\n\n        synchronized void fill(Row row) {\n            if (row.version() < floor) return;\n            if (hit != null && hit.version() > row.version()) return;\n            hit = row;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Row db = new Row(1, \"A\"), snapshot = null, plain = null;\n        var guarded = new Cache();\n        var pending = new HashSet<Integer>();\n        while (in.hasNext()) {\n            String op = in.next();\n            switch (op) {\n                case \"R\" -> snapshot = db;\n                case \"W\" -> {\n                    db = new Row(db.version() + 1, in.next());\n                    pending.add(db.version());\n                }\n                case \"X\", \"I\" -> {\n                    int v = in.nextInt();\n                    if (v < 2 || v > db.version()) throw new IllegalArgumentException();\n                    if (op.equals(\"I\")) {\n                        plain = null;\n                        guarded.invalidate(v);\n                        pending.remove(v);\n                    }\n                }\n                case \"F\" -> {\n                    if (snapshot == null) throw new IllegalStateException();\n                    plain = snapshot;\n                    guarded.fill(snapshot);\n                }\n                default -> throw new IllegalArgumentException();\n            }\n            System.out.println(db.value() + \" \" + value(plain) + \" \"\n                + value(guarded.hit) + \" \" + guarded.floor + \" \" + pending.size());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 31,
+          "title": "慢查询已读到 A",
+          "text": "第一组先执行 R。此时数据库返回版本 1 的 A，读线程暂时还没填缓存。",
+          "picture": {
+            "caption": "慢查询已读到 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "查询手中",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "普通缓存",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "带版本缓存",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "写入视频 B",
+          "text": "W B 将进度推到版本 2，同时登记失效事件。示例用集合表示待发记录。",
+          "picture": {
+            "caption": "写入视频 B",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "数据库",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "待发送",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "旧快照",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "首次发送失败",
+          "text": "X 2 没有触发删除，也不确认事件，所以后台还有重试依据。",
+          "picture": {
+            "caption": "首次发送失败",
+            "cards": [
+              {
+                "value": "失败",
+                "detail": "首次发送",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "待发送",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "重试后抬高下限",
+          "text": "I 2 把下限从 0 提至 2。即使缓存原本就是空的，也要保留这条信息。",
+          "picture": {
+            "caption": "重试后抬高下限",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "缓存值",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "最低版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "成功后移除待发项",
+          "text": "缓存已处理，生产端可以确认事件 2。重复投递仍会取最大的版本。",
+          "picture": {
+            "caption": "成功后移除待发项",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待发送",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "最低版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "旧读终于返回",
+          "text": "F 把先前暂存的 A 放进普通缓存，删除成功也挡不住这次旧回填。",
+          "picture": {
+            "caption": "旧读终于返回",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "数据库",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "普通缓存",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "在回填处比较版本",
+          "text": "版本 1 小于下限 2，带版本的缓存拒绝本次写入，保留空值等下次缺失回源。",
+          "picture": {
+            "caption": "在回填处比较版本",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧快照",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "下限",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "带版本缓存",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再读当前进度",
+          "text": "重新执行 R 和 F 得到版本 2，满足下限，两个缓存都能写入 B。",
+          "picture": {
+            "caption": "再读当前进度",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "写入值",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "区分两种延迟",
+          "text": "第一组最终均为 B。第二组把旧回填放在重试前，两种缓存都会短暂出现 A，直至失效送达。",
+          "picture": {
+            "caption": "区分两种延迟",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "数据库",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "普通缓存",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "带版本缓存",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "待发送",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "R W B X 2 I 2 F R F\n",
+          "output": "A - - 0 0\nB - - 0 1\nB - - 0 1\nB - - 2 0\nB A - 2 0\nB A - 2 0\nB B B 2 0\n"
+        },
+        {
+          "input": "R W B X 2 F I 2 R F\n",
+          "output": "A - - 0 0\nB - - 0 1\nB - - 0 1\nB A A 0 1\nB - - 2 0\nB - - 2 0\nB B B 2 0\n"
+        },
+        {
+          "input": "R W B W C I 3 F R F I 2\n",
+          "output": "A - - 0 0\nB - - 0 1\nC - - 0 2\nC - - 3 1\nC A - 3 1\nC A - 3 1\nC C C 3 1\nC - C 3 0\n"
+        },
+        {
+          "input": "R F W B I 2 I 2\n",
+          "output": "A - - 0 0\nA A A 0 0\nB A A 0 1\nB - - 2 0\nB - - 2 0\n"
+        }
+      ]
+    }
+  ]
+}

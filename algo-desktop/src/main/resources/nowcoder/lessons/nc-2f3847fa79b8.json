@@ -1,0 +1,338 @@
+{
+  "prompt": "同一条线程先处理会话 A，再处理会话 B。A 需要等待检索结果，B 无须等待。怎样让 B 先完成，又能让 A 从暂停处继续，保留原来的局部数据？取消与结果同时抵达时如何避免恢复两次？",
+  "idea": "把协程拆成运行到下一个等待点的一段段工作。挂起时要保留恢复位置和还会用到的局部数据，登记等待对象，并把执行权还给调度器。有栈实现可切换保存的栈上下文，无栈实现常由编译器把恢复位置和局部值存进一个持久的执行帧。",
+  "proof": "等待对象完成后，调度器可以将后半段放入就绪队列。以单线程事件循环为例，被唤醒只表示重新有资格执行，可能还要等前面的工作。登记等待与观察完成状态要协调好，否则结果先到会永久失去唤醒。还要让完成和取消只赢一次。",
+  "complexity": "Java 用自定义 Executor 保存回调，以 CompletableFuture 的 handleAsync 表示恢复点。任务 A 的局部基数 40 被捕获，成功后再加 2。传入已经完成的结果时也会安排相同的后半段。它模拟一种协作调度方式，没有实现通用协程库，也不证明所有运行时都会排队恢复。",
+  "boundary": "输入动作串，R 取出一项就绪工作，队列为空则跳过。D 让结果成功，C 尝试取消。为避免真实时序干扰，全程由一条线程驱动。首行是执行轨迹，次行是尚未运行的工作数和等待对象是否已结束。等待对象结束并不保证回调已执行。",
+  "form": "解答要点",
+  "reference": "https://docs.python.org/3/library/asyncio-task.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String script = new Scanner(System.in).next();\n        Deque<Runnable> ready = new ArrayDeque<>();\n        Executor loop = ready::addLast;\n        CompletableFuture<Integer> io = new CompletableFuture<>();\n        List<String> trace = new ArrayList<>();\n        loop.execute(() -> {\n            int base = 40;\n            trace.add(\"A:yield\");\n            io.handleAsync((value, failure) -> {\n                trace.add(failure == null ? \"A:\" + (base + value) : \"A:cancel\");\n                return null;\n            }, loop);\n        });\n        loop.execute(() -> trace.add(\"B\"));\n        for (char op : script.toCharArray()) {\n            switch (op) {\n                case 'R' -> {\n                    Runnable step = ready.pollFirst();\n                    if (step != null) step.run();\n                }\n                case 'D' -> io.complete(2);\n                case 'C' -> io.cancel(false);\n                default -> throw new IllegalArgumentException();\n            }\n        }\n        System.out.println(trace);\n        System.out.println(ready.size() + \" \" + io.isDone());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确定调度顺序",
+          "text": "本轮执行两项工作，交付结果，再执行一项。每个 R 最多运行一段代码。",
+          "picture": {
+            "caption": "先做任务，再等结果",
+            "cards": [
+              {
+                "value": "RR",
+                "detail": "两次调度",
+                "active": true
+              },
+              {
+                "value": "D",
+                "detail": "结果",
+                "active": false
+              },
+              {
+                "value": "R",
+                "detail": "再次调度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "准备就绪队列",
+          "text": "队列只存现在可以运行的工作，等待外部结果的任务暂不占用执行线程。",
+          "picture": {
+            "caption": "先入先出",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "待调度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "把提交变成入队",
+          "text": "自定义执行器接到一个 Runnable 仅追加到队尾，调度动作另行发出。",
+          "picture": {
+            "caption": "提交和执行分开",
+            "cards": [
+              {
+                "value": "入队",
+                "detail": "提交",
+                "active": true
+              },
+              {
+                "value": "R",
+                "detail": "取出",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "创建未完成的结果",
+          "text": "这个对象既保存最终结果，也关联依赖它的后续处理。",
+          "picture": {
+            "caption": "等待检索",
+            "cards": [
+              {
+                "value": "未完成",
+                "detail": "检索",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "放入会话 A 的前半段",
+          "text": "注册的是可执行任务。此时还没有计算本次请求的局部基数。",
+          "picture": {
+            "caption": "第一项就绪",
+            "cards": [
+              {
+                "value": "A前",
+                "detail": "队首",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再放入会话 B",
+          "text": "B 无须等待 A 的检索完成，两个会话在调度队列里先后就绪。",
+          "picture": {
+            "caption": "初始队列",
+            "cards": [
+              {
+                "value": "A前",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "队尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "第一轮取出 A",
+          "text": "R 移除队首并运行。B 仍在等待调度。",
+          "picture": {
+            "caption": "当前工作",
+            "cards": [
+              {
+                "value": "A前",
+                "detail": "运行",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "就绪",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "保存跨等待点的局部数据",
+          "text": "基数 40 在 A 的前半段生成，后半段仍要用到。",
+          "picture": {
+            "caption": "待保留变量",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "局部基数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "登记恢复代码",
+          "text": "handleAsync 保存接下来要做的事并捕获基数。结果尚未完成，A 的前半段返回，线程可以继续处理别的任务。",
+          "picture": {
+            "caption": "不阻塞等待",
+            "cards": [
+              {
+                "value": "A后",
+                "detail": "待唤醒",
+                "active": true
+              },
+              {
+                "value": "40",
+                "detail": "已捕获",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第二轮先完成 B",
+          "text": "第二个 R 取出 B。A 的结果还没有到，但它没有拖住另一个会话。",
+          "picture": {
+            "caption": "B 已完成",
+            "cards": [
+              {
+                "value": "A后",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "完成检索",
+          "text": "D 提交数值 2。等待对象标记完成，恢复代码通过 loop 追加到队列。此刻还没有计算 42。",
+          "picture": {
+            "caption": "重新就绪",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "结果",
+                "active": false
+              },
+              {
+                "value": "A后",
+                "detail": "队首",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "调度 A 的后半段",
+          "text": "最后一个 R 才取出恢复代码。如果省去这一步，队列里还会有一项。",
+          "picture": {
+            "caption": "真正开始恢复",
+            "cards": [
+              {
+                "value": "A后",
+                "detail": "运行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "取回基数并继续",
+          "text": "捕获的 40 加上结果 2 得到 42。若 C 抢先完成等待对象，会改走取消分支。",
+          "picture": {
+            "caption": "A 已完成",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "局部",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "结果",
+                "active": false
+              },
+              {
+                "value": "42",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "验证交错顺序",
+          "text": "A 主动交回执行权，随后 B 完成，最后 A 才完成。",
+          "picture": {
+            "caption": "一条线程的三段轨迹",
+            "cards": [
+              {
+                "value": "A:yield",
+                "detail": "挂起",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "独立任务",
+                "active": false
+              },
+              {
+                "value": "A:42",
+                "detail": "恢复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "分开观察两个状态",
+          "text": "等待对象已经结束，而且就绪队列为空。本次所有调度动作执行完毕。",
+          "picture": {
+            "caption": "回调也已经运行",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待执行",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "结果结束",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "RRDR\n",
+          "output": "[A:yield, B, A:42]\n0 true\n"
+        },
+        {
+          "input": "RRD\n",
+          "output": "[A:yield, B]\n1 true\n"
+        },
+        {
+          "input": "DRRR\n",
+          "output": "[A:yield, B, A:42]\n0 true\n"
+        },
+        {
+          "input": "RCDRR\n",
+          "output": "[A:yield, B, A:cancel]\n0 true\n"
+        },
+        {
+          "input": "RDCRR\n",
+          "output": "[A:yield, B, A:42]\n0 true\n"
+        },
+        {
+          "input": "RRRR\n",
+          "output": "[A:yield, B]\n0 false\n"
+        },
+        {
+          "input": "D\n",
+          "output": "[]\n2 true\n"
+        }
+      ]
+    }
+  ]
+}

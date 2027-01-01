@@ -1,0 +1,180 @@
+{
+  "prompt": "输入初始计数和一次点击中的若干更新。add 表示把前一个待处理值加一，set 表示把当前渲染看到的计数加一后直接设置，zero 表示直接设置为零。第一行输出点击处理函数结束前的读数，第二行输出这批更新完成后的计数。",
+  "idea": "React 为每次渲染提供一份状态快照。调用 useState 返回的设置函数是在请求更新，已经执行中的事件处理函数仍读到原来的快照。把它简单描述成同步或异步，容易混淆何时登记更新和何时看到下一份状态。",
+  "proof": "直接设置一个值时，表达式在调用处求值。即便连续设置三次，三次都可能用相同的旧值。函数式更新则接收队列上一步算出的结果，所以连续三次加一可以累计。直接替换也可能覆盖先前的计算。",
+  "complexity": "React 通常会批量处理同一事件内的多次更新。需要立即使用一个已算出的新值，可以先存到局部变量里。需要基于前一次更新继续计算，优先写纯的更新函数。设置函数没有可等待的提交结果，不能靠等待它来改变旧快照。",
+  "boundary": "Java 用整数和函数列表演示一次点击，初值和操作数均不超过一万。不模拟优先级、开发模式检查或提交优化。同值更新可能跳过额外渲染，第二行表示计算结果，不保证一定发生一次界面刷新。",
+  "form": "解答要点",
+  "reference": "https://react.dev/reference/react/useState",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.IntUnaryOperator;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        final int snapshot = in.nextInt();\n        var pending = new ArrayList<IntUnaryOperator>();\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"add\")) pending.add(previous -> previous + 1);\n            else {\n                int value = op.equals(\"set\") ? snapshot + 1 : 0;\n                pending.add(ignored -> value);\n            }\n        }\n        System.out.println(snapshot);\n        int state = snapshot;\n        for (var update : pending) {\n            state = update.applyAsInt(state);\n        }\n        System.out.println(state);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "固定本次读数",
+          "text": "这次点击发生在计数为 4 的界面上。",
+          "picture": {
+            "caption": "固定本次读数",
+            "cards": [
+              {
+                "value": "快照",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "连续登记两次累加",
+          "text": "两个更新函数各自接收队列上一步的结果。",
+          "picture": {
+            "caption": "连续登记两次累加",
+            "cards": [
+              {
+                "value": "第 1 步",
+                "detail": "加一",
+                "active": true
+              },
+              {
+                "value": "第 2 步",
+                "detail": "加一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "计算要替换的数",
+          "text": "set 仍然读取 4，所以登记的是常量 5。",
+          "picture": {
+            "caption": "计算要替换的数",
+            "cards": [
+              {
+                "value": "快照",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "替换",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "再登记一次累加",
+          "text": "队列最后一步会把替换后的值再加一。",
+          "picture": {
+            "caption": "再登记一次累加",
+            "cards": [
+              {
+                "value": "累加",
+                "detail": "两次",
+                "active": false
+              },
+              {
+                "value": "替换",
+                "detail": "5",
+                "active": false
+              },
+              {
+                "value": "累加",
+                "detail": "一次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查当前读数",
+          "text": "这次事件处理函数马上打印时依旧读到 4。",
+          "picture": {
+            "caption": "检查当前读数",
+            "cards": [
+              {
+                "value": "第一行",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "先累加后替换",
+          "text": "从 4 到 5，再到 6，遇到直接替换又回到 5。",
+          "picture": {
+            "caption": "先累加后替换",
+            "cards": [
+              {
+                "value": "累加",
+                "detail": "5",
+                "active": false
+              },
+              {
+                "value": "累加",
+                "detail": "6",
+                "active": false
+              },
+              {
+                "value": "替换",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "输出队列结果",
+          "text": "最后一次函数更新把 5 变成 6。",
+          "picture": {
+            "caption": "输出队列结果",
+            "cards": [
+              {
+                "value": "事件内",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "处理后",
+                "detail": "6",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 add add set add\n",
+          "output": "4\n6\n"
+        },
+        {
+          "input": "2 set set set\n",
+          "output": "2\n3\n"
+        },
+        {
+          "input": "2 add add add\n",
+          "output": "2\n5\n"
+        },
+        {
+          "input": "8 add zero add add\n",
+          "output": "8\n2\n"
+        },
+        {
+          "input": "0 zero\n",
+          "output": "0\n0\n"
+        }
+      ]
+    }
+  ]
+}

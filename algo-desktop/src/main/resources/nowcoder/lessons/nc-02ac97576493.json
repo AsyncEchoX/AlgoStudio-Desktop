@@ -1,0 +1,246 @@
+{
+  "prompt": "假设另一核心上的持锁者还要运行 W 个时间单位，等待者的阻塞与唤醒总共额外消耗 C 个单位，最多先自旋 B 个单位。读入 W、C、B 三个非负整数，估算三种做法的处理器消耗和获得锁前的总延时。",
+  "idea": "理想化地设持锁者不受等待者影响，持续自旋占用 W 单位处理器，等待时间也是 W。直接阻塞在等待期间让出处理器，本模型将调度代价 C 计为额外处理器消耗和延时。混合策略只在自旋预算不足时付出这项调度代价。",
+  "proof": "若 W 不超过预算，混合策略只自旋 W。若 W 大于预算，先空转 B，再等待剩下的 W 减 B，最终延时仍是 W 加 C，等待方处理器消耗为 B 加 C。先自旋没有消除长等待的调度成本。",
+  "complexity": "短临界区且另有核心能推进持有者时，自旋可能降低延时。持有者被抢占、单核争用、长临界区或涉及阻塞调用时，直接让出处理器通常更合适。实际系统可能自适应调整等待方式。",
+  "boundary": "这是同一假设下的比较模型，固定 C 是人为设定，输入范围均为 0 到一百万。模型忽略缓存一致性、唤醒时其他线程插队等成本。W 为零时三种方案都会立即成功。不能把模型输出当成某台机器的实测时间。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/cd/E36784_01/html/E36868/ggecq.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        long wait = in.nextLong();\n        long switchCost = in.nextLong();\n        long budget = in.nextLong();\n        long blocked = wait == 0 ? 0 : switchCost;\n        System.out.println(wait + \" \" + wait);\n        System.out.println(blocked + \" \" + (wait + blocked));\n        long spinning = Math.min(wait, budget);\n        long overhead = wait > spinning ? switchCost : 0;\n        long cpu = spinning + overhead;\n        long elapsed = wait + overhead;\n        System.out.println(cpu + \" \" + elapsed);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "读入剩余工作量",
+          "text": "例中持锁者在另一核心还要工作 20 个单位，等待者改变策略不会改变这个数字。",
+          "picture": {
+            "caption": "预计等待",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "剩余时间",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "设定一次调度代价",
+          "text": "整个阻塞加唤醒过程在模型中引入 4 单位的额外开销。",
+          "picture": {
+            "caption": "固定假设",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "阻塞附加成本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "限定混合策略的自旋",
+          "text": "只允许先忙等 3 个单位，超出后改为阻塞。",
+          "picture": {
+            "caption": "自旋上限",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "预算",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "直接阻塞需要付费",
+          "text": "等待时间非零，直接阻塞需要计入 4 单位调度代价。",
+          "picture": {
+            "caption": "调度开销",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "额外开销",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第一行计算纯自旋",
+          "text": "全程都让处理器忙等，消耗 20 单位处理器，经历 20 单位时间。",
+          "picture": {
+            "caption": "纯自旋",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "处理器消耗",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "延时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第二行计算直接阻塞",
+          "text": "20 单位等待期间让出处理器，另付 4 单位开销，总延时为 24。",
+          "picture": {
+            "caption": "直接阻塞",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "处理器消耗",
+                "active": true
+              },
+              {
+                "value": "24",
+                "detail": "延时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "混合策略先自旋",
+          "text": "预算 3 小于 20，因此先空转 3 个单位。",
+          "picture": {
+            "caption": "还要等待",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已空转",
+                "active": true
+              },
+              {
+                "value": "17",
+                "detail": "剩余等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "仍需转入阻塞",
+          "text": "预算耗尽仍未拿到锁，混合策略也要承担一次调度代价。",
+          "picture": {
+            "caption": "追加成本",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "调度开销",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "统计等待方消耗",
+          "text": "前面用掉的自旋时间 3 加上调度开销 4，总计 7。",
+          "picture": {
+            "caption": "混合策略的消耗",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "空转",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "调度",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "统计实际经历的时间",
+          "text": "空转的 3 已经包含在持有者剩余的 20 中，不能再重复累加。",
+          "picture": {
+            "caption": "混合策略的延时",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "基础等待",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "额外开销",
+                "active": false
+              },
+              {
+                "value": "24",
+                "detail": "延时",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "对比三种结果",
+          "text": "这组输入里混合策略和直接阻塞的延时相同，却多消耗了 3 单位处理器。",
+          "picture": {
+            "caption": "等待方处理器消耗",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "自旋",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "阻塞",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "混合",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "20 4 3\n",
+          "output": "20 20\n4 24\n7 24\n"
+        },
+        {
+          "input": "2 4 3\n",
+          "output": "2 2\n4 6\n2 2\n"
+        },
+        {
+          "input": "0 4 3\n",
+          "output": "0 0\n0 0\n0 0\n"
+        },
+        {
+          "input": "3 4 3\n",
+          "output": "3 3\n4 7\n3 3\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+{
+  "prompt": "团队从同一条主线并行开发两个功能，如何开分支、联调、评审、上线和同步变更？用 Java 模拟一条严格的集成规则。主线版本从 0 开始。按行处理 OPEN、SYNC、PASS、MERGE 加分支名，分别表示新建、同步、当前结果通过评审与测试、申请合并。查询输入结束时的版本，并打印每次申请的结果。操作只针对存活分支，OPEN 保证名字未被占用。",
+  "idea": "小团队可让 main 随时可发布，每项功能从最新主线开短期分支。先提交合并请求，测试拟合并的结果，评审通过再按序集成。这里约定同步会令检查过期。若主线已推进，重新同步、解决冲突、重跑检查。同一分支推送新提交也应使旧结果失效。上线用不可变标签或制品版本记录，发生问题按发布记录回退。",
+  "proof": "每个活跃分支保存上次同步的主线版本及通过标志。合并时先比较版本，相同且已通过才推进主线。两个请求即使先后通过，也只能有一个按同一旧基线合入。这里由串行循环保证原子性，实际团队可用受保护分支和合并队列，绑定主线及功能分支的精确提交。",
+  "complexity": "设 n 为指令数，b 为并行分支数。忽略名字长度，每次检查均摊 O(1)，总处理 O(n)，保存 O(b) 条分支状态。构建和测试本身的成本另算。",
+  "boundary": "若已有 dev 集成分支，需约定它跟随发布进度，把线上修复同步回 dev 和仍维护的版本。个人未共享分支可选择变基，已共享分支用合并避免改写同事依赖的历史。小改动也要防止绕开检查。这里的版本号是教学用逻辑时钟，实际操作比较提交与祖先关系。",
+  "form": "解答要点",
+  "reference": "https://git-scm.com/book/en/v2/Git-Branching-Branching-Workflows",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Branch(int base, boolean ready) {}\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var live = new HashMap<String, Branch>();\n        int main = 0;\n        while (in.hasNext()) {\n            String op = in.next(), name = in.next();\n            Branch b = live.get(name);\n            switch (op) {\n                case \"OPEN\", \"SYNC\" -> live.put(name, new Branch(main, false));\n                case \"PASS\" -> live.put(name, new Branch(b.base(), true));\n                case \"MERGE\" -> {\n                    if (b.base() != main) {\n                        System.out.println(name + \" STALE\");\n                    } else if (!b.ready()) {\n                        System.out.println(name + \" CHECK\");\n                    } else {\n                        live.remove(name);\n                        System.out.println(name + \" MERGED \" + ++main);\n                    }\n                }\n                default -> throw new IllegalArgumentException(op);\n            }\n        }\n        System.out.println(\"MAIN \" + main);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "从版本 0 开始",
+          "text": "现在没有在开发中的功能。",
+          "picture": {
+            "caption": "从版本 0 开始",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "主线",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "并行创建 A 和 B",
+          "text": "两次 OPEN 都记录主线 0，检查尚未开始。",
+          "picture": {
+            "caption": "并行创建 A 和 B",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "主线",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "A 基线",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "B 基线",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "两条分支都通过",
+          "text": "两个检查所针对的主线版本仍然相同。",
+          "picture": {
+            "caption": "两条分支都通过",
+            "cards": [
+              {
+                "value": "通过",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "通过",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "A 申请合并",
+          "text": "主线 0 等于 A 的基线，且检查通过。",
+          "picture": {
+            "caption": "A 申请合并",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "主线",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "A",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "完成 A",
+          "text": "移出活跃列表，保留主线的历史。",
+          "picture": {
+            "caption": "完成 A",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "仍在开发",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "主线第一次推进",
+          "text": "A 的变更已进入版本 1。B 的检查所用的仍是 0。",
+          "picture": {
+            "caption": "主线第一次推进",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "主线",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "B 的结果已过期",
+          "text": "A 可能改变了 B 依赖的接口。拒绝沿用旧的测试结果。",
+          "picture": {
+            "caption": "B 的结果已过期",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "申请",
+                "active": false
+              },
+              {
+                "value": "STALE",
+                "detail": "原因",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "把主线合回 B",
+          "text": "现在 B 的基线同为 1，旧检查失效。",
+          "picture": {
+            "caption": "把主线合回 B",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "B 基线",
+                "active": true
+              },
+              {
+                "value": "待检",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "不能跳过复测",
+          "text": "即使版本一致，也要测试集成后的代码。",
+          "picture": {
+            "caption": "不能跳过复测",
+            "cards": [
+              {
+                "value": "CHECK",
+                "detail": "第二次申请",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "重新评审与测试",
+          "text": "新的变更组合检查通过。",
+          "picture": {
+            "caption": "重新评审与测试",
+            "cards": [
+              {
+                "value": "通过",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "主线",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "合入 B",
+          "text": "再次确认版本仍为 1 后，允许合入并推进至 2。",
+          "picture": {
+            "caption": "合入 B",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "主线",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "查看最终版本",
+          "text": "两条分支已完成，所有变更都在主线上。",
+          "picture": {
+            "caption": "查看最终版本",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "活跃分支",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "OPEN A\nOPEN B\nPASS A\nPASS B\nMERGE A\nMERGE B\nSYNC B\nMERGE B\nPASS B\nMERGE B\n",
+          "output": "A MERGED 1\nB STALE\nB CHECK\nB MERGED 2\nMAIN 2\n"
+        },
+        {
+          "input": "",
+          "output": "MAIN 0\n"
+        },
+        {
+          "input": "OPEN X\nMERGE X\n",
+          "output": "X CHECK\nMAIN 0\n"
+        },
+        {
+          "input": "OPEN C\nPASS C\nSYNC C\nMERGE C\n",
+          "output": "C CHECK\nMAIN 0\n"
+        },
+        {
+          "input": "OPEN A\nPASS A\nMERGE A\nOPEN A\nPASS A\nMERGE A\n",
+          "output": "A MERGED 1\nA MERGED 2\nMAIN 2\n"
+        },
+        {
+          "input": "OPEN x\nOPEN y\nPASS x\nMERGE x\nPASS y\nMERGE y\n",
+          "output": "x MERGED 1\ny STALE\nMAIN 1\n"
+        }
+      ]
+    }
+  ]
+}

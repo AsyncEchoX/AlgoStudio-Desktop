@@ -1,0 +1,202 @@
+{
+  "prompt": "两段标签分别要输出 [A] 和 [B]。换成 StringBuffer 后，分三次调用 append 写一段标签，就能保证括号不交错吗？输入两个不含空格的标签文本，模拟一次合法的交错顺序。",
+  "idea": "两个类都提供可变字符序列。StringBuilder 适合调用方独自持有，StringBuffer 为同一实例的操作提供必要的同步。每次 append 可以单独完成，但同一段标签的三次调用之间仍可能插入另一段写入。",
+  "proof": "先按 A 的开头、B 的完整标签、A 的结尾排列操作，得到 [A[B]]。再让每个调用方用自己的 StringBuilder 构造完整字符串，最后只调用一次共享缓冲区的 append，避免半条标签被插入。",
+  "complexity": "示例在一个线程中重放顺序，不依赖线程碰巧交错。也可以把对同一对象的一组操作放进共同遵守的锁内。私有构建器缩短共享时间，但需要生成中间字符串。",
+  "boundary": "一次追加保证一条标签整体出现，不能保证哪个调用方先提交。若有业务先后顺序，还需要明确排序或按顺序消费。仅把 StringBuilder 换成 StringBuffer 不能自动保证复合业务操作的原子性。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StringBuffer.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String label(String text) {\n        var local = new StringBuilder();\n        return local.append('[').append(text).append(']').toString();\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String a = in.next(), b = in.next();\n        var split = new StringBuffer();\n        split.append('[').append(a);\n        split.append('[').append(b).append(']');\n        split.append(']');\n        System.out.println(split);\n\n        String first = label(a);\n        String second = label(b);\n        var whole = new StringBuffer();\n        whole.append(first);\n        whole.append(second);\n        System.out.println(whole);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "先写入标签的一部分",
+          "text": "输入 A B，第一个调用方刚写完左括号和 A，还缺右括号。",
+          "picture": {
+            "caption": "共享缓冲区的中间状态",
+            "cards": [
+              {
+                "value": "[A",
+                "detail": "尚未闭合",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "允许另一段写入",
+          "text": "第二个调用方此时完整写入 [B]。每次调用都正确执行，B 还是进入了 A 的括号内部。",
+          "picture": {
+            "caption": "两段内容交错",
+            "cards": [
+              {
+                "value": "[A",
+                "detail": "第一段开头",
+                "active": false
+              },
+              {
+                "value": "[B]",
+                "detail": "第二段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第一个调用方补上结尾",
+          "text": "最后一个右括号才写入。此时每个字符都在，但嵌套关系与意图不符。",
+          "picture": {
+            "caption": "最后的分步追加",
+            "cards": [
+              {
+                "value": "[A",
+                "detail": "开头",
+                "active": false
+              },
+              {
+                "value": "[B]",
+                "detail": "插入",
+                "active": false
+              },
+              {
+                "value": "]",
+                "detail": "结尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查第一种结果",
+          "text": "输出 [A[B]]，出现了一个合法的调用顺序，却没有得到两个并列标签。",
+          "picture": {
+            "caption": "方法级同步的边界",
+            "cards": [
+              {
+                "value": "[A[B]]",
+                "detail": "实际",
+                "active": true
+              },
+              {
+                "value": "[A][B]",
+                "detail": "期望",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "在私有对象里完成 A",
+          "text": "label 创建一个只由本次调用持有的 StringBuilder，生成完整字符串后返回。",
+          "picture": {
+            "caption": "第一次局部构造",
+            "cards": [
+              {
+                "value": "[A]",
+                "detail": "完整文本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "在另一个对象里完成 B",
+          "text": "第二个调用方独立生成 [B]，共享区还没有写入任何半成品。",
+          "picture": {
+            "caption": "已准备的两个片段",
+            "cards": [
+              {
+                "value": "[A]",
+                "detail": "第一段",
+                "active": false
+              },
+              {
+                "value": "[B]",
+                "detail": "第二段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "用一次调用提交 A",
+          "text": "共享缓冲区只接收已经闭合的标签。",
+          "picture": {
+            "caption": "第一次共享写入",
+            "cards": [
+              {
+                "value": "[A]",
+                "detail": "已提交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "继续提交 B",
+          "text": "B 也通过一次 append 写完。另一个调用方只能在这次调用前后插入自己的标签。",
+          "picture": {
+            "caption": "第二次共享写入",
+            "cards": [
+              {
+                "value": "[A]",
+                "detail": "已提交",
+                "active": false
+              },
+              {
+                "value": "[B]",
+                "detail": "本次提交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "比较两行输出",
+          "text": "两种结果的字符数量一样，第二行符合要求。先确定什么必须整体提交，再选择同步范围。",
+          "picture": {
+            "caption": "标签边界得到保留",
+            "cards": [
+              {
+                "value": "[A[B]]",
+                "detail": "分次写入",
+                "active": false
+              },
+              {
+                "value": "[A][B]",
+                "detail": "整段写入",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A B\n",
+          "output": "[A[B]]\n[A][B]\n"
+        },
+        {
+          "input": "left right\n",
+          "output": "[left[right]]\n[left][right]\n"
+        },
+        {
+          "input": "X X\n",
+          "output": "[X[X]]\n[X][X]\n"
+        }
+      ]
+    }
+  ]
+}

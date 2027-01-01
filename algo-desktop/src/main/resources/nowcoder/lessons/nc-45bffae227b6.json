@@ -1,0 +1,323 @@
+{
+  "prompt": "两个或更多网关共享每个业务键的限额。每个键有一个初始满桶，容量 C，平均每 P 毫秒回补一枚，余下时间保留，满桶不再累积。输入 C P（各为 1 到 1000000），随后每次请求一行，依次为网关名、业务键、逻辑请求号、配额服务取到的时间（0 到 10¹⁵ 毫秒）、可达标记 1 或 0。网关名只作来源标记。对一个新请求输出 PASS 或 LIMIT。同一键同一请求号再次到达返回 REPLAY 后接原决定。不通时输出 UNAVAILABLE。示例模拟多个入口共用一个权威实例。",
+  "idea": "按限流维度如租户加路由确定业务键。把相同键送到同一负责人，用锁或原子脚本连续做查重、按时间差补额、判断和记录决定。每一毫秒视为一份余额，扣 P 份才放一个新请求。无需后台线程发令牌。无法联系权威实例时，严格模式直接拒绝，不能让每台网关临时获得一桶新额度。",
+  "proof": "对单个键的决定按锁内顺序串行生效。初始有 C×P 份余额，时钟只会向前，补充上限仍为 C×P。新成功必须扣 P 份，重复请求返回历史结果，故任何持续 t 毫秒的区间最多允许 C+⌊t/P⌋ 个不同请求。另一个键有自己的状态，不会被本键扣额。",
+  "complexity": "哈希查找和单次扣减均摊 O(1)，每次正常调用多一次远端往返。演示保留全部决定，空间 O(键数+请求数)。对同一热点键的严格决策需要串行化。多个独立键可分配给不同负责人。",
+  "boundary": "演示中的同步锁只保护本进程。真实服务可将同一键固定到有主权校验的单写节点，或在共享存储中原子执行。主从切换若丢失最近的扣款会超发，严格额度需已提交状态与旧主隔离。不要接受客户端自报时间或任意复用的请求号。REPLAY PASS 只允许查询原请求的处理结果，业务仍须幂等。同一逻辑请求被拒后要重试，应等待后以新号发起。生产按重试窗口保留决定，空闲桶只在足够恢复全满后才可回收。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/programmability/eval-intro/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.ConcurrentHashMap;\n\npublic class Main {\n    static final class Bucket {\n        long credit, last;\n        final Map<String,String> decisions = new HashMap<>();\n        Bucket(long full, long now) { credit = full; last = now; }\n    }\n    static final class Authority {\n        final long full, period;\n        final Map<String,Bucket> buckets = new ConcurrentHashMap<>();\n        Authority(long capacity, long period) {\n            this.full = capacity * period;\n            this.period = period;\n        }\n        String allow(String key, String id, long time) {\n            var b = buckets.computeIfAbsent(key, k -> new Bucket(full, time));\n            synchronized (b) {\n                String old = b.decisions.get(id);\n                if (old != null) return \"REPLAY \" + old;\n                long now = Math.max(b.last, time);\n                b.credit = Math.min(full, b.credit + (now - b.last));\n                b.last = now;\n                boolean accepted = b.credit >= period;\n                if (accepted) b.credit -= period;\n                String answer = accepted ? \"PASS\" : \"LIMIT\";\n                b.decisions.put(id, answer);\n                return answer;\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var authority = new Authority(in.nextLong(), in.nextLong());\n        while (in.hasNext()) {\n            String gateway = in.next();\n            String key = in.next(), id = in.next();\n            long now = in.nextLong();\n            boolean online = in.nextInt() == 1;\n            String result = online\n                ? authority.allow(key, id, now)\n                : \"UNAVAILABLE\";\n            System.out.println(result);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 36,
+          "title": "定义全局预算",
+          "text": "C=2，P=100。每个业务键最多保留 200 份余额，放行需 100 份。",
+          "picture": {
+            "caption": "定义全局预算",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "容量",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "每枚消耗",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "东侧网关接到 r1",
+          "text": "选择商品键 buy。路由按业务键划分，不把网关名拼进键里。",
+          "picture": {
+            "caption": "东侧网关接到 r1",
+            "cards": [
+              {
+                "value": "buy",
+                "detail": "业务键",
+                "active": true
+              },
+              {
+                "value": "东",
+                "detail": "入口",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "查重并开始原子处理",
+          "text": "尚未记录 r1，初始余额为 200。",
+          "picture": {
+            "caption": "查重并开始原子处理",
+            "cards": [
+              {
+                "value": "r1",
+                "detail": "首次",
+                "active": true
+              },
+              {
+                "value": "200",
+                "detail": "余额",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "扣除一枚",
+          "text": "时间 0，第一个请求放行，余额变为 100。",
+          "picture": {
+            "caption": "扣除一枚",
+            "cards": [
+              {
+                "value": "PASS",
+                "detail": "决定",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "保存决定",
+          "text": "记录 r1，若回包丢失，另一台机器也能查询。",
+          "picture": {
+            "caption": "保存决定",
+            "cards": [
+              {
+                "value": "r1",
+                "detail": "请求",
+                "active": true
+              },
+              {
+                "value": "PASS",
+                "detail": "记录",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "西侧网关接到 r2",
+          "text": "仍然找到 buy 的同一个桶。此时只有一枚，不能新增两枚。",
+          "picture": {
+            "caption": "西侧网关接到 r2",
+            "cards": [
+              {
+                "value": "西",
+                "detail": "入口",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "原余额",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "余额用尽",
+          "text": "r2 在时刻 0 被放行，剩余为 0。",
+          "picture": {
+            "caption": "余额用尽",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "余额",
+                "active": true
+              },
+              {
+                "value": "PASS",
+                "detail": "决定",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "时刻 50 请求 r3",
+          "text": "懒惰补充 50 份，仅为半枚。",
+          "picture": {
+            "caption": "时刻 50 请求 r3",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "余额",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "需要",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "首次拒绝",
+          "text": "缺 50 份，不扣余额。拒绝决定同样记录。",
+          "picture": {
+            "caption": "首次拒绝",
+            "cards": [
+              {
+                "value": "LIMIT",
+                "detail": "r3",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "r1 跨网关重发",
+          "text": "读出已完成决定，余额不变，不得再次执行业务。",
+          "picture": {
+            "caption": "r1 跨网关重发",
+            "cards": [
+              {
+                "value": "PASS",
+                "detail": "原决定",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "余额",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "时刻 100 请求 r4",
+          "text": "现在距离上次计时的 50 已过了 50 毫秒，余额恰够一枚。",
+          "picture": {
+            "caption": "时刻 100 请求 r4",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "原余额",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "补后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "刚好够用",
+          "text": "r4 通过。至此两个入口在 100 毫秒内合计放行了三个新请求。",
+          "picture": {
+            "caption": "刚好够用",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "总放行",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "余额",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "新请求无法联系负责人",
+          "text": "即使时间推进到 200，也不能自行放行。",
+          "picture": {
+            "caption": "新请求无法联系负责人",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "可达标记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "返回明确的不可用",
+          "text": "入口记录 UNAVAILABLE，和额度用完区分开。",
+          "picture": {
+            "caption": "返回明确的不可用",
+            "cards": [
+              {
+                "value": "不可用",
+                "detail": "原因",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "本地扣减",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 100\neast buy r1 0 1\nwest buy r2 0 1\neast buy r3 50 1\nwest buy r1 60 1\nwest buy r4 100 1\neast buy r5 200 0\n",
+          "output": "PASS\nPASS\nLIMIT\nREPLAY PASS\nPASS\nUNAVAILABLE\n"
+        },
+        {
+          "input": "1 5\na x 1 5 1\nb x 2 9 1\na x 2 10 1\na x 3 10 1\n",
+          "output": "PASS\nLIMIT\nREPLAY LIMIT\nPASS\n"
+        },
+        {
+          "input": "1 9\na x 1 0 1\nb y 1 0 1\na x 2 1 1\n",
+          "output": "PASS\nPASS\nLIMIT\n"
+        },
+        {
+          "input": "1 1\na x 1 0 0\na x 1 0 1\nb x 1 1 0\nb x 1 1 1\n",
+          "output": "UNAVAILABLE\nPASS\nUNAVAILABLE\nREPLAY PASS\n"
+        },
+        {
+          "input": "1 10\na x 1 100 1\na x 2 1 1\na x 3 109 1\na x 4 110 1\n",
+          "output": "PASS\nLIMIT\nLIMIT\nPASS\n"
+        },
+        {
+          "input": "2 1000000\na x 1 0 1\nb x 2 1000000000000000 1\nb x 3 1000000000000000 1\nb x 4 1000000000000000 1\n",
+          "output": "PASS\nPASS\nPASS\nLIMIT\n"
+        },
+        {
+          "input": "1 3\na buy 1 0 1\nb buy 2 1 1\na buy 3 2 1\nc buy 4 3 1\n",
+          "output": "PASS\nLIMIT\nLIMIT\nPASS\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,244 @@
+{
+  "prompt": "两个线程同时第一次访问延迟加载的配置对象。外层和内层的判空分别解决什么问题？写入引用后，未进入同步块的读者怎样才能看到构造完成的字段？",
+  "idea": "第一次读取 volatile 引用，非空就直接返回。为空时竞争同一把初始化锁，进入锁后必须再次读取引用并判空，仅在仍为空时构造。最后通过 volatile 引用发布对象。",
+  "proof": "两个线程可能都在第一次检查时读到 null。甲完成构造并发布，乙进入临界区后重新读取便能复用它。另一个走快速路径的读者，通过 volatile 读也能看到引用发布前完成的字段初始化。",
+  "complexity": "这种写法适合确有延迟初始化需求且读取频繁的场景。若没有额外的初始化参数或控制要求，可以优先考虑静态内部类持有实例，利用类初始化的同步保证。",
+  "boundary": "外层读取没有取得初始化锁，若引用缺少 volatile，普通可变字段的初始化对这条路径就缺少相应的安全发布保证。安全地发布一个对象也不会使后续业务修改自动线程安全。单次测试只能验证本次结果，正确性依赖内存模型。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    static volatile Config instance;\n    static int created;\n    static final CyclicBarrier start = new CyclicBarrier(2);\n\n    static final class Config {\n        int limit;\n        Config() {\n            limit = 64;\n            created++;\n        }\n    }\n\n    static Config get() {\n        Config local = instance;\n        if (local == null) {\n            synchronized (Config.class) {\n                local = instance;\n                if (local == null) {\n                    local = new Config();\n                    instance = local;\n                }\n            }\n        }\n        return local;\n    }\n\n    static Config request() throws Exception {\n        start.await(3, TimeUnit.SECONDS);\n        return get();\n    }\n\n    public static void main(String[] args) throws Exception {\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var a = pool.submit(Main::request);\n            var b = pool.submit(Main::request);\n            Config first = a.get();\n            Config second = b.get();\n            System.out.println(first == second);\n            System.out.println(created);\n            Config cached = get();\n            System.out.println(cached == first && cached.limit == 64);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 37,
+          "title": "第一项请求配置",
+          "text": "甲任务先在屏障等待，两个任务都准备好后再开始调用 get。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "实例",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "构造次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "第二项也已提交",
+          "text": "两次调用可能重叠。下面演算两个线程都先读到空引用的一种顺序。",
+          "picture": {
+            "caption": "两项请求",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "就绪",
+                "active": true
+              },
+              {
+                "value": "乙",
+                "detail": "就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "先走锁外检查",
+          "text": "两个线程各自读取一次 volatile 引用，若都读到 null，就都需要进入慢路径。",
+          "picture": {
+            "caption": "首次空读",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "甲副本",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "乙副本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "甲先取得锁",
+          "text": "这里只有一个线程可以检查并创建实例。乙不能同时在临界区执行构造逻辑。",
+          "picture": {
+            "caption": "初始化锁",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "持有",
+                "active": true
+              },
+              {
+                "value": "乙",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "甲在锁内重新读取",
+          "text": "此时仍没有实例，允许开始构造。",
+          "picture": {
+            "caption": "甲的复查",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "当前引用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "创建并初始化对象",
+          "text": "构造函数将 limit 写为 64，并记录构造次数。对象还没有写入共享引用。",
+          "picture": {
+            "caption": "构造完成",
+            "cards": [
+              {
+                "value": "64",
+                "detail": "字段",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "构造次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "以 volatile 写发布",
+          "text": "甲完成构造后才把引用赋给 instance，后续看到这个引用的读者可以观察到早先的初始化。",
+          "picture": {
+            "caption": "共享引用非空",
+            "cards": [
+              {
+                "value": "配置甲",
+                "detail": "已发布",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "乙取得锁后复查",
+          "text": "第二次检查基于刚刚重读的共享引用。乙看到已存在的配置，跳过构造。",
+          "picture": {
+            "caption": "避免重复初始化",
+            "cards": [
+              {
+                "value": "配置甲",
+                "detail": "乙复用",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "构造次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "验证对象身份",
+          "text": "两项都已结束，按引用相等比较两个返回值，第一行输出 true。",
+          "picture": {
+            "caption": "是否同一对象",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "引用相等",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "检查构造次数",
+          "text": "两位调用者共触发一次构造，打印 1。",
+          "picture": {
+            "caption": "实例数量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "构造次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "再走一次已初始化路径",
+          "text": "主线程再调用 get，锁外读到非空引用就可以直接返回。",
+          "picture": {
+            "caption": "快速路径",
+            "cards": [
+              {
+                "value": "配置甲",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新建",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "核对已发布字段",
+          "text": "第三次调用拿到同一实例，并读出构造时写入的 64。",
+          "picture": {
+            "caption": "发布后的状态",
+            "cards": [
+              {
+                "value": "64",
+                "detail": "limit",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "验证通过",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true\n1\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

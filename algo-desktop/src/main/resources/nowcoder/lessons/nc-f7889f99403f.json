@@ -1,0 +1,253 @@
+{
+  "prompt": "一个红包共有 m 分，分为 n 份，每份至少 1 分。给出 m、n 和按顺序到达的用户编号。每个用户最多领一次，重试要返回第一次领取金额，发完后新用户领 0。逐行打印编号和领取金额，最后打印未领份数与剩余金额。m 为正 long，1 ≤ n ≤ 10⁶。这里按尽量均等的规则分配，多出的分数优先给先领取的人。",
+  "idea": "先把总额拆成基础值和余数。第 i 份为基础值加上 i 是否位于余数范围。用红包自己的锁把查重、判断余量、登记领取结果和更新剩余份数串成一个不可分割的操作。一名用户的多次请求只产生一条有效领取记录。",
+  "proof": "设 m = qn + r，其中 0 ≤ r < n。前 r 份各为 q + 1，其余为 q，总额恰好是 m。每次新领时已领人数严格增加 1，且最多到 n。先查已领表再查余量，因此即使发完后重试，老用户仍能拿到最初的结果。",
+  "complexity": "平均每个请求用 O(1) 哈希查找，额外空间 O(n)，不会预先创建 n 个金额对象。同一红包的临界区串行，不同红包可独立调度。",
+  "boundary": "示例是单进程内存模型，不执行真实支付。线上按红包编号路由，预先划拨有界份额，唯一键用红包编号和用户编号，余额扣减和领取记录落在同一原子操作。异步入账要有持久化流水、幂等重试和对账。重试只查询旧凭据，不触发第二次入账。随机红包还应单独约定分配策略。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Packet {\n        private final int count;\n        private final long base, extra;\n        private long left;\n        private final Map<String,Long> claimed = new HashMap<>();\n        Packet(long cents, int n) {\n            count = n;\n            base = cents / n;\n            extra = cents % n;\n            left = cents;\n        }\n        synchronized long take(String user) {\n            Long old = claimed.get(user);\n            if (old != null) return old;\n            int i = claimed.size();\n            if (i == count) return 0;\n            long pay = base + (i < extra ? 1 : 0);\n            claimed.put(user, pay);\n            left -= pay;\n            return pay;\n        }\n        synchronized String remaining() {\n            return (count - claimed.size()) + \" \" + left;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long cents = in.nextLong();\n        int n = in.nextInt();\n        if (n < 1 || n > 1_000_000 || cents < n) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        var packet = new Packet(cents, n);\n        while (in.hasNext()) {\n            String user = in.next();\n            System.out.println(user + \" \" + packet.take(user));\n        }\n        System.out.println(packet.remaining());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 34,
+          "title": "先检查最低金额",
+          "text": "输入 10 3，随后是 A B A C D B。每份至少有一分，金额够发三份。",
+          "picture": {
+            "caption": "先检查最低金额",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "总额",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "份数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "计算商和余数",
+          "text": "10 除以 3 的商为 3，余数是 1。首名领取者多得一分。",
+          "picture": {
+            "caption": "计算商和余数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "基础值",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "额外份数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "处理用户 A",
+          "text": "首次请求进入当前红包的临界区。此时剩余 10 分。",
+          "picture": {
+            "caption": "处理用户 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "请求者",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "计算第零份",
+          "text": "已领用户数为 0，小于余数 1。应发金额是 4 分。",
+          "picture": {
+            "caption": "计算第零份",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "本次领取",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "登记领取结果",
+          "text": "记录 A 对应 4，剩 6 分。再处理 B 时已领一份，B 得到 3 分，剩下 3 分。",
+          "picture": {
+            "caption": "登记领取结果",
+            "cards": [
+              {
+                "value": "A 4",
+                "detail": "已领",
+                "active": false
+              },
+              {
+                "value": "B 3",
+                "detail": "已领",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "收到 A 的重试",
+          "text": "先查历史领取表。A 的记录已经存在，直接返回 4，不再扣款。",
+          "picture": {
+            "caption": "收到 A 的重试",
+            "cards": [
+              {
+                "value": "A 4",
+                "detail": "复用",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "分出最后一份",
+          "text": "C 领取 3 分，领取人数达到 3，剩余金额归零。",
+          "picture": {
+            "caption": "分出最后一份",
+            "cards": [
+              {
+                "value": "A 4",
+                "detail": "已领",
+                "active": false
+              },
+              {
+                "value": "B 3",
+                "detail": "已领",
+                "active": false
+              },
+              {
+                "value": "C 3",
+                "detail": "已领",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "此时 D 来晚了",
+          "text": "D 查不到历史记录，剩余份数也已经是 0，返回 0。",
+          "picture": {
+            "caption": "此时 D 来晚了",
+            "cards": [
+              {
+                "value": "D 0",
+                "detail": "未领到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "发完后老用户重试",
+          "text": "B 虽在领完后重试，但查重在判断售罄之前，可以取回原来的 3。",
+          "picture": {
+            "caption": "发完后老用户重试",
+            "cards": [
+              {
+                "value": "B 3",
+                "detail": "复用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "核对总账",
+          "text": "最终输出 0 0。按不同用户的首次领取结果统计，4 加 3 加 3 等于 10。",
+          "picture": {
+            "caption": "核对总账",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "初始",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "已领",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "余额",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 3 A B A C D B\n",
+          "output": "A 4\nB 3\nA 4\nC 3\nD 0\nB 3\n0 0\n"
+        },
+        {
+          "input": "3 3 A A B\n",
+          "output": "A 1\nA 1\nB 1\n1 1\n"
+        },
+        {
+          "input": "100 4\n",
+          "output": "4 100\n"
+        },
+        {
+          "input": "8 3 A B C\n",
+          "output": "A 3\nB 3\nC 2\n0 0\n"
+        },
+        {
+          "input": "2 3 X\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "100 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "9223372036854775807 1 k k x\n",
+          "output": "k 9223372036854775807\nk 9223372036854775807\nx 0\n0 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "prompt": "输入键数 n、n 个互不相同的非负 int 键和一个查询键，0 ≤ n ≤ 8。按输入顺序放入一组八个槽，示例取整数本身的低七位作为指纹。输出命中的槽下标和进行完整键比较的次数，未找到时下标为 -1。",
+  "idea": "Go 1.24 起默认的映射实现采用 Swiss Table 思路。较大映射通过目录定位表，再在表内探测槽组。每组含八个槽和控制信息，控制字节可表示空位、删除标记或已占用槽的七位哈希指纹。",
+  "proof": "查找时先筛出指纹匹配的候选槽，再比较完整键。不同键可能拥有相同的指纹，完整比较才确定是否命中。一般表中若当前组无空槽且未命中，则继续探测其他组，删除标记不能随意当作查找终点。",
+  "complexity": "更早的常见实现使用桶及溢出桶。实现可以随版本变化，语言层面不承诺遍历顺序。普通 map 若存在并发写操作，需要调用方进行同步，不能依赖底层布局保证并发安全。",
+  "boundary": "Java 示例只检查一组，不模拟目录或真实哈希函数。控制数组用 -1 表示空位，以循环替代整组并行匹配。即使所有指纹相同也只需比较本组的八个键，映射整体的查找成本仍取决于冲突与负载。",
+  "form": "解答要点",
+  "reference": "https://go.dev/blog/swisstable",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        int[] keys = new int[8], control = new int[8];\n        Arrays.fill(control, -1);\n        for (int i = 0; i < n; i++) {\n            keys[i] = in.nextInt();\n            control[i] = keys[i] & 127;\n        }\n        int target = in.nextInt(), fingerprint = target & 127;\n        int found = -1, comparisons = 0;\n        for (int i = 0; i < 8; i++) {\n            if (control[i] != fingerprint) continue;\n            comparisons++;\n            if (keys[i] == target) {\n                found = i;\n                break;\n            }\n        }\n        System.out.println(found + \" \" + comparisons);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "准备控制信息",
+          "text": "将八个位置全部设为空。",
+          "picture": {
+            "caption": "准备控制信息",
+            "cards": [
+              {
+                "value": "空槽",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "填入指纹",
+          "text": "三个键 1、7、129 的低七位分别是 1、7、1。",
+          "picture": {
+            "caption": "填入指纹",
+            "cards": [
+              {
+                "value": "槽0",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "槽1",
+                "detail": "7",
+                "active": false
+              },
+              {
+                "value": "槽2",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "计算查询指纹",
+          "text": "目标 129 的指纹为 1。",
+          "picture": {
+            "caption": "计算查询指纹",
+            "cards": [
+              {
+                "value": "指纹",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "发现首个候选",
+          "text": "槽 0 指纹匹配，可以进入完整键比较。",
+          "picture": {
+            "caption": "发现首个候选",
+            "cards": [
+              {
+                "value": "候选",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "统计完整比较",
+          "text": "第一次需要检查完整整数。",
+          "picture": {
+            "caption": "统计完整比较",
+            "cards": [
+              {
+                "value": "次数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "排除碰撞",
+          "text": "键 1 和 129 不相等，继续查找。",
+          "picture": {
+            "caption": "排除碰撞",
+            "cards": [
+              {
+                "value": "实际键",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "跳过槽 1",
+          "text": "控制信息为 7，无需比较完整键。",
+          "picture": {
+            "caption": "跳过槽 1",
+            "cards": [
+              {
+                "value": "跳过",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查槽 2",
+          "text": "指纹再次匹配，比较次数增至 2。",
+          "picture": {
+            "caption": "检查槽 2",
+            "cards": [
+              {
+                "value": "次数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "记录命中",
+          "text": "槽 2 的完整键等于 129。",
+          "picture": {
+            "caption": "记录命中",
+            "cards": [
+              {
+                "value": "下标",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "返回结果",
+          "text": "三个已用槽只比较了两个完整键。",
+          "picture": {
+            "caption": "返回结果",
+            "cards": [
+              {
+                "value": "下标",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "次数",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 1 7 129 129\n",
+          "output": "2 2\n"
+        },
+        {
+          "input": "0 123\n",
+          "output": "-1 0\n"
+        },
+        {
+          "input": "2 1 129 257\n",
+          "output": "-1 2\n"
+        },
+        {
+          "input": "1 0 0\n",
+          "output": "0 1\n"
+        },
+        {
+          "input": "8 0 1 2 3 4 5 6 7 7\n",
+          "output": "7 1\n"
+        }
+      ]
+    }
+  ]
+}

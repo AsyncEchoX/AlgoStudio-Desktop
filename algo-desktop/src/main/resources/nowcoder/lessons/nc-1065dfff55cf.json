@@ -1,0 +1,230 @@
+{
+  "prompt": "两个订单同时抢最后一件商品，先查余量再写回为什么会多卖？客户端超时重试同一笔订单，怎样同时保证库存非负和一单只扣一次？",
+  "idea": "以库存表的商品主键定位行，在同一个数据库事务里插入唯一订单号，执行 UPDATE stock SET left_qty = left_qty - ? WHERE sku = ? AND left_qty >= ?，两个数量参数相同且为正。影响一行才能提交，否则回滚。重复订单回查原结果并核对商品、用户和数量，限购规则另设活动与用户唯一约束。",
+  "proof": "普通查询得到的两个旧值可能相同，写回旧值减一会把两份成交掩盖成一次扣减。InnoDB 的条件更新会对冲突写入加锁，后一个更新需面对前一次提交后的余量。唯一约束处理同单重试，库存条件处理不同订单竞争，两个条件都要满足。",
+  "complexity": "输入非负初始库存和两笔正整数购买量，均不超过十亿。示例在一个进程中固定错误交错，用同步方法模拟事务。内存查单平均 O(1)，保留 U 个订单用 O(U) 空间。数据库按 B 树索引定位通常为 O(log N)，热点商品还会产生行锁等待。",
+  "boundary": "高峰可先限流或预留，消息重复投递仍沿用同一订单号。单个热行上的版本冲突若无限重试会放大流量。超时结果未知应先查单，取消只能在订单状态成功变更时归还一次。Java 同步方法保护不了其他进程。",
+  "form": "解答要点",
+  "reference": "https://dev.mysql.com/doc/refman/8.4/en/innodb-locks-set.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Store {\n        int left;\n        final Map<String, Integer> orders = new HashMap<>();\n        Store(int stock) { left = stock; }\n\n        synchronized String buy(String id, int qty) {\n            Integer old = orders.get(id);\n            if (old != null) return old == qty ? \"REPLAY\" : \"CONFLICT\";\n            if (left < qty) return \"SOLD_OUT\";\n            left -= qty;\n            orders.put(id, qty);\n            return \"OK\";\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int stock = in.nextInt(), a = in.nextInt(), b = in.nextInt();\n        int seenA = stock, seenB = stock;\n        int left = stock, sold = 0;\n        if (seenA >= a) {\n            left = seenA - a;\n            sold += a;\n        }\n        if (seenB >= b) {\n            left = seenB - b;\n            sold += b;\n        }\n        System.out.println(\"unsafe \" + left + \" \" + sold);\n        Store store = new Store(stock);\n        System.out.println(store.buy(\"A\", a));\n        System.out.println(store.buy(\"B\", b));\n        System.out.println(store.buy(\"A\", a));\n        System.out.println(\"safe \" + store.left + \" \" + (stock - store.left));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "固定两个旧读",
+          "text": "第一组库存为 1，A 和 B 都买 1。让它们先把相同的旧值读完，再依次写入。",
+          "picture": {
+            "caption": "固定两个旧读",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A 读到",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "B 读到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "A 写回零",
+          "text": "A 看到库存足够，成交一件，余量变为零。",
+          "picture": {
+            "caption": "A 写回零",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "余量",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "成交",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "B 覆盖写入",
+          "text": "B 仍按自己保存的 1 判断，也卖出一件，又把库存写成零。",
+          "picture": {
+            "caption": "B 覆盖写入",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "B 的旧值",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "余量",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "成交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "库存非负也会多卖",
+          "text": "输出先列余量再列成交量。零加二超过初始的一，说明账实不符。",
+          "picture": {
+            "caption": "库存非负也会多卖",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "初始",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "余量加成交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "从原始库存重放",
+          "text": "这次所有写入共用一个 Store，只有一个调用可以在同一时刻判断并更新。",
+          "picture": {
+            "caption": "从原始库存重放",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "重新开始",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "订单数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "A 一次性记账",
+          "text": "A 没有旧订单，当前余量足够，扣减和建单在一个临界区完成。",
+          "picture": {
+            "caption": "A 一次性记账",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "购买 1",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "余量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "B 买不到商品",
+          "text": "B 看到 A 已经提交后的零库存，返回 SOLD_OUT，未生成订单。",
+          "picture": {
+            "caption": "B 买不到商品",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "库存不足",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "余量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "A 收不到响应后重试",
+          "text": "即使库存已经为零，也要先查订单，A 得到原订单已存在的结果。",
+          "picture": {
+            "caption": "A 收不到响应后重试",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "重复请求",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "重复扣减",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "比较两条执行路径",
+          "text": "同一组请求，保护后只成交一件，余量加成交量仍等于初始库存。",
+          "picture": {
+            "caption": "比较两条执行路径",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "余量",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "成交",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "初始",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 1 1\n",
+          "output": "unsafe 0 2\nOK\nSOLD_OUT\nREPLAY\nsafe 0 1\n"
+        },
+        {
+          "input": "3 2 1\n",
+          "output": "unsafe 2 3\nOK\nOK\nREPLAY\nsafe 0 3\n"
+        },
+        {
+          "input": "1 2 1\n",
+          "output": "unsafe 0 1\nSOLD_OUT\nOK\nSOLD_OUT\nsafe 0 1\n"
+        },
+        {
+          "input": "0 1 1\n",
+          "output": "unsafe 0 0\nSOLD_OUT\nSOLD_OUT\nSOLD_OUT\nsafe 0 0\n"
+        },
+        {
+          "input": "7 1 2\n",
+          "output": "unsafe 5 3\nOK\nOK\nREPLAY\nsafe 4 3\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "prompt": "一个工作线程执行余额转移时抛出未捕获异常，另一个线程还能继续运行吗？操作系统层面的非法内存访问又为什么可能让整个程序消失？",
+  "idea": "需要先问清出错的层次。Java 普通线程中的运行时异常若未被捕获，虚拟机会调用未捕获异常处理器并结束该线程。其他线程通常可以继续运行。若所有非守护线程都已结束，虚拟机也会进入正常退出流程。线程池封装的任务还可能把异常保存在结果对象里。",
+  "proof": "同一进程的线程共享地址空间、堆和多种进程资源，隔离程度低。Linux 原生程序发生严重非法内存访问时，默认的致命信号处理可能终止整个进程，无法假定只回收出错线程就可以继续。C++ 线程入口逸出的未捕获异常也可能通过终止处理结束整个程序。",
+  "complexity": "即使其他线程还活着，遇到一半的状态更新、未完成的通知或未释放的资源，也可能读到错误数据或长期等待。清理资源与恢复业务一致性是两件事。对易失效的操作先准备新状态再提交，需要更强隔离时可拆分进程并安排独立恢复。",
+  "boundary": "Java 仅演示普通线程抛出受控的运行时异常。输入是否整体提交和是否注入故障。两个线程先后启动以排除时序噪声，未捕获异常由程序记录。快照示例只有一个写入者，多个写入者仍需加锁或条件更新。示例不制造系统级崩溃。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.UncaughtExceptionHandler.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicReference;\n\npublic class Main {\n    record Pair(int left, int right) {}\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        boolean staged = in.nextBoolean(), fail = in.nextBoolean();\n        var state = new AtomicReference<>(new Pair(8, 2));\n        var error = new AtomicReference<>(\"NONE\");\n        Thread writer = Thread.ofPlatform().unstarted(() -> {\n            Pair old = state.get();\n            Pair next = new Pair(old.left() - 3, old.right() + 3);\n            if (!staged) state.set(new Pair(next.left(), old.right()));\n            if (fail) throw new IllegalStateException(\"interrupted transfer\");\n            state.set(next);\n        });\n        writer.setUncaughtExceptionHandler((t, ex) -> error.set(ex.getClass().getSimpleName()));\n        writer.start();\n        writer.join(4000);\n        if (writer.isAlive()) throw new TimeoutException();\n        System.out.println(error.get());\n        var reader = new FutureTask<Integer>(() -> {\n            Pair pair = state.get();\n            return pair.left() + pair.right();\n        });\n        Thread.startVirtualThread(reader);\n        System.out.println(\"ALIVE \" + reader.get(4, TimeUnit.SECONDS));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "让中途状态可见",
+          "text": "输入 false true，写入分为两步，第一步完成后抛出异常。",
+          "picture": {
+            "caption": "预设路径",
+            "cards": [
+              {
+                "value": "分步",
+                "detail": "更新",
+                "active": true
+              },
+              {
+                "value": "开启",
+                "detail": "故障",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "总量初始为十",
+          "text": "两个账户分别有 8 和 2，转移三单位后合计仍应为 10。",
+          "picture": {
+            "caption": "初始余额",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "左侧",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "右侧",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "合计",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "安装线程级异常处理器",
+          "text": "启动前登记处理器，只记录错误类型，不让它修改业务数据或自行退出进程。",
+          "picture": {
+            "caption": "出错时",
+            "cards": [
+              {
+                "value": "记录",
+                "detail": "异常类型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "启动普通工作线程",
+          "text": "写入线程负责一次转移，主线程保留对它的引用，稍后检查是否结束。",
+          "picture": {
+            "caption": "线程角色",
+            "cards": [
+              {
+                "value": "写入",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "观察",
+                "detail": "主线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "构造完整目标",
+          "text": "计划把 8 减到 5，把 2 加到 5。完整目标仍满足总量守恒。",
+          "picture": {
+            "caption": "预期结果",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "左侧",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "右侧",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "提前发布部分结果",
+          "text": "分步更新先让左侧余额生效，右侧仍为 2，共享状态只剩 7。",
+          "picture": {
+            "caption": "危险窗口",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "左侧",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "右侧",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "注入普通异常",
+          "text": "写入线程没有继续发布完整目标。异常离开线程入口，处理器记录类型。",
+          "picture": {
+            "caption": "本次失败",
+            "cards": [
+              {
+                "value": "终止",
+                "detail": "写入线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "等待写入线程结束",
+          "text": "主线程验证写入者已退出，接着执行后续检查。",
+          "picture": {
+            "caption": "进程仍在",
+            "cards": [
+              {
+                "value": "存活",
+                "detail": "主线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "确认错误已被观察",
+          "text": "第一行输出 IllegalStateException。记录错误并没有回滚那次部分更新。",
+          "picture": {
+            "caption": "业务状态",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "仍是部分值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "启动另一个读取任务",
+          "text": "另一个线程成功启动并读到余额对 5 与 2。",
+          "picture": {
+            "caption": "新线程读到",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "左侧",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "右侧",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "检查共享状态的正确性",
+          "text": "读取线程正常返回 7。能够运行并不保证读到的业务状态正确。",
+          "picture": {
+            "caption": "余额合计",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "预期",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "实际",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "改用整体提交做对照",
+          "text": "末行 ALIVE 7。输入 true true 时失败前没有发布部分状态，读取者仍能得到原来的 10。",
+          "picture": {
+            "caption": "安全边界",
+            "cards": [
+              {
+                "value": "ALIVE",
+                "detail": "可运行",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "合计",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "false true\n",
+          "output": "IllegalStateException\nALIVE 7\n"
+        },
+        {
+          "input": "true true\n",
+          "output": "IllegalStateException\nALIVE 10\n"
+        },
+        {
+          "input": "false false\n",
+          "output": "NONE\nALIVE 10\n"
+        },
+        {
+          "input": "true false\n",
+          "output": "NONE\nALIVE 10\n"
+        }
+      ]
+    }
+  ]
+}

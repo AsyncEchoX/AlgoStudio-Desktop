@@ -1,0 +1,282 @@
+{
+  "prompt": "日志里有多少行包含给定单词？它们在哪几行？若同一行出现多次，再统计总出现次数。第一行给出单词，其余每行是一条日志，包括空行。日志从第 1 行计数，匹配区分大小写，单词由连续的英文字母、数字或下划线组成。",
+  "idea": "以 GNU grep 和本地文本样本为例，按 LC_ALL=C 的字符分类，grep -Fwc -- 'error' sample.log 统计含完整单词的行数。-F 表示按固定文本匹配，-w 限定单词边界，-c 只计匹配行。若要求子串，去掉 -w，errors 和 error_code 也能命中。",
+  "proof": "要看行号可用 grep -Fwn -- 'error' sample.log。要计总次数可用 grep -Fwo -- 'error' sample.log | wc -l，-o 会把每个非空匹配单独列出。查设备编号时先确认分隔规则，例如 id-7 在这里会被拆成 id 与 7。若编号包含连字符并且必须整体相等，应按字段比较。",
+  "complexity": "Java 示例只读标准输入，逐行提取最大连续单词。单词长度相同才比较内容，一行内无论命中几次，匹配行数只加一。每个命中行输出行号和本行次数，最后输出总行数、命中行数和总次数。文本总长为 B、模式长为 M、最大行长为 L，时间 O(B + M)，辅助空间 O(L + M)。",
+  "boundary": "这份演示按 ASCII 单词规则工作，不执行外部命令，也不读取真实日志。其他语言环境中的字母分类可能不同。若没有命中，仍要将零结果和读取失败区分开。空单词或带标点的查询超出本题输入范围，程序输出 invalid。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/grep.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "匹配行与出现次数",
+      "code": "import java.io.*;\n\npublic class Main {\n    static boolean wordChar(char c) {\n        return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'\n                || c >= '0' && c <= '9' || c == '_';\n    }\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        String word = in.readLine();\n        if (word == null || !word.matches(\"[A-Za-z0-9_]+\")) {\n            System.out.println(\"invalid\");\n            return;\n        }\n        long lines = 0, matched = 0, hits = 0;\n        for (String line; (line = in.readLine()) != null;) {\n            lines++;\n            int count = 0;\n            int i = 0;\n            while (i < line.length()) {\n                if (!wordChar(line.charAt(i))) { i++; continue; }\n                int start = i;\n                while (i < line.length() && wordChar(line.charAt(i))) i++;\n                if (i - start == word.length() && line.startsWith(word, start)) count++;\n            }\n            if (count > 0) {\n                matched++;\n                hits += count;\n                System.out.printf(\"%d %d%n\", lines, count);\n            }\n        }\n        System.out.printf(\"lines %d matched %d hits %d%n\", lines, matched, hits);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "明确搜索目标",
+          "text": "首行 error 是查询条件。日志行号从它的下一行开始，查询本身不算日志。",
+          "picture": {
+            "caption": "明确搜索目标",
+            "cards": [
+              {
+                "value": "error",
+                "detail": "完整单词",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已读日志行数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "确认单词规则",
+          "text": "字母、数字和下划线都可出现在单词中。示例按原样区分大小写。",
+          "picture": {
+            "caption": "确认单词规则",
+            "cards": [
+              {
+                "value": "error",
+                "detail": "符合",
+                "active": true
+              },
+              {
+                "value": "ERROR",
+                "detail": "大小写不同",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "逐行处理",
+          "text": "第一行日志为 error error。读入一行后再统计它内部的出现次数，无需把整份日志保存在内存中。",
+          "picture": {
+            "caption": "逐行处理",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "日志行号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "单词数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "找出分隔符",
+          "text": "空格、逗号和短横线会分开单词。遇到它们必须推进下标，避免停在同一个字符。",
+          "picture": {
+            "caption": "找出分隔符",
+            "cards": [
+              {
+                "value": "空格",
+                "detail": "分隔符",
+                "active": true
+              },
+              {
+                "value": "下划线",
+                "detail": "单词字符",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "扫到整个单词的末尾",
+          "text": "error_code 是一个完整单词，不能在读完 error 五个字符时提前判定命中。",
+          "picture": {
+            "caption": "扫到整个单词的末尾",
+            "cards": [
+              {
+                "value": "error_code",
+                "detail": "长度 10",
+                "active": true
+              },
+              {
+                "value": "error",
+                "detail": "长度 5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "用长度和内容共同判定",
+          "text": "第一行的两个 error 都命中。第二行 errors error_code ERROR 中，前两项长度不同，第三项大小写不同。",
+          "picture": {
+            "caption": "用长度和内容共同判定",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第一行",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "第二行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "每个命中行只加一次",
+          "text": "第一行包含两次匹配，匹配行数仍只增加 1。没有命中的第二行不会输出明细。",
+          "picture": {
+            "caption": "每个命中行只加一次",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "命中行数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "出现次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "空行也占行号",
+          "text": "第三行为空。该行的计数从零开始，不能沿用上一条的次数。",
+          "picture": {
+            "caption": "空行也占行号",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "当前行号",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "当前出现次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "累计第四行",
+          "text": "第四行 warn,error! 中的逗号和感叹号都能划出边界。累计两个命中行、三次出现。",
+          "picture": {
+            "caption": "累计第四行",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "当前行",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "命中行数",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "总次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "显示最后一条明细",
+          "text": "第五行 error-id error2 中，短横线分开两个单词，但数字 2 属于单词。只输出行号 5 与次数 1。",
+          "picture": {
+            "caption": "显示最后一条明细",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "行号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "本行命中数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "选择正确的统计量",
+          "text": "五行日志中第 1、4、5 行命中，出现次数分别为 2、1、1。问多少行时回答 3，问出现几次时回答 4。",
+          "picture": {
+            "caption": "选择正确的统计量",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "全部行",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "命中行",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "总次数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "error\nerror error\nerrors error_code ERROR\n\nwarn,error!\nerror-id error2\n",
+          "output": "1 2\n4 1\n5 1\nlines 5 matched 3 hits 4\n"
+        },
+        {
+          "input": "id\nid_1 7id id7\nid,id,id\n_id_\n",
+          "output": "2 3\nlines 3 matched 1 hits 3\n"
+        },
+        {
+          "input": "x\n\nx\nx-x\n",
+          "output": "2 1\n3 2\nlines 3 matched 2 hits 3\n"
+        },
+        {
+          "input": "error\nError ERROR\nunerror errors\n",
+          "output": "lines 2 matched 0 hits 0\n"
+        },
+        {
+          "input": "_\n_ __ a_b _\n",
+          "output": "1 2\nlines 1 matched 1 hits 2\n"
+        },
+        {
+          "input": "id\n设备id，id\n",
+          "output": "1 2\nlines 1 matched 1 hits 2\n"
+        },
+        {
+          "input": "device9\n",
+          "output": "lines 0 matched 0 hits 0\n"
+        },
+        {
+          "input": "x.y\nx.y\n",
+          "output": "invalid\n"
+        }
+      ]
+    }
+  ]
+}

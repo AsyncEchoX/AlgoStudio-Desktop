@@ -1,0 +1,294 @@
+{
+  "prompt": "一个视频的评论区支持多级回复。ADD id parent 新增评论，编号是正整数，parent 为 0 时是根评论。重复编号和不存在的父评论忽略。LIKE user id 和 UNLIKE user id 表示点赞和取消，重复操作幂等。THREAD id 按创建顺序输出所属楼的全部评论编号。TOP k 按根评论自己的有效赞数降序取前 k 个根评论，同赞数按根编号升序，输出 id:赞数。找不到结果输出 EMPTY。",
+  "idea": "写评论时保存视频、评论编号、直接父编号及根编号，建立按视频和根编号分组的时间索引。点赞用用户与评论的组合键去重，只在状态改变时增减计数。热门根评论在一个有序集合中维护。排序键使用不可变快照，先精确删除旧项再插入更新后的项。回复的赞只计给回复。",
+  "proof": "根评论的 root 等于自身，子评论继承其父的 root。只允许引用已存在的编号，所以不会形成环。每个用户对同一个评论只能保留一项有效关系。根评论的排名条目与有效关系数一一对应，每次改变至多更新一个根节点。比较器包含编号，同赞数的两条记录不会互相覆盖。",
+  "complexity": "设根评论数为 r，哈希操作按均摊 O(1)。创建根评论或更新根赞数用时 O(log(r+2))，普通回复和对回复点赞均摊 O(1)。取前 k 条约 O(log(r+2)+k)，读一楼用时与该楼大小成正比。总空间 O(评论数+有效点赞数)，不含显示结果。",
+  "boundary": "示例串行处理单视频。线上可用全局唯一评论编号，按视频分片，热门视频再按根编号分桶。点赞关系用唯一约束和事务写入，原子更新或通过带事件编号的增量异步维护排行榜，重复消费需去重。热点计数可拆分并定期按明细校正。跨分片按同一比较规则归并前 k，展示前过滤删除和不可见内容。翻页可固定榜单版本。",
+  "form": "解答要点",
+  "reference": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Comment(int parent, int root) {}\n    record Vote(String user, int id) {}\n    record Score(int id, int likes) {}\n    static final class Board {\n        final Map<Integer,Comment> rows = new HashMap<>();\n        final Map<Integer,List<Integer>> threads = new HashMap<>();\n        final Set<Vote> votes = new HashSet<>();\n        final Map<Integer,Integer> counts = new HashMap<>();\n        final NavigableSet<Score> order = new TreeSet<>(\n            Comparator.comparingInt(Score::likes).reversed().thenComparingInt(Score::id));\n\n        void add(int id, int parent) {\n            if (rows.containsKey(id) || parent != 0 && !rows.containsKey(parent)) return;\n            int root = parent == 0 ? id : rows.get(parent).root();\n            rows.put(id, new Comment(parent, root));\n            threads.computeIfAbsent(root, x -> new ArrayList<>()).add(id);\n            if (id == root) order.add(new Score(id, 0));\n        }\n        void vote(String user, int id, boolean like) {\n            Comment c = rows.get(id);\n            if (c == null) return;\n            Vote key = new Vote(user, id);\n            boolean change = like ? votes.add(key) : votes.remove(key);\n            if (!change) return;\n            int old = counts.getOrDefault(id, 0);\n            int now = old + (like ? 1 : -1);\n            counts.put(id, now);\n            if (id != c.root()) return;\n            order.remove(new Score(id, old));\n            order.add(new Score(id, now));\n        }\n        String top(int k) {\n            var result = new StringJoiner(\" \");\n            for (Score s : order) {\n                if (k-- <= 0) break;\n                result.add(s.id() + \":\" + s.likes());\n            }\n            return result.length() == 0 ? \"EMPTY\" : result.toString();\n        }\n        String thread(int id) {\n            if (!rows.containsKey(id)) return \"EMPTY\";\n            var result = new StringJoiner(\" \");\n            for (int key : threads.get(rows.get(id).root())) result.add(Integer.toString(key));\n            return result.toString();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var wall = new Board();\n        while (in.hasNext()) {\n            String command = in.next();\n            switch (command) {\n                case \"ADD\" -> wall.add(in.nextInt(), in.nextInt());\n                case \"LIKE\", \"UNLIKE\" ->\n                    wall.vote(in.next(), in.nextInt(), command.equals(\"LIKE\"));\n                case \"TOP\" -> System.out.println(wall.top(in.nextInt()));\n                case \"THREAD\" -> System.out.println(wall.thread(in.nextInt()));\n                default -> throw new IllegalArgumentException(command);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 53,
+          "title": "建立评论区",
+          "text": "为一个视频建立评论表、楼层索引、点赞集合和根评论排名。",
+          "picture": {
+            "caption": "建立评论区",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "根评论数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 57,
+          "title": "发布两条根评论",
+          "text": "先发布 8，再发布 3。两条赞数都为 0，排名按编号让 3 在前面。",
+          "picture": {
+            "caption": "发布两条根评论",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一名",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "第二名",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "回复 8",
+          "text": "评论 9 的直接父评论是 8，对应的根也是 8。",
+          "picture": {
+            "caption": "回复 8",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "新评论",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "父评论",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "根",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "继续回复 9",
+          "text": "评论 10 的父评论为 9，但根仍然是 8。",
+          "picture": {
+            "caption": "继续回复 9",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "新评论",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "父评论",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "根",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 59,
+          "title": "给 8 点赞",
+          "text": "用户 A 的有效关系从无到有。",
+          "picture": {
+            "caption": "给 8 点赞",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "用户",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "移除旧名次",
+          "text": "先移除 8 的零赞记录，不能直接修改树中已有的排序键。",
+          "picture": {
+            "caption": "移除旧名次",
+            "cards": [
+              {
+                "value": "8:0",
+                "detail": "旧条目",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "写回新名次",
+          "text": "8 获得一赞，排在 3 之前。",
+          "picture": {
+            "caption": "写回新名次",
+            "cards": [
+              {
+                "value": "8:1",
+                "detail": "第一名",
+                "active": true
+              },
+              {
+                "value": "3:0",
+                "detail": "第二名",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "重复请求",
+          "text": "A 再次给 8 点赞，集合没有发生变化，不重复加分。",
+          "picture": {
+            "caption": "重复请求",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "保持",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "回复单独计数",
+          "text": "用户 B 给 9 点赞，9 自己加一，根 8 的赞数不变。",
+          "picture": {
+            "caption": "回复单独计数",
+            "cards": [
+              {
+                "value": "9:1",
+                "detail": "回复",
+                "active": true
+              },
+              {
+                "value": "8:1",
+                "detail": "根",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 60,
+          "title": "查询前两名",
+          "text": "输出 8:1 3:0，回复 9 不进入根评论榜。",
+          "picture": {
+            "caption": "查询前两名",
+            "cards": [
+              {
+                "value": "8:1",
+                "detail": "第一名",
+                "active": true
+              },
+              {
+                "value": "3:0",
+                "detail": "第二名",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 61,
+          "title": "从孙回复找到整楼",
+          "text": "THREAD 10 找到根 8，按创建顺序返回 8 9 10。",
+          "picture": {
+            "caption": "从孙回复找到整楼",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "根",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "回复",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "回复",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "取消点赞",
+          "text": "A 撤销对 8 的赞，两个根评论重新同分。",
+          "picture": {
+            "caption": "取消点赞",
+            "cards": [
+              {
+                "value": "8:0",
+                "detail": "新分数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 60,
+          "title": "再看榜首",
+          "text": "同分按根编号升序，TOP 1 得到 3:0。",
+          "picture": {
+            "caption": "再看榜首",
+            "cards": [
+              {
+                "value": "3:0",
+                "detail": "榜首",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ADD 8 0\nADD 3 0\nADD 9 8\nADD 10 9\nLIKE A 8\nLIKE A 8\nLIKE B 9\nTOP 2\nTHREAD 10\nUNLIKE A 8\nTOP 1\n",
+          "output": "8:1 3:0\n8 9 10\n3:0\n"
+        },
+        {
+          "input": "TOP 9\nTHREAD 4\nADD 5 4\nTHREAD 5\n",
+          "output": "EMPTY\nEMPTY\nEMPTY\n"
+        },
+        {
+          "input": "ADD 2 0\nADD 2 0\nADD 1 2\nADD 1 0\nTOP 2\nTHREAD 2\n",
+          "output": "2:0\n2 1\n"
+        },
+        {
+          "input": "ADD 4 0\nLIKE A 4\nLIKE B 4\nUNLIKE C 4\nUNLIKE A 4\nUNLIKE A 4\nTOP 5\n",
+          "output": "4:1\n"
+        },
+        {
+          "input": "ADD 1 0\nADD 2 0\nLIKE A 2\nLIKE A 1\nTOP 0\nTOP 2\n",
+          "output": "EMPTY\n1:1 2:1\n"
+        },
+        {
+          "input": "LIKE A 3\nADD 3 0\nADD 8 3\nLIKE A 8\nLIKE A 3\nTOP 10\nTHREAD 8\n",
+          "output": "3:1\n3 8\n"
+        }
+      ]
+    }
+  ]
+}

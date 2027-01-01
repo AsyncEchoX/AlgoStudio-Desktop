@@ -1,0 +1,222 @@
+{
+  "prompt": "复制一张只有一行的可编辑表格。给原表第一行追加一个数，再向原表增加一行。直接赋值、只复制外层列表、逐行复制这三种结果各是什么？输入起始值和追加值。",
+  "idea": "先画引用关系。赋值后两个名字仍指向同一张表。new ArrayList<>(source) 只复制外层列表及元素引用，所以两个外层列表仍共用第一行。逐行新建列表后，行本身也分开了。",
+  "proof": "给第一行追加内容会影响所有引用该行的表。向原表再添加一行只会改变原表和别名。这里单元格为不可变的 Integer，因此逐行复制已足够隔离所有可修改内容。",
+  "complexity": "复制哪些层由修改需求决定。若行里还有可变对象，就继续复制到需要隔离的边界。对象图有环或多个位置共享同一子对象时，可用按身份记录的映射复用副本。",
+  "boundary": "只读外壳仍可能包含可变元素。Object.clone 默认按字段复制，引用字段仍指向原对象。本例不依赖序列化，逐行复制的时间和新增空间与行数加单元格数成正比。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int a = in.nextInt(), b = in.nextInt();\n        var source = new ArrayList<List<Integer>>();\n        source.add(new ArrayList<>(List.of(a)));\n        var alias = source;\n        var shallow = new ArrayList<>(source);\n        var deep = new ArrayList<List<Integer>>();\n        for (var row : source) deep.add(new ArrayList<>(row));\n        source.get(0).add(b);\n        source.add(new ArrayList<>(List.of(0)));\n        System.out.println(\"alias \" + alias);\n        System.out.println(\"shallow \" + shallow);\n        System.out.println(\"deep \" + deep);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "只建一行",
+          "text": "输入 7 和 9。原表甲有一行 R，当前只含数字 7。",
+          "picture": {
+            "caption": "外层表与可变行",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "原表",
+                "active": true
+              },
+              {
+                "value": "R",
+                "detail": "第一行",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "单元格",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "直接赋值",
+          "text": "alias 与 source 是同一张表的两个名字，没有创建新行或新表。",
+          "picture": {
+            "caption": "共同指向甲",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "source",
+                "active": false
+              },
+              {
+                "value": "甲",
+                "detail": "alias",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "只复制外层",
+          "text": "新表乙有自己的列表结构，第一项仍然引用 R。",
+          "picture": {
+            "caption": "两个外层共享一行",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "原表",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "浅拷贝",
+                "active": true
+              },
+              {
+                "value": "R",
+                "detail": "同一行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "逐行新建列表",
+          "text": "表丙也保存数字 7，但它的行是另一份列表 S。",
+          "picture": {
+            "caption": "需要隔离的可变层",
+            "cards": [
+              {
+                "value": "R",
+                "detail": "原来的行",
+                "active": false
+              },
+              {
+                "value": "S",
+                "detail": "新行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "在 R 中追加 9",
+          "text": "甲和乙看到的 R 都变成 [7, 9]。丙看到的 S 仍为 [7]。",
+          "picture": {
+            "caption": "第一次修改作用在行上",
+            "cards": [
+              {
+                "value": "[7, 9]",
+                "detail": "R",
+                "active": true
+              },
+              {
+                "value": "[7]",
+                "detail": "S",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "给甲新增一行",
+          "text": "新增操作发生在甲的外层。乙和丙都没有第二行。",
+          "picture": {
+            "caption": "第二次修改作用在外层",
+            "cards": [
+              {
+                "value": "2 行",
+                "detail": "甲",
+                "active": true
+              },
+              {
+                "value": "1 行",
+                "detail": "乙",
+                "active": false
+              },
+              {
+                "value": "1 行",
+                "detail": "丙",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "读取别名",
+          "text": "alias 仍然指向甲，可见第一行的追加和第二行的新增。",
+          "picture": {
+            "caption": "别名可见全部变化",
+            "cards": [
+              {
+                "value": "[7, 9]",
+                "detail": "第一行",
+                "active": true
+              },
+              {
+                "value": "[0]",
+                "detail": "第二行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "读取浅拷贝",
+          "text": "乙只看到了行 R 的变化，没有随甲新增第二行。",
+          "picture": {
+            "caption": "只可见共享行的变化",
+            "cards": [
+              {
+                "value": "[7, 9]",
+                "detail": "第一行",
+                "active": true
+              },
+              {
+                "value": "无",
+                "detail": "第二行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "读取逐行副本",
+          "text": "表丙的外层和行都已独立，仍只有原来的 7。",
+          "picture": {
+            "caption": "深拷贝保留原始数据",
+            "cards": [
+              {
+                "value": "[7]",
+                "detail": "唯一一行",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 9\n",
+          "output": "alias [[7, 9], [0]]\nshallow [[7, 9]]\ndeep [[7]]\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "alias [[0, 0], [0]]\nshallow [[0, 0]]\ndeep [[0]]\n"
+        },
+        {
+          "input": "-2 4\n",
+          "output": "alias [[-2, 4], [0]]\nshallow [[-2, 4]]\ndeep [[-2]]\n"
+        }
+      ]
+    }
+  ]
+}

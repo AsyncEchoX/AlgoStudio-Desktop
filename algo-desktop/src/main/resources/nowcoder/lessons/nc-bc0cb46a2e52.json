@@ -1,0 +1,304 @@
+{
+  "prompt": "给短视频评论区设计一套可复查的测试。用户能发布一级评论、回复、点赞和删除。如果发布结果丢失，客户端重发会不会重复出现？一级评论被删除后，它的回复还能被操作吗？请按明确的产品约定回放事件，每一步都核对返回码和仍可见的评论总数。",
+  "idea": "先画出评论的状态变化，再分别验证每个入口、列表展示、回复归属、通知、点赞数和分页。围绕空内容、长度上界、重复点击、网络重试、两人同时操作、删除后的旧页面与多端刷新设计组合用例。失败操作要断言状态保持不变。真实产品还需确认审核状态、作者权限、计数收敛时间和弱网体验。",
+  "proof": "本题约定只允许两层，删除一级评论时一起隐藏回复。ADD 编号 父编号 文本 中，父编号 0 表示一级。成功记 ADDED。同编号同内容同父级的重放记 RETRY，变更参数记 CONFLICT，删除后也不重新发布。再检查文本，短横线代表空，超过 6 个 Unicode 码点或为空记 TEXT。父级无效记 PARENT。LIKE 编号 用户 首次记 LIKED，重复记 ALREADY。DEL 编号 成功记 REMOVED。操作不可见的评论记 MISSING。",
+  "complexity": "输入先给正整数 N，随后 N 条上述事件。评论和用户编号为正 int，文本不含空白。每次输出状态和当前可见数量。记录一级评论的有效回复数，删除时一次扣除整组，判断回复是否可见时再看父级状态。短文本下哈希处理期望时间 O(N)，保存编号、文本和点赞关系的空间 O(N)。",
+  "boundary": "本地 Java 对象只模拟这份约定，没有接入真实产品。删除后保留记录用于识别重放。真实系统可能保留已删除占位或允许更多层，须先改写预期。并发测试还要核对唯一约束与事务提交后的最终列表，分别检查点赞去重和评论总数。统计文本长度时应与客户端的字数口径对齐，码点数不一定等于视觉字符数。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "回放评论发布、回复、点赞与删除",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Comment {\n        final int parent;\n        final String text;\n        final Set<Integer> likes = new HashSet<>();\n        int replies;\n        boolean deleted;\n        Comment(int parent, String text) {\n            this.parent = parent;\n            this.text = text;\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), visible = 0;\n        Map<Integer, Comment> all = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            String op = in.next();\n            int id = in.nextInt();\n            Comment old = all.get(id);\n            String code;\n            if (op.equals(\"ADD\")) {\n                int parent = in.nextInt();\n                String text = in.next();\n                Comment root = all.get(parent);\n                if (old != null) {\n                    code = old.parent == parent && old.text.equals(text) ? \"RETRY\" : \"CONFLICT\";\n                } else if (text.equals(\"-\") || text.codePointCount(0, text.length()) > 6) {\n                    code = \"TEXT\";\n                } else if (parent != 0 && (root == null || root.deleted || root.parent != 0)) {\n                    code = \"PARENT\";\n                } else {\n                    all.put(id, new Comment(parent, text));\n                    if (parent != 0) root.replies++;\n                    visible++;\n                    code = \"ADDED\";\n                }\n            } else {\n                int user = op.equals(\"LIKE\") ? in.nextInt() : 0;\n                if (old == null || old.deleted || (old.parent != 0 && all.get(old.parent).deleted)) {\n                    code = \"MISSING\";\n                } else if (op.equals(\"LIKE\")) {\n                    code = old.likes.add(user) ? \"LIKED\" : \"ALREADY\";\n                } else if (op.equals(\"DEL\")) {\n                    old.deleted = true;\n                    if (old.parent != 0) all.get(old.parent).replies--;\n                    visible -= 1 + old.replies;\n                    code = \"REMOVED\";\n                } else throw new IllegalArgumentException(op);\n            }\n            System.out.println(code + \" \" + visible);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "明确每步都要检查什么",
+          "text": "十二个事件从空评论区开始，每一步都输出操作结果和可见总数，防止最终总数相同却掩盖中途的异常。",
+          "picture": {
+            "caption": "明确每步都要检查什么",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "事件",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "初始评论",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "建立一级评论",
+          "text": "编号 1 的父编号为 0，文本长度正好是上限 6。允许发布，可见数变成 1。",
+          "picture": {
+            "caption": "建立一级评论",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "编号",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "长度上界",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "回放发布请求",
+          "text": "再次发送完全相同的编号、父级和内容，识别为 RETRY。可见数不能再次增加。",
+          "picture": {
+            "caption": "回放发布请求",
+            "cards": [
+              {
+                "value": "RETRY",
+                "detail": "重放",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "在一级评论下回复",
+          "text": "添加编号 2 时把它归入编号 1 的有效回复，一级评论的回复数从 0 变成 1。",
+          "picture": {
+            "caption": "在一级评论下回复",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "回复编号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "父编号",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "拦住第三层",
+          "text": "编号 3 想回复编号 2，但 2 已经是一条回复。返回 PARENT，拒绝时不应占用新编号。",
+          "picture": {
+            "caption": "拦住第三层",
+            "cards": [
+              {
+                "value": "PARENT",
+                "detail": "父级错误",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "用合法父级重试",
+          "text": "编号 3 改为回复 1 后发布成功。此时有一条一级评论和两条回复。",
+          "picture": {
+            "caption": "用合法父级重试",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "有效回复",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "验证连续点赞",
+          "text": "用户 7 对编号 2 点赞两次，第一次新增关系，第二次返回 ALREADY，评论总数始终为 3。",
+          "picture": {
+            "caption": "验证连续点赞",
+            "cards": [
+              {
+                "value": "LIKED",
+                "detail": "首次",
+                "active": false
+              },
+              {
+                "value": "ALREADY",
+                "detail": "重复",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "单独删除回复",
+          "text": "删除编号 3 后，父评论的回复数减到 1，区内只剩编号 1、2。",
+          "picture": {
+            "caption": "单独删除回复",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "仍有效的回复",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "删除一级评论",
+          "text": "删除编号 1 时要一起扣除仍活跃的编号 2。已删除的编号 3 不再计算。",
+          "picture": {
+            "caption": "删除一级评论",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "一级",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "有效回复",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "可见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "检查旧页面的请求",
+          "text": "用户 8 仍在旧页面尝试给编号 2 点赞。它的父评论已经删除，应返回 MISSING。",
+          "picture": {
+            "caption": "检查旧页面的请求",
+            "cards": [
+              {
+                "value": "MISSING",
+                "detail": "已隐藏",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "迟到的请求不能复活记录",
+          "text": "原始发布请求再次到达时仍能识别编号 1。返回 RETRY，但不会重新创建被删除的评论。",
+          "picture": {
+            "caption": "迟到的请求不能复活记录",
+            "cards": [
+              {
+                "value": "RETRY",
+                "detail": "旧请求",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "核对空内容",
+          "text": "第 12 次输入短横线，代表空内容。返回 TEXT，评论区保持为空。",
+          "picture": {
+            "caption": "核对空内容",
+            "cards": [
+              {
+                "value": "TEXT",
+                "detail": "无效文本",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "最终可见",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "12\nADD 1 0 abcdef\nADD 1 0 abcdef\nADD 2 1 ok\nADD 3 2 hi\nADD 3 1 hi\nLIKE 2 7\nLIKE 2 7\nDEL 3\nDEL 1\nLIKE 2 8\nADD 1 0 abcdef\nADD 4 0 -\n",
+          "output": "ADDED 1\nRETRY 1\nADDED 2\nPARENT 2\nADDED 3\nLIKED 3\nALREADY 3\nREMOVED 2\nREMOVED 0\nMISSING 0\nRETRY 0\nTEXT 0\n"
+        },
+        {
+          "input": "4\nADD 8 0 abcdefg\nADD 8 0 ok\nADD 8 0 other\nADD 8 1 ok\n",
+          "output": "TEXT 0\nADDED 1\nCONFLICT 1\nCONFLICT 1\n"
+        },
+        {
+          "input": "5\nADD 1 0 a\nADD 2 1 b\nDEL 1\nDEL 2\nADD 3 1 c\n",
+          "output": "ADDED 1\nADDED 2\nREMOVED 0\nMISSING 0\nPARENT 0\n"
+        },
+        {
+          "input": "6\nDEL 3\nADD 3 2 hi\nADD 3 0 hi\nLIKE 3 1\nLIKE 3 2\nLIKE 3 1\n",
+          "output": "MISSING 0\nPARENT 0\nADDED 1\nLIKED 1\nLIKED 1\nALREADY 1\n"
+        },
+        {
+          "input": "4\nADD 7 0 甲乙丙丁戊𠀀\nADD 8 0 甲乙丙丁戊己𠀀\nDEL 7\nDEL 7\n",
+          "output": "ADDED 1\nTEXT 1\nREMOVED 0\nMISSING 0\n"
+        },
+        {
+          "input": "5\nADD 1 0 a\nADD 2 0 b\nADD 3 2 c\nDEL 1\nLIKE 3 7\n",
+          "output": "ADDED 1\nADDED 2\nADDED 3\nREMOVED 2\nLIKED 2\n"
+        }
+      ]
+    }
+  ]
+}

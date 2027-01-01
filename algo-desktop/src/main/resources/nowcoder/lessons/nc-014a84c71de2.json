@@ -1,0 +1,274 @@
+{
+  "prompt": "已获授权在两台 Linux 机器之间传一份文件，如何区分发送和取回，如何确认交付的是完整文件？给定模拟的命令退出码、源文件字节和接收端读回字节，判断这一批记录是否可以验收，并给出首处差异。",
+  "idea": "普通 cp 适合同一台机器能直接访问的路径。跨主机可用 scp，参数按源、目标排列。在 A 上发送到 B 的写法是 scp 本地文件 用户@主机B:已授权目录/，在 B 上取回则是 scp 用户@主机A:源文件 本地目录/。这些是占位示意。OpenSSH 9.0 起，scp 默认通过 SSH 连接使用 SFTP 传输。需交互式选择文件时也可使用 sftp 客户端。",
+  "proof": "先确认授权范围、主机身份、源文件版本、目标路径、可用空间和同名文件处理方式。可以先接收到独立的临时位置，核对退出码和接收内容后再按约定交付。错误退出需要保留现场信息并检查失败原因，即使目标处恰好已有相同文件也不视为本次成功。长度相同仍可能有字节不同。",
+  "complexity": "输入先给正整数 T。每批依次给短编号、非负退出码、源长度 N、接收长度 M，再给 N 个源字节和 M 个接收字节，均为 0 到 255 的整数，N、M 在 0 到十万之间。Java 只保存源字节，逐一读入接收字节，每批时间 O(N + M + 1)，额外空间 O(N + 1)。",
+  "boundary": "每批输出编号、验收结论、比对结果和首处差异的零基下标。共同部分有差异报 DIFF，否则接收端较短报 SHORT，较长报 EXTRA，完全一致报 SAME 和 -1。只有退出码为 0 且内容一致时为 ACCEPT，其余均为 HOLD。程序不连接机器、不执行命令、不读写真实文件，也不模拟 SSH 协议。",
+  "form": "解答要点",
+  "reference": "https://man.openbsd.org/scp.1",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "离线核对退出码和两端字节",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int batches = in.nextInt();\n        for (int i = 0; i < batches; i++) {\n            String id = in.next();\n            int exit = in.nextInt(), n = in.nextInt(), m = in.nextInt();\n            int[] source = new int[n];\n            for (int j = 0; j < n; j++) source[j] = in.nextInt();\n            int first = -1;\n            for (int j = 0; j < m; j++) {\n                int received = in.nextInt();\n                if (first < 0 && j < n && received != source[j]) first = j;\n            }\n            String kind;\n            if (first >= 0) kind = \"DIFF\";\n            else if (m < n) { kind = \"SHORT\"; first = m; }\n            else if (m > n) { kind = \"EXTRA\"; first = n; }\n            else kind = \"SAME\";\n            String verdict = exit == 0 && first < 0 ? \"ACCEPT\" : \"HOLD\";\n            System.out.println(id + \" \" + verdict + \" \" + kind + \" \" + first);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "把传输结果与内容分开",
+          "text": "四批模拟记录分别代表成功、同长度但内容不同、接收不全，以及命令报错但读回内容相同。",
+          "picture": {
+            "caption": "把传输结果与内容分开",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "记录数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "读取退出码和两端长度",
+          "text": "A 的退出码为 0，两端各有三个字节。还需要核实内容是否相同。",
+          "picture": {
+            "caption": "读取退出码和两端长度",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "退出码",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "源长度",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "接收长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "保存源文件样本",
+          "text": "三个数按字节顺序存放，使用 int 接收 0 到 255 的无符号值。最右侧的 255 可以直接比较。",
+          "picture": {
+            "caption": "保存源文件样本",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "下标 0",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "下标 1",
+                "active": false
+              },
+              {
+                "value": "255",
+                "detail": "下标 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "确认第一批内容一致",
+          "text": "A 的三个字节均相同，长度也一致。first 保留初始值 -1，表示没有找到不同的位置。",
+          "picture": {
+            "caption": "确认第一批内容一致",
+            "cards": [
+              {
+                "value": "SAME",
+                "detail": "一致",
+                "active": true
+              },
+              {
+                "value": "−1",
+                "detail": "无差异",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "与退出码一起验收",
+          "text": "A 同时满足正常退出与内容相同，输出 ACCEPT。其余各批仍需要独立比对。",
+          "picture": {
+            "caption": "与退出码一起验收",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "记录",
+                "active": true
+              },
+              {
+                "value": "ACCEPT",
+                "detail": "验收",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查第二批",
+          "text": "B 的源和接收长度同为 3。第一个字节都是 4，第二个从 5 变成 9。",
+          "picture": {
+            "caption": "检查第二批",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "下标 0 相同",
+                "active": false
+              },
+              {
+                "value": "5 与 9",
+                "detail": "下标 1 不同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "只记第一次不同",
+          "text": "B 的第三个字节也不同，first 已经记录 1，后来的差异不能覆盖它。仍要消费本批所有接收字节，下一批才能从正确位置读取。",
+          "picture": {
+            "caption": "只记第一次不同",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首处差异",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "后来差异",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "按已有证据报告",
+          "text": "B 的退出码为 0，但共同部分有不同字节，结果为 DIFF，暂不验收。",
+          "picture": {
+            "caption": "按已有证据报告",
+            "cards": [
+              {
+                "value": "B HOLD",
+                "detail": "待处理",
+                "active": true
+              },
+              {
+                "value": "DIFF 1",
+                "detail": "首个差异",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "识别文件被截短",
+          "text": "C 的源为 8、9、10，实际只读回 8、9。已读部分全相同，首个缺失位置就是接收长度 2。",
+          "picture": {
+            "caption": "识别文件被截短",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "源长度",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "首个缺失位置",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对最后一批的内容",
+          "text": "D 的两端都只含字节 6。接收处可能已有相同内容，单凭比对结果无法证明这次传输成功。",
+          "picture": {
+            "caption": "核对最后一批的内容",
+            "cards": [
+              {
+                "value": "SAME",
+                "detail": "内容相同",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "退出码",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "拦下报错的传输",
+          "text": "D 的命令退出码非零，仍需查明错误。四批中只有 A 同时满足两项验收条件。",
+          "picture": {
+            "caption": "拦下报错的传输",
+            "cards": [
+              {
+                "value": "D HOLD",
+                "detail": "保留复核",
+                "active": true
+              },
+              {
+                "value": "SAME",
+                "detail": "内容相同",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "无差异",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\nA 0 3 3 0 7 255 0 7 255\nB 0 3 3 4 5 6 4 9 8\nC 0 3 2 8 9 10 8 9\nD 1 1 1 6 6\n",
+          "output": "A ACCEPT SAME -1\nB HOLD DIFF 1\nC HOLD SHORT 2\nD HOLD SAME -1\n"
+        },
+        {
+          "input": "3\nE 0 0 0\nF 0 0 1 8\nG 0 2 0 1 2\n",
+          "output": "E ACCEPT SAME -1\nF HOLD EXTRA 0\nG HOLD SHORT 0\n"
+        },
+        {
+          "input": "1\nA 0 2 3 255 20 255 20 6\n",
+          "output": "A HOLD EXTRA 2\n"
+        },
+        {
+          "input": "2\nX 1 2 3 2 3 4 3 6\nY 0 1 1 7 7\n",
+          "output": "X HOLD DIFF 0\nY ACCEPT SAME -1\n"
+        },
+        {
+          "input": "1\nP 3 3 2 2 7 6 2 8\n",
+          "output": "P HOLD DIFF 1\n"
+        },
+        {
+          "input": "1\nQ 2 0 0\n",
+          "output": "Q HOLD SAME -1\n"
+        }
+      ]
+    }
+  ]
+}

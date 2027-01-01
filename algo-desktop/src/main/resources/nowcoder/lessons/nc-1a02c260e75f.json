@@ -1,0 +1,162 @@
+{
+  "prompt": "C++ 的构造函数能声明为 virtual 吗？如果调用者只有一个基类引用，怎样创建保留动态类型的副本？输入 add 或 double 和一个 0 到 100 的整数，在 Java 中用工厂和多态复制演练。",
+  "idea": "构造函数不能声明为 virtual。创建对象时需要选定具体类型及对应的构造过程。可先让工厂依据输入选择类型，再让已经存在的对象通过虚函数 clone 选择正确的复制方式。",
+  "proof": "在 C++ 中，可让每个派生类的 clone 调用自己的拷贝构造函数。示例把这项操作命名为 duplicate，按派生类型将参数复制到独立对象。调用者只使用 Rule 接口，也能得到同种规则的副本。",
+  "complexity": "当只有配置参数时用工厂选择实现，当已有原型对象时用虚函数完成多态复制。统一返回 unique_ptr<Rule> 可以表达副本的独占所有权，基类提供虚析构以支持正确销毁。",
+  "boundary": "Java 的 duplicate 是自定义的接口方法，不依赖 Object.clone。Java 示例中接收同类对象的构造器由作者手写，没有 C++ 的隐式拷贝构造和 unique_ptr 语义。若对象拥有外部资源，需要为复制和释放另定协议。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.ctor.general",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    interface Rule {\n        int apply(int x);\n        Rule duplicate();\n    }\n    static final class Add implements Rule {\n        final int offset;\n        Add(int offset) { this.offset = offset; }\n        Add(Add other) { this(other.offset); }\n        public int apply(int x) { return x + offset; }\n        public Rule duplicate() { return new Add(this); }\n    }\n    static final class Twice implements Rule {\n        final int factor;\n        Twice(int factor) { this.factor = factor; }\n        Twice(Twice other) { this(other.factor); }\n        public int apply(int x) {\n            return x * factor;\n        }\n        public Rule duplicate() {\n            return new Twice(this);\n        }\n    }\n    static Rule create(String mode) {\n        return mode.equals(\"double\") ? new Twice(2) : new Add(1);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        int n = in.nextInt();\n        Rule original = create(mode);\n        Rule copy = original.duplicate();\n        System.out.println(original != copy);\n        System.out.println(original.apply(n) + \" \" + copy.apply(n));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 34,
+          "title": "第一次创建靠工厂",
+          "text": "输入 double 6。当前没有任何现成的 Rule 对象，先把模式交给工厂。",
+          "picture": {
+            "caption": "选择新对象的具体类型",
+            "cards": [
+              {
+                "value": "double",
+                "detail": "配置",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "待计算",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "确定构造类型",
+          "text": "工厂选择 Twice，执行具体类的构造，再以 Rule 接口返回给调用者。",
+          "picture": {
+            "caption": "从具体类返回抽象接口",
+            "cards": [
+              {
+                "value": "Twice",
+                "detail": "实际类型",
+                "active": true
+              },
+              {
+                "value": "Rule",
+                "detail": "持有类型",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "在已有对象上调用复制方法",
+          "text": "original 已经指向完整对象。此时可以发生虚派发，选中 Twice.duplicate。",
+          "picture": {
+            "caption": "原型决定复制方式",
+            "cards": [
+              {
+                "value": "Twice",
+                "detail": "派发目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "执行具体的拷贝构造",
+          "text": "Twice 的接收者就是当前对象。new Twice(this) 将原对象的 factor 复制到一份新对象中。",
+          "picture": {
+            "caption": "两个同类型的对象",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "原型",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "副本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "比较对象身份",
+          "text": "两个对象同时存活且相互独立，Java 引用比较得到不同身份，第一行输出 true。",
+          "picture": {
+            "caption": "两个引用对应不同对象",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "身份不同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "用副本处理输入",
+          "text": "通过 Rule 接口调用时，副本仍执行 Twice 的规则，6 乘 2 得到 12。",
+          "picture": {
+            "caption": "复制保留了行为",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "对照两个对象",
+          "text": "两次计算都返回 12。改输入 add 6 后，两次都将返回 7。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "原对象",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "副本",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "double 6\n",
+          "output": "true\n12 12\n"
+        },
+        {
+          "input": "add 6\n",
+          "output": "true\n7 7\n"
+        },
+        {
+          "input": "add 0\n",
+          "output": "true\n1 1\n"
+        }
+      ]
+    }
+  ]
+}

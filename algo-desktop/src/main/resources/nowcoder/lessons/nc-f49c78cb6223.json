@@ -1,0 +1,299 @@
+{
+  "prompt": "帮助页上午改了正文，中午才重新生成和发布页面。读者在各个时刻分别会看到哪个版本？比较无页面缓存的服务端渲染 SSR 和只在发布时更新的静态站点生成 SSG。",
+  "idea": "关键是生成 HTML 的时机。以 Next.js 的 Pages Router 为例，使用 getServerSideProps 的页面可以在请求到达时读取当时的数据，适合依赖请求上下文或更新频繁的页面。使用 getStaticProps 的普通静态页面可以在生产构建时取得数据并生成 HTML，发布后相同产物能由静态服务器或 CDN 复用。两类页面都可以在浏览器中继续执行脚本、加载数据和接管交互。",
+  "proof": "SSG 减少逐次生成的开销，但大量页面会增加构建时间，读者还可能看到旧内容。生产系统可按需或定时重新生成页面，也可以只让部分数据在客户端更新。SSR 仍受上游数据缓存、请求高峰和渲染排队影响。练习拆开数据源、待发布快照和已发布快照，构建只复制当时的数据，发布只切换到已构建的快照，能准确表示构建后再次编辑的情形。",
+  "complexity": "输入事件数 Q 和起始版本，版本用短单词表示。数据源和已发布页面起初相同。EDIT 后跟新版本，只更新数据源。BUILD 将此时数据复制为待发布快照，替换之前未发布的快照。PUBLISH 发布最新快照并清空待发布项，若没有就保持原状。GET 读取页面。时间 O(Q)，额外空间 O(1)。",
+  "boundary": "每次 GET 输出 SSR 版本、SSG 版本和 SAME 或 STALE，表示已发布静态正文与当前数据是否一致。Java 只跟踪一个页面的版本，不运行框架。假设数据源读取总是最新、服务器无额外页面缓存、切换发布立即生效，不启用增量静态再生成或客户端补取。",
+  "form": "解答要点",
+  "reference": "https://nextjs.org/docs/pages/building-your-application/rendering/static-site-generation",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "分开回放内容修改、构建和发布三个时机",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int q = in.nextInt();\n        String source = in.next(), published = source, staged = null;\n        for (int i = 0; i < q; i++) {\n            String op = in.next();\n            switch (op) {\n                case \"EDIT\" -> source = in.next();\n                case \"BUILD\" -> staged = source;\n                case \"PUBLISH\" -> {\n                    if (staged != null) {\n                        published = staged;\n                        staged = null;\n                    }\n                }\n                case \"GET\" -> {\n                    String ssr = source;\n                    String ssg = published;\n                    String status = ssr.equals(ssg) ? \"SAME\" : \"STALE\";\n                    System.out.println(ssr + \" \" + ssg + \" \" + status);\n                }\n                default -> throw new IllegalArgumentException(op);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "初始化帮助页",
+          "text": "首版 A 已经发布，当前数据也为 A，尚未开始下一次构建。",
+          "picture": {
+            "caption": "初始化帮助页",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "数据源",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "已发布",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "待发布",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第一次请求",
+          "text": "SSR 直接取得 A，静态页也是 A。此时从结果无法看出两种生成时机的差别。",
+          "picture": {
+            "caption": "第一次请求",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "SSR",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "SSG",
+                "active": false
+              },
+              {
+                "value": "SAME",
+                "detail": "一致",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "编辑正文",
+          "text": "作者把内容改成 B，静态站点仍然保留已发布的 A。",
+          "picture": {
+            "caption": "编辑正文",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "数据源",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "已发布",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "对照第二次请求",
+          "text": "请求时生成的页面读到 B，静态服务器仍交付 A。",
+          "picture": {
+            "caption": "对照第二次请求",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "SSR",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "SSG",
+                "active": true
+              },
+              {
+                "value": "STALE",
+                "detail": "旧版",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "构建候选页面",
+          "text": "构建时复制 B。构建成功只表示准备好了待发布页面，此刻线上仍为 A。",
+          "picture": {
+            "caption": "构建候选页面",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "数据源",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "待发布",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "已发布",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "在发布前再次修改",
+          "text": "内容变成 C，但已经构建好的 B 不会自动改写。",
+          "picture": {
+            "caption": "在发布前再次修改",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "数据源",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "待发布",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "已发布",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "发布已构建的页面",
+          "text": "发布动作取出待发布快照 B，替换 A。此时数据源已进入 C。",
+          "picture": {
+            "caption": "发布已构建的页面",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "数据源",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "已发布",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "清理候选状态",
+          "text": "待发布快照已经用掉。没有新构建就再次发布时，线上版本维持不变。",
+          "picture": {
+            "caption": "清理候选状态",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "待发布",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "已发布",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "观察刚发布也可能陈旧",
+          "text": "第三次 GET 的 SSR 为 C，SSG 为 B。上一次的发布成功，却没有包含构建完成后的那次编辑。",
+          "picture": {
+            "caption": "观察刚发布也可能陈旧",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "SSR",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "SSG",
+                "active": false
+              },
+              {
+                "value": "STALE",
+                "detail": "旧版",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "重新生成正文",
+          "text": "第二次 BUILD 将 C 固定下来。接下来的 PUBLISH 没有遇到新的编辑，线上也变成 C。",
+          "picture": {
+            "caption": "重新生成正文",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "待发布",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "数据源",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对最终请求",
+          "text": "第四次 GET 两边均返回 C。若业务不能容忍前面的旧版窗口，需要缩短再生成周期或改为请求时读取。",
+          "picture": {
+            "caption": "核对最终请求",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "SSR",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "SSG",
+                "active": false
+              },
+              {
+                "value": "SAME",
+                "detail": "一致",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 A\nGET\nEDIT B\nGET\nBUILD\nEDIT C\nPUBLISH\nGET\nBUILD\nPUBLISH\nGET\n",
+          "output": "A A SAME\nB A STALE\nC B STALE\nC C SAME\n"
+        },
+        {
+          "input": "4 first\nEDIT second\nPUBLISH\nPUBLISH\nGET\n",
+          "output": "second first STALE\n"
+        },
+        {
+          "input": "6 a\nEDIT b\nBUILD\nEDIT c\nBUILD\nPUBLISH\nGET\n",
+          "output": "c c SAME\n"
+        },
+        {
+          "input": "5 one\nEDIT two\nBUILD\nGET\nEDIT one\nGET\n",
+          "output": "two one STALE\none one SAME\n"
+        },
+        {
+          "input": "7 old\nEDIT v2\nBUILD\nPUBLISH\nEDIT v3\nPUBLISH\nGET\nGET\n",
+          "output": "v3 v2 STALE\nv3 v2 STALE\n"
+        },
+        {
+          "input": "1 main\nGET\n",
+          "output": "main main SAME\n"
+        }
+      ]
+    }
+  ]
+}

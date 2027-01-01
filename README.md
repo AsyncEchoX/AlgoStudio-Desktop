@@ -2,6 +2,12 @@
 
 **Windows 11 x64　·　Java 21、C++20、Python 3.14　·　中文离线学习　·　v1.3.0**
 
+**主分支新增 [牛客面经题与 CodeTop 公司榜](docs/nowcoder/README.md)**　[下载 Excel](https://github.com/AsyncEchoX/AlgoStudio-Desktop/raw/refs/heads/main/docs/nowcoder/nowcoder-3000.xlsx) · [现场手写榜](docs/nowcoder/live.tsv) · [全部题频](docs/nowcoder/frequency.tsv) · [38 道新增高频手写题及出处](docs/nowcoder/handwritten.md)
+
+从「公司题单 → 牛客面经题」选「现场编程 → 当前 ≥ 3 篇」，可看 2024 至 2026 年 3,000 篇去重面经中反复出现的 **177 道手写题**。其中 139 道关联了原课，切换为「新增且当前 ≥ 3 篇」即可单练其余 **38 道**。选「全部形式 → 本次新增」还可查看包含手写、智力、系统设计、语言和并发问答在内的 **972 讲**。新示例使用 Java 21 或原生 SQL，支持逐步图解、滑动高亮和练习。每题都能回查原帖。
+
+「公司题单 → CodeTop 公司榜」单独收录 22 家公司的 5,081 条排名记录，支持跨公司对照同一道题。原有 CodeTop 总榜、解法和 69 讲面试课保持原样。上述新入口需使用[主分支源码构建](#从源码构建)，下方 v1.3.0 下载仍为原发行版。表格可直接查看。
+
 **[下载 Windows x64 安装程序](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/AlgoStudio-Setup-1.3.0-x64.exe)**　·　[免安装版](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/AlgoStudio-Windows-x64.zip)　·　[三语言练习包](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/AlgoStudio-Exercises.zip)　·　[SHA-256 清单](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/download/v1.3.0/SHA256SUMS.txt)　·　[1.3.0 发行说明](https://github.com/AsyncEchoX/AlgoStudio-Desktop/releases/tag/v1.3.0)
 
 **手写 SQL 与自动判题**　进入 **面试讲解 → SQL 题库 → 查询 → 手写 SQL**。26 道题均可按 Ctrl+Enter 提交自己的查询。A、B 两组数据在本机 SQLite 中分别运行，结果按行列并排比较，支持定位差异、只看错误行、试跑参考和按题保存草稿。[判题说明](USER_GUIDE.md#手写-sql-与自动判题) · [结果差异示例](docs/screenshots/sql-diff.png) · [两组均通过](docs/screenshots/sql-pass.png)

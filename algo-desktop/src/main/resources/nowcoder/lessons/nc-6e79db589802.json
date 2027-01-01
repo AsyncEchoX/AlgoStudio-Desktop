@@ -1,0 +1,294 @@
+{
+  "prompt": "请举例说明一条测试用例包含哪些内容。以最多放 9 件商品的购物篮为例，给定一组用例草稿，找出缺少字段、编号重复、准备条件错误或预期结果与规则冲突的记录，并把通过复核的用例与真实执行结果分开。",
+  "idea": "写清用例编号、目的和需求来源、适用版本与前置状态、测试数据、操作步骤、可观察的预期和清理方式。例如先准备一个有 8 件商品的独立购物篮，再增加 2 件，应提示 FULL 且数量仍为 8。每条完成后重置数据。实际运行时另记环境、执行人、实际结果、证据、结论与缺陷编号，方便复现。",
+  "proof": "本练习只核对每条用例的编号、需求代号、初始数量、动作、输入数量、期望返回码和期望最终数量。所有样本共用上面的容量与清理规则。初始数量必须在 0 至 9。ADD 和 REMOVE 只接受 1 至 9 的数量，否则返回 INVALID。增加后超过 9 返回 FULL，移除超过已有数量返回 SHORT，成功返回 OK。任何失败都不改数量。",
+  "complexity": "输入正整数 N 和 N 组上述七个短字段，缺失用 - 表示，数字填有符号十进制 int。按行输出行号和审查结果。优先判断 MISSING，再检查完整记录的编号是否重复 DUPLICATE，然后检查数字和准备条件 INVALID_CASE，最后比对 EXPECTED，若不符同时给出正确返回码和最终数量。全部通过记 READY。用哈希集合检查重复，期望时间 O(N)，空间 O(N)。",
+  "boundary": "Java 只校验结构和约定的业务结果，需求代号只检查有无。等价类要包含有效与无效输入，尤其要分清错误的准备条件和故意构造的无效输入。边界可选 0、1、9、10，再用因果图或决策表补充输入与库存的组合。READY 表示可以交给后续执行，仍需在真实目标版本上核对行为。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "审查结构化测试用例草稿",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String review(String[] f, Set<String> ids) {\n        if (Arrays.asList(f).contains(\"-\")) return \"MISSING\";\n        if (!ids.add(f[0])) return \"DUPLICATE\";\n        int before, amount, after;\n        try {\n            before = Integer.parseInt(f[2]);\n            amount = Integer.parseInt(f[4]);\n            after = Integer.parseInt(f[6]);\n        } catch (NumberFormatException ex) {\n            return \"INVALID_CASE\";\n        }\n        if (before < 0 || before > 9) return \"INVALID_CASE\";\n        boolean add = f[3].equals(\"ADD\");\n        if (!add && !f[3].equals(\"REMOVE\")) return \"INVALID_CASE\";\n        int correct = before;\n        String code;\n        if (amount < 1 || amount > 9) code = \"INVALID\";\n        else if (add && before + amount > 9) code = \"FULL\";\n        else if (!add && before < amount) code = \"SHORT\";\n        else {\n            code = \"OK\";\n            correct = add ? before + amount : before - amount;\n        }\n        if (!code.equals(f[5]) || correct != after)\n            return \"EXPECTED \" + code + \" \" + correct;\n        return \"READY\";\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        Set<String> ids = new HashSet<>();\n        for (int row = 1; row <= n; row++) {\n            String[] f = new String[7];\n            for (int j = 0; j < f.length; j++) f[j] = in.next();\n            String result = review(f, ids);\n            System.out.println(row + \" \" + result);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 35,
+          "title": "确定共享规则",
+          "text": "九份草稿共用同一个容量上限。每份都从自己声明的状态开始，上一条的结果不能变成下一条的前提。",
+          "picture": {
+            "caption": "确定共享规则",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "草稿",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "把说明写成可核对的字段",
+          "text": "第 1 行编号 T1，对应容量需求 CAP。准备 8 件商品，执行增加 2 件，核对返回码和最终数量。",
+          "picture": {
+            "caption": "把说明写成可核对的字段",
+            "cards": [
+              {
+                "value": "T1",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "CAP",
+                "detail": "需求",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "初始",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "增加",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "看成功与失败的边界",
+          "text": "8 加 2 会超过容量 9，正确响应为 FULL，数量保留 8。",
+          "picture": {
+            "caption": "看成功与失败的边界",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "申请后数量",
+                "active": false
+              },
+              {
+                "value": "FULL",
+                "detail": "应拒绝",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "实际应保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "通过草稿检查",
+          "text": "第 1 行的两个断言均符合规则。下一步可以在目标环境执行，检查真实界面或接口。",
+          "picture": {
+            "caption": "通过草稿检查",
+            "cards": [
+              {
+                "value": "READY",
+                "detail": "可以执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "识别错误的副作用预期",
+          "text": "T2 也知道应该拒绝，却写成最终有 9 件。程序提示正确结果 FULL 8，不能把失败偷偷改成部分成功。",
+          "picture": {
+            "caption": "识别错误的副作用预期",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "填报数量",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "应保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "要求能追溯需求",
+          "text": "第 3 行缺少需求代号，返回 MISSING。它没有进入已登记编号集合，所以第 4 行可以补齐并复用 T3。",
+          "picture": {
+            "caption": "要求能追溯需求",
+            "cards": [
+              {
+                "value": "MISSING",
+                "detail": "第三行",
+                "active": true
+              },
+              {
+                "value": "T3",
+                "detail": "待补编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "让操作落到可见状态",
+          "text": "第 4 行从 3 件中移除 1 件，最终为 2。用例 T3 补齐后满足要求。",
+          "picture": {
+            "caption": "让操作落到可见状态",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "初始",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "移除",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "期望数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "识别编号冲突",
+          "text": "第 5 行再次使用 T1。即使操作不同也必须分配新编号，保证失败记录能追溯到唯一用例。",
+          "picture": {
+            "caption": "识别编号冲突",
+            "cards": [
+              {
+                "value": "T1",
+                "detail": "重复编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "区分错误前提",
+          "text": "第 6 行声称初始有 10 件，超过容量。按这套准备方法无法建立该状态，不能据此评价业务接口。",
+          "picture": {
+            "caption": "区分错误前提",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "无效前提",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保留合法的负向用例",
+          "text": "第 7 行初始有 5 件，故意增加 0 件，预期 INVALID 且数量不变。输入会被业务拒绝，这条用例本身成立。",
+          "picture": {
+            "caption": "保留合法的负向用例",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "无效输入",
+                "active": false
+              },
+              {
+                "value": "INVALID",
+                "detail": "期望拒绝",
+                "active": false
+              },
+              {
+                "value": "READY",
+                "detail": "用例可执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "观察数量不足",
+          "text": "第 8 行从空篮移除 1 件，期望 SHORT 与 0，两个断言同时满足。",
+          "picture": {
+            "caption": "观察数量不足",
+            "cards": [
+              {
+                "value": "SHORT",
+                "detail": "拒绝原因",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "保留数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "补足恰好到上限的样本",
+          "text": "第 9 行从 8 件增加 1 件，恰好达到容量，应返回 OK 和 9。与第 1 行一起检查上界。",
+          "picture": {
+            "caption": "补足恰好到上限的样本",
+            "cards": [
+              {
+                "value": "OK",
+                "detail": "本次成功",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "最终数量",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "9\nT1 CAP 8 ADD 2 FULL 8\nT2 CAP 8 ADD 2 FULL 9\nT3 - 3 REMOVE 1 OK 2\nT3 REM 3 REMOVE 1 OK 2\nT1 REM 2 REMOVE 2 OK 0\nT4 CAP 10 ADD 1 FULL 10\nT5 ARG 5 ADD 0 INVALID 5\nT6 REM 0 REMOVE 1 SHORT 0\nT7 CAP 8 ADD 1 OK 9\n",
+          "output": "1 READY\n2 EXPECTED FULL 8\n3 MISSING\n4 READY\n5 DUPLICATE\n6 INVALID_CASE\n7 READY\n8 READY\n9 READY\n"
+        },
+        {
+          "input": "2\na X 0 ADD 9 OK 9\nb X 9 REMOVE 9 OK 0\n",
+          "output": "1 READY\n2 READY\n"
+        },
+        {
+          "input": "3\na X 0 ADD -1 INVALID 0\nb X 1 REMOVE 10 SHORT 1\nc X 9 ADD 2147483647 FULL 9\n",
+          "output": "1 READY\n2 EXPECTED INVALID 1\n3 EXPECTED INVALID 9\n"
+        },
+        {
+          "input": "4\na X a ADD 1 OK 2\na X 0 ADD 1 OK 1\nb X 0 PUSH 1 OK 1\nc X 0 ADD 1 OK bad\n",
+          "output": "1 INVALID_CASE\n2 DUPLICATE\n3 INVALID_CASE\n4 INVALID_CASE\n"
+        },
+        {
+          "input": "3\na - 3 ADD 1 OK 4\na X 3 ADD 1 OK 4\na X 3 REMOVE - OK 2\n",
+          "output": "1 MISSING\n2 READY\n3 MISSING\n"
+        },
+        {
+          "input": "2\nq X 5 REMOVE 6 OK 0\np X 1 REMOVE 1 OK 1\n",
+          "output": "1 EXPECTED SHORT 5\n2 EXPECTED OK 0\n"
+        }
+      ]
+    }
+  ]
+}

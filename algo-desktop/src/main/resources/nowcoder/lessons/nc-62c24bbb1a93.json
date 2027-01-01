@@ -1,0 +1,217 @@
+{
+  "prompt": "Go 切片长度为 2、容量为 3。连续追加两次，哪次复用原数组，哪次必须换数组？输入四个绝对值不超过 100 的整数，前两个填入原切片，后两个依次追加。用 Java 对照底层数组是否共享。",
+  "idea": "先算需要的长度。若它没有超过原容量，append 复用原底层数组。若超过容量，就要取得足够大的新底层数组，保留旧元素并加入新元素。两种情况都应接住 append 返回的切片值。",
+  "proof": "第一次从 2 增到 3，两个切片的首元素地址一致，修改任意一方的首元素都能从另一方读到。第二次从 3 增到 4，旧容量只有 3，新切片从另一个数组开始，之后的整数修改彼此独立。",
+  "complexity": "预估到总量时可以用 make 预留空间，减少搬移。以参考源码中的 nextslicecap 为例，需求超过旧容量两倍时先取需求量，否则小于 256 的旧容量通常先翻倍，更大时增长倍率逐渐趋近 1.25。分配器还可能向上取整。",
+  "boundary": "示例用 Java 数组的引用身份模拟 Go 的底层数组是否相同，两个切片都从下标 0 开始。为方便推演，新数组只分配刚好够用的空间。Go 的实际增长率受版本、元素大小和分配器影响，只能保证容量足够。这里未编译 Go 程序。",
+  "form": "解答要点",
+  "reference": "https://go.dev/src/runtime/slice.go",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    // 只模拟从下标 0 开始、容量等于数组长度的切片。\n    record Slice(int[] array, int len) {\n        int cap() { return array.length; }\n        Slice append(int value) {\n            int need = len + 1;\n            // 超过容量时，教学模型只取够用的最小空间。\n            int[] out = need <= cap() ? array : Arrays.copyOf(array, need);\n            out[len] = value;\n            return new Slice(out, need);\n        }\n        @Override public String toString() {\n            return Arrays.toString(Arrays.copyOf(array, len)).replace(\",\", \"\");\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Slice base = new Slice(new int[3], 2);\n        base.array[0] = in.nextInt();\n        base.array[1] = in.nextInt();\n\n        Slice inside = base.append(in.nextInt());\n        boolean same = base.array == inside.array;\n        System.out.println(base.len + \" \" + base.cap() + \" \" + inside.len + \" \" + same);\n        inside.array[0]++;\n        System.out.println(base + \" \" + inside);\n\n        Slice grown = inside.append(in.nextInt());\n        boolean reuses = inside.array == grown.array;\n        System.out.println(grown.len + \" \" + (grown.cap() >= 4) + \" \" + reuses);\n        grown.array[0] += 10;\n        System.out.println(inside + \" \" + grown);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "建立有余量的切片",
+          "text": "输入 4 8 6 7。模型建立长度为 2、容量为 3 的切片，两个可访问元素最初都是 0。",
+          "picture": {
+            "caption": "记录可见范围",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "长度",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "填入前两个整数",
+          "text": "依次放入 4 和 8。底层还有一个位置可供追加，在 Go 中直接访问 base[2] 会越界。",
+          "picture": {
+            "caption": "初始底层数组",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "下标 0",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "下标 1",
+                "active": true
+              },
+              {
+                "value": "预留",
+                "detail": "下标 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "第一次追加",
+          "text": "加入 6 后需要三个位置，正好能放下。返回的 inside 长度为 3，原 base 长度仍为 2。",
+          "picture": {
+            "caption": "一份数组两个长度",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "base",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "inside",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "比较底层数组身份",
+          "text": "第一行是 2 3 3 true，两个描述使用同一数组且起点相同。",
+          "picture": {
+            "caption": "当前仍共享整数存储",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "数组相同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "修改共享元素",
+          "text": "把 inside[0] 从 4 加到 5。打印 [5 8] 和 [5 8 6]，两个切片可见的首元素一起变。",
+          "picture": {
+            "caption": "第一次写入",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "base 首项",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "inside 首项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "第二次追加",
+          "text": "再加入 7 后需要四个位置，旧数组容量只有 3。append 把三个旧元素带到新数组。",
+          "picture": {
+            "caption": "发生扩容",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "旧容量",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "需要的长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "验证容量下界",
+          "text": "第三行打印 4 true false。新容量足够，底层数组也变了。无需猜测实际容量恰好是多少。",
+          "picture": {
+            "caption": "先检查规范保证的事实",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "新长度",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "容量至少为 4",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "数组相同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "只改新数组",
+          "text": "给 grown 的第一项加 10。旧数组没有接收这次写入。",
+          "picture": {
+            "caption": "第二次写入",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "旧首项",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "新首项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "读回两段结果",
+          "text": "最后打印 [5 8 6] 和 [15 8 6 7]。第一次的写入被新数组带走，第二次的写入留在新数组。",
+          "picture": {
+            "caption": "新旧切片独立保留整数",
+            "cards": [
+              {
+                "value": "5 8 6",
+                "detail": "inside",
+                "active": true
+              },
+              {
+                "value": "15 8 6 7",
+                "detail": "grown",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 8 6 7\n",
+          "output": "2 3 3 true\n[5 8] [5 8 6]\n4 true false\n[5 8 6] [15 8 6 7]\n"
+        },
+        {
+          "input": "0 0 0 0\n",
+          "output": "2 3 3 true\n[1 0] [1 0 0]\n4 true false\n[1 0 0] [11 0 0 0]\n"
+        },
+        {
+          "input": "-2 4 1 3\n",
+          "output": "2 3 3 true\n[-1 4] [-1 4 1]\n4 true false\n[-1 4 1] [9 4 1 3]\n"
+        }
+      ]
+    }
+  ]
+}

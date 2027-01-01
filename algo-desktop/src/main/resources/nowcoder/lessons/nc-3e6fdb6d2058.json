@@ -1,0 +1,249 @@
+{
+  "prompt": "两个任务都需要使用同一个受限资源，每轮各完成一次处理。必须等两项都完成本轮才能开始下一轮，最后主线程还需要知道是否有任务失败。分别选什么同步工具？",
+  "idea": "独占共享数据通常用锁，限制可同时使用的资源数量可用 Semaphore。本例只有一个许可。CyclicBarrier 让固定参与者按轮次会合，并在放行前执行本轮汇总。主线程通过 Future.get 等待结束并检查任务异常。",
+  "proof": "每个任务每轮在许可保护下把总量加一，先释放许可再去会合。屏障动作运行时，本轮两次更新都已完成，下一轮还不能开始，所以两次记录必定是 2 和 4。",
+  "complexity": "只等一批事件发生一次可以用 CountDownLatch。反复集合时用 CyclicBarrier 或 Phaser。信号量只约束许可数量，如果容量大于一，多个持有者修改同一普通字段仍需额外互斥。",
+  "boundary": "不要拿着唯一的许可去等待还需要这个许可的同伴。也要给所有屏障参与者安排足够的工作线程，否则未启动的任务无法到达屏障。超时或中断可能破坏本轮屏障，调用方应处理失败。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CyclicBarrier.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.ArrayList;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static final Semaphore slot = new Semaphore(1);\n    static int completed;\n    static final ArrayList<Integer> roundEnds = new ArrayList<>();\n    static final CyclicBarrier round = new CyclicBarrier(2,\n            () -> roundEnds.add(completed));\n\n    static Void work() throws Exception {\n        for (int i = 0; i < 2; i++) {\n            if (!slot.tryAcquire(3, TimeUnit.SECONDS)) throw new TimeoutException();\n            try {\n                completed++;\n            } finally {\n                slot.release();\n            }\n            round.await(3, TimeUnit.SECONDS);\n        }\n        return null;\n    }\n\n    public static void main(String[] args) throws Exception {\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var a = pool.submit(Main::work);\n            var b = pool.submit(Main::work);\n            a.get();\n            b.get();\n        }\n        System.out.println(roundEnds);\n        System.out.println(slot.availablePermits());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "给资源分配一个许可",
+          "text": "一次只允许一个任务更新 completed，所有写入路径都遵守同一许可协议。",
+          "picture": {
+            "caption": "独占资源",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可用许可",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "总量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "准备两个工作线程",
+          "text": "两个参与者都需要真正开始执行，否则先到者会占着唯一线程等待未启动的同伴。",
+          "picture": {
+            "caption": "两个参与者",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "工作线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "提交任务甲",
+          "text": "甲需要完成两轮处理。先演算甲在第一轮率先取得许可的情形。",
+          "picture": {
+            "caption": "任务甲",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "待完成轮数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "提交任务乙",
+          "text": "乙也参与同一个屏障，每轮都要到达一次。",
+          "picture": {
+            "caption": "共同的屏障",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "参与者",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "参与者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "甲获得唯一许可",
+          "text": "tryAcquire 成功后可进入受限区域，乙暂时不能同时修改总量。",
+          "picture": {
+            "caption": "资源正在使用",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "当前使用者",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可用许可",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "甲完成第一项",
+          "text": "当前只允许一个写者，所以普通字段加一受到保护。",
+          "picture": {
+            "caption": "第一项完成",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "总量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "先归还再等待",
+          "text": "甲在 finally 中归还许可。这样即使甲随后阻塞，乙也能使用资源。",
+          "picture": {
+            "caption": "许可再次可用",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可用许可",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "甲在本轮屏障集合",
+          "text": "甲等待第二位参与者。乙随后取得许可、将总量改为 2、归还许可并到达屏障。",
+          "picture": {
+            "caption": "两项都完成本轮",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "已到",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "已到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "屏障动作记录第一轮",
+          "text": "在放行本轮线程之前追加当前总量 2。",
+          "picture": {
+            "caption": "第一轮完成",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "第二轮复用相同屏障",
+          "text": "两个参与者再各执行一次。轮末累计量从 2 增至 4，屏障动作追加第二条记录。",
+          "picture": {
+            "caption": "第二轮完成",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第一轮",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "第二轮",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "主线程检查完成结果",
+          "text": "对两个 Future 都调用 get，确认没有超时、屏障异常或业务异常。",
+          "picture": {
+            "caption": "参与者均已结束",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "成功任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "读取轮末记录",
+          "text": "记录列表只在每次屏障动作中追加，主线程等所有任务结束才读取它。",
+          "picture": {
+            "caption": "每轮末尾总量",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第一轮",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "第二轮",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "确认没有泄漏许可",
+          "text": "最后可用许可回到 1，所有成功获取都配对释放。",
+          "picture": {
+            "caption": "资源恢复",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "剩余许可",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "[2, 4]\n1\n"
+        }
+      ]
+    }
+  ]
+}

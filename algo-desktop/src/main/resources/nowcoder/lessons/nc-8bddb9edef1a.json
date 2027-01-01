@@ -1,0 +1,285 @@
+{
+  "prompt": "Linux 机器有 4 个逻辑 CPU，top 的一分钟平均负载为 6，但 CPU 明细中还有不少空闲时间。两者矛盾吗？请解释三个负载数和 CPU 状态列，再用一份快照计算每个逻辑 CPU 对应的短期平均负载和实际执行占比。",
+  "idea": "top 或 uptime 显示 1、5、15 分钟三个时间尺度的平均负载。Linux 统计运行中、可运行及不可中断睡眠中的任务，后者常与 I/O 等待有关。它们是经过平滑的任务数量，不带百分号。用一分钟负载除以逻辑 CPU 数可作比较起点，还应考虑配额、亲和性和任务类型。",
+  "proof": "常见 top 汇总行中，us 是普通用户态，sy 是内核态，ni 是调整过 nice 的用户态，id 是空闲，wa 是 I/O 等待，hi 和 si 分别为硬件、软件中断，st 是虚拟机被宿主机占去的时间。本题按 us、sy、ni、hi、si 求执行占比。CPU 状态按采样间隔统计，与三个负载平均值的时间尺度不同。",
+  "complexity": "Java 只读模拟数据。第一行给正整数逻辑 CPU 数与三个非负负载数。第二行按 us sy ni id wa hi si st 给出八个整数百分数，各在 0 到 100 之间且合计 100。输出一分钟负载除以逻辑 CPU 数，以及三个均值严格递减 HIGHER、严格递增 LOWER 或其他 MIXED，再输出执行、空闲、等待和被占去的百分数。字段数量固定，时间与额外空间均为 O(1)。",
+  "boundary": "负载均值满足某种大小关系，不能证明任务数一直沿同一方向变化。高负载时还要看持续时间、可运行任务和 D 状态任务。若执行占比不高，可结合存储延迟、队列长度和 CPU 限制继续排查。真实 top 可能显示小数、附加状态或不同排列，本例使用整数化的固定列。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/top.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "解读负载与 CPU 状态",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in).useLocale(Locale.ROOT);\n        int cpus = in.nextInt();\n        double one = in.nextDouble(), five = in.nextDouble(), fifteen = in.nextDouble();\n        int us = in.nextInt(), sy = in.nextInt(), ni = in.nextInt();\n        int id = in.nextInt(), wa = in.nextInt();\n        int hi = in.nextInt(), si = in.nextInt(), st = in.nextInt();\n        double perCpu = one / cpus;\n        String relation;\n        if (one > five && five > fifteen) relation = \"HIGHER\";\n        else if (one < five && five < fifteen) relation = \"LOWER\";\n        else relation = \"MIXED\";\n        int run = us + sy + ni + hi + si;\n        System.out.printf(Locale.ROOT, \"load %.2f %s%n\", perCpu, relation);\n        System.out.printf(\"run %d idle %d wait %d steal %d%n\", run, id, wa, st);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确定比较基数",
+          "text": "这份快照有四个逻辑 CPU。若容器实际只可使用其中部分，直接除以宿主机的总核数可能低估压力。",
+          "picture": {
+            "caption": "确定比较基数",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "逻辑 CPU 数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "分开读三个时间尺度",
+          "text": "一分钟值是 6，五分钟值是 5，十五分钟值是 2。三个数都代表平滑后的任务数量。",
+          "picture": {
+            "caption": "分开读三个时间尺度",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "一分钟",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "五分钟",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "十五分钟",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "读取用户态和内核态",
+          "text": "普通用户态占 21%，内核态占 12%，调整过 nice 的用户态占 2%。三部分合计 35%。",
+          "picture": {
+            "caption": "读取用户态和内核态",
+            "cards": [
+              {
+                "value": "21",
+                "detail": "us",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "sy",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "ni",
+                "active": false
+              },
+              {
+                "value": "35",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "区分空闲与等待",
+          "text": "id 为 45，wa 为 15。在这个采样区间里，两者单独列出。不能用 wa 直接推算等待中的任务数量。",
+          "picture": {
+            "caption": "区分空闲与等待",
+            "cards": [
+              {
+                "value": "45",
+                "detail": "空闲百分比",
+                "active": true
+              },
+              {
+                "value": "15",
+                "detail": "I/O 等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "区分中断与被占用时间",
+          "text": "硬件中断占 1%，软件中断占 2%。另外的 2% 是虚拟化环境中的 st，按本题规则单独报告。",
+          "picture": {
+            "caption": "区分中断与被占用时间",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "hi",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "si",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "st",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "计算每个逻辑 CPU 对应的负载",
+          "text": "把 6 除以 4 得到 1.50。这个数包含不可中断睡眠的任务，不能读成 CPU 使用率为 150%。",
+          "picture": {
+            "caption": "计算每个逻辑 CPU 对应的负载",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "短期负载",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "逻辑 CPU",
+                "active": false
+              },
+              {
+                "value": "1.50",
+                "detail": "每 CPU 负载",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "对比三个均值",
+          "text": "一分钟的 6 高于五分钟的 5，五分钟的 5 又高于十五分钟的 2，因此标记 HIGHER。",
+          "picture": {
+            "caption": "对比三个均值",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "近期",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "中期",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "较长时间",
+                "active": false
+              },
+              {
+                "value": "HIGHER",
+                "detail": "大小关系",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "把中断处理计入执行时间",
+          "text": "加上两个中断分量后，执行时间共占 38%。四类百分数为 38、45、15、2，合计 100。",
+          "picture": {
+            "caption": "把中断处理计入执行时间",
+            "cards": [
+              {
+                "value": "35",
+                "detail": "用户与内核",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "中断",
+                "active": false
+              },
+              {
+                "value": "38",
+                "detail": "执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "读出第一行",
+          "text": "归一化后的一分钟负载超过 1，提示应继续观察任务排队和睡眠状态，不能据此判定 CPU 已满。",
+          "picture": {
+            "caption": "读出第一行",
+            "cards": [
+              {
+                "value": "1.50",
+                "detail": "每 CPU 负载",
+                "active": true
+              },
+              {
+                "value": "HIGHER",
+                "detail": "短时均值较高",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "交叉核对",
+          "text": "采样区间仍有 45% 空闲。检查不可中断任务、磁盘队列和不同时间窗口，能解释高负载与较低执行占比为何可以同时出现。",
+          "picture": {
+            "caption": "交叉核对",
+            "cards": [
+              {
+                "value": "38",
+                "detail": "执行",
+                "active": true
+              },
+              {
+                "value": "45",
+                "detail": "空闲",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "被占用",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 6.00 5.00 2.00\n21 12 2 45 15 1 2 2\n",
+          "output": "load 1.50 HIGHER\nrun 38 idle 45 wait 15 steal 2\n"
+        },
+        {
+          "input": "8 2 5 8\n10 10 0 80 0 0 0 0\n",
+          "output": "load 0.25 LOWER\nrun 20 idle 80 wait 0 steal 0\n"
+        },
+        {
+          "input": "1 0 0 0\n0 0 0 100 0 0 0 0\n",
+          "output": "load 0.00 MIXED\nrun 0 idle 100 wait 0 steal 0\n"
+        },
+        {
+          "input": "2 1.5 0.9 2.5\n0 0 0 0 15 5 40 40\n",
+          "output": "load 0.75 MIXED\nrun 45 idle 0 wait 15 steal 40\n"
+        },
+        {
+          "input": "4 4 4 1\n80 10 10 0 0 0 0 0\n",
+          "output": "load 1.00 MIXED\nrun 100 idle 0 wait 0 steal 0\n"
+        }
+      ]
+    }
+  ]
+}

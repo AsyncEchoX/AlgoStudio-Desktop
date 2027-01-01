@@ -1,0 +1,196 @@
+{
+  "prompt": "同一个工厂做出两个计数器，再把第一个交给第三个人。三个人分别计数，会有几份状态？输入计数器标记 A、B、C 与整数增量，成对出现。C 是 A 的另一个名字。打印每次更新后的读数。",
+  "idea": "JavaScript 创建函数时，它可以继续访问定义处外层作用域的绑定。工厂每调用一次就有一份新的局部计数。函数返回后只要仍可通过闭包访问该计数，它就能继续使用。把函数交给别人不会重新运行工厂。",
+  "proof": "可以把闭包理解成一把附带抽屉钥匙的计数器。复制钥匙，打开的还是同一抽屉。重新做一个计数器才得到新的抽屉。闭包捕获的是可继续访问的绑定，后续更新会被共享它的函数看见。",
+  "complexity": "闭包适合隐藏状态、生成带配置的函数和事件回调。它也可能让订阅回调长期保留大对象。解除不需要的监听、取消计时器并清理多余引用。只要仍有可达路径就不能断言对象已经释放，最后一条路径消失也不等于立即回收。",
+  "boundary": "Java 的局部变量被 Lambda 捕获时须为 final 或事实上不再赋值。本例用始终指向同一数组的局部变量保存可变状态，对照 JavaScript 可直接更新外层 let 绑定的行为。只考虑单线程和不溢出的增量。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.IntUnaryOperator;\n\npublic class Main {\n    static IntUnaryOperator counter() {\n        int[] box = {0};\n        return delta -> box[0] += delta;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        IntUnaryOperator first = counter();\n        IntUnaryOperator second = counter();\n        var counters = Map.of(\"A\", first, \"B\", second, \"C\", first);\n        while (in.hasNext()) {\n            String name = in.next();\n            int delta = in.nextInt();\n            int value = counters.get(name).applyAsInt(delta);\n            System.out.println(name + \" \" + value);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "第一次运行工厂",
+          "text": "输入 A 2 B 5 C 1 A -1。先为 A 创建计数器。",
+          "picture": {
+            "caption": "实例一",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "新函数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "准备独立状态",
+          "text": "在工厂内部创建初值 0。返回的函数能在下次调用时访问这个格子。",
+          "picture": {
+            "caption": "第一个抽屉",
+            "cards": [
+              {
+                "value": "格一",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "再调用一次工厂",
+          "text": "B 得到另一份数组和函数，修改 B 与 A 无关。",
+          "picture": {
+            "caption": "两次创建",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "格一",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "格二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "复制函数引用",
+          "text": "C 直接使用 first。映射中有三个名字，却只有两份计数。",
+          "picture": {
+            "caption": "引用关系",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "格一",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "格二",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "格一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "调用第一个函数",
+          "text": "A 增加 2，第一次输出 A 2。",
+          "picture": {
+            "caption": "状态变化",
+            "cards": [
+              {
+                "value": "格一",
+                "detail": "0 → 2",
+                "active": true
+              },
+              {
+                "value": "格二",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "换一个计数器",
+          "text": "B 的增量是 5。它从 0 开始计算，输出 B 5。",
+          "picture": {
+            "caption": "独立状态",
+            "cards": [
+              {
+                "value": "格一",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "格二",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "从另一个名字修改",
+          "text": "输入 C 1，函数读到格一已有的 2，更新为 3。",
+          "picture": {
+            "caption": "共享修改",
+            "cards": [
+              {
+                "value": "格一",
+                "detail": "2 → 3",
+                "active": true
+              },
+              {
+                "value": "格二",
+                "detail": "5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "最后一次读取",
+          "text": "A 再减 1，打印 A 2。若误把 C 看作复制状态的新函数，就会错误地算成 1。",
+          "picture": {
+            "caption": "最终读数",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "5",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A 2 B 5 C 1 A -1\n",
+          "output": "A 2\nB 5\nC 3\nA 2\n"
+        },
+        {
+          "input": "C 1 C 2 A 0\n",
+          "output": "C 1\nC 3\nA 3\n"
+        },
+        {
+          "input": "B -2 A 2\n",
+          "output": "B -2\nA 2\n"
+        },
+        {
+          "input": "A 0 B 0 C 0\n",
+          "output": "A 0\nB 0\nC 0\n"
+        }
+      ]
+    }
+  ]
+}

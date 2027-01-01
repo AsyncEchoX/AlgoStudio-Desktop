@@ -1,0 +1,184 @@
+{
+  "prompt": "一个固定工作线程先处理甲的请求，再处理没有用户信息的请求。为什么第二次能读到甲？如果第一次抛出异常，如何确保下一次读取为空？",
+  "idea": "ThreadLocal 按当前线程取值。把请求所需的上下文放在工作线程中，在最外层请求边界用 try 和 finally 配对 set 与 remove。本例在同一个单线程执行器上先复现再修复。",
+  "proof": "任务完成后，执行器可以复用同一个线程。保留着的线程也保留它的本地值。remove 只清理调用它的线程，下次 get 会重新初始化。这里没有指定初始值，所以读到 null。",
+  "complexity": "submit 返回的 Future 让主线程能等到任务结束，并取得异常。嵌套调用临时切换身份时，应在退出时恢复外层值。跨线程并行任务需要单独传递必要信息。",
+  "boundary": "在提交请求的线程上执行 remove 清不掉工作线程里的值。把清理放在正常返回之前也会漏掉异常路径。真实系统不要向日志写入用户的敏感信息。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ThreadLocal.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        ThreadLocal<String> who = new ThreadLocal<>();\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            pool.submit(() -> who.set(\"A\")).get();\n            System.out.println(pool.submit(who::get).get());\n            Future<?> second = pool.submit(() -> {\n                try {\n                    who.set(\"B\");\n                    throw new IllegalStateException(\"failed\");\n                } finally {\n                    who.remove();\n                }\n            });\n            try {\n                second.get();\n            } catch (ExecutionException e) {\n                System.out.println(e.getCause().getMessage());\n            }\n            System.out.println(pool.submit(who::get).get());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "区分线程和请求",
+          "text": "主线程持有这个键，任务在唯一的工作线程上使用它。",
+          "picture": {
+            "caption": "区分线程和请求",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "提交任务",
+                "active": true
+              },
+              {
+                "value": "工作线程",
+                "detail": "未赋值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "甲的任务结束",
+          "text": "A 写入工作线程的本地变量，任务返回时漏掉了清理。",
+          "picture": {
+            "caption": "甲的任务结束",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "任务 1",
+                "detail": "已完成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "下次读取仍是 A",
+          "text": "新任务没有设置身份。它复用同一线程，因此看到了上一个请求的值。",
+          "picture": {
+            "caption": "下次读取仍是 A",
+            "cards": [
+              {
+                "value": "任务 2",
+                "detail": "无身份",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "错误继承",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "设置新身份",
+          "text": "这次把写入和业务执行放在 try 里面。",
+          "picture": {
+            "caption": "设置新身份",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "当前身份",
+                "active": true
+              },
+              {
+                "value": "请求 3",
+                "detail": "开始",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "模拟业务异常",
+          "text": "抛出异常会离开 try，仍会先进入 finally。",
+          "picture": {
+            "caption": "模拟业务异常",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "当前身份",
+                "active": false
+              },
+              {
+                "value": "异常",
+                "detail": "离开 try",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "在工作线程清理",
+          "text": "remove 删除当前线程里这个键的记录。",
+          "picture": {
+            "caption": "在工作线程清理",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "finally",
+                "detail": "已执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "观察任务结果",
+          "text": "主线程通过 get 发现业务失败，异常内容为 failed。",
+          "picture": {
+            "caption": "观察任务结果",
+            "cards": [
+              {
+                "value": "failed",
+                "detail": "业务结果",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "工作线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "再次接收请求",
+          "text": "读到默认值 null。前一个任务即使抛出异常也没有污染这个任务。",
+          "picture": {
+            "caption": "再次接收请求",
+            "cards": [
+              {
+                "value": "任务 4",
+                "detail": "无身份",
+                "active": false
+              },
+              {
+                "value": "null",
+                "detail": "正确结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "A\nfailed\nnull\n"
+        }
+      ]
+    }
+  ]
+}

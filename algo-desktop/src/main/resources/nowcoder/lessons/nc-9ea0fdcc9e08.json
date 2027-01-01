@@ -1,0 +1,435 @@
+{
+  "prompt": "整数列表里可能连续出现多个 0。想在遍历时把它们全部删掉，怎样避免跳过一个位置？为什么增强 for 中调用原列表的 remove 也不可靠？输入个数 n 和 n 个整数，n 可以为 0。对比三种删除结果并核对后两者，最后在已过滤列表的每个正数后插入一个 0，输出新列表。",
+  "idea": "用迭代器取得下一个元素，符合条件时用同一个迭代器的 remove 删除刚刚返回的元素。只关心过滤条件时也可以使用 removeIf。示例在三份相同数据上对比下标递增的错误写法、迭代器删除和批量过滤。",
+  "proof": "按下标删除后，后面的元素会移到前一个位置。此时再递增下标就漏掉了刚补上来的元素。迭代器删除会同时调整自己的遍历状态，因此相邻的两个 0 都会被检查。",
+  "complexity": "对可变的 LinkedList，用迭代器顺序遍历并删除可以在线性时间完成。ArrayList 反复删除可能因移动大量引用而退化到 O(n²)，批量删除更适合使用其 removeIf 实现。这里为对照额外复制了三份列表。",
+  "boundary": "增强 for 通过迭代器遍历列表。绕开迭代器改动 ArrayList 或 LinkedList 的结构，可能在后续迭代时抛出 ConcurrentModificationException，也可能漏检。不要依赖异常必然发生。可变列表支持时，ListIterator.add 在游标位置插入新元素。插入后游标位于新元素之后，下一次 next 仍读原本的后继。调用 add 或 remove 后，必须再成功调用 next 或 previous 才能再次 remove。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ListIterator.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var input = new Scanner(System.in);\n        int n = input.nextInt();\n        List<Integer> data = new ArrayList<>();\n        for (int i = 0; i < n; ++i) data.add(input.nextInt());\n\n        List<Integer> skipped = new ArrayList<>(data);\n        for (int i = 0; i < skipped.size(); ++i) {\n            if (skipped.get(i) == 0) skipped.remove(i);\n        }\n        System.out.println(skipped);\n\n        List<Integer> links = new LinkedList<>(data);\n        Iterator<Integer> it = links.iterator();\n        while (it.hasNext()) {\n            int value = it.next();\n            if (value == 0) it.remove();\n        }\n        System.out.println(links);\n\n        List<Integer> array = new ArrayList<>(data);\n        array.removeIf(x -> x == 0);\n        System.out.println(array);\n        System.out.println(array.equals(links));\n\n        ListIterator<Integer> editor = links.listIterator();\n        while (editor.hasNext()) {\n            int current = editor.next();\n            if (current > 0) editor.add(0);\n        }\n        System.out.println(links);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "准备相邻的两个零",
+          "text": "首组输入五个元素 1 0 0 2 0。目标是保留原来顺序中的 1 和 2。",
+          "picture": {
+            "caption": "原始数据",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "删除",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "删除",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "删除",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "从下标 1 删去第一个零",
+          "text": "错误示范里，remove(i) 删除下标 i 的元素。第二个 0 立即移到下标 1。",
+          "picture": {
+            "caption": "列表缩短了一项",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "下标 0",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "新下标 1",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "下标 2",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "下标 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "继续递增下标",
+          "text": "i 变成 2，下一次检查的是 2。刚移到下标 1 的 0 没再接受检查。",
+          "picture": {
+            "caption": "游标越过一个待删元素",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已读",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "漏检",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前下标 2",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "未读",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "看见遗漏",
+          "text": "尾部的 0 被删掉后，错误循环打印 [1, 0, 2]。即使没有异常，结果也不正确。",
+          "picture": {
+            "caption": "下标直接递增的后果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "误留",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "在原始数据上重新遍历",
+          "text": "新建可修改的 LinkedList，使用它自己的迭代器。",
+          "picture": {
+            "caption": "指向第一个待访问元素",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "下一项",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "待检查",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "待检查",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "待检查",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "待检查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "取得刚要检查的元素",
+          "text": "先读到 1 并保留，随后 next 取得第一个 0。",
+          "picture": {
+            "caption": "当前可以删除哪一项",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已读",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "刚返回",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "下一项",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "未读",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "未读",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "由迭代器删除",
+          "text": "remove 删除刚才返回的 0，并维持正确的遍历状态。再调用 next 仍会取得第二个 0。",
+          "picture": {
+            "caption": "删除不跳项",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "下一次仍能读到",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "未读",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "未读",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "迭代直到末尾",
+          "text": "相邻的第二个 0 和末尾的 0 都被删去。第二行打印 [1, 2]。",
+          "picture": {
+            "caption": "链表结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "对数组列表批量过滤",
+          "text": "另一份 ArrayList 使用 removeIf，判断条件只有一个，即元素是否为 0。",
+          "picture": {
+            "caption": "第三行也是 [1, 2]",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "核对顺序和数量",
+          "text": "两种安全写法都得到 [1, 2]，比较结果为 true。换成全零和空输入时，结果也应该一致。",
+          "picture": {
+            "caption": "最终核对",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "内容和顺序一致",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "切换到可编辑游标",
+          "text": "核对结束后，为链表 [1, 2] 创建一个列表迭代器。",
+          "picture": {
+            "caption": "切换到可编辑游标",
+            "cards": [
+              {
+                "value": "游标",
+                "detail": "开头",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "先读 1",
+          "text": "游标现在位于 1 和 2 之间。",
+          "picture": {
+            "caption": "先读 1",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "后继",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "插入标记",
+          "text": "add 插入 0 后把游标留在它之后，下次 next 仍会读到 2。",
+          "picture": {
+            "caption": "插入标记",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "正数",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "已插入",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "未读",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "继续读原后继",
+          "text": "正确读到 2，没有重复检查刚插入的 0。",
+          "picture": {
+            "caption": "继续读原后继",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "在末端添加",
+          "text": "2 也是正数，在末端插入 0。",
+          "picture": {
+            "caption": "在末端添加",
+            "cards": [
+              {
+                "value": "长度",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "查看最终列表",
+          "text": "最后一行是 [1, 0, 2, 0]。",
+          "picture": {
+            "caption": "查看最终列表",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "正数",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "标记",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "正数",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "标记",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\n1 0 0 2 0\n",
+          "output": "[1, 0, 2]\n[1, 2]\n[1, 2]\ntrue\n[1, 0, 2, 0]\n"
+        },
+        {
+          "input": "4\n0 0 0 0\n",
+          "output": "[0, 0]\n[]\n[]\ntrue\n[]\n"
+        },
+        {
+          "input": "3\n2 -1 2\n",
+          "output": "[2, -1, 2]\n[2, -1, 2]\n[2, -1, 2]\ntrue\n[2, 0, -1, 2, 0]\n"
+        },
+        {
+          "input": "0\n",
+          "output": "[]\n[]\n[]\ntrue\n[]\n"
+        },
+        {
+          "input": "2 -1 0\n",
+          "output": "[-1]\n[-1]\n[-1]\ntrue\n[-1]\n"
+        }
+      ]
+    }
+  ]
+}

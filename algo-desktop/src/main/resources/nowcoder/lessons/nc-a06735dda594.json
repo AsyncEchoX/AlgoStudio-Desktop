@@ -1,0 +1,299 @@
+{
+  "prompt": "一项需求要转换每个指定模块的源码，另一项要在构建结束前汇总全部资源大小。该把两项工作分别放在哪？给定三个简化的转换规则，按 Webpack 的普通 loader 顺序处理模块，再生成整轮构建的一份统计。",
+  "idea": "Loader 处理具体模块，接收上一步的内容并产生下一步可用的结果。通常按 module.rules 匹配资源，use 数组里的普通转换阶段从右向左执行。例如 sass-loader 把 Sass 转成 CSS，css-loader 解析 CSS 中的依赖，开发时可由 style-loader 把样式插入页面。写成数组时 style-loader 在左端。另有先从左向右执行的 pitch 阶段，提前返回可改变普通阶段的执行范围。",
+  "proof": "Plugin 是通过 apply 接入 Compiler 的扩展，可在不同生命周期钩子上工作。比如 HtmlWebpackPlugin 生成带资源引用的 HTML，MiniCssExtractPlugin 配合对应 loader 提取样式，统计插件可以在 Compilation 的 processAssets 钩子中检查资源。选择扩展点时要看需要哪一阶段的信息。本例每个文本模块各自完成转换，最后才有完整清单可供统计。",
+  "complexity": "输入模块数 N、规则数 K、按配置顺序写出的 K 条规则。UP 将英文字母转大写，BOX 用 box(内容) 包裹，CLEAN 删除下划线。随后每个模块给唯一短名、类型 TXT 或 RAW、非空英文数字或下划线组成的内容。只转换 TXT，RAW 保留原样。N 在一至一万间，K 在零至八间。若原文与名称总长为 L，转换时间上界 O((K + 1) × (L + NK))，空间 O(L + NK)。",
+  "boundary": "每行输出模块名与转换结果，以一个空格分隔，空结果用 EMPTY 表示。最后输出 MANIFEST、资源数、正文总字节数和最大资源名，大小并列取最先出现的。每个 ASCII 字符计一字节，EMPTY 标记不计入大小。Java 模拟一个模块对应一份资源的情形，只展示普通 loader 阶段和一个全局统计钩子，真实插件还可以做其他阶段的工作。",
+  "form": "解答要点",
+  "reference": "https://webpack.js.org/concepts/loaders/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "反向执行模块转换链并汇总构建清单",
+      "code": "import java.util.*;\n\npublic class Main {\n    static void manifest(Map<String, String> assets) {\n        long total = 0;\n        int max = -1;\n        String largest = \"\";\n        for (var entry : assets.entrySet()) {\n            int size = entry.getValue().length();\n            total += size;\n            if (size > max) {\n                max = size;\n                largest = entry.getKey();\n            }\n        }\n        System.out.println(\"MANIFEST \" + assets.size() + \" \" + total + \" \" + largest);\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), k = in.nextInt();\n        String[] rules = new String[k];\n        for (int j = 0; j < k; j++) rules[j] = in.next();\n        Map<String, String> assets = new LinkedHashMap<>();\n        for (int i = 0; i < n; i++) {\n            String name = in.next(), type = in.next(), body = in.next();\n            if (type.equals(\"TXT\")) {\n                for (int j = k - 1; j >= 0; j--) {\n                    body = switch (rules[j]) {\n                        case \"UP\" -> body.toUpperCase(Locale.ROOT);\n                        case \"BOX\" -> \"box(\" + body + \")\";\n                        case \"CLEAN\" -> body.replace(\"_\", \"\");\n                        default -> throw new IllegalArgumentException(rules[j]);\n                    };\n                }\n            }\n            assets.put(name, body);\n        }\n        for (var asset : assets.entrySet()) {\n            String text = asset.getValue();\n            System.out.println(asset.getKey() + \" \" + (text.isEmpty() ? \"EMPTY\" : text));\n        }\n        manifest(assets);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "读取普通转换链",
+          "text": "三个规则按配置顺序写为 UP、BOX、CLEAN。先保留原配置，处理时再反向遍历。",
+          "picture": {
+            "caption": "读取普通转换链",
+            "cards": [
+              {
+                "value": "UP",
+                "detail": "左端",
+                "active": true
+              },
+              {
+                "value": "BOX",
+                "detail": "中间",
+                "active": false
+              },
+              {
+                "value": "CLEAN",
+                "detail": "右端",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "检查模块类型",
+          "text": "title 的内容为 hi_you，类型 TXT，符合转换条件。",
+          "picture": {
+            "caption": "检查模块类型",
+            "cards": [
+              {
+                "value": "title",
+                "detail": "模块",
+                "active": true
+              },
+              {
+                "value": "TXT",
+                "detail": "类型",
+                "active": false
+              },
+              {
+                "value": "hi_you",
+                "detail": "原文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "取出最右侧规则",
+          "text": "下标从 2 递减到 0。本例没有参与提前返回的 pitch 方法。",
+          "picture": {
+            "caption": "取出最右侧规则",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "首个下标",
+                "active": true
+              },
+              {
+                "value": "CLEAN",
+                "detail": "首个规则",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "删除下划线",
+          "text": "hi_you 经过 CLEAN 变成 hiyou，转换结果传给下一步。",
+          "picture": {
+            "caption": "删除下划线",
+            "cards": [
+              {
+                "value": "hi_you",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "hiyou",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "包裹中间结果",
+          "text": "BOX 给内容加上小写的 box 和一对括号，此时大写转换还未执行。",
+          "picture": {
+            "caption": "包裹中间结果",
+            "cards": [
+              {
+                "value": "hiyou",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "box(hiyou)",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "大写转换最后执行",
+          "text": "UP 也会作用于刚加入的包裹文字。交换两个规则的顺序会得到不同结果。",
+          "picture": {
+            "caption": "大写转换最后执行",
+            "cards": [
+              {
+                "value": "BOX(HIYOU)",
+                "detail": "最终内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "保存各自的转换结果",
+          "text": "title 共 10 字节。另一条 TXT 内容 abc 经同样的链得到 BOX(ABC)，共 8 字节。",
+          "picture": {
+            "caption": "保存各自的转换结果",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "title",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "tag",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "对未匹配资源跳过整条链",
+          "text": "logo 是 RAW，保留原来的 a_b，不去除下划线，也不改变大小写。",
+          "picture": {
+            "caption": "对未匹配资源跳过整条链",
+            "cards": [
+              {
+                "value": "a_b",
+                "detail": "原样保留",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "展示已生成的资源",
+          "text": "最后的 note 也是 RAW，有 10 个字符。四个模块都完成后才能观察完整资源列表。",
+          "picture": {
+            "caption": "展示已生成的资源",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "title",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "tag",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "logo",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "note",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "触发统计阶段",
+          "text": "模拟一次构建范围内的回调，将完整资源表传给 manifest。无需让每个转换规则都维护全局计数。",
+          "picture": {
+            "caption": "触发统计阶段",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "资源数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查并列最大值",
+          "text": "title 和 note 都是 10 字节。只在严格更大时替换记录，所以保留先出现的 title。",
+          "picture": {
+            "caption": "检查并列最大值",
+            "cards": [
+              {
+                "value": "title",
+                "detail": "最大资源",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "输出整轮统计",
+          "text": "四个资源的正文长度为 10、8、3、10，合计 31。打印清单的标记本身不属于资源。",
+          "picture": {
+            "caption": "输出整轮统计",
+            "cards": [
+              {
+                "value": "31",
+                "detail": "总字节",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "资源",
+                "active": false
+              },
+              {
+                "value": "title",
+                "detail": "最大",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 3 UP BOX CLEAN\ntitle TXT hi_you\ntag TXT abc\nlogo RAW a_b\nnote RAW 0123456789\n",
+          "output": "title BOX(HIYOU)\ntag BOX(ABC)\nlogo a_b\nnote 0123456789\nMANIFEST 4 31 title\n"
+        },
+        {
+          "input": "1 2 BOX UP\nx TXT ab\n",
+          "output": "x box(AB)\nMANIFEST 1 7 x\n"
+        },
+        {
+          "input": "1 2 UP BOX\nx TXT ab\n",
+          "output": "x BOX(AB)\nMANIFEST 1 7 x\n"
+        },
+        {
+          "input": "2 1 CLEAN\nx TXT ___\ny TXT _\n",
+          "output": "x EMPTY\ny EMPTY\nMANIFEST 2 0 x\n"
+        },
+        {
+          "input": "2 0\nx TXT a_b\ny RAW t__t\n",
+          "output": "x a_b\ny t__t\nMANIFEST 2 7 y\n"
+        },
+        {
+          "input": "2 3 BOX BOX UP\nimg RAW xy\ntext TXT a\n",
+          "output": "img xy\ntext box(box(A))\nMANIFEST 2 13 text\n"
+        }
+      ]
+    }
+  ]
+}

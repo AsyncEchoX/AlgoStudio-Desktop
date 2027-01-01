@@ -1,0 +1,146 @@
+{
+  "prompt": "输入固定栏在 left 或 right、容器宽度 W、固定栏目标宽度 F、列间隙 G 和内容区所需最小宽度 M。若能并排，输出左右两栏宽度及右栏起点。若主内容不足 M 则主动改为上下排列，输出各行宽度。参数都是正整数。",
+  "idea": "桌面宽度足够时，父级用 display: flex 并设置 gap。固定项用 flex: 0 0 200px 这类写法，禁止增长和收缩。弹性项可用 flex: 1 1 0 与 min-width: 0，让它按剩余空间收缩，再按需要处理长内容的换行。",
+  "proof": "左右哪侧固定，影响的是固定规则应用于哪一个项目。先减掉固定宽和间隔，得到另一项的宽度。若改用 Grid，可把固定轨道和 minmax(0, 1fr) 按所需顺序组合。不要让内容最小宽度意外撑开整个容器。",
+  "complexity": "本题设置一个来自设计的阈值 M，可用容器查询或适当媒体查询，从并排切换为纵向并把两栏宽度都置为可用宽度。若始终保持固定栏，则更窄时还得接受横向溢出或收起次要内容。",
+  "boundary": "Java 只计算横向几何，输入均不超过一百万，尺寸用 CSS 像素。窄屏上下排列按本题主动切换，浏览器不会仅凭 flex: 1 自动推断此规则。忽略额外内边距与滚动条。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout/Typical_use_cases_of_flexbox",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean leftFixed = in.next().equals(\"left\");\n        int width = in.nextInt(), fixed = in.nextInt(), gap = in.nextInt(), min = in.nextInt();\n        int available = width - fixed - gap;\n        if (available < min) {\n            System.out.println(\"stack \" + width + \" \" + width);\n        } else {\n            int left = leftFixed ? fixed : available;\n            int right = leftFixed ? available : fixed;\n            int start = left + gap;\n            System.out.println(\"row \" + left + \" \" + right + \" \" + start);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确定固定侧",
+          "text": "输入 right，右侧栏保持固定，左边留给正文。",
+          "picture": {
+            "caption": "确定固定侧",
+            "cards": [
+              {
+                "value": "固定",
+                "detail": "右",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "读取约束",
+          "text": "容器 900，固定栏 240，间隔 20，最小正文宽 360。",
+          "picture": {
+            "caption": "读取约束",
+            "cards": [
+              {
+                "value": "容器",
+                "detail": "900",
+                "active": true
+              },
+              {
+                "value": "阈值",
+                "detail": "360",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "先扣固定部分",
+          "text": "正文可用 900 减 240 再减 20，得到 640。",
+          "picture": {
+            "caption": "先扣固定部分",
+            "cards": [
+              {
+                "value": "剩余",
+                "detail": "640",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "是否换行",
+          "text": "640 不小于 360，可以横排。",
+          "picture": {
+            "caption": "是否换行",
+            "cards": [
+              {
+                "value": "布局",
+                "detail": "row",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "计算左侧",
+          "text": "左侧是伸缩项，分到 640。",
+          "picture": {
+            "caption": "计算左侧",
+            "cards": [
+              {
+                "value": "左宽",
+                "detail": "640",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "计算右侧",
+          "text": "右侧保持 240。",
+          "picture": {
+            "caption": "计算右侧",
+            "cards": [
+              {
+                "value": "右宽",
+                "detail": "240",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "定位右侧栏",
+          "text": "从 660 开始，右边缘正好位于 900。",
+          "picture": {
+            "caption": "定位右侧栏",
+            "cards": [
+              {
+                "value": "右起点",
+                "detail": "660",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "right 900 240 20 360\n",
+          "output": "row 640 240 660\n"
+        },
+        {
+          "input": "left 900 240 20 360\n",
+          "output": "row 240 640 260\n"
+        },
+        {
+          "input": "left 620 240 20 360\n",
+          "output": "row 240 360 260\n"
+        },
+        {
+          "input": "right 619 240 20 360\n",
+          "output": "stack 619 619\n"
+        }
+      ]
+    }
+  ]
+}

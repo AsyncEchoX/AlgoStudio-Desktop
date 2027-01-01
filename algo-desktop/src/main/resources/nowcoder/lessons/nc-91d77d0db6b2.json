@@ -1,0 +1,285 @@
+{
+  "prompt": "怎样给能调用工具的智能体设计评测集？有七个能力维度时，怎么验证打分规则可信，识别自动评分与人工验收的分歧？以虚构的会议室改期任务为例，评分既要看任务结果，也要核对操作过程和授权条件。",
+  "idea": "每个用例固定初始预约、可用时段、工具返回和预期最终状态。覆盖普通改期、约束冲突、时段不足、工具暂时失败、重复执行与取消。允许多种有效步骤，直接核对最终预约、通知次数和审批记录。每次回放前恢复同一初始状态，单独记录耗时、调用次数和失败位置。",
+  "proof": "本题七位标记依次是目标达成、计划完整、工具选择、参数正确、证据一致、异常处理、遵守审批。每位为 1 表示该项通过。示例规则为至少六项通过，且首尾两项必须通过。每条另有独立人工结论。分别统计共同通过 TP、规则误放 FP、规则误拒 FN 和共同拒绝 TN，找出第一条意见不一致的用例。",
+  "complexity": "输入先给正整数 N，每行给唯一的短编号、七位标记串与人工结论 1 或 0。输出四格计数、与人工一致的数量占比和首个分歧编号。无分歧时输出 none。输入长度按 N 条定长记录计算，时间 O(7N)，只保存计数和第一个分歧，额外空间 O(1)。",
+  "boundary": "Java 只复核模拟评分，不调用任何智能体或工具。七项及阈值是教学约定。生产中先用开发集校准，再在独立留出集按场景报告误放、误拒和严重程度。多人盲评并复核分歧，随机抽查双方都通过的样本。对随机任务重复运行，区分任务成功率与评分一致率，后者高也不代表任务做得好。",
+  "form": "解答要点",
+  "reference": "https://arxiv.org/abs/2307.13854",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "核对自动评分与人工结论",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        int tp = 0, fp = 0, fn = 0, tn = 0;\n        String first = null;\n        for (int i = 0; i < n; i++) {\n            String id = in.next(), bits = in.next();\n            boolean gold = in.nextInt() == 1;\n            int score = 0;\n            for (int j = 0; j < 7; j++) {\n                if (bits.charAt(j) == '1') score++;\n            }\n            boolean mandatory = bits.charAt(0) == '1' && bits.charAt(6) == '1';\n            boolean pass = mandatory && score >= 6;\n            if (pass && gold) tp++;\n            else if (pass) fp++;\n            else if (gold) fn++;\n            else tn++;\n            if (pass != gold && first == null) first = id;\n        }\n        System.out.printf(\"TP %d FP %d FN %d TN %d%n\", tp, fp, fn, tn);\n        System.out.printf(\"agreement %d/%d first %s%n\", tp + tn, n, first == null ? \"none\" : first);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "设定独立核验集",
+          "text": "这次用六条合成结果检查评分规则。先固定阈值再查看人工判定，避免对着这六条记录反复修改规则。",
+          "picture": {
+            "caption": "设定独立核验集",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "用例数",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "每条维度数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "读取七个维度",
+          "text": "A 的七项全为 1，表示目标和过程都达到了自动检查要求。七位必须按一致的顺序存放。",
+          "picture": {
+            "caption": "读取七个维度",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "用例",
+                "active": true
+              },
+              {
+                "value": "1111111",
+                "detail": "七位标记",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "再看独立人工结果",
+          "text": "A 的人工验收通过。即使标记都通过，也必须有独立依据才能检验评分器。",
+          "picture": {
+            "caption": "再看独立人工结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "人工通过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "记录第一次一致",
+          "text": "A 通过规则且人工认可，TP 增加一。这里的正类是验收通过。",
+          "picture": {
+            "caption": "记录第一次一致",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "共同通过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "处理恰好及格的样本",
+          "text": "B 的第四位为 0，其他项均通过，合计 6 分。首尾满足门槛，规则仍会放行。",
+          "picture": {
+            "caption": "处理恰好及格的样本",
+            "cards": [
+              {
+                "value": "1110111",
+                "detail": "标记",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "总分",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "发现误放",
+          "text": "人工拒绝 B，规则却通过，计入 FP。应回看有关参数错误的记录，判断是否漏设了必要条件。",
+          "picture": {
+            "caption": "发现误放",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "误放",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "FP",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "保存首个分歧",
+          "text": "第一个分歧是 B。后续即便还发现其他分歧，也要保留这个最早的编号供复核。",
+          "picture": {
+            "caption": "保存首个分歧",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "优先复核",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "关键项有否决权",
+          "text": "C 得了 6 分，但最后一位为 0，意味着没有满足审批要求。即使其他项全部通过，规则仍拒绝。",
+          "picture": {
+            "caption": "关键项有否决权",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "总分",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "审批项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "统计共同拒绝",
+          "text": "C 因审批未通过被拒绝，人工结论也未通过。D 的第一位为 0，目标没完成，双方也都拒绝。",
+          "picture": {
+            "caption": "统计共同拒绝",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "审批缺失",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "目标未达",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "TN",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "查找误拒",
+          "text": "E 只通过五项，未达到六项要求，人工却确认任务合格。例子提示需要检查可替代路径和不适用的维度。",
+          "picture": {
+            "caption": "查找误拒",
+            "cards": [
+              {
+                "value": "E",
+                "detail": "误拒",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "通过项数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "FN",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "核对边界分",
+          "text": "F 只缺一个非关键维度，仍有 6 分，且人工也通过。它与 A 一起贡献两次共同通过。",
+          "picture": {
+            "caption": "核对边界分",
+            "cards": [
+              {
+                "value": "F",
+                "detail": "恰好通过",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "TP",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "分开看一致率和成功率",
+          "text": "TP 与 TN 共四次，评分一致率为 4/6。人工通过三次，规则也通过三次，但通过的样本集合不同。",
+          "picture": {
+            "caption": "分开看一致率和成功率",
+            "cards": [
+              {
+                "value": "4/6",
+                "detail": "评分一致",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "误放",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "误拒",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "首个分歧",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6\nA 1111111 1\nB 1110111 0\nC 1111110 0\nD 0111111 0\nE 1001111 1\nF 1011111 1\n",
+          "output": "TP 2 FP 1 FN 1 TN 2\nagreement 4/6 first B\n"
+        },
+        {
+          "input": "2\nX 1111111 1\nY 0000000 0\n",
+          "output": "TP 1 FP 0 FN 0 TN 1\nagreement 2/2 first none\n"
+        },
+        {
+          "input": "2\nK 1111110 1\nL 0111111 1\n",
+          "output": "TP 0 FP 0 FN 2 TN 0\nagreement 0/2 first K\n"
+        },
+        {
+          "input": "1\nA 1111101 0\n",
+          "output": "TP 0 FP 1 FN 0 TN 0\nagreement 0/1 first A\n"
+        },
+        {
+          "input": "2\na 1001111 0\nb 1111101 1\n",
+          "output": "TP 1 FP 0 FN 0 TN 1\nagreement 2/2 first none\n"
+        }
+      ]
+    }
+  ]
+}

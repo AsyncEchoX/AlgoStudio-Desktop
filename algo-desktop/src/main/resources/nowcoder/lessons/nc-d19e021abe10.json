@@ -1,0 +1,309 @@
+{
+  "prompt": "库存只剩两件，服务扩容到三个 JVM。每个实例的扣减方法都有 synchronized，三个用户会不会都收到成功？给方法再加 static 能解决吗？",
+  "idea": "实例同步方法使用接收对象的监视器，静态同步方法使用声明类对应的 Class 对象。互斥依赖同一个监视器。不同 JVM 即使运行同一份类文件，也没有共享这个对象。同一个 JVM 里使用不同接收对象，同样可能没有互斥效果。",
+  "proof": "假定每台服务内部按顺序办事，但不同服务可同时读同一行库存。若三个实例都读到 2，各自按旧值算出 1，再分别覆盖原值，三人都可能成功，而最终库存仍是 1。仅查看库存是否为负，发现不了这种丢失更新。",
+  "complexity": "对单行库存可把库存充足的判断与扣减交给共享存储一次完成，只有实际更新成功才允许下单，配合业务唯一约束防重。跨资源协调才进一步评估分布式锁的粒度、等待和过期风险。锁调用成功也不能替代提交时的业务约束。",
+  "boundary": "Java 输入初始非负库存、请求数和每次请求落到的实例名。每一轮在每个实例取一个请求，先同时读，再写回，模拟一种可能的交错。另用一个共享 AtomicInteger 类比存储端条件扣减。两行分别输出成功数与余量。模拟器没有启动多个 JVM，真实的 AtomicInteger 也只能被共享该对象的线程使用。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int initial = in.nextInt(), n = in.nextInt();\n        Map<String, Integer> nextRound = new HashMap<>();\n        int[] wave = new int[n];\n        for (int i = 0; i < n; i++) {\n            String server = in.next();\n            int rank = nextRound.merge(server, 1, Integer::sum);\n            wave[rank - 1]++;\n        }\n        int stock = initial, accepted = 0;\n        for (int parallel : wave) {\n            if (parallel == 0) break;\n            int observed = stock;\n            if (observed > 0) {\n                accepted += parallel;\n                stock = observed - 1;\n            }\n        }\n        System.out.println(accepted + \" \" + stock);\n        AtomicInteger stored = new AtomicInteger(initial);\n        int sold = 0;\n        for (int i = 0; i < n; i++) {\n            int before = stored.getAndUpdate(v -> v > 0 ? v - 1 : v);\n            if (before > 0) sold++;\n        }\n        System.out.println(sold + \" \" + stored.get());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "设定共享资源",
+          "text": "库存为 2，四个订单依次路由到 A、B、C、A。",
+          "picture": {
+            "caption": "一份库存",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "件数",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "请求数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "划分本地次序",
+          "text": "A、B、C 分别收到首单，互相没有共享监视器，每个实例都可以开始处理。",
+          "picture": {
+            "caption": "各自的首单",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "首单",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "首单",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "首单",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "同实例继续排队",
+          "text": "第四个请求再次到达 A，在本实例只能排到第二轮。",
+          "picture": {
+            "caption": "本地锁只管本地",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "实例",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "本地次序",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "形成并发批次",
+          "text": "第一轮有三个实例各处理一个请求，第二轮只剩 A。",
+          "picture": {
+            "caption": "每轮的并发请求数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一轮",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第二轮",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "读到相同库存",
+          "text": "第一轮三方都先读到 2，每个订单都认为自己有资格购买。",
+          "picture": {
+            "caption": "三份旧读数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A所见",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "B所见",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "C所见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "三人同时成功",
+          "text": "三个实例都在自己的锁里做出了成功判断，总成功数增加三。",
+          "picture": {
+            "caption": "已经超卖",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "成功",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "起始库存",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "最终写回相同值",
+          "text": "每个实例都写回 2 减 1。写三次相同的值，记录只会减少一件。",
+          "picture": {
+            "caption": "丢失更新",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A写入",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "B写入",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "C写入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "后续请求继续成功",
+          "text": "A 的第二个请求读到 1，继续扣成 0，又多承诺了一件。",
+          "picture": {
+            "caption": "第二轮",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "读到",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "写回",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查本地方案",
+          "text": "余量没有变负，实际却接受了四个订单，超出库存两件。",
+          "picture": {
+            "caption": "本地锁不足",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "成功件数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "余量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "改成一次条件更新",
+          "text": "重置库存。共享存储依次看到更新前的 2、1、0、0，条件检查和写入之间无人插入。",
+          "picture": {
+            "caption": "统一判定",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可扣",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可扣",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "不可扣",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "不可扣",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "只记录真实成功",
+          "text": "仅前两次更新前的库存大于零，后两个请求保持原值。",
+          "picture": {
+            "caption": "不再超卖",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "获准",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "被拒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "对照两个结果",
+          "text": "两行的余量都为零，成功订单却分别为 4 和 2。核对订单数才看得见差异。",
+          "picture": {
+            "caption": "观察业务结果",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "各自加锁",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "条件扣减",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 4 A B C A\n",
+          "output": "4 0\n2 0\n"
+        },
+        {
+          "input": "2 4 A A A A\n",
+          "output": "2 0\n2 0\n"
+        },
+        {
+          "input": "1 3 A B C\n",
+          "output": "3 0\n1 0\n"
+        },
+        {
+          "input": "0 2 A B\n",
+          "output": "0 0\n0 0\n"
+        },
+        {
+          "input": "5 2 A B\n",
+          "output": "2 4\n2 3\n"
+        },
+        {
+          "input": "2 0\n",
+          "output": "0 2\n0 2\n"
+        }
+      ]
+    }
+  ]
+}

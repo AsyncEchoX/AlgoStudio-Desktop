@@ -1,0 +1,397 @@
+{
+  "prompt": "多个线程向同一个任务队列交付工作。任务按成功入队的次序领取，每项只能领一次。怎样控制内存分配，避免生产者在争锁时排队？如果消费者已在等待，服务停机时怎样通知它，并保留已经接收的任务？",
+  "idea": "预分配固定长度的环形数组，入队和出队只移动下标、更新槽位和计数。普通 offer 可以等待获取锁。对延迟敏感的生产者用 tryOffer 尝试一次，未取得锁就返回 BUSY，取得锁才能区分 FULL、CLOSED 和 OK。收到 BUSY 后可按预算退避或交还上游。不要在热路径无限重试。实际执行任务和日志记录放在临界区外。",
+  "proof": "同一把锁保护槽位、读写位置、数量和关闭标记。即使首尾下标相等，数量也能区分空和满。领取者持锁取走任务并清空槽位，后续线程不能重复领取。队列为空时用循环检查等待条件，唤醒后恢复锁再复查。关闭拒绝新任务，唤醒全部等待者，已接收的任务仍可排空。",
+  "complexity": "容量为 k，存储 O(k)。单次修改槽位耗时 O(1)，另计锁等待、条件等待和通知开销。数组免去了每次入队分配链表节点，线程等待等环节仍可能分配对象。tryLock 避免本次排队，操作仍然要争同一把锁。若不能使用互斥锁，可按生产者和消费者数量选择专用无锁算法，单生产者单消费者的下标方案不能直接用于多人争抢。",
+  "boundary": "输入容量 1 至 8、是否交付最后一项 Z，再可选输入是否模拟锁竞争，布尔值用 true 或 false。首行显示满队列能否加入 X 和领取顺序。模拟竞争时另输出 BUSY。末行显示 Z 或 null，以及关闭后还能否加入 W。等待预算只覆盖条件等待，禁止 null 任务。示例闩锁和主动持锁仅用于控制实验次序。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Condition.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.locks.*;\n\npublic class Main {\n    enum Status { OK, FULL, BUSY, CLOSED }\n\n    static final class Ring {\n        private final ReentrantLock lock = new ReentrantLock();\n        private final Condition readable = lock.newCondition();\n        final CountDownLatch waiting = new CountDownLatch(1);\n        private final String[] jobs;\n        private int head, tail, count;\n        private boolean closed;\n\n        Ring(int capacity) {\n            if (capacity <= 0) throw new IllegalArgumentException();\n            jobs = new String[capacity];\n        }\n\n        private Status insert(String job) {\n            if (closed) return Status.CLOSED;\n            if (count == jobs.length) return Status.FULL;\n            jobs[tail] = job;\n            tail = (tail + 1) % jobs.length;\n            count++;\n            readable.signal();\n            return Status.OK;\n        }\n\n        boolean offer(String job) {\n            Objects.requireNonNull(job);\n            lock.lock();\n            try {\n                return insert(job) == Status.OK;\n            } finally {\n                lock.unlock();\n            }\n        }\n\n        Status tryOffer(String job) {\n            Objects.requireNonNull(job);\n            if (!lock.tryLock()) return Status.BUSY;\n            try {\n                return insert(job);\n            } finally {\n                lock.unlock();\n            }\n        }\n\n        String poll(long nanos) throws InterruptedException {\n            lock.lockInterruptibly();\n            try {\n                while (count == 0 && !closed) {\n                    if (nanos <= 0) return null;\n                    waiting.countDown();\n                    nanos = readable.awaitNanos(nanos);\n                }\n                if (count == 0) return null;\n                String job = jobs[head];\n                jobs[head] = null;\n                head = (head + 1) % jobs.length;\n                count--;\n                return job;\n            } finally {\n                lock.unlock();\n            }\n        }\n\n        void close() {\n            lock.lock();\n            try {\n                closed = true;\n                readable.signalAll();\n            } finally {\n                lock.unlock();\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int size = in.nextInt();\n        boolean finalJob = in.nextBoolean();\n        boolean probe = in.hasNextBoolean() && in.nextBoolean();\n        if (size < 1 || size > 8) throw new IllegalArgumentException();\n        Ring q = new Ring(size);\n        for (int i = 0; i < size; i++) q.offer(\"\" + (char) ('A' + i));\n        boolean extra = q.offer(\"X\");\n        String first = q.poll(0);\n        if (q.tryOffer(\"Y\") != Status.OK) throw new AssertionError();\n        var order = new StringJoiner(\",\");\n        order.add(first);\n        for (int i = 0; i < size; i++) order.add(q.poll(0));\n        System.out.println(extra + \" \" + order);\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            if (probe) {\n                q.lock.lock();\n                try {\n                    var task = pool.submit(() -> q.tryOffer(\"T\"));\n                    System.out.println(task.get(3, TimeUnit.SECONDS));\n                } finally {\n                    q.lock.unlock();\n                }\n            }\n            Future<String> last = pool.submit(() -> q.poll(TimeUnit.SECONDS.toNanos(3)));\n            if (!q.waiting.await(2, TimeUnit.SECONDS)) throw new TimeoutException();\n            if (finalJob && !q.offer(\"Z\")) throw new AssertionError();\n            q.close();\n            String result = last.get(4, TimeUnit.SECONDS);\n            System.out.println(result + \" \" + q.offer(\"W\"));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 87,
+          "title": "预留两个槽位",
+          "text": "输入 2 true true。初始 head、tail、count 都是 0，两个槽位都可写。",
+          "picture": {
+            "caption": "队列初态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "队首",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "队尾",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 88,
+          "title": "连续写入 A 和 B",
+          "text": "写满后队尾回到 0，与队首重合。现在已用量是 2，不能把它当作空队列。",
+          "picture": {
+            "caption": "第一次回绕",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "槽 0",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "槽 1",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "已用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 89,
+          "title": "持锁检查满队列",
+          "text": "加入 X 时计数等于容量，返回 false。A 仍在队首，没有被覆盖。",
+          "picture": {
+            "caption": "满时立即拒绝",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "加入 X",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "队首",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 90,
+          "title": "从队首取走 A",
+          "text": "读取并清空槽 0，队首前进到 1，数量减至 1。",
+          "picture": {
+            "caption": "释放一个槽位",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "槽 0",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "槽 1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 91,
+          "title": "复用空出的槽位",
+          "text": "当前没有竞争，tryOffer 获得锁，把 Y 写到槽 0，队尾再次与队首重合。逻辑顺序从队首 1 开始。",
+          "picture": {
+            "caption": "按队首确定顺序",
+            "cards": [
+              {
+                "value": "Y",
+                "detail": "槽 0",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "槽 1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "队首",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 94,
+          "title": "按队首排空",
+          "text": "依次取到 B、Y。连同此前取走的 A，第一行输出 false A,B,Y。",
+          "picture": {
+            "caption": "领取顺序",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "第一次",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "第二次",
+                "active": false
+              },
+              {
+                "value": "Y",
+                "detail": "第三次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 98,
+          "title": "人为制造一次竞争",
+          "text": "测试代码先让主线程持有队列锁。此时队列为空，明明有空间，但其他线程暂时无法入队。",
+          "picture": {
+            "caption": "人为制造一次竞争",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持锁者",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 100,
+          "title": "请另一线程交付 T",
+          "text": "工作线程走快速提交路径。这里特意使用另一个线程，避免同一线程重复获得可重入锁。",
+          "picture": {
+            "caption": "请另一线程交付 T",
+            "cards": [
+              {
+                "value": "T",
+                "detail": "待交付",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "剩余槽",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "尝试一次就返回",
+          "text": "tryLock 失败，直接报告 BUSY。没有读取未受保护的计数，也没有移动写下标。",
+          "picture": {
+            "caption": "尝试一次就返回",
+            "cards": [
+              {
+                "value": "BUSY",
+                "detail": "提交结果",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 101,
+          "title": "读取拒绝原因",
+          "text": "主程序在测试中核对 BUSY。若工作线程也用阻塞取锁，主线程持锁等待它就可能卡住。",
+          "picture": {
+            "caption": "读取拒绝原因",
+            "cards": [
+              {
+                "value": "BUSY",
+                "detail": "锁忙",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 103,
+          "title": "释放测试用的锁",
+          "text": "主线程归还锁。T 从未成功入队，之后的消费者仍会看到空队列。",
+          "picture": {
+            "caption": "释放测试用的锁",
+            "cards": [
+              {
+                "value": "可用",
+                "detail": "队列锁",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 106,
+          "title": "让后台线程请求下一项",
+          "text": "线程进入空队列的条件等待分支。闩锁只负责标明位置，队列数据仍由同一把锁保护。",
+          "picture": {
+            "caption": "新任务尚未到达",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已用",
+                "active": true
+              },
+              {
+                "value": "等待",
+                "detail": "消费者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 57,
+          "title": "释放锁并等待数据",
+          "text": "awaitNanos 允许生产者进入临界区，返回前再获取锁，循环重新检查队列状态。",
+          "picture": {
+            "caption": "条件等待",
+            "cards": [
+              {
+                "value": "可获得",
+                "detail": "队列锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 108,
+          "title": "主线程交付最后一项",
+          "text": "true 使 Z 被写入，随后唤醒一个消费者。若改为 false，消费者将由关闭通知唤醒。",
+          "picture": {
+            "caption": "最后一项",
+            "cards": [
+              {
+                "value": "Z",
+                "detail": "已入队",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 109,
+          "title": "停止接收任务",
+          "text": "关闭标记在锁内置为真，并通知全部等待者。即使消费者稍后才抢到锁，已交付的 Z 仍能取走。",
+          "picture": {
+            "caption": "停机约定",
+            "cards": [
+              {
+                "value": "拒收",
+                "detail": "新增任务",
+                "active": true
+              },
+              {
+                "value": "可取",
+                "detail": "已有任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 110,
+          "title": "回收后台处理结果",
+          "text": "限时等待得到 Z。程序不依赖关闭操作和消费动作谁先取得锁。",
+          "picture": {
+            "caption": "后台返回",
+            "cards": [
+              {
+                "value": "Z",
+                "detail": "已取走",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 111,
+          "title": "验证关闭不可逆",
+          "text": "末行输出 Z false。若输入 2 false，最后没有任务，输出 null false。",
+          "picture": {
+            "caption": "关闭后尝试写入",
+            "cards": [
+              {
+                "value": "Z",
+                "detail": "领取结果",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "拒绝 W",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 true true\n",
+          "output": "false A,B,Y\nBUSY\nZ false\n"
+        },
+        {
+          "input": "8 false true\n",
+          "output": "false A,B,C,D,E,F,G,H,Y\nBUSY\nnull false\n"
+        },
+        {
+          "input": "1 true true\n",
+          "output": "false A,Y\nBUSY\nZ false\n"
+        },
+        {
+          "input": "4 false false\n",
+          "output": "false A,B,C,D,Y\nnull false\n"
+        },
+        {
+          "input": "2 true\n",
+          "output": "false A,B,Y\nZ false\n"
+        },
+        {
+          "input": "1 false\n",
+          "output": "false A,Y\nnull false\n"
+        },
+        {
+          "input": "3 true\n",
+          "output": "false A,B,C,Y\nZ false\n"
+        },
+        {
+          "input": "2 false\n",
+          "output": "false A,B,Y\nnull false\n"
+        }
+      ]
+    }
+  ]
+}

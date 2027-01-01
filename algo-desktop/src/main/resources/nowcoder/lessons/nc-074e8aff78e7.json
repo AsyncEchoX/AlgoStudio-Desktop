@@ -1,0 +1,208 @@
+{
+  "prompt": "已经对一批问题和候选文档配对标注。每对有 0 到 100 的整数分和是否相关的标志（1 或 0）。输入标注数量 n、要求的最低精确率百分比 P 和 n 对标注。设置一个整数阈值 t，保留分数至少为 t 的候选。在精确率达标的前提下先让保留的相关项最多，再让 t 最大。至少保留一条。输出 t、正确数、保留总数，无法达标输出 NONE。",
+  "idea": "把 101 个分数分别统计为总量和相关量，从高到低整桶纳入。精确率分母是保留总数，召回率分母是全部相关项数。固定样本上，要找回更多证据，只需在精确率达标的阈值中选相关数最多的一个。用整数交叉相乘避免截断误差。",
+  "proof": "到达分数 t 时，累计量恰好包含所有分数不小于 t 的样本。每个整数阈值都检查一次，且同分样本无法被拆开。按降序扫描，在相关数严格更大时才更新，所以同样的命中数会保留更高阈值。",
+  "complexity": "n 不超过 10 万，P 为 0 到 100 之间的整数。时间 O(n+101)，额外空间 O(101)，无须保存全部原始记录。",
+  "boundary": "空集合不能靠除零规避门槛。若样本没有相关项，召回率无定义，本题仍照规则比较正确数。离线调参使用开发集，独立测试集验证，再按术语、长尾与无答案问题分别观察。样本达标无法保证每次线上查询都正确。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/evaluation-evaluators/rag-evaluators",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String choose(int p, int[] count, int[] good) {\n        int included = 0, correct = 0, best = -1;\n        String answer = \"NONE\";\n        for (int t = 100; t >= 0; t--) {\n            included += count[t];\n            correct += good[t];\n            if (included == 0 || 100L * correct < (long) p * included) continue;\n            if (correct > best) {\n                best = correct;\n                answer = t + \" \" + correct + \" \" + included;\n            }\n        }\n        return answer;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), p = in.nextInt();\n        int[] count = new int[101], good = new int[101];\n        for (int i = 0; i < n; i++) {\n            int s = in.nextInt();\n            count[s]++;\n            good[s] += in.nextInt();\n        }\n        System.out.println(choose(p, count, good));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 25,
+          "title": "同分的一起处理",
+          "text": "有 5 项，95 分有一项相关，80 分有两项且仅一项相关，60 分一项相关，40 分一项无关。",
+          "picture": {
+            "caption": "同分的一起处理",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "95 分",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "80 分",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "60 分",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "40 分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "从最高分开始",
+          "text": "阈值为 95 时，保留一条且相关，达到 75% 的要求。",
+          "picture": {
+            "caption": "从最高分开始",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "正确数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "总量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "保存首个可行点",
+          "text": "95 暂时最优，但还可以尝试扩大召回。",
+          "picture": {
+            "caption": "保存首个可行点",
+            "cards": [
+              {
+                "value": "95",
+                "detail": "阈值",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "找到证据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "检查 80 分",
+          "text": "两条同分候选必须同时进入。2/3 低于 75%，暂时不合格。",
+          "picture": {
+            "caption": "检查 80 分",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "100 × 2",
+                "active": true
+              },
+              {
+                "value": "225",
+                "detail": "75 × 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "继续尝试更低分",
+          "text": "加入 60 分的正确项后，3/4 正好达标，更新最优解。",
+          "picture": {
+            "caption": "继续尝试更低分",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "新阈值",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "正确数",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "保留数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "排除 40 分",
+          "text": "3/5 不足 75%。可见精确率未必随阈值单调变化。",
+          "picture": {
+            "caption": "排除 40 分",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "正确数",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "保留数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "输出最终选择",
+          "text": "60 是能够保留 3 份正确证据的最高可行阈值。",
+          "picture": {
+            "caption": "输出最终选择",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "阈值",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "正确",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "总量",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 75\n95 1\n80 1\n80 0\n60 1\n40 0\n",
+          "output": "60 3 4\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "2 100\n88 1\n88 0\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "3 0\n2 0\n0 0\n1 0\n",
+          "output": "2 0 1\n"
+        },
+        {
+          "input": "2 100\n0 1\n100 1\n",
+          "output": "0 2 2\n"
+        },
+        {
+          "input": "3 67\n12 1\n12 1\n12 0\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "4 50\n100 0\n30 1\n20 0\n12 1\n",
+          "output": "12 2 4\n"
+        }
+      ]
+    }
+  ]
+}

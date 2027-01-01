@@ -1,0 +1,171 @@
+{
+  "prompt": "两个搜索面板初始页码都是 1。输入面板名 A 或 B 和操作 next 或 find。翻页加一，重新搜索回到第一页。分别按组件实例方法和按功能封装函数实现，每次对照两边的页码。",
+  "idea": "选项式 API 按 data、methods、computed 和生命周期等选项组织。这里把页码和操作放在一个组件实例里，方法通过实例取得状态。组件很小时这种组织直观，多个复杂功能混在一起时，一个功能的代码容易分散。",
+  "proof": "组合式 API 让同一功能的状态、派生值和操作写在一起，提取为可复用的组合式函数。每个面板单独调用一次就有独立状态。若把状态放在模块外层共享，就会改变这个结论。",
+  "complexity": "两种方式都由同样的状态转移规则驱动，不必因此改变 UI 行为。组合式函数便于组合、显式传参和类型推断，迁移也要考虑团队熟悉度。Vue 3 同时支持两种 API，组合式 API 也已提供给 Vue 2.7。",
+  "boundary": "Java 用对象方法和捕获局部状态的函数对照代码组织，不模拟响应式调度和生命周期。输出依次为面板、实例方法结果和组合函数结果。每次操作常数时间。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/extras/composition-api-faq.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.ToIntFunction;\n\npublic class Main {\n    static class Panel {\n        int page = 1;\n        int update(String op) {\n            return page = op.equals(\"find\") ? 1 : page + 1;\n        }\n    }\n    static ToIntFunction<String> usePage() {\n        int[] page = {1};\n        return op -> page[0] = op.equals(\"find\") ? 1 : page[0] + 1;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var panels = Map.of(\"A\", new Panel(), \"B\", new Panel());\n        var pages = Map.of(\"A\", usePage(), \"B\", usePage());\n        while (in.hasNext()) {\n            String id = in.next(), op = in.next();\n            int a = panels.get(id).update(op);\n            int b = pages.get(id).applyAsInt(op);\n            System.out.println(id + \" \" + a + \" \" + b);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "分开实例",
+          "text": "A 和 B 分别有自己的页码字段。",
+          "picture": {
+            "caption": "分开实例",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "分开调用",
+          "text": "每个面板也分别调用一次 usePage。",
+          "picture": {
+            "caption": "分开调用",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "函数一",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "函数二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "创建局部状态",
+          "text": "每次调用都创建新数组，返回的函数能持续访问它。",
+          "picture": {
+            "caption": "创建局部状态",
+            "cards": [
+              {
+                "value": "第一页",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "在实例上翻页",
+          "text": "A next 让 A 的实例页码变成 2。",
+          "picture": {
+            "caption": "在实例上翻页",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "调用组合函数",
+          "text": "A 的组合函数也从 1 变成 2。",
+          "picture": {
+            "caption": "调用组合函数",
+            "cards": [
+              {
+                "value": "方法",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "函数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "复用规则",
+          "text": "B next 从自己的 1 开始。随后 A find 只重置 A。",
+          "picture": {
+            "caption": "复用规则",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "对照结果",
+          "text": "最后 B next 得到 3，两个实现完全一致。",
+          "picture": {
+            "caption": "对照结果",
+            "cards": [
+              {
+                "value": "方法",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "函数",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A next B next A find B next\n",
+          "output": "A 2 2\nB 2 2\nA 1 1\nB 3 3\n"
+        },
+        {
+          "input": "A find\n",
+          "output": "A 1 1\n"
+        },
+        {
+          "input": "B next B next\n",
+          "output": "B 2 2\nB 3 3\n"
+        },
+        {
+          "input": "A next A find A next\n",
+          "output": "A 2 2\nA 1 1\nA 2 2\n"
+        }
+      ]
+    }
+  ]
+}

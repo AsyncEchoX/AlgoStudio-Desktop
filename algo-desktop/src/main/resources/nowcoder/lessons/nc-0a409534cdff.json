@@ -1,0 +1,241 @@
+{
+  "prompt": "一次同步的 Spring MVC 请求命中一个 Servlet 过滤器和两个拦截器。若中途直接响应，谁会收到完成回调？输入 ok、stop、filter 或 fail，分别模拟正常、第二个拦截器返回 false、过滤器短路、业务抛异常。",
+  "idea": "Servlet Filter 位于容器的过滤链中，可以包装请求或响应，也可决定是否继续调用链。Spring MVC 的 HandlerInterceptor 是处理器链的一部分，能够看到匹配到的 handler。常见的统一编码处理可放在过滤器，围绕特定处理方法记录元信息适合拦截器。",
+  "proof": "假设过滤器映射到本次请求，且处理器已匹配。preHandle 按顺序执行，全部返回 true 后才调用业务。正常返回时 postHandle 倒序执行。afterCompletion 也倒序执行，但仅属于 preHandle 成功返回 true 的那些拦截器。",
+  "complexity": "用通过数记录清理边界。pre2 自己返回 false 时，既不会运行 handler，也不会有 done2。业务抛异常的路径跳过 post，已成功进入的两层仍需清理。过滤器自己的 finally 最后退出。",
+  "boundary": "Java 只模拟一次同步分派，不含真实 Spring、异步重派、错误页和异常解析器。真实短路还需写妥响应。返回响应体的方法可能在 postHandle 之前就已提交响应，不能把 postHandle 当作总能修改响应头的时机。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/HandlerInterceptor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static List<String> events = new ArrayList<>();\n\n    static void dispatch(String mode) {\n        int passed = 0;\n        try {\n            for (int i = 1; i <= 2; i++) {\n                events.add(\"pre\" + i);\n                if (i == 2 && mode.equals(\"stop\")) return;\n                passed++;\n            }\n            events.add(\"handler\");\n            if (mode.equals(\"fail\")) throw new IllegalStateException();\n            for (int i = passed; i > 0; i--) events.add(\"post\" + i);\n        } finally {\n            for (int i = passed; i > 0; i--) events.add(\"done\" + i);\n        }\n    }\n\n    public static void main(String[] args) {\n        String mode = new Scanner(System.in).next();\n        events.add(\"filter-in\");\n        try {\n            if (!mode.equals(\"filter\")) dispatch(mode);\n        } catch (IllegalStateException e) {\n            events.add(\"error\");\n        } finally {\n            events.add(\"filter-out\");\n        }\n        System.out.println(String.join(\" \", events));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "修改一次请求路径",
+          "text": "首例选 stop。两个拦截器都被选中，第二个会主动结束。",
+          "picture": {
+            "caption": "计划",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "通过",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "返回 false",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "过滤器先进入",
+          "text": "filter-in 先记录进入事件，这是容器过滤链的位置。",
+          "picture": {
+            "caption": "外层",
+            "cards": [
+              {
+                "value": "filter-in",
+                "detail": "已进入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "决定继续分派",
+          "text": "本例让请求进入 MVC。输入 filter 时会跳过整段分派，只剩过滤器自己的进入和退出。",
+          "picture": {
+            "caption": "分派边界",
+            "cards": [
+              {
+                "value": "dispatch",
+                "detail": "继续处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "调用第一个前置回调",
+          "text": "记录 pre1。第一个拦截器允许通过。",
+          "picture": {
+            "caption": "调用顺序",
+            "cards": [
+              {
+                "value": "pre1",
+                "detail": "开始",
+                "active": true
+              },
+              {
+                "value": "pre2",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "扩大清理范围",
+          "text": "passed 变为 1，意味着最终必须执行 done1。",
+          "picture": {
+            "caption": "只有成功进入才清理",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "通过数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第二个回调短路",
+          "text": "先记录 pre2，再返回。此时 passed 仍是 1。",
+          "picture": {
+            "caption": "第二个未通过",
+            "cards": [
+              {
+                "value": "pre1",
+                "detail": "通过",
+                "active": false
+              },
+              {
+                "value": "pre2",
+                "detail": "短路",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "倒序清理",
+          "text": "return 也会执行 finally。循环从 1 开始，只添加 done1。",
+          "picture": {
+            "caption": "仅清理已通过的层",
+            "cards": [
+              {
+                "value": "done1",
+                "detail": "必须执行",
+                "active": true
+              },
+              {
+                "value": "done2",
+                "detail": "没有进入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "回到最外层",
+          "text": "添加 filter-out。过滤器在自己的 finally 中释放资源，不要求业务一定执行。",
+          "picture": {
+            "caption": "外层结束",
+            "cards": [
+              {
+                "value": "filter-out",
+                "detail": "离开",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "验证事件序列",
+          "text": "stop 得到 filter-in pre1 pre2 done1 filter-out。完整输出里没有 handler 或 post。",
+          "picture": {
+            "caption": "中途结束",
+            "cards": [
+              {
+                "value": "done1",
+                "detail": "唯一的完成回调",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "换成正常请求",
+          "text": "ok 通过两次 pre，handler 后依次添加 post2、post1、done2、done1。",
+          "picture": {
+            "caption": "两轮逆序",
+            "cards": [
+              {
+                "value": "handler",
+                "detail": "成功",
+                "active": false
+              },
+              {
+                "value": "post2",
+                "detail": "先返回",
+                "active": true
+              },
+              {
+                "value": "post1",
+                "detail": "后返回",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "换成业务异常",
+          "text": "fail 在 handler 后先经 done2 和 done1 清理，再由外部捕获并记 error，最后过滤器退出。",
+          "picture": {
+            "caption": "异常路径",
+            "cards": [
+              {
+                "value": "done2",
+                "detail": "内层",
+                "active": true
+              },
+              {
+                "value": "done1",
+                "detail": "外层",
+                "active": false
+              },
+              {
+                "value": "error",
+                "detail": "异常被记录",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "stop\n",
+          "output": "filter-in pre1 pre2 done1 filter-out\n"
+        },
+        {
+          "input": "ok\n",
+          "output": "filter-in pre1 pre2 handler post2 post1 done2 done1 filter-out\n"
+        },
+        {
+          "input": "filter\n",
+          "output": "filter-in filter-out\n"
+        },
+        {
+          "input": "fail\n",
+          "output": "filter-in pre1 pre2 handler done2 done1 error filter-out\n"
+        }
+      ]
+    }
+  ]
+}

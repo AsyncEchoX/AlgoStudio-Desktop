@@ -1,0 +1,214 @@
+{
+  "prompt": "服务占用端口，需要停止自己负责的实例。Linux 的 kill 为什么可能让进程退出，又为什么发出信号后有时仍能看见它？请用一份离线事件记录区分请求终止、应用清理和已经确认退出。",
+  "idea": "先核实监听端口对应的进程、账户、启动时间、所属服务及其管理方式。服务由管理器维护时，优先按服务的正常停机流程处理，确认流量已切走和待处理任务已有安排。kill 的作用是发送信号，常用实现未指定信号时发送 SIGTERM。按名称辨认信号比只记数字更清楚。",
+  "proof": "SIGTERM 默认动作是终止，程序可以捕获它来完成清理，也可以忽略或暂时阻塞。SIGKILL 不能被捕获、忽略或阻塞，应用没有机会完成正常清理。发送成功只说明请求被接受，实际退出与资源释放仍需核实。长时间不可中断等待、僵尸记录、服务自动重启都可能让观察结果不同。",
+  "complexity": "首行给模拟的 TERM 策略 HANDLE、DEFAULT 或 IGNORE，以及事件数 N。后续事件 TERM 和 KILL 表示已被接受的信号请求，CHECK 仅观察，EXIT 表示确认原实例已退出。每步按顺序输出事件与状态，退出后不再改变。处理 N 条记录耗时 O(N)，额外空间 O(1)。",
+  "boundary": "Java 只重放合成事件，不查询进程或发送信号。CLEANUP 表示假定处理器开始清理，ENDING 和 FORCE_PENDING 表示仍待观察退出。示例不模拟信号排队、屏蔽或内核调度。真实操作受权限约束，超出正常等待时间要先检查实例身份与卡住原因，再根据业务影响处理。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/kill.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "重放终止请求和退出确认",
+      "code": "import java.util.*;\n\npublic class Main {\n    enum State { RUNNING, CLEANUP, ENDING, FORCE_PENDING, EXITED }\n\n    static State next(State current, String mode, String event) {\n        if (current == State.EXITED) return current;\n        if (event.equals(\"EXIT\")) return State.EXITED;\n        if (event.equals(\"KILL\")) return State.FORCE_PENDING;\n        if (current != State.RUNNING || !event.equals(\"TERM\")) return current;\n        return switch (mode) {\n            case \"HANDLE\" -> State.CLEANUP;\n            case \"DEFAULT\" -> State.ENDING;\n            default -> current;\n        };\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        String mode = in.next();\n        int n = in.nextInt();\n        State state = State.RUNNING;\n        for (int i = 0; i < n; i++) {\n            String event = in.next();\n            state = next(state, mode, event);\n            System.out.println(event + \" \" + state);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "确定应用行为",
+          "text": "第一个示例假设程序安装了 TERM 处理器，会先停止接收新任务并开始清理。其他示例还会覆盖忽略与默认终止。",
+          "picture": {
+            "caption": "确定应用行为",
+            "cards": [
+              {
+                "value": "HANDLE",
+                "detail": "处理策略",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "事件数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "记录原实例仍在运行",
+          "text": "起始状态为 RUNNING。所有事件都关注同一份合成记录，没有连接真实机器。",
+          "picture": {
+            "caption": "记录原实例仍在运行",
+            "cards": [
+              {
+                "value": "RUNNING",
+                "detail": "初始状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "先确认观察基线",
+          "text": "第一个 CHECK 不发送任何请求，因此看到的仍是 RUNNING。故障排查时要先核实当前实例是否就是目标。",
+          "picture": {
+            "caption": "先确认观察基线",
+            "cards": [
+              {
+                "value": "CHECK",
+                "detail": "观察",
+                "active": false
+              },
+              {
+                "value": "RUNNING",
+                "detail": "未改变",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "收到正常终止请求",
+          "text": "第二个事件是 TERM。按照 HANDLE 约定，应用进入清理阶段，可以收尾未完成的工作。",
+          "picture": {
+            "caption": "收到正常终止请求",
+            "cards": [
+              {
+                "value": "TERM",
+                "detail": "已接受",
+                "active": false
+              },
+              {
+                "value": "CLEANUP",
+                "detail": "清理中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "核实是否真的结束",
+          "text": "第三个事件是 CHECK，仍然观察到 CLEANUP。没有确认退出的证据，就不能把记录标为完成。",
+          "picture": {
+            "caption": "核实是否真的结束",
+            "cards": [
+              {
+                "value": "CLEANUP",
+                "detail": "仍待确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "区分不同请求",
+          "text": "合成记录的第四个事件是 KILL。示例进入 FORCE_PENDING，表示强制终止已被请求，应用清理可能被打断。",
+          "picture": {
+            "caption": "区分不同请求",
+            "cards": [
+              {
+                "value": "KILL",
+                "detail": "历史事件",
+                "active": false
+              },
+              {
+                "value": "FORCE_PENDING",
+                "detail": "等待观察",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "不把请求当成结果",
+          "text": "第五个事件仍是 CHECK，尚未观察到 EXIT。程序不会根据发送时间猜测退出已经完成。",
+          "picture": {
+            "caption": "不把请求当成结果",
+            "cards": [
+              {
+                "value": "CHECK",
+                "detail": "复核",
+                "active": false
+              },
+              {
+                "value": "FORCE_PENDING",
+                "detail": "未确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "确认实例已退出",
+          "text": "第六个事件明确给出 EXIT，状态才改成 EXITED。真实环境还要检查残留子进程与端口是否释放。",
+          "picture": {
+            "caption": "确认实例已退出",
+            "cards": [
+              {
+                "value": "EXITED",
+                "detail": "已确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "核对整条时间线",
+          "text": "先观察运行态，再区分正常清理与强制终止请求，最后由观察结果确认原实例已退出。",
+          "picture": {
+            "caption": "核对整条时间线",
+            "cards": [
+              {
+                "value": "RUNNING",
+                "detail": "运行",
+                "active": false
+              },
+              {
+                "value": "CLEANUP",
+                "detail": "清理",
+                "active": false
+              },
+              {
+                "value": "EXITED",
+                "detail": "结束",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "HANDLE 6\nCHECK TERM CHECK KILL CHECK EXIT\n",
+          "output": "CHECK RUNNING\nTERM CLEANUP\nCHECK CLEANUP\nKILL FORCE_PENDING\nCHECK FORCE_PENDING\nEXIT EXITED\n"
+        },
+        {
+          "input": "DEFAULT 4\nTERM CHECK EXIT CHECK\n",
+          "output": "TERM ENDING\nCHECK ENDING\nEXIT EXITED\nCHECK EXITED\n"
+        },
+        {
+          "input": "IGNORE 4\nTERM CHECK KILL EXIT\n",
+          "output": "TERM RUNNING\nCHECK RUNNING\nKILL FORCE_PENDING\nEXIT EXITED\n"
+        },
+        {
+          "input": "HANDLE 4\nTERM TERM EXIT CHECK\n",
+          "output": "TERM CLEANUP\nTERM CLEANUP\nEXIT EXITED\nCHECK EXITED\n"
+        },
+        {
+          "input": "DEFAULT 3\nKILL CHECK EXIT\n",
+          "output": "KILL FORCE_PENDING\nCHECK FORCE_PENDING\nEXIT EXITED\n"
+        },
+        {
+          "input": "IGNORE 2\nEXIT CHECK\n",
+          "output": "EXIT EXITED\nCHECK EXITED\n"
+        }
+      ]
+    }
+  ]
+}

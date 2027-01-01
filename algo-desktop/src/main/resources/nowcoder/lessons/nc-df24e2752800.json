@@ -1,0 +1,205 @@
+{
+  "prompt": "手写普通 JavaScript 构造函数的 instanceof 核心逻辑。每次输入左值类别和右侧构造函数名。左值可为 child、parent、plain、number、boxed、null，右侧可为 Child、Parent、Number、Object。每次输出 true 或 false。",
+  "idea": "先确定右侧构造函数的 prototype 对象。普通规则下，原始数值与 null 直接返回 false。若左值是对象，从它的直接原型开始，逐层读取上一级原型，检查是否与目标原型为同一对象。",
+  "proof": "示例中 Child.prototype 的上一级是 Parent.prototype，两者最终都通往 Object.prototype。原型对象的身份才决定匹配，不能仅凭名称或 constructor 字段。到达原型链末端仍未匹配就返回 false。",
+  "complexity": "若检查了 h 层，耗时 O(h)，迭代所需额外空间 O(1)。数字 123 是基本类型，普通 Number 构造函数不会在这项判断中把它自动装箱。由 Number 构造出的包装对象则有相应原型。",
+  "boundary": "Java 用固定的原型对象图和引用同一性模拟。每个左值由其直接原型表示。真实操作符还支持自定义 Symbol.hasInstance、绑定函数等规则，非法右值也可能抛出 TypeError。本例只处理题设中的普通构造函数和有限无环原型链。",
+  "form": "解法",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/instanceof",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Proto {\n        final Proto next;\n        Proto(Proto next) { this.next = next; }\n    }\n\n    public static void main(String[] args) {\n        Proto object = new Proto(null);\n        Proto parent = new Proto(object);\n        Proto child = new Proto(parent);\n        Proto number = new Proto(object);\n        var constructors = Map.of(\"Object\", object, \"Parent\", parent,\n                                  \"Child\", child, \"Number\", number);\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String value = in.next();\n            Proto target = constructors.get(in.next());\n            Proto current = switch (value) {\n                case \"child\" -> child;\n                case \"parent\" -> parent;\n                case \"plain\" -> object;\n                case \"boxed\" -> number;\n                case \"number\", \"null\" -> null;\n                default -> throw new IllegalArgumentException();\n            };\n            while (current != null && current != target) {\n                current = current.next;\n            }\n            System.out.println(current != null);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "固定链尾",
+          "text": "Object 的原型对象再往上就是 null。",
+          "picture": {
+            "caption": "固定链尾",
+            "cards": [
+              {
+                "value": "Object",
+                "detail": "终点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "建立两级继承",
+          "text": "Child 的原型对象指向 Parent 的原型对象。",
+          "picture": {
+            "caption": "建立两级继承",
+            "cards": [
+              {
+                "value": "Child",
+                "detail": "Parent",
+                "active": true
+              },
+              {
+                "value": "Parent",
+                "detail": "Object",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "接收第一个对象",
+          "text": "左侧是 child 类别的实例，起点是它的直接原型。",
+          "picture": {
+            "caption": "接收第一个对象",
+            "cards": [
+              {
+                "value": "输入",
+                "detail": "child",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "取出目标原型",
+          "text": "右侧指定 Parent，因此要找的是 Parent.prototype 本身。",
+          "picture": {
+            "caption": "取出目标原型",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "Parent",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "比较第一层",
+          "text": "Child 和 Parent 对应不同对象，继续上行。",
+          "picture": {
+            "caption": "比较第一层",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "Child",
+                "active": true
+              },
+              {
+                "value": "目标",
+                "detail": "Parent",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "前往父原型",
+          "text": "当前对象已经是目标原型，下一次条件检查停止循环。",
+          "picture": {
+            "caption": "前往父原型",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "Parent",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "第一次命中",
+          "text": "原型链里确实包含目标，因此输出 true。",
+          "picture": {
+            "caption": "第一次命中",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "true",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "第二次检查基本数值",
+          "text": "number 没有进入普通对象匹配路径，输出 false。",
+          "picture": {
+            "caption": "第二次检查基本数值",
+            "cards": [
+              {
+                "value": "左值",
+                "detail": "number",
+                "active": true
+              },
+              {
+                "value": "结果",
+                "detail": "false",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "第三次检查包装对象",
+          "text": "boxed 的直接原型就是 Number.prototype。",
+          "picture": {
+            "caption": "第三次检查包装对象",
+            "cards": [
+              {
+                "value": "起点",
+                "detail": "Number",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "核对第三行",
+          "text": "相同的右侧构造函数遇到包装对象时得到 true。",
+          "picture": {
+            "caption": "核对第三行",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "true",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "child Parent number Number boxed Number\n",
+          "output": "true\nfalse\ntrue\n"
+        },
+        {
+          "input": "parent Child plain Parent\n",
+          "output": "false\nfalse\n"
+        },
+        {
+          "input": "null Object number Object\n",
+          "output": "false\nfalse\n"
+        },
+        {
+          "input": "child Object boxed Object plain Object\n",
+          "output": "true\ntrue\ntrue\n"
+        },
+        {
+          "input": "child Child parent Parent boxed Child\n",
+          "output": "true\ntrue\nfalse\n"
+        }
+      ]
+    }
+  ]
+}

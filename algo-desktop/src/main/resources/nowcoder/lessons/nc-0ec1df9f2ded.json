@@ -1,0 +1,226 @@
+{
+  "prompt": "两个发送者把各自的结果送到同一个 Go 通道。先完成的一方能直接关闭它吗？接收者能否检查一下通道已经关闭，再决定是否向它发送？",
+  "idea": "关闭权属于能够证明所有发送已经停止的一方。单发送者可以在自己完成时关闭。多发送者通常先登记全部工作，再由协调者等待它们退出，然后只关闭一次。接收者想提前停止时应另行发送取消信号，避免仍在发送的一方遇到 panic。",
+  "proof": "双返回值接收能识别关闭且排空的状态，但一次成功接收也可能来自关闭前的缓冲。长度为零可能只是暂时无消息。先检查再发送存在竞态，检查也可能取走一条真实数据。只保证关闭动作执行一次仍不足以消除发送与关闭的冲突。",
+  "complexity": "Java 演示用 allOf 等待所有生产任务，再通过一个完成回调投递唯一的结束标记。正数为数据，零表示正常结束，负一表示有任务失败。消费者在收到标志时已处理全部成功投递，即使存在失败项也能正常退出。",
+  "boundary": "标记是教学协议，Go 原生关闭无需占用数据值，也不会自动带上失败原因。多消费者场景下单个标记只会被取走一次，不能直接模拟原生关闭的广播效果。此例限定一个接收者，并专门为结束事件多留一个队列位置。",
+  "form": "解答要点",
+  "reference": "https://go.dev/blog/pipelines",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var input = new Scanner(System.in);\n        int count = input.nextInt(), fail = input.nextInt();\n        if (count < 0 || count > 6 || fail < 0 || fail > count) throw new IllegalArgumentException();\n        var events = new ArrayBlockingQueue<Integer>(count + 1);\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var senders = new CompletableFuture<?>[count];\n            for (int i = 0; i < count; i++) {\n                int id = i + 1;\n                senders[i] = CompletableFuture.runAsync(() -> {\n                    if (id == fail) throw new IllegalStateException();\n                    events.add(id);\n                }, pool);\n            }\n            var all = CompletableFuture.allOf(senders);\n            var closed = all.handle((v, error) -> events.add(error == null ? 0 : -1));\n            var values = new ArrayList<Integer>();\n            int status;\n            while (true) {\n                Integer event = events.poll(3, TimeUnit.SECONDS);\n                if (event == null) throw new TimeoutException();\n                if (event <= 0) {\n                    status = event;\n                    break;\n                }\n                values.add(event);\n            }\n            closed.get();\n            Collections.sort(values);\n            System.out.println(values + \" \" + status + \" \" + events.size());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "配置两名发送者",
+          "text": "输入 2 和 2，第二项故意失败。正常发送者不能代替它提前宣布整个批次结束。",
+          "picture": {
+            "caption": "发送者",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可成功",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "失败编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "保留结束位",
+          "text": "最多两条成功值加一个结束标志，队列容量为 3。即使消费者尚未开始也能容纳所有事件。",
+          "picture": {
+            "caption": "等待区",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "队列容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "分别提交工作",
+          "text": "每个任务都保留自己的编号。它们只有发送数据的职责，不负责发结束标志。",
+          "picture": {
+            "caption": "任务登记",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "工作数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "一个任务成功投递",
+          "text": "示例先看编号 1。它把 1 放进队列便完成。此时还不能认为所有人都已停发。",
+          "picture": {
+            "caption": "第一份数据",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "队列内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "另一个任务异常结束",
+          "text": "编号 2 在发送前失败，没有发出正数，也没有清掉已发送的 1。两名发送者的完成先后可以互换。",
+          "picture": {
+            "caption": "任务结局",
+            "cards": [
+              {
+                "value": "成功",
+                "detail": "一",
+                "active": false
+              },
+              {
+                "value": "异常",
+                "detail": "二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "把结束权交给协调者",
+          "text": "allOf 必须等所有任务完成才形成最终结局。即使一项失败，也不会因此提前跳过其他发送者。",
+          "picture": {
+            "caption": "统一汇合",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "只发布一次结束",
+          "text": "handle 同时覆盖成功和失败，检测到异常时将负一追加到所有成功值之后。",
+          "picture": {
+            "caption": "事件队列",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "结果",
+                "active": false
+              },
+              {
+                "value": "-1",
+                "detail": "异常结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "逐个接收事件",
+          "text": "按队列先后取出事件，正数进入结果列表，标志单独处理。",
+          "picture": {
+            "caption": "消费阶段",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "登记成功的编号",
+          "text": "当前数据 1 被保留。接收端无须知道是谁最后完成。",
+          "picture": {
+            "caption": "已收结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "有效编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "收到全局结束标志",
+          "text": "事件负一表示批次已经终止并有一项失败，消费者退出循环，不再等待后续数据。",
+          "picture": {
+            "caption": "退出依据",
+            "cards": [
+              {
+                "value": "-1",
+                "detail": "异常结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "核对结束后没有遗留消息",
+          "text": "排序后输出 [1] -1 0。输入 0 0 时没有任何发送者，协调者立即发出正常结束。",
+          "picture": {
+            "caption": "检查队列",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "成功项",
+                "active": false
+              },
+              {
+                "value": "-1",
+                "detail": "状态",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "遗留",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 2\n",
+          "output": "[1] -1 0\n"
+        },
+        {
+          "input": "2 0\n",
+          "output": "[1, 2] 0 0\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "[] 0 0\n"
+        },
+        {
+          "input": "3 1\n",
+          "output": "[2, 3] -1 0\n"
+        }
+      ]
+    }
+  ]
+}

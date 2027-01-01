@@ -1,0 +1,192 @@
+{
+  "prompt": "给定两个 C++ 接收函数，分别接受 const Box& 与 Box&&。经模板参数 T&& 包装后，直接传参数名和使用 std::forward<T> 有什么差别？输入 L、R 或 C 和一段短文本，三种字母代表可修改左值、可修改右值和带 const 的右值。",
+  "idea": "普通 Box&& 可以绑定合适的右值，便于接收方选择移动实现。若 T 是在这次函数调用中推导出的无 cv 限定模板参数，T&& 可以是转发引用。传左值时 T 推导为左值引用，经引用折叠后形参仍是左值引用。",
+  "proof": "函数内部直接写形参名时，这个表达式是左值，即使形参的声明类型为右值引用。std::forward<T> 使用推导结果恢复调用点的值类别。std::move 则无条件把参数转为相应的将亡值，可能意外消耗调用者希望保留的左值。",
+  "complexity": "演示中 const Box& 分支复制字符数组，耗时与文本长度成正比。Box&& 分支接管已有数组并把原字段重置为空，耗时为常数。绑定引用本身没有搬走资源，真正的代价由接收函数决定。",
+  "boundary": "Java 没有相同的引用折叠和按值类别重载规则，所以程序显式记录来源并使用两份独立输入对照。输出调用方式、所选操作、目标内容和源内容，空源显示为一个减号。C++ 移动后的对象未必变空，const 右值也不能绑定这里的普通 Box&&。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/forward",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    enum Kind { L, R, C }\n    static final class Box {\n        char[] words;\n        Box(char[] words) { this.words = words; }\n        String display() { return words.length == 0 ? \"-\" : new String(words); }\n    }\n\n    static void route(String method, Box source, Kind argument) {\n        boolean movable = argument == Kind.R;\n        Box target;\n        if (movable) {\n            target = new Box(source.words);\n            source.words = new char[0];\n        } else {\n            target = new Box(source.words.clone());\n        }\n        System.out.println(method + (movable ? \" move \" : \" copy \")\n                + target.display() + \" \" + source.display());\n    }\n\n    public static void main(String[] args) {\n        var input = new Scanner(System.in);\n        Kind original = Kind.valueOf(input.next());\n        String text = input.next();\n        Box named = new Box(text.toCharArray());\n        Box forwarded = new Box(text.toCharArray());\n        route(\"named\", named, Kind.L);\n        route(\"forward\", forwarded, original);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 26,
+          "title": "看调用点的类别",
+          "text": "输入 R map。R 代表可修改的右值，按转发引用规则推导出的 T 为 Box。",
+          "picture": {
+            "caption": "调用点",
+            "cards": [
+              {
+                "value": "R",
+                "detail": "右值",
+                "active": true
+              },
+              {
+                "value": "Box",
+                "detail": "推导出的 T",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "创建两组相同的资源",
+          "text": "两个 Box 各自持有一份字符数组。一次调用对源对象的处理不会影响另一轮。",
+          "picture": {
+            "caption": "只改变传递方式",
+            "cards": [
+              {
+                "value": "map",
+                "detail": "直接写参数名",
+                "active": false
+              },
+              {
+                "value": "map",
+                "detail": "按原类别转发",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "直接写形参名",
+          "text": "形参虽然可以绑定右值，但直接把这个有名字的变量传下去，表达式是左值。按 L 路径处理。",
+          "picture": {
+            "caption": "先看不转发的情况",
+            "cards": [
+              {
+                "value": "L",
+                "detail": "参数名表达式",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "判断是否能接管",
+          "text": "普通左值不能绑定这里的 Box&&，于是匹配 const Box&。示例规定这个重载会复制字符。",
+          "picture": {
+            "caption": "第一轮选择",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "走接管分支",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "保留源的资源",
+          "text": "复制数组，两个对象各有一份 map。目标得到独立数组，源内容没有变化。",
+          "picture": {
+            "caption": "复制分支",
+            "cards": [
+              {
+                "value": "map",
+                "detail": "目标",
+                "active": true
+              },
+              {
+                "value": "map",
+                "detail": "源",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "查看第一行",
+          "text": "第一行是 named copy map map。接下来使用独立的第二份资源测试转发。",
+          "picture": {
+            "caption": "直接使用参数名的结果",
+            "cards": [
+              {
+                "value": "copy",
+                "detail": "复制",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "恢复调用时的类别",
+          "text": "std::forward 对应把原先的 R 传给下层，两个重载都可行，其中 Box&& 对该右值更合适。",
+          "picture": {
+            "caption": "转发的效果",
+            "cards": [
+              {
+                "value": "R",
+                "detail": "恢复右值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "让接收方接管数组",
+          "text": "目标保存原数组的引用，不需要逐字符复制。本例接着把源字段换成空数组。",
+          "picture": {
+            "caption": "转移动作来自接收函数",
+            "cards": [
+              {
+                "value": "map",
+                "detail": "目标接管",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查第二行",
+          "text": "源被本例主动置空，第二行是 forward move map -。若换成 L 或 C，两种传递方式都会得到 copy，因为本题的接管重载要求可修改右值。",
+          "picture": {
+            "caption": "换输入验证边界",
+            "cards": [
+              {
+                "value": "move",
+                "detail": "R",
+                "active": true
+              },
+              {
+                "value": "copy",
+                "detail": "L",
+                "active": false
+              },
+              {
+                "value": "copy",
+                "detail": "C",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "R map\n",
+          "output": "named copy map map\nforward move map -\n"
+        },
+        {
+          "input": "L book\n",
+          "output": "named copy book book\nforward copy book book\n"
+        },
+        {
+          "input": "C key\n",
+          "output": "named copy key key\nforward copy key key\n"
+        }
+      ]
+    }
+  ]
+}

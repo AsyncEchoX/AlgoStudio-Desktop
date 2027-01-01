@@ -1,0 +1,227 @@
+{
+  "prompt": "商品信息已经从版本二更新为版本三，消费者也收到了失效通知。此时更新前开始的旧查询才返回，若把版本二重新写入 Redis，怎样避免读到旧值？假如版本三的通知丢失又怎么办？",
+  "idea": "先明确数据库为权威来源。用本地消息表或订阅变更日志，把已经提交的键与版本推给消费者。消费端可以删除旧缓存，下一次读取未命中时从主库回填。仅删除无法约束此前已经在途的旧查询，需要按业务选择是否加版本保护。",
+  "proof": "示例为每个键保留目前已知的最低可接受版本。接到失效事件取较大值，并清除低于该值的缓存。回填时原子比较候选版本、已知最低版本与当前缓存版本，只有不会倒退才写入。迟到的旧失效事件不能降低下限，重复事件也不应产生副作用。",
+  "complexity": "版本号要能对同一实体单调递增。检查与写入要在同一原子步骤完成，删除值时不能把用于保护的版本也删掉。若版本键被淘汰、通知丢失或读副本延迟，仍可能出现旧值。配合重试、过期、对账和按需查主库，强一致读取应走可靠的权威路径。",
+  "boundary": "Java 用一个商品的版本号表示数据内容。两个输入分别控制是否开启回填检查、版本三的通知是否送达。示例模拟一次乱序与一次迟到回填，最后用主库版本复核。不会提供跨数据库和 Redis 的瞬时原子提交。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/use-cases/cache-aside/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static final class Cache {\n        int minimum = 1;\n        Integer value = 1;\n        synchronized void invalidate(int version) {\n            minimum = Math.max(minimum, version);\n            if (value != null && value < minimum) value = null;\n        }\n        synchronized boolean fill(int version, boolean guard) {\n            if (guard && (version < minimum || (value != null && version < value)))\n                return false;\n            value = version;\n            return true;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        boolean guard = in.nextBoolean(), delivered = in.nextBoolean();\n        var cache = new Cache();\n        int earlierRead = 2;\n        int database = 3;\n        if (delivered) cache.invalidate(database);\n        cache.invalidate(2);\n        System.out.println(cache.minimum + \" \" + cache.value);\n        boolean accepted = cache.fill(earlierRead, guard);\n        if (cache.value == null) cache.fill(database, guard);\n        System.out.println(accepted + \" \" + cache.value);\n        cache.invalidate(database);\n        if (cache.value == null) cache.fill(database, true);\n        System.out.println(cache.value);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "开启回填检查且收到新事件",
+          "text": "输入 true true，先推演新旧通知乱序，但新通知没有丢失的情况。",
+          "picture": {
+            "caption": "保护条件",
+            "cards": [
+              {
+                "value": "开启",
+                "detail": "版本检查",
+                "active": true
+              },
+              {
+                "value": "已到",
+                "detail": "新通知",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "保存正在返回的旧查询",
+          "text": "更新前启动的查询已经取得版本二，还没有写回缓存。",
+          "picture": {
+            "caption": "在途读取",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "候选版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "数据库提交新版本",
+          "text": "权威数据进入版本三，先前的在途查询并不会自动改成新结果。",
+          "picture": {
+            "caption": "权威状态",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "数据库",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "在途",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "处理先到的新失效通知",
+          "text": "版本下限升到三，原缓存版本一低于下限，因此清空值。",
+          "picture": {
+            "caption": "版本下限",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "不得低于",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "缓存",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "接到迟到的版本二通知",
+          "text": "取三和二的较大者，下限仍为三，不允许旧消息把它降回二。",
+          "picture": {
+            "caption": "乱序保护",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "迟到通知",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "有效下限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "核对删除后的状态",
+          "text": "第一行 3 null，说明数据值为空，但保护回填的版本信息还在。",
+          "picture": {
+            "caption": "存在的证据",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "数据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "尝试写回旧查询",
+          "text": "版本二低于三，回填返回 false。若没有检查，旧查询就会再次写入缓存。",
+          "picture": {
+            "caption": "回填判定",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "候选",
+                "active": false
+              },
+              {
+                "value": "拒绝",
+                "detail": "低于下限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "未命中时读取主库",
+          "text": "缓存为空，此次从主库取版本三，通过条件检查后填入。",
+          "picture": {
+            "caption": "重建缓存",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "最新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "记录对账前的结果",
+          "text": "第二行 false 3。若改为 true false，消费端只知道下限二，会允许版本二回填而输出 true 2。",
+          "picture": {
+            "caption": "当前可见",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "缓存版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "按来源重新核对",
+          "text": "把主库最新版本当作核对依据。若上一步接受了旧值，这里会再次清除它。",
+          "picture": {
+            "caption": "对账依据",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "主库版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "缺失时再回填",
+          "text": "最后一行始终为 3。末态相同不代表对账之前没有读旧值的窗口。",
+          "picture": {
+            "caption": "对账完成",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已同步",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true true\n",
+          "output": "3 null\nfalse 3\n3\n"
+        },
+        {
+          "input": "false true\n",
+          "output": "3 null\ntrue 2\n3\n"
+        },
+        {
+          "input": "true false\n",
+          "output": "2 null\ntrue 2\n3\n"
+        }
+      ]
+    }
+  ]
+}

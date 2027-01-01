@@ -1,0 +1,199 @@
+{
+  "prompt": "两个线程调用同一个方法，各自声明局部整数并接收同一个数组引用。局部变量为什么互不覆盖？通过其中一个引用写入数组，另一个线程为什么仍能读取修改后的内容？",
+  "idea": "按 JVM 规范，每个线程拥有自己的程序计数器和虚拟机栈，栈中每次方法调用对应一个帧，含局部变量和操作数栈等。若实现使用本地方法栈，它通常也按线程分配。堆和方法区是线程共享的运行时区域。",
+  "proof": "主线程本地值为 3。工作方法获得参数的副本，将自己的整数加到 8，并通过复制来的数组引用写入元素。主线程在 Future.get 后看到自己的局部值仍为 3，数组元素却已变成 8。",
+  "complexity": "私有的是每次调用中的局部槽位。同一堆对象可以经不同栈帧中的引用访问，跨线程修改仍需建立同步关系。这里先等任务完成，再读取数组，避免并发读写同一位置。",
+  "boundary": "这是规范层面的逻辑划分，具体虚拟机可能优化掉对象或调整帧的物理布局。执行本地方法时，规范没有定义当前 JVM 程序计数器的值。方法区也不能简单等同于某个特定版本的物理存储区域。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html#jvms-2.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    record Result(int local, int[] box) {}\n\n    static Result edit(int local, int[] box) {\n        local += 5;\n        box[0] = local;\n        return new Result(local, box);\n    }\n\n    public static void main(String[] args) throws Exception {\n        int local = 3;\n        int[] box = {local};\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            var job = pool.submit(() -> edit(local, box));\n            Result child = job.get();\n            System.out.println(local + \" \" + child.local());\n            System.out.println(box == child.box());\n            System.out.println(box[0]);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "主线程保存局部整数",
+          "text": "main 调用的局部变量 local 初值为 3，属于这次方法调用。",
+          "picture": {
+            "caption": "主线程栈帧",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "本地整数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "创建数组",
+          "text": "box 局部变量保存引用，数组元素的初值也是 3。",
+          "picture": {
+            "caption": "引用和对象分开看",
+            "cards": [
+              {
+                "value": "引用甲",
+                "detail": "局部变量",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "数组元素",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "交给另一个线程",
+          "text": "工作方法的参数得到整数值和数组引用的副本。两个调用拥有各自的局部变量。",
+          "picture": {
+            "caption": "两份参数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "工作参数",
+                "active": true
+              },
+              {
+                "value": "同一数组",
+                "detail": "引用目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "只改变工作方法的整数",
+          "text": "在 edit 的帧里把 3 加到 8，主线程中原来的整数仍然为 3。",
+          "picture": {
+            "caption": "局部值分离",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "主线程",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "工作线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "通过局部引用写数组",
+          "text": "两份引用都指向同一个数组对象，因此工作线程可以修改主线程创建的数组。",
+          "picture": {
+            "caption": "修改对象内容",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "数组元素",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "交出结果",
+          "text": "把工作方法当前的整数值和它使用的引用作为记录返回。",
+          "picture": {
+            "caption": "保存两种观察",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "局部结果",
+                "active": true
+              },
+              {
+                "value": "数组",
+                "detail": "同一目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "等到工作完成",
+          "text": "Future.get 使任务中的写入对后续主线程读取可见。",
+          "picture": {
+            "caption": "先完成再读取",
+            "cards": [
+              {
+                "value": "完成",
+                "detail": "工作任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "比较两个局部整数",
+          "text": "主线程的 3 没有被工作线程的局部赋值覆盖，第一行打印 3 和 8。",
+          "picture": {
+            "caption": "局部槽位互不覆盖",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "主线程",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "工作线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "比较引用",
+          "text": "两份引用使用身份相等比较，结果为 true。",
+          "picture": {
+            "caption": "指向同一对象",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "数组相同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "再读数组元素",
+          "text": "主线程沿自己的引用读到元素 8。私有局部变量并不保证它所指向的对象也私有。",
+          "picture": {
+            "caption": "共享对象已改变",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "数组元素",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "3 8\ntrue\n8\n"
+        }
+      ]
+    }
+  ]
+}

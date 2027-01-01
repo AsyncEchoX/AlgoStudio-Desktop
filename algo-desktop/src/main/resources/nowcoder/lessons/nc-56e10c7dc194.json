@@ -1,0 +1,258 @@
+{
+  "prompt": "如何在文件中定位包含指定文本的所有行，并显示原始行号？关键词 a.b 中的点要按普通字符处理，同一行出现两次也只输出一次。练习从标准输入逐行筛选，保留空行对行号的影响。",
+  "idea": "GNU grep 默认把模式作为基本正则表达式。要按字面量搜索并附带行号，可用 grep -nF -- 'a.b' app.log。-n 显示原行号，-F 选择固定字符串，-- 结束选项。若要忽略大小写可按需要使用 -i，要求整行相等可用 -x。只统计匹配行数才用 -c，一行多处命中仍只算一行。",
+  "proof": "Java 输入第一行是非空关键词，余下各行是待查文本，按原大小写进行子串匹配。先建立关键词的前缀表。逐行匹配时遇到失配，根据前缀表回退已匹配长度，避免重复扫描已经核对过的正文。首次找到完整关键词就可以输出这一行。",
+  "complexity": "输出每条命中的原行号与方括号中的原文，最后输出 matched 和命中行数。关键词长度为 M，正文字符数与行数之和为 B，最长行长 L。构造前缀表 O(M)，全部扫描与输出 O(B)，额外空间 O(M+L)。每个新行的匹配长度从零开始。",
+  "boundary": "程序只处理合成的 UTF-8 文本，不读取真实日志。方括号和末尾统计用于自测。题目不实现正则、二进制文件处理、上下文行或多文件参数。若要寻找文件名，应改用文件查找工具，避免把内容筛选与路径匹配混为一谈。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/grep.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按字面量保留原始匹配行",
+      "code": "import java.io.*;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    static int[] prefixTable(String term) {\n        int[] pi = new int[term.length()];\n        for (int i = 1, j = 0; i < term.length(); i++) {\n            while (j > 0 && term.charAt(i) != term.charAt(j)) j = pi[j - 1];\n            if (term.charAt(i) == term.charAt(j)) j++;\n            pi[i] = j;\n        }\n        return pi;\n    }\n\n    static boolean contains(String line, String term, int[] pi) {\n        for (int i = 0, j = 0; i < line.length(); i++) {\n            char ch = line.charAt(i);\n            while (j > 0 && ch != term.charAt(j)) j = pi[j - 1];\n            if (ch == term.charAt(j)) j++;\n            if (j == term.length()) return true;\n        }\n        return false;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));\n        String term = in.readLine();\n        int[] prefix = prefixTable(term);\n        long number = 0, matched = 0;\n        String line;\n        while ((line = in.readLine()) != null) {\n            number++;\n            if (!contains(line, term, prefix)) continue;\n            matched++;\n            System.out.println(number + \" [\" + line + \"]\");\n        }\n        System.out.println(\"matched \" + matched);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "确定固定文本",
+          "text": "本例关键词 a.b 含有三个字符。点号本身必须出现，不会代替任意字符。",
+          "picture": {
+            "caption": "确定固定文本",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "首字符",
+                "active": false
+              },
+              {
+                "value": "点号",
+                "detail": "普通字符",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "末字符",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "计算回退位置",
+          "text": "a.b 的任何非空前缀都没有非空的真前后缀重合，前缀表为三个零。对于 aba 这样的关键词，最后一项会是 1。",
+          "picture": {
+            "caption": "计算回退位置",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "a.",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "a.b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "从第一条正文开始编号",
+          "text": "第一行 axb 中间是 x。虽然首尾字母吻合，中间字符仍然不符。",
+          "picture": {
+            "caption": "从第一条正文开始编号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "行号",
+                "active": true
+              },
+              {
+                "value": "axb",
+                "detail": "第一行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "失配时回退",
+          "text": "读完首字母 a 后已经匹配一个字符。遇到 x，按前缀表把已匹配长度从 1 退回 0。",
+          "picture": {
+            "caption": "失配时回退",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原长度",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "回退后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第二行首次完整匹配",
+          "text": "第二行先后读到 a、点号和 b，长度到达 3，立即返回真，无需继续数本行后面的匹配。",
+          "picture": {
+            "caption": "第二行首次完整匹配",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "匹配长度",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "原行号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "重复出现也只加一次",
+          "text": "第二行写了两次 a.b。这里按行输出，因此命中行数从 0 变为 1。",
+          "picture": {
+            "caption": "重复出现也只加一次",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "出现次数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "命中行数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "空行占一个编号",
+          "text": "第三行为空，不满足非空关键词。第四行 A.b 的首字母大小写不一致，同样跳过。",
+          "picture": {
+            "caption": "空行占一个编号",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "空行",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "首字母不同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "子串不必独占整行",
+          "text": "第五行中的 a.b 前后还有其他字符，仍是固定字符串匹配。如果需要整行相等，应改用另一种条件。",
+          "picture": {
+            "caption": "子串不必独占整行",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "命中行号",
+                "active": true
+              },
+              {
+                "value": "xa.by",
+                "detail": "原文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "输出未经替换的文本",
+          "text": "程序输出原始完整行及行号。为了让首尾空格也看得见，本题额外在行外加方括号。",
+          "picture": {
+            "caption": "输出未经替换的文本",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "原行号",
+                "active": true
+              },
+              {
+                "value": "[xa.by]",
+                "detail": "原文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "核对结果",
+          "text": "五行中只有第 2 和第 5 行命中。若把点号当成正则通配符，第一行也可能被错误纳入。",
+          "picture": {
+            "caption": "核对结果",
+            "cards": [
+              {
+                "value": "2、5",
+                "detail": "命中位置",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "匹配行数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "a.b\naxb\na.b a.b\n\nA.b\nxa.by\n",
+          "output": "2 [a.b a.b]\n5 [xa.by]\nmatched 2\n"
+        },
+        {
+          "input": "aba\nababa\naaba\nab\nba\n",
+          "output": "1 [ababa]\n2 [aaba]\nmatched 2\n"
+        },
+        {
+          "input": "错\n  错误 行\n无\n错错\n",
+          "output": "1 [  错误 行]\n3 [错错]\nmatched 2\n"
+        },
+        {
+          "input": "-n\n-n\nN\nabc-n\n",
+          "output": "1 [-n]\n3 [abc-n]\nmatched 2\n"
+        },
+        {
+          "input": "xy\nx\ny\n",
+          "output": "matched 0\n"
+        },
+        {
+          "input": "test\n",
+          "output": "matched 0\n"
+        },
+        {
+          "input": "aaaaab\naaaaaaaaaaab\nbbaaaaba\n",
+          "output": "1 [aaaaaaaaaaab]\nmatched 1\n"
+        }
+      ]
+    }
+  ]
+}

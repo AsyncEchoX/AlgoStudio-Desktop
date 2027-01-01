@@ -1,0 +1,283 @@
+{
+  "prompt": "一个小图标最先绘制，稍后出现占据更大可视面积的主图。页面刚要切入后台，主图的候选记录已进入观察器队列，回调还没执行。用哪个时间上报 LCP？想在不修改线上页面的情况下重复测量，该怎么做？",
+  "idea": "LCP 关注视口内符合条件的最大内容何时绘制。浏览器找到新的最大候选时会给出记录。使用 PerformanceObserver 观察 largest-contentful-paint，启用 buffered 以接收仍被保留的早期条目，按报告顺序更新最后候选，读 startTime。FCP 来自 paint 条目中的 first-contentful-paint，衡量首次出现内容，两者可能相同也可能相差很远。",
+  "proof": "时间取自候选记录，不能用回调执行时刻、图片下载结束时间或整页加载时刻替代。输入或滚动等交互会让浏览器停止寻找新候选。页面首次隐藏时可用 takeRecords 取出已经排队但还没有交给回调的条目，按相同规则处理后再上报并停止观察。只算此前有效的前台记录，初始后台访问单独标记。",
+  "complexity": "不用改业务代码时，可固定设备、网络、缓存和页面数据，用 Lighthouse 命令行重复运行并保存报告。再用 Chrome Performance 面板录制重载，在时间线上定位 LCP 元素，检查资源发现、下载和主线程工作。实验室复现帮助定位原因，线上分布要结合真实访问样本。预渲染和往返缓存恢复需另定时间基准。",
+  "boundary": "Java 回放一次普通导航。输入首次隐藏毫秒时刻、记录数和按顺序到达的类型、元素代号、startTime。隐藏填零表示初始后台，负一表示始终可见。L 是已回调的候选，Q 是收尾时已在队列里的候选，F 是 FCP，R 是资源记录。最后一批 Q 放在已回调候选之后。输出上次回调结果和补取后的结果，缺失不记为零。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/lcp",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Candidate(String name, int time) {}\n\n    static String describe(Candidate item) {\n        return item == null ? \"MISSING\" : item.name() + \" \" + item.time();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int hidden = in.nextInt(), n = in.nextInt();\n        if (hidden == 0) {\n            System.out.println(\"BACKGROUND\");\n            return;\n        }\n        Candidate latest = null;\n        List<Candidate> pending = new ArrayList<>();\n        for (int i = 0; i < n; i++) {\n            String kind = in.next();\n            Candidate item = new Candidate(in.next(), in.nextInt());\n            if (!kind.equals(\"L\") && !kind.equals(\"Q\")) continue;\n            if (hidden > 0 && item.time() >= hidden) continue;\n            if (kind.equals(\"Q\")) pending.add(item);\n            else latest = item;\n        }\n        System.out.println(describe(latest));\n        for (Candidate item : pending) latest = item;\n        System.out.println(describe(latest));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "找到访问边界",
+          "text": "页面第一次隐藏在 1800 毫秒，共五条混合记录。",
+          "picture": {
+            "caption": "同一导航下的时间",
+            "cards": [
+              {
+                "value": "1800",
+                "detail": "首次隐藏",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "待检查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "确认起始可见",
+          "text": "隐藏时刻大于零，这次访问可以参与统计。初始后台访问将直接标为 BACKGROUND。",
+          "picture": {
+            "caption": "只看前台区间",
+            "cards": [
+              {
+                "value": "前台",
+                "detail": "开始",
+                "active": true
+              },
+              {
+                "value": "1800",
+                "detail": "截至",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "准备两种记录",
+          "text": "已收到的最新候选为空。单独留一份列表，模拟观察器收尾时还没有处理的条目。",
+          "picture": {
+            "caption": "暂无候选",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "回调结果",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "待取",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "先读首次内容绘制",
+          "text": "第一条是 F，小图标在 360 毫秒出现。它衡量首次看到内容。",
+          "picture": {
+            "caption": "页面已有可见文字",
+            "cards": [
+              {
+                "value": "360",
+                "detail": "首次内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "只保留 LCP 类型",
+          "text": "F 本身没有资格覆盖 LCP。第二条 L 才是浏览器报告的最大内容候选。",
+          "picture": {
+            "caption": "以浏览器记录类型为准",
+            "cards": [
+              {
+                "value": "F",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "L",
+                "detail": "候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "保存标题候选",
+          "text": "标题的 LCP 记录为 380 毫秒。到目前为止，这是观察器回调收到的最新结果。",
+          "picture": {
+            "caption": "首个有效候选",
+            "cards": [
+              {
+                "value": "title",
+                "detail": "元素",
+                "active": true
+              },
+              {
+                "value": "380",
+                "detail": "绘制",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "下载完成不等于绘制",
+          "text": "第三条 R 表示主图资源相关记录，时间为 1100 毫秒，仍不能替换标题。",
+          "picture": {
+            "caption": "暂未见主图绘制",
+            "cards": [
+              {
+                "value": "1100",
+                "detail": "资源",
+                "active": false
+              },
+              {
+                "value": "380",
+                "detail": "当前候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "主图已经入队",
+          "text": "第四条 Q 是主图的 LCP 记录，绘制时间为 1560 毫秒。先放进待取列表。",
+          "picture": {
+            "caption": "回调尚未处理",
+            "cards": [
+              {
+                "value": "380",
+                "detail": "已收到",
+                "active": false
+              },
+              {
+                "value": "1560",
+                "detail": "待取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "排除后台记录",
+          "text": "最后一条的时刻是 1900 毫秒，已经越过首次隐藏时刻，即便再次可见也不纳入本次首屏统计。",
+          "picture": {
+            "caption": "首次隐藏是边界",
+            "cards": [
+              {
+                "value": "1800",
+                "detail": "隐藏",
+                "active": false
+              },
+              {
+                "value": "1900",
+                "detail": "跳过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "复现漏报",
+          "text": "如果此时只读上一次回调，得到的是标题 380 毫秒，漏掉了主图。",
+          "picture": {
+            "caption": "回调留下的旧值",
+            "cards": [
+              {
+                "value": "title",
+                "detail": "元素",
+                "active": true
+              },
+              {
+                "value": "380",
+                "detail": "时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "处理已排队的候选",
+          "text": "收尾时取出待处理条目，依次更新最后有效记录。主图替换了标题。",
+          "picture": {
+            "caption": "补取一次",
+            "cards": [
+              {
+                "value": "title",
+                "detail": "旧候选",
+                "active": false
+              },
+              {
+                "value": "hero",
+                "detail": "新候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "输出候选自身的时刻",
+          "text": "结果为主图 1560 毫秒。上报发生在 1800 毫秒附近，不能把上报时间当作绘制时间。",
+          "picture": {
+            "caption": "收尾后的 LCP",
+            "cards": [
+              {
+                "value": "hero",
+                "detail": "元素",
+                "active": true
+              },
+              {
+                "value": "1560",
+                "detail": "绘制毫秒",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1800 5 F badge 360 L title 380 R hero 1100 Q hero 1560 Q next 1900\n",
+          "output": "title 380\nhero 1560\n"
+        },
+        {
+          "input": "0 1 L card 345\n",
+          "output": "BACKGROUND\n"
+        },
+        {
+          "input": "-1 2 F text 123 R banner 400\n",
+          "output": "MISSING\nMISSING\n"
+        },
+        {
+          "input": "-1 2 L a 150 L b 410\n",
+          "output": "b 410\nb 410\n"
+        },
+        {
+          "input": "501 3 Q small 230 Q big 500 Q later 501\n",
+          "output": "MISSING\nbig 500\n"
+        },
+        {
+          "input": "600 2 L text 120 Q hero 600\n",
+          "output": "text 120\ntext 120\n"
+        },
+        {
+          "input": "-1 0\n",
+          "output": "MISSING\nMISSING\n"
+        }
+      ]
+    }
+  ]
+}

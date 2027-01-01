@@ -1,0 +1,287 @@
+{
+  "prompt": "模型用一批标注样本做完监督微调，报告称准确率到了 90%。怎么确认这代表真实改善？请固定同一组测试样本，逐项比较原模型与微调模型，统计修好的错误、新增的错误，并检查关键业务是否退化。",
+  "idea": "监督微调用目标输出训练模型，使它更容易遵循任务格式和分类边界。先确认产出要满足的标准，例如意图分类是否与复核标签一致、结构化抽取的字段是否齐全。将相近样本按来源或会话分组去重，划分训练、验证和独立测试集。用验证集选择参数，冻结模型、提示词、解码设置和评分规则，再用未参与调参的测试集做成对比较。",
+  "proof": "分类任务要结合各类召回率、精确率和混淆矩阵看，防止多数类别掩盖少数错误。生成任务可加事实核对和匿名双人复评。以单个参考答案为例，ROUGE-N 召回率用双方相同 N 元片段的重合次数除以参考片段总数，每个片段取两边出现次数的较小值。文本重合无法单独证明事实正确。接入检索时还要分看检索召回与回答依据，比较模型时应固定检索结果。",
+  "complexity": "离线演示采用单标签分类。输入测试条数 N 和最低提升基点 B，N 为一至十万，B 为 1 至 10000，100 个基点等于一个百分点。随后每行给关键标记 0 或 1、标准标签、原预测、新预测，均为区分大小写的短单词。标签完全相同才算正确。两个模型分别计数，净增加正确数恒等于修复数减退化数。时间 O(N)，额外空间 O(1)。",
+  "boundary": "依次输出原准确率、新准确率、错转对数、对转错数、关键对转错数和结论，准确率以百分数保留两位。关键项有退化先判 BLOCK。否则提升不少于 B 判 GAIN，未达标判 REVIEW。比较使用原始计数。Java 只复评已给出的预测，未训练模型。真实上线还需检查样本代表性、成对差异的置信区间、关键类别已有错误、速度和成本。小样本通过规则不代表统计显著。",
+  "form": "解答要点",
+  "reference": "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "同一测试集上的修复、退化与关键样本对照",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), threshold = in.nextInt();\n        int before = 0, after = 0, fixed = 0, broken = 0, criticalLoss = 0;\n        for (int i = 0; i < n; i++) {\n            boolean critical = in.nextInt() == 1;\n            String gold = in.next();\n            boolean oldCorrect = gold.equals(in.next());\n            boolean newCorrect = gold.equals(in.next());\n            if (oldCorrect) before++;\n            if (newCorrect) after++;\n            if (!oldCorrect && newCorrect) fixed++;\n            if (oldCorrect && !newCorrect) {\n                broken++;\n                if (critical) criticalLoss++;\n            }\n        }\n        long gain = (after - before) * 10000L;\n        long required = (long) n * threshold;\n        String verdict = criticalLoss > 0 ? \"BLOCK\"\n                : gain >= required ? \"GAIN\" : \"REVIEW\";\n        System.out.printf(Locale.ROOT, \"%.2f%% %.2f%% %d %d %d %s%n\",\n                before * 100.0 / n, after * 100.0 / n, fixed, broken, criticalLoss, verdict);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先写验收条件",
+          "text": "十条独立测试样本，最低提升要求为 1000 个基点，也就是十个百分点，关键退化另查。",
+          "picture": {
+            "caption": "先写验收条件",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "样本",
+                "active": true
+              },
+              {
+                "value": "1000",
+                "detail": "门槛基点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "以复核后的标签为准",
+          "text": "第一条标准意图是 refund。比较两次预测时，必须使用相同的输入和同一份标准答案。",
+          "picture": {
+            "caption": "以复核后的标签为准",
+            "cards": [
+              {
+                "value": "refund",
+                "detail": "标准标签",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查原有能力",
+          "text": "原模型将这条样本判为 refund，原预测正确。",
+          "picture": {
+            "caption": "检查原有能力",
+            "cards": [
+              {
+                "value": "refund",
+                "detail": "原预测",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "原模型正确数即将增加",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "观察首个退化",
+          "text": "新模型把这条样本判成 status。即使字符串格式完全正确，意图仍然判错。",
+          "picture": {
+            "caption": "观察首个退化",
+            "cards": [
+              {
+                "value": "status",
+                "detail": "新预测",
+                "active": true
+              },
+              {
+                "value": "refund",
+                "detail": "期望",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "将旧对新错单独记账",
+          "text": "第一条计入退化。只统计微调后有几条正确，就会丢失错误从哪里来的信息。",
+          "picture": {
+            "caption": "将旧对新错单独记账",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "退化数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "记录关键业务受损",
+          "text": "第一条关键标记为 1，因此关键退化也增加一次。这个条件之后会影响结论。",
+          "picture": {
+            "caption": "记录关键业务受损",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "关键退化",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "统计真正修好的样本",
+          "text": "第二至第四条的原预测均有误，经过微调分别改为 status、cancel 和 refund。",
+          "picture": {
+            "caption": "统计真正修好的样本",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "错转对",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "对转错",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "保留两次都正确的记录",
+          "text": "后六条两个模型都正确。最终原模型答对 7 条，新模型答对 9 条。",
+          "picture": {
+            "caption": "保留两次都正确的记录",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "都正确",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "原正确",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "新正确",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "用两种方法核对改善",
+          "text": "9 减 7 等于 2，3 次修复减 1 次退化也等于 2。十条中多答对两条，相当于提升二十个百分点。",
+          "picture": {
+            "caption": "用两种方法核对改善",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "净增加",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "提升百分点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "对原始计数做比较",
+          "text": "净增加数乘一万得到 20000，门槛乘样本数是 10000。平均准确率的提升已经达标。",
+          "picture": {
+            "caption": "对原始计数做比较",
+            "cards": [
+              {
+                "value": "20000",
+                "detail": "提升比较值",
+                "active": true
+              },
+              {
+                "value": "10000",
+                "detail": "所需值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "先检查关键错误",
+          "text": "仍然存在一条关键样本由对变错，规则要求先阻止放行。需要单独回看此类样本和判定标准。",
+          "picture": {
+            "caption": "先检查关键错误",
+            "cards": [
+              {
+                "value": "BLOCK",
+                "detail": "暂缓",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "关键退化",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "一起报告收益和代价",
+          "text": "从 70.00% 到 90.00%，修复三条却损失一条关键样本。单独展示最终的 90% 会隐去这一代价。",
+          "picture": {
+            "caption": "一起报告收益和代价",
+            "cards": [
+              {
+                "value": "70.00%",
+                "detail": "原模型",
+                "active": false
+              },
+              {
+                "value": "90.00%",
+                "detail": "新模型",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "关键退化",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 1000\n1 refund refund status\n0 status refund status\n0 cancel status cancel\n0 refund cancel refund\n1 status status status\n0 cancel cancel cancel\n1 refund refund refund\n1 cancel cancel cancel\n0 status status status\n0 refund refund refund\n",
+          "output": "70.00% 90.00% 3 1 1 BLOCK\n"
+        },
+        {
+          "input": "4 2500\n0 a x a\n0 b b b\n0 c c c\n1 d y z\n",
+          "output": "50.00% 75.00% 1 0 0 GAIN\n"
+        },
+        {
+          "input": "3 3334\n0 a x a\n1 b b b\n1 c c c\n",
+          "output": "66.67% 100.00% 1 0 0 REVIEW\n"
+        },
+        {
+          "input": "3 3333\n0 a x a\n1 b b b\n1 c c c\n",
+          "output": "66.67% 100.00% 1 0 0 GAIN\n"
+        },
+        {
+          "input": "2 1\n0 A a A\n0 B B b\n",
+          "output": "50.00% 50.00% 1 1 0 REVIEW\n"
+        },
+        {
+          "input": "1 10000\n1 a b a\n",
+          "output": "0.00% 100.00% 1 0 0 GAIN\n"
+        },
+        {
+          "input": "1 1\n0 x x z\n",
+          "output": "100.00% 0.00% 0 1 0 REVIEW\n"
+        },
+        {
+          "input": "1 1\n0 x a b\n",
+          "output": "0.00% 0.00% 0 0 0 REVIEW\n"
+        }
+      ]
+    }
+  ]
+}

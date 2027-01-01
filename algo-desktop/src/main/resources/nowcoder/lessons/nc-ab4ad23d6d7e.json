@@ -1,0 +1,191 @@
+{
+  "prompt": "两个外部经典脚本按 A、B 的文档顺序出现。如果 B 先下载完，哪一个会先执行？输入 HTML 解析完成的时刻，以及 A、B 准备好的时刻。程序输出两种属性下各脚本最早开始的时间和顺序。",
+  "idea": "defer 允许并行下载，等待 HTML 解析完成，且按文档顺序执行。在常见情况下 DOMContentLoaded 还要等这些延后脚本。async 同样可并行下载，但脚本一旦可运行就可能执行，不保证彼此顺序，也不专门等待解析结束。",
+  "proof": "本例的 defer 先等解析结束和 A 就绪，再让 B 等 A 完成与自己就绪。async 采用按就绪时刻执行的可行时间线。若脚本依赖前项定义，通常选择保序方式。独立统计任务才更适合异步执行。",
+  "complexity": "普通外部经典脚本可能阻塞 HTML 解析。放在文档末尾会缩短它阻塞后续标记的范围，但资源发现和执行时机仍会变化。模块脚本默认延后，带 async 时会等依赖图就绪。是否影响首次内容绘制取决于实际主线程与资源依赖。",
+  "boundary": "Java 只对已发现的两个脚本排时序。忽略执行耗时、样式依赖和任务调度差异，时间为非负整数。async 同时就绪时模型按 A 在先来演示，真实浏览器没有此处的顺序承诺。内联经典脚本不能照搬 defer 的规则。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long parsed = in.nextInt();\n        long a = in.nextInt(), b = in.nextInt();\n        long first = Math.max(parsed, a);\n        long second = Math.max(first, b);\n        System.out.println(\"defer A@\" + first + \" B@\" + second);\n        boolean aFirst = a <= b;\n        String async = aFirst ? \"A@\" + a + \" B@\" + b : \"B@\" + b + \" A@\" + a;\n        System.out.println(\"async \" + async);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "设定解析时间",
+          "text": "输入 50 80 20，HTML 在时刻 50 解析完毕。",
+          "picture": {
+            "caption": "时间轴",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "解析结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "读取脚本完成时间",
+          "text": "A 到 80 才准备好，B 早在 20 就准备好。",
+          "picture": {
+            "caption": "下载顺序",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "80",
+                "detail": "A",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "延后脚本先等 A",
+          "text": "解析完成和 A 就绪取较晚者，为 80。",
+          "picture": {
+            "caption": "A 的限制",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "解析",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "B 还要保序",
+          "text": "B 等 A，虽然自身在 20 就准备好，也只能在 80 紧随 A 执行。",
+          "picture": {
+            "caption": "B 的限制",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "下载",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "前项完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "输出延后时序",
+          "text": "第一行是 defer A@80 B@80。这里执行耗时为零，时间相同仍有先后。",
+          "picture": {
+            "caption": "文档顺序",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "先",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "对照异步",
+          "text": "20 小于 80，模型选择 B 先执行。",
+          "picture": {
+            "caption": "就绪顺序",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "先到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "与解析时间比较",
+          "text": "B 在 20 可执行，此时不能假设后面的页面节点都已创建。",
+          "picture": {
+            "caption": "异步时间轴",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "解析结束",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "A",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "核对结果",
+          "text": "第二行是 async B@20 A@80。若输入 90 10 20，defer 会把两个都推迟到 90，async 则按 10、20 执行。",
+          "picture": {
+            "caption": "两种依赖",
+            "cards": [
+              {
+                "value": "defer",
+                "detail": "保序",
+                "active": true
+              },
+              {
+                "value": "async",
+                "detail": "独立",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "50 80 20\n",
+          "output": "defer A@80 B@80\nasync B@20 A@80\n"
+        },
+        {
+          "input": "90 10 20\n",
+          "output": "defer A@90 B@90\nasync A@10 B@20\n"
+        },
+        {
+          "input": "10 20 50\n",
+          "output": "defer A@20 B@50\nasync A@20 B@50\n"
+        },
+        {
+          "input": "30 15 15\n",
+          "output": "defer A@30 B@30\nasync A@15 B@15\n"
+        }
+      ]
+    }
+  ]
+}

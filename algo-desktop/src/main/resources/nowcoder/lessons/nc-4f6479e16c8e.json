@@ -1,0 +1,292 @@
+{
+  "prompt": "现有测试只覆盖部分业务路径，怎样补到 85% 并保证关键分支都测到？假设各候选用例成本相同，每个用例能稳定覆盖一组已知检查点。小规模练习要选出最少的新增用例，同时满足总体目标和指定的必测点。",
+  "idea": "先建立需求与用例的对应表，检查正常完成、失败、重试、取消、超时、补偿和权限差异。代码覆盖率不足时，按未执行行和分支追到具体输入或依赖条件，用边界值、故障模拟和组合场景补齐。工作流还要逐步检查副作用，确认失败后能够停止、回退或交由人工处理。把测试纳入回归，检查新增代码的断言质量。",
+  "proof": "一次练习只统计同一类检查点。用位集合表示已覆盖范围，每处理一个候选，都可以跳过它或合并它能覆盖的点。若两套选择已覆盖完全相同的范围，则剩余候选的作用相同，保留用例更少的方案即可。最后从满足比例和必测点的状态中选用例数最少的，数量相同优先覆盖点更多，再选编号集合的二进制值较小者。",
+  "complexity": "输入为检查点数 M、候选数 N、目标整数百分比 P，再给已有覆盖、必测点和 N 份候选覆盖。每份是按检查点从左到右排列的 M 位 0 或 1 串。M 为 1 到 18，N 为 0 到 20，P 为 0 到 100。候选 i 从 1 编号，选中它时编号集合增加 2 的 i−1 次方。时间 O((N + 1) × 2^M)，额外空间 O(2^M)。",
+  "boundary": "输出 selected 加所选编号，已满足时用 NONE，再输出覆盖点数与总数。没有可行方案时只输出 IMPOSSIBLE。Java 根据静态覆盖关系求解，未运行真实测试。大项目可按风险分区，结合成本优先选新增覆盖多的用例，再实测验证。覆盖率达到目标也不能证明断言正确，关键风险应另设验收门槛。",
+  "form": "解答要点",
+  "reference": "https://www.jacoco.org/jacoco/trunk/doc/counters.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "在覆盖率目标和必测约束下补最少的用例",
+      "code": "import java.util.*;\n\npublic class Main {\n    static boolean prefer(int candidate, int old) {\n        if (old == -1) return true;\n        int a = Integer.bitCount(candidate), b = Integer.bitCount(old);\n        return a < b || (a == b && candidate < old);\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int m = in.nextInt(), n = in.nextInt(), percent = in.nextInt();\n        int base = Integer.parseInt(in.next(), 2);\n        int must = Integer.parseInt(in.next(), 2);\n        int[] best = new int[1 << m];\n        Arrays.fill(best, -1);\n        best[base] = 0;\n        for (int i = 0; i < n; i++) {\n            int add = Integer.parseInt(in.next(), 2);\n            int[] next = best.clone();\n            for (int mask = 0; mask < best.length; mask++) {\n                if (best[mask] == -1) continue;\n                int merged = mask | add;\n                int choice = best[mask] | (1 << i);\n                if (prefer(choice, next[merged])) next[merged] = choice;\n            }\n            best = next;\n        }\n        int answer = -1, points = -1;\n        for (int mask = 0; mask < best.length; mask++) {\n            if (best[mask] == -1 || (mask & must) != must) continue;\n            int count = Integer.bitCount(mask);\n            if (100 * count < percent * m) continue;\n            int chosen = best[mask];\n            int diff = Integer.bitCount(chosen) - Integer.bitCount(answer);\n            if (answer == -1 || diff < 0 || (diff == 0 && (count > points\n                    || (count == points && chosen < answer)))) {\n                answer = chosen;\n                points = count;\n            }\n        }\n        if (answer == -1) {\n            System.out.println(\"IMPOSSIBLE\");\n            return;\n        }\n        StringJoiner out = new StringJoiner(\" \");\n        for (int i = 0; i < n; i++)\n            if ((answer & (1 << i)) != 0) out.add(Integer.toString(i + 1));\n        System.out.println(\"selected \" + (answer == 0 ? \"NONE\" : out.toString()));\n        System.out.println(\"covered \" + points + \"/\" + m);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "把百分比换成整数目标",
+          "text": "一共有 8 个检查点，目标为 85%。覆盖 6 个只有 75%，至少需要 7 个。",
+          "picture": {
+            "caption": "把百分比换成整数目标",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "总点数",
+                "active": false
+              },
+              {
+                "value": "85%",
+                "detail": "目标",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "至少覆盖",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "标出不能遗漏的点",
+          "text": "最右侧的第 8 点是必测项。即使其他七个点全部覆盖，也不能漏掉这一点。",
+          "picture": {
+            "caption": "标出不能遗漏的点",
+            "cards": [
+              {
+                "value": "00000001",
+                "detail": "必测范围",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "从已有覆盖出发",
+          "text": "前两个点已有用例覆盖，初始状态为 11000000，新增用例为零。其余状态暂时不可达。",
+          "picture": {
+            "caption": "从已有覆盖出发",
+            "cards": [
+              {
+                "value": "11000000",
+                "detail": "原有覆盖",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新增数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "读取第一条候选",
+          "text": "候选 1 可新增第 3 到 6 点。它单独带来的增量最大，却不能覆盖必测点。",
+          "picture": {
+            "caption": "读取第一条候选",
+            "cards": [
+              {
+                "value": "00111100",
+                "detail": "候选 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保留跳过的可能",
+          "text": "每次先复制上一轮的状态。即使候选 1 可以增加四点，仍然保留不选它的选择。",
+          "picture": {
+            "caption": "保留跳过的可能",
+            "cards": [
+              {
+                "value": "11000000",
+                "detail": "跳过候选 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "合并候选覆盖",
+          "text": "选中候选 1 后，用位或得到 11111100。前六点已覆盖，重复命中的点不会被二次计数。",
+          "picture": {
+            "caption": "合并候选覆盖",
+            "cards": [
+              {
+                "value": "11000000",
+                "detail": "原有",
+                "active": false
+              },
+              {
+                "value": "00111100",
+                "detail": "候选",
+                "active": false
+              },
+              {
+                "value": "11111100",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "区分检查点和用例编号",
+          "text": "在跳过候选 1 的分支上，候选 2 与 3 的编号集合为 2 加 4 等于 6，合并后的检查点则是八个全覆盖。",
+          "picture": {
+            "caption": "区分检查点和用例编号",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "候选 2 标记",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "候选 3 标记",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "选择集合",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "丢弃不必要的重复选择",
+          "text": "同样是覆盖全部八点，选 2、3 和全选都可以。保留只需两个新增用例的方案。",
+          "picture": {
+            "caption": "丢弃不必要的重复选择",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "所需用例",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "全选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "检查必测约束",
+          "text": "选 1、2 可覆盖前七点，却漏了最后一点。这个方案即使达到 85%，仍须排除。",
+          "picture": {
+            "caption": "检查必测约束",
+            "cards": [
+              {
+                "value": "11111110",
+                "detail": "缺少第 8 点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "保留刚好够用的方案",
+          "text": "选 1、3 能覆盖七点并包含第 8 点。比较 700 与 680，前者更大，方案合格。",
+          "picture": {
+            "caption": "保留刚好够用的方案",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "已覆盖",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "同样成本优先增加覆盖",
+          "text": "选 2、3 可以覆盖八点，比只覆盖七点的方案多一点，新增用例数同为二。",
+          "picture": {
+            "caption": "同样成本优先增加覆盖",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "候选 1 和 3",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "候选 2 和 3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "解出要补的用例",
+          "text": "最终的用例编号集合数值为 6，对应第 2 和第 3 个候选。实际执行后还要校验覆盖报告和业务断言。",
+          "picture": {
+            "caption": "解出要补的用例",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "先选",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "再选",
+                "active": false
+              },
+              {
+                "value": "8/8",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 3 85\n11000000\n00000001\n00111100\n00110010\n00001101\n",
+          "output": "selected 2 3\ncovered 8/8\n"
+        },
+        {
+          "input": "4 0 75\n1110\n1000\n",
+          "output": "selected NONE\ncovered 3/4\n"
+        },
+        {
+          "input": "4 2 75\n1000\n0001\n0100\n0010\n",
+          "output": "IMPOSSIBLE\n"
+        },
+        {
+          "input": "4 3 50\n0000\n0000\n1100\n0011\n1010\n",
+          "output": "selected 1\ncovered 2/4\n"
+        },
+        {
+          "input": "3 2 0\n000\n011\n001\n010\n",
+          "output": "selected 1 2\ncovered 2/3\n"
+        },
+        {
+          "input": "1 0 100\n0\n0\n",
+          "output": "IMPOSSIBLE\n"
+        },
+        {
+          "input": "6 3 50\n000000\n000000\n101010\n111000\n000111\n",
+          "output": "selected 1\ncovered 3/6\n"
+        },
+        {
+          "input": "1 2 0\n0\n0\n0\n1\n",
+          "output": "selected NONE\ncovered 0/1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "prompt": "后台作业不断生成进度，前端每次只关心最新的百分比。换成逐笔入账事件后，消费者却必须处理每一项。两类工作都能用通道吗？遇到缓冲已满时该怎么选？",
+  "idea": "Go 通道可以传递数据、串接处理阶段、分配任务或发送完成信号。若每项都重要，发送方应等待、限时失败并交还未接收任务，或使用可恢复的外部存储。若新状态可以完整替代旧状态，可在明确所有权的前提下合并过时通知。",
+  "proof": "普通发送会在没有接收机会时等待，带默认分支的选择操作可探测立即发送机会，带取消分支可以响应下游退出。只丢弃本次新值会保留旧通知，不满足只看最新的要求。也不能靠随意检查长度来保证下一次发送一定成功。",
+  "complexity": "程序把容量设为一，暂停消费者并依次提交 10、50、90。进度模式由单一持有者替换旧通知，最终保留 90。重要事件模式一旦满就暂停继续投递，把未接收部分完整交还上游，稍后从原顺序继续。",
+  "boundary": "Java 模型在没有其他读写者时串行执行替换。多个线程并发时，先取旧值再放新值是两步操作，应由一个专门的协调者管理或另用原子状态。内存通道不能保证进程崩溃后的持久交付，选择默认分支也要避免空转。",
+  "form": "解答要点",
+  "reference": "https://go.dev/ref/spec#Select_statements",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.ArrayBlockingQueue;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        boolean latest = new Scanner(System.in).nextBoolean();\n        int[] updates = {10, 50, 90};\n        var slot = new ArrayBlockingQueue<Integer>(1);\n        int replaced = 0, accepted = 0;\n        for (int value : updates) {\n            if (!slot.offer(value)) {\n                if (!latest) break;\n                slot.remove();\n                slot.add(value);\n                replaced++;\n            }\n            accepted++;\n        }\n        System.out.println(slot.remove() + \" \" + replaced);\n        int[] pending = Arrays.copyOfRange(updates, accepted, updates.length);\n        System.out.println(Arrays.toString(pending));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "指定进度通知模式",
+          "text": "输入 true，90 可以完全替代早期的 10 与 50。重要事件模式则不允许这样合并。",
+          "picture": {
+            "caption": "数据语义",
+            "cards": [
+              {
+                "value": "进度",
+                "detail": "允许替换",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "预留一个位置",
+          "text": "消费者暂未运行，最多只能在内存中等待一项。",
+          "picture": {
+            "caption": "等待区",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "接收第一次进度",
+          "text": "offer 成功，等待区保留 10，已经接收一项。",
+          "picture": {
+            "caption": "最初状态",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "待显示",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第二次投递遇到满位",
+          "text": "50 无法立即放入。若此处直接放弃新值，屏幕以后看到的会是旧进度。",
+          "picture": {
+            "caption": "新值到达",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "旧值",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "按业务规则选择",
+          "text": "当前是可替换的进度。如果是重要事件，此处直接停止并保留全部尚未接收的输入。",
+          "picture": {
+            "caption": "两种策略",
+            "cards": [
+              {
+                "value": "替换",
+                "detail": "当前路径",
+                "active": true
+              },
+              {
+                "value": "暂停",
+                "detail": "另一分支",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "移走过时进度",
+          "text": "本轮没有其他读写者，持有者可安全地取走原有的 10。",
+          "picture": {
+            "caption": "腾出位置",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "过时",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "保存 50",
+          "text": "计入第一次替换，缓冲中暂时只有 50。",
+          "picture": {
+            "caption": "更新完成",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "待显示",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第三次仍然满",
+          "text": "90 到达时，消费者尚未开始，沿用同一个状态替换规则。",
+          "picture": {
+            "caption": "再次更新",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "旧值",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "保留最新进度",
+          "text": "50 被移走，等待区保留 90，替换发生两次。",
+          "picture": {
+            "caption": "只保留最后进度",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "最新",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "替换次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "消费者开始读取",
+          "text": "第一行给出保留下来的值和被替换数量。重要事件分支此时会读到 10 和零次替换。",
+          "picture": {
+            "caption": "首个可见结果",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "收到",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "替换",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "计算交还上游的内容",
+          "text": "本轮三项都已按策略接收，没有未接收的后缀。",
+          "picture": {
+            "caption": "上游剩余",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待重试",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "比较不可替换分支",
+          "text": "本例输出空列表。输入 false 时输出 [50, 90]，下一次仍可从 50 开始投递。",
+          "picture": {
+            "caption": "未接收部分",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "进度模式",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true\n",
+          "output": "90 2\n[]\n"
+        },
+        {
+          "input": "false\n",
+          "output": "10 0\n[50, 90]\n"
+        }
+      ]
+    }
+  ]
+}

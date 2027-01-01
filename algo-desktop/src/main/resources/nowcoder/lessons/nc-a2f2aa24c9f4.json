@@ -1,0 +1,180 @@
+{
+  "prompt": "输入可用栈字节数 B、每个活动调用的基础开销 f、额外数组字节数 a，以及最大嵌套深度 n。比较两种设计，第一种每层独立放一份局部数组，第二种由外层分配一块动态缓冲区并逐层传入引用。输出两种设计第一次超限的层数，未超限写 OK。",
+  "idea": "C++ 常见实现把函数的部分自动存储期对象放在当前线程的栈帧里。一次很大的局部数组，或许多仍未返回的普通调用，都可能超过实际栈空间。无终止条件的递归、相互递归以及深度依赖输入的递归都值得检查。",
+  "proof": "在模型中，每层独立缓冲区需要 f+a 字节，最多容纳 B 整除 f+a 层。引用方式假设基础开销 f 已经包含所传引用，额外缓冲区只在堆上分配一次。因此只需比较 n 和两种可容纳的层数。",
+  "complexity": "用整除计算上界，避免 n 乘每层字节数造成溢出。每组计算 O(1) 时间和额外空间。B、a、n 在 0 到十亿之间，f 在 1 到十亿之间，n 为 0 表示不发起调用。",
+  "boundary": "C++ 标准没有规定每个对象必然位于物理栈上，也不保证尾递归一定优化。真实开销还受对齐、优化和线程配置影响。只有各层无需同时保留不同内容时才适合复用缓冲区。Java 只进行数值模拟。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/cpp/code-quality/c6262?view=msvc-170",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long budget = in.nextLong(), frame = in.nextLong();\n        long array = in.nextLong(), depth = in.nextLong();\n        long each = frame + array;\n        long fitsLocal = budget / each;\n        long fitsShared = budget / frame;\n        String a = depth > fitsLocal ? Long.toString(fitsLocal + 1) : \"OK\";\n        String b = depth > fitsShared ? Long.toString(fitsShared + 1) : \"OK\";\n        System.out.println(a + \" \" + b);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "读栈预算",
+          "text": "当前线程还剩 1024 字节，每层基础开销为 128 字节。",
+          "picture": {
+            "caption": "读栈预算",
+            "cards": [
+              {
+                "value": "预算",
+                "detail": "1024",
+                "active": true
+              },
+              {
+                "value": "基础",
+                "detail": "128",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "设定递归输入",
+          "text": "每层要使用 256 字节的临时区，调用最深到第 6 层。",
+          "picture": {
+            "caption": "设定递归输入",
+            "cards": [
+              {
+                "value": "临时区",
+                "detail": "256",
+                "active": true
+              },
+              {
+                "value": "深度",
+                "detail": "6",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "计算每层独占",
+          "text": "临时数组也留在当前帧时，每层共占 384 字节。",
+          "picture": {
+            "caption": "计算每层独占",
+            "cards": [
+              {
+                "value": "每层",
+                "detail": "384",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "找出最长安全前缀",
+          "text": "1024 能容纳两层，剩下 256 字节不足以再放一层。",
+          "picture": {
+            "caption": "找出最长安全前缀",
+            "cards": [
+              {
+                "value": "可容纳",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "剩余",
+                "detail": "256",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "去掉重复数组",
+          "text": "整条调用链共用动态缓冲区，栈上每层只计 128 字节。",
+          "picture": {
+            "caption": "去掉重复数组",
+            "cards": [
+              {
+                "value": "可容纳",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "判断第一种设计",
+          "text": "需要 6 层，独立数组版本会在第 3 层超出预算。",
+          "picture": {
+            "caption": "判断第一种设计",
+            "cards": [
+              {
+                "value": "超限层",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "判断共享版本",
+          "text": "实际深度 6 不超过 8。",
+          "picture": {
+            "caption": "判断共享版本",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "OK",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "核对比较",
+          "text": "输出 3 OK，只说明本例预算足够支撑第二种设计。",
+          "picture": {
+            "caption": "核对比较",
+            "cards": [
+              {
+                "value": "独占",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "共享",
+                "detail": "OK",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1024 128 256 6\n",
+          "output": "3 OK\n"
+        },
+        {
+          "input": "128 128 0 1\n",
+          "output": "OK OK\n"
+        },
+        {
+          "input": "0 32 4 2\n",
+          "output": "1 1\n"
+        },
+        {
+          "input": "0 1 0 0\n",
+          "output": "OK OK\n"
+        },
+        {
+          "input": "512 128 128 6\n",
+          "output": "3 5\n"
+        }
+      ]
+    }
+  ]
+}

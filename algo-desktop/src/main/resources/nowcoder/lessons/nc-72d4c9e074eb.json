@@ -1,0 +1,141 @@
+{
+  "prompt": "设基类 Channel 提供普通虚函数 label，返回 base。另一个函数 send 是纯虚函数。输入 none、label、send、both，表示派生类没有覆盖、仅覆盖名称、仅覆盖发送、两者都覆盖。每项输出能否创建实例，若能则通过基类接口调用两个方法。",
+  "idea": "普通虚函数可以提供默认行为，派生类不覆盖时仍可使用。纯虚函数用 = 0 声明，表达必须由某个具体派生层提供最终覆盖的接口要求。只要仍有纯虚的最终覆盖函数，类就是抽象类，不能直接实例化。",
+  "proof": "这里先看 send 是否有具体实现。只覆盖 label 并不会消除抽象性。实现了 send 后，通过基类指针或引用进行虚调用，最终由实际对象决定是继承原来的 label，还是使用派生类自己的版本。",
+  "complexity": "C++ 的纯虚函数也可以在类外提供定义，这本身不会消除纯虚性质。派生类可以用限定名字显式调用合适的基类定义。纯虚析构函数通常也需要定义，因为销毁派生对象仍要析构基类部分。",
+  "boundary": "Java 用抽象类表示必要接口，能构造的两种情况通过真实重写来分派。不可实例化的两种情况只输出 abstract，避免故意生成不能编译的程序。Java 抽象方法不能像 C++ 纯虚函数那样另给类外定义。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.abstract",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static abstract class Channel {\n        String label() { return \"base\"; }\n        abstract String send();\n    }\n    static class Sender extends Channel {\n        @Override String send() { return \"sent\"; }\n    }\n    static class Named extends Sender {\n        @Override String label() { return \"custom\"; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String mode = in.next();\n            boolean canSend = mode.equals(\"send\") || mode.equals(\"both\");\n            if (!canSend) {\n                System.out.println(\"abstract\");\n                continue;\n            }\n            Channel channel = mode.equals(\"both\") ? new Named() : new Sender();\n            String label = channel.label();\n            System.out.println(label + \" \" + channel.send());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "逐项判断",
+          "text": "输入列举四种派生实现。",
+          "picture": {
+            "caption": "逐项判断",
+            "cards": [
+              {
+                "value": "顺序",
+                "detail": "none label send both",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "先看必要接口",
+          "text": "none 没有实现 send，因此不可实例化。",
+          "picture": {
+            "caption": "先看必要接口",
+            "cards": [
+              {
+                "value": "缺少",
+                "detail": "send",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "仅改名称",
+          "text": "label 仍然欠缺 send，第二行还是 abstract。",
+          "picture": {
+            "caption": "仅改名称",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "abstract",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "创建发送器",
+          "text": "send 模式选择具体实现 Sender。",
+          "picture": {
+            "caption": "创建发送器",
+            "cards": [
+              {
+                "value": "实例",
+                "detail": "Sender",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "沿用默认行为",
+          "text": "Sender 没有重写 label，使用基类返回的 base。",
+          "picture": {
+            "caption": "沿用默认行为",
+            "cards": [
+              {
+                "value": "名称",
+                "detail": "base",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "调用必要方法",
+          "text": "通过父类型引用访问 send，运行 Sender 的实现。",
+          "picture": {
+            "caption": "调用必要方法",
+            "cards": [
+              {
+                "value": "输出",
+                "detail": "base sent",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "两项都覆盖",
+          "text": "最后一个实例 Named 还提供了自己的名称，因此最后一行是 custom sent。",
+          "picture": {
+            "caption": "两项都覆盖",
+            "cards": [
+              {
+                "value": "输出",
+                "detail": "custom sent",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "none label send both\n",
+          "output": "abstract\nabstract\nbase sent\ncustom sent\n"
+        },
+        {
+          "input": "send\n",
+          "output": "base sent\n"
+        },
+        {
+          "input": "label both\n",
+          "output": "abstract\ncustom sent\n"
+        },
+        {
+          "input": "both send\n",
+          "output": "custom sent\nbase sent\n"
+        }
+      ]
+    }
+  ]
+}

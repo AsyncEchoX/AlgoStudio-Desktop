@@ -1,0 +1,145 @@
+{
+  "prompt": "外层和内层各有一个初始 pending 的 Promise。输入 ok 或 fail 后接单词，尝试让外层成功或失败。follow 表示外层 resolve 一个尚未完成的内层 Promise。之后可用 innerOk 或 innerFail 加单词结算内层。每步展示外层的状态和值，尚无值时显示横杠。",
+  "idea": "Promise 只有 pending、fulfilled、rejected 三种状态。后两种统称 settled，一旦进入就不会再变化。给 resolve 传普通值通常会成功，调用 reject 会失败。但是 resolved 还可以表示已经锁定要采纳的对象，此时状态可能仍是 pending。",
+  "proof": "先判断外层是否已经使用过第一次有效的 resolve 或 reject。若第一次是 follow，就保留唯一的跟随关系。之后外层再次尝试成功或拒绝都无效，只有内层结果能决定它的最终状态。",
+  "complexity": "用 then 读取成功结果，用拒绝处理函数或 catch 处理失败。注册回调不会同步抢占当前调用栈。先后多次调用 resolve 或 reject 也不会重复触发同一条反应。",
+  "boundary": "Java 用标志记录首次决定，用三个字符串状态表达对外结果。每步观察前假设相关微任务已经处理完。innerOk 与 innerFail 只在 follow 之后输入，不讨论自引用、复杂 thenable 或异常的属性读取。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String state = \"pending\", result = \"-\";\n        boolean locked = false, follow = false;\n        while (in.hasNext()) {\n            String op = in.next();\n            String value = op.equals(\"follow\") ? \"-\" : in.next();\n            boolean inner = op.startsWith(\"inner\");\n            if (inner && follow && state.equals(\"pending\")) {\n                state = op.equals(\"innerOk\") ? \"fulfilled\" : \"rejected\";\n                result = value;\n            } else if (!inner && !locked) {\n                locked = true;\n                follow = op.equals(\"follow\");\n                if (!follow) {\n                    state = op.equals(\"ok\") ? \"fulfilled\" : \"rejected\";\n                    result = value;\n                }\n            }\n            System.out.println(state + \" \" + result);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "两个起点",
+          "text": "外层和内层都未完成。",
+          "picture": {
+            "caption": "两个起点",
+            "cards": [
+              {
+                "value": "外层",
+                "detail": "pending",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "作出第一次决定",
+          "text": "follow 占用外层的首次有效决定。",
+          "picture": {
+            "caption": "作出第一次决定",
+            "cards": [
+              {
+                "value": "锁定",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "等待内层",
+          "text": "外层还没有可用结果，显示 pending -。",
+          "picture": {
+            "caption": "等待内层",
+            "cards": [
+              {
+                "value": "跟随",
+                "detail": "内层",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "拒绝改写",
+          "text": "随后的 fail X 不能覆盖先前的决定。",
+          "picture": {
+            "caption": "拒绝改写",
+            "cards": [
+              {
+                "value": "外层",
+                "detail": "pending",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "内层有结果",
+          "text": "innerOk Y 满足已跟随且待定的条件。",
+          "picture": {
+            "caption": "内层有结果",
+            "cards": [
+              {
+                "value": "内层",
+                "detail": "Y",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "采纳成功值",
+          "text": "外层变为 fulfilled，结果为 Y。",
+          "picture": {
+            "caption": "采纳成功值",
+            "cards": [
+              {
+                "value": "外层",
+                "detail": "fulfilled Y",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "保持最终状态",
+          "text": "又输入 ok Z，最终仍然是 fulfilled Y。",
+          "picture": {
+            "caption": "保持最终状态",
+            "cards": [
+              {
+                "value": "值",
+                "detail": "Y",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "follow fail X innerOk Y ok Z\n",
+          "output": "pending -\npending -\nfulfilled Y\nfulfilled Y\n"
+        },
+        {
+          "input": "ok A fail B\n",
+          "output": "fulfilled A\nfulfilled A\n"
+        },
+        {
+          "input": "fail bad ok x\n",
+          "output": "rejected bad\nrejected bad\n"
+        },
+        {
+          "input": "follow innerFail bad innerOk retry\n",
+          "output": "pending -\nrejected bad\nrejected bad\n"
+        },
+        {
+          "input": "follow\n",
+          "output": "pending -\n"
+        }
+      ]
+    }
+  ]
+}

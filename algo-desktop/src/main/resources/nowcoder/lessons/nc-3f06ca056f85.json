@@ -1,0 +1,146 @@
+{
+  "prompt": "输入按钮原文和若干个状态 normal、hover、disabled、both。页面有两条规则，未禁用且悬停时把按钮颜色改为 blue，禁用时在按钮内容前生成标记 [off]。输出颜色、模拟显示内容和原始按钮文字。",
+  "idea": "伪类选择现有元素满足的状态或结构条件，如 :hover、:disabled、:nth-child(2)。第一条规则可以写成 button:hover:not(:disabled) { color: blue; }，即使指针仍在禁用按钮上也不应应用该颜色规则。",
+  "proof": "伪元素表示选定元素的特定部分或生成盒子，如 ::first-line 和 ::before。第二条规则是 button:disabled::before { content: '[off]'; }。先用伪类筛选按钮，再给符合条件的按钮生成前缀。",
+  "complexity": "::before 与 ::after 生成的内容不会成为普通 DOM 文本节点。重要状态不宜只靠生成内容表达，还应有合适的可访问语义。现代写法常用单冒号表示伪类、双冒号表示伪元素，部分早期伪元素仍兼容单冒号。",
+  "boundary": "Java 用两个布尔量模拟选择器匹配，字符串拼接只代表视觉顺序。默认文字颜色设为 black。假定为可生成该伪元素的普通 button，hover 与 disabled 条件按输入指定，不依赖具体浏览器的交互事件行为。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/CSS/Pseudo-elements",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String original = in.next();\n        while (in.hasNext()) {\n            String state = in.next();\n            boolean hovered = state.equals(\"hover\") || state.equals(\"both\");\n            boolean disabled = state.equals(\"disabled\") || state.equals(\"both\");\n            String color = hovered && !disabled ? \"blue\" : \"black\";\n            String before = disabled ? \"[off]\" : \"\";\n            String visual = before + original;\n            System.out.println(color + \" \" + visual + \" \" + original);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "保留原文",
+          "text": "按钮的原始内容是 Send。",
+          "picture": {
+            "caption": "保留原文",
+            "cards": [
+              {
+                "value": "原文",
+                "detail": "Send",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "第一项是普通状态",
+          "text": "没有悬停，也未被禁用，保持黑色。",
+          "picture": {
+            "caption": "第一项是普通状态",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "normal",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第二项进入悬停",
+          "text": "满足 hover 且未禁用，颜色改为 blue。",
+          "picture": {
+            "caption": "第二项进入悬停",
+            "cards": [
+              {
+                "value": "颜色",
+                "detail": "blue",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第三项禁用",
+          "text": "禁用条件成立，选中生成内容的规则。",
+          "picture": {
+            "caption": "第三项禁用",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "disabled",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "生成前缀",
+          "text": "::before 生成 [off]，没有改写原始内容。",
+          "picture": {
+            "caption": "生成前缀",
+            "cards": [
+              {
+                "value": "前缀",
+                "detail": "[off]",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "按视觉顺序组合",
+          "text": "用户看到 [off]Send，原文仍是 Send。",
+          "picture": {
+            "caption": "按视觉顺序组合",
+            "cards": [
+              {
+                "value": "视觉",
+                "detail": "[off]Send",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "两条件同时成立",
+          "text": "最后输入 both，禁用条件排除蓝色分支，前缀仍保留。",
+          "picture": {
+            "caption": "两条件同时成立",
+            "cards": [
+              {
+                "value": "颜色",
+                "detail": "black",
+                "active": true
+              },
+              {
+                "value": "原文",
+                "detail": "Send",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "Send normal hover disabled both\n",
+          "output": "black Send Send\nblue Send Send\nblack [off]Send Send\nblack [off]Send Send\n"
+        },
+        {
+          "input": "Save hover\n",
+          "output": "blue Save Save\n"
+        },
+        {
+          "input": "Done disabled normal\n",
+          "output": "black [off]Done Done\nblack Done Done\n"
+        },
+        {
+          "input": "OK both hover\n",
+          "output": "black [off]OK OK\nblue OK OK\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "prompt": "给定调用深度上限 d 和一个只含 +、- 的事件串。+ 代表进入一个方法，- 代表当前方法返回。输出第一次超限的事件位置，若始终正常则输出峰值深度。位置从 1 开始，无对应调用的返回记为 invalid。",
+  "idea": "一次方法调用通常需要保留局部变量、返回位置等执行信息，尚未返回时这些信息仍要保留。调用嵌套越深，占用的栈空间可能越大。超出线程栈可用范围，运行时可能报告栈溢出。",
+  "proof": "进入一个方法便将活动帧数加一，返回则减一。从零开始，每个合法前缀的深度等于进入次数减返回次数。记录这个值的最大值即可得到峰值。循环依次调用并返回时，先前的栈帧可以释放或复用。",
+  "complexity": "若有 m 个事件，扫描时间 O(m)，额外空间 O(1)。越界就立即停止，后续返回事件不能撤销已经发生的超限。事件串允许在仍有方法未返回时结束。",
+  "boundary": "本例只按等大栈帧建模，真实栈帧尺寸并不相等，不能用统一的调用次数预测极限。Java 方法执行所需栈超过允许大小时可能抛出 StackOverflowError。这里用计数验证，不触发真正的错误。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html#jvms-2.5.2",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int limit = in.nextInt();\n        String events = in.next();\n        int depth = 0, peak = 0;\n        for (int i = 0; i < events.length(); i++) {\n            char action = events.charAt(i);\n            if (action == '+') {\n                if (depth == limit) {\n                    System.out.println(\"overflow \" + (i + 1));\n                    return;\n                }\n                depth++;\n                peak = Math.max(peak, depth);\n            } else {\n                if (depth == 0) {\n                    System.out.println(\"invalid \" + (i + 1));\n                    return;\n                }\n                depth--;\n            }\n        }\n        System.out.println(\"peak \" + peak);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "设定容量",
+          "text": "当前模型最多容纳两个活动栈帧。",
+          "picture": {
+            "caption": "设定容量",
+            "cards": [
+              {
+                "value": "上限",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "读取首个进入事件",
+          "text": "扫描位置从 1 开始报告。",
+          "picture": {
+            "caption": "读取首个进入事件",
+            "cards": [
+              {
+                "value": "事件",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "动作",
+                "detail": "进入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "建立第一帧",
+          "text": "当前只有一个未结束的方法。",
+          "picture": {
+            "caption": "建立第一帧",
+            "cards": [
+              {
+                "value": "深度",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "先执行返回",
+          "text": "第二个事件使深度回到 0，后续可以复用空间。",
+          "picture": {
+            "caption": "先执行返回",
+            "cards": [
+              {
+                "value": "深度",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "峰值",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "再次调用",
+          "text": "第三个事件使用第一个空位。",
+          "picture": {
+            "caption": "再次调用",
+            "cards": [
+              {
+                "value": "深度",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "嵌套一层",
+          "text": "第四个事件再次进入方法，峰值达到上限。",
+          "picture": {
+            "caption": "嵌套一层",
+            "cards": [
+              {
+                "value": "深度",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "峰值",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "判断有无空位",
+          "text": "第五个事件继续进入，当前深度已经等于上限。",
+          "picture": {
+            "caption": "判断有无空位",
+            "cards": [
+              {
+                "value": "事件",
+                "detail": "5",
+                "active": true
+              },
+              {
+                "value": "可用",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "记录首次失败",
+          "text": "这里报告的是事件位置 5，累计进入方法的次数是 4。",
+          "picture": {
+            "caption": "记录首次失败",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "overflow 5",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 +-+++\n",
+          "output": "overflow 5\n"
+        },
+        {
+          "input": "1 +-+-+-+-\n",
+          "output": "peak 1\n"
+        },
+        {
+          "input": "3 +++---\n",
+          "output": "peak 3\n"
+        },
+        {
+          "input": "0 +\n",
+          "output": "overflow 1\n"
+        },
+        {
+          "input": "2 +--\n",
+          "output": "invalid 3\n"
+        }
+      ]
+    }
+  ]
+}

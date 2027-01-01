@@ -1,0 +1,199 @@
+{
+  "prompt": "多个 C++ 线程持有指向同一份配置的 shared_ptr 副本。一条线程换成新版配置，另一条仍在使用旧版。哪些动作可并发执行？配置内部的访问次数是否也能直接并发递增？",
+  "idea": "应分三层看。不同 shared_ptr 实例可以共享同一控制块，并发复制或释放各自的副本。若线程直接读写同一个 shared_ptr 变量且涉及修改，就应使用互斥锁或 C++20 的原子智能指针。所指对象的可变字段需要自己的同步协议。",
+  "proof": "Java 示例让读者先取得旧配置引用，再由主线程原子地替换公共入口。读者仍能沿本地引用使用旧版。主线程和读者都访问旧版的命中计数，计数本身另用 AtomicInteger 更新，最终旧版为 2，新版为 0。",
+  "complexity": "只读配置常用不可变快照配合原子发布。共享可变对象需要锁或合适的原子字段。C++ 的 use_count 只是某一时点的观察，不能当作并发写入许可。",
+  "boundary": "Java 用垃圾回收维持对象可达性，代码没有模拟 C++ 的控制块计数、最后一个所有者释放或析构时机。其 AtomicReference 只用于对照共享入口的替换。即使原子地换了入口，已经取得旧引用的线程也不会自动转向新对象。",
+  "form": "解答要点",
+  "reference": "https://en.cppreference.com/w/cpp/memory/shared_ptr",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.atomic.*;\n\npublic class Main {\n    static final class Config {\n        final int version;\n        final AtomicInteger hits = new AtomicInteger();\n\n        Config(int version) {\n            this.version = version;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var current = new AtomicReference<>(new Config(1));\n        var captured = new CountDownLatch(1);\n        var resume = new CountDownLatch(1);\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            var reader = pool.submit(() -> {\n                Config local = current.get();\n                captured.countDown();\n                if (!resume.await(4, TimeUnit.SECONDS)) throw new TimeoutException();\n                local.hits.incrementAndGet();\n                return local.version;\n            });\n            try {\n                if (!captured.await(3, TimeUnit.SECONDS)) throw new TimeoutException();\n                Config old = current.getAndSet(new Config(2));\n                resume.countDown();\n                old.hits.incrementAndGet();\n                System.out.println(reader.get() + \" \" + current.get().version);\n                System.out.println(old.hits.get() + \" \" + current.get().hits.get());\n            } finally {\n                resume.countDown();\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "创建共享入口",
+          "text": "current 指向配置 1。该配置还有一个独立的原子计数器。",
+          "picture": {
+            "caption": "入口和对象分层",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前版本",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "旧版命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "读者先取一份本地引用",
+          "text": "从入口读取配置后，local 和 current 暂时都指向同一个对象。",
+          "picture": {
+            "caption": "两条引用路径",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "读者本地",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "公共入口",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "确认取得旧版",
+          "text": "主线程只在收到 captured 信号后才切换入口，确保读者本地确有旧引用。",
+          "picture": {
+            "caption": "实验顺序已固定",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已取得的版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "原子替换共享入口",
+          "text": "current 改为指向配置 2，getAndSet 同时把先前的对象引用交给主线程。",
+          "picture": {
+            "caption": "旧引用与新入口",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "读者本地",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "主线程旧引用",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "公共入口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "允许读者继续",
+          "text": "两个线程都可以使用自己保存的旧版引用。它们对同一计数器的更新需要另外协调。",
+          "picture": {
+            "caption": "旧版仍可访问",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "旧版引用者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "主线程记录一次使用",
+          "text": "主线程通过 old.hits 原子加一。此处先演算主线程先更新的情形。",
+          "picture": {
+            "caption": "旧版第一次命中",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧版命中",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新版命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "读者也记录一次",
+          "text": "读者通过 local 更新的是同一个旧版计数器，无论谁先执行，原子更新都会保留两次增量。",
+          "picture": {
+            "caption": "旧版两次命中",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "旧版命中",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新版命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "核对各自看到的版本",
+          "text": "读者返回的是先前保存的版本 1，公共入口当前返回版本 2。",
+          "picture": {
+            "caption": "引用并未自动改向",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "读者",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "入口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "分开核对业务数据",
+          "text": "旧对象的命中数为 2，新对象为 0。两层原子操作各自保护不同的共享状态。",
+          "picture": {
+            "caption": "两份配置的计数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "旧版",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新版",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "1 2\n2 0\n"
+        }
+      ]
+    }
+  ]
+}

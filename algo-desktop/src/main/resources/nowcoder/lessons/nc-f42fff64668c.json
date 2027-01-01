@@ -1,0 +1,166 @@
+{
+  "prompt": "两张浮动图片在同一行，左右各一张，输入左图高度、右图高度、普通流内容高度。第一行比较普通容器、内部末尾 clearfix 和 flow-root 三种父高度。第二行输出普通容器后紧跟的块在 clear 为 none、left、right、both 时的顶部坐标。",
+  "idea": "浮动离开普通流，但仍会影响同一排版上下文中的后续内容。没有其他条件时，普通父盒子的自动高度可能只由普通流内容撑开。如果只给外面的下一段设 clear: both，它会避开前面的左右浮动，但父盒子的背景并没有因此变高。",
+  "proof": "可以在容器内部末尾生成一个真正参与排版的清除盒子，例如 .group::after { content: \"\"; display: block; clear: both; }。这个普通流盒子会被放到相关浮动之下，由此把容器撑高。",
+  "complexity": "更直接的方式是 .group { display: flow-root; }，让容器形成新的块级格式化上下文，自动高度包含内部浮动。clear: left 只避开前面的左浮动，right 同理。切换 Flex 或 Grid 也可以从布局设计上避免依赖浮动。",
+  "boundary": "Java 使用共同顶部为 0 的简化模型，图片可并排，普通流内容高已给定且不随文字绕排变化。第二行只对未建立新 BFC 的普通容器计算，后续块与浮动处于同一排版上下文。忽略外边距、边框与内边距。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/CSS/clear",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int left = in.nextInt(), right = in.nextInt(), flow = in.nextInt();\n        int plain = flow;\n        int bottom = Math.max(left, right);\n        int clearBox = Math.max(plain, bottom);\n        int root = Math.max(flow, bottom);\n        System.out.println(plain + \" \" + clearBox + \" \" + root);\n        int clearLeft = Math.max(plain, left);\n        int clearRight = Math.max(plain, right);\n        int clearBoth = Math.max(clearLeft, clearRight);\n        System.out.println(plain + \" \" + clearLeft + \" \" + clearRight + \" \" + clearBoth);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "列出三块内容",
+          "text": "左图高 80，右图高 120，正文高 30。",
+          "picture": {
+            "caption": "列出三块内容",
+            "cards": [
+              {
+                "value": "左",
+                "detail": "80",
+                "active": true
+              },
+              {
+                "value": "右",
+                "detail": "120",
+                "active": false
+              },
+              {
+                "value": "正文",
+                "detail": "30",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "普通父盒子",
+          "text": "自动高度只计正文，底部停在 30。",
+          "picture": {
+            "caption": "普通父盒子",
+            "cards": [
+              {
+                "value": "高度",
+                "detail": "30",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "找较低的图底",
+          "text": "右侧图片一直延伸到 120。",
+          "picture": {
+            "caption": "找较低的图底",
+            "cards": [
+              {
+                "value": "最低点",
+                "detail": "120",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "末尾补清除盒子",
+          "text": "父内部末尾的清除盒子被放到 120，撑高父盒子。",
+          "picture": {
+            "caption": "末尾补清除盒子",
+            "cards": [
+              {
+                "value": "高度",
+                "detail": "120",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "对照 flow-root",
+          "text": "直接计入内部浮动，同样得到 120。",
+          "picture": {
+            "caption": "对照 flow-root",
+            "cards": [
+              {
+                "value": "高度",
+                "detail": "120",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "只清左浮动",
+          "text": "回到普通父盒子场景，后面一段至少从 80 开始。",
+          "picture": {
+            "caption": "只清左浮动",
+            "cards": [
+              {
+                "value": "left",
+                "detail": "80",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "只清右浮动",
+          "text": "右图更高，后续块从 120 开始。",
+          "picture": {
+            "caption": "只清右浮动",
+            "cards": [
+              {
+                "value": "right",
+                "detail": "120",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "两边都避开",
+          "text": "最后一项仍是 120，注意这个动作没有改变普通父盒子高度 30。",
+          "picture": {
+            "caption": "两边都避开",
+            "cards": [
+              {
+                "value": "both",
+                "detail": "120",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "80 120 30\n",
+          "output": "30 120 120\n30 80 120 120\n"
+        },
+        {
+          "input": "100 40 0\n",
+          "output": "0 100 100\n0 100 40 100\n"
+        },
+        {
+          "input": "20 10 90\n",
+          "output": "90 90 90\n90 90 90 90\n"
+        },
+        {
+          "input": "10 60 40\n",
+          "output": "40 60 60\n40 40 60 60\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+{
+  "prompt": "某个线程会一直活着，业务丢掉了唯一的 ThreadLocal 变量。若映射表强引用这个键，为什么键很难消失？换成弱键以后，值还会留下吗？",
+  "idea": "在 OpenJDK 21 中，线程持有 ThreadLocalMap，表中的 Entry 继承 WeakReference，弱引用指向 ThreadLocal 对象，另有普通字段持有值。如果 Entry 自己强引用键，即使业务早已不用它，活线程仍会沿映射表把键和相应值都保留下来。",
+  "proof": "弱引用允许垃圾收集器在键不再有强或软可达路径时清除该引用。值采用强引用，使仍持有键的调用者能在同一线程内持续读到 set 的结果。若仅弱引用值，业务没有另外保存它时，值可能在下一次 get 前消失。",
+  "complexity": "键被清除后，Entry 仍可能强持有值。实现会在某些查找、写入和扩容路径清理失效条目，时机不确定。值若反过来引用键，线程经值就能强持有键，弱键也不会按预期变空。静态字段等外部强引用同样会改变结论。请求结束时应在持有键的线程用 finally 调用 remove。",
+  "boundary": "Java 自建一个槽位，手动清除弱引用来模拟相应状态，不调用垃圾收集器或读取 JDK 内部字段。输入 weak、strong、back 或 remove。第一行输出键和值能否从槽位取到，第二行是一次主动清理失效项后的结果。保活语句仅用于排除真实回收时机的干扰。",
+  "form": "解答要点",
+  "reference": "https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/lang/ThreadLocal.java",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.lang.ref.*;\nimport java.util.*;\n\npublic class Main {\n    record Payload(Object back) {}\n    static final class Slot {\n        final WeakReference<Object> ref;\n        Object anchor;\n        Payload value;\n        Slot(Object key) { ref = new WeakReference<>(key); }\n        void unlink() {\n            ref.clear();\n            anchor = null;\n            value = null;\n        }\n        String describe() {\n            return (ref.get() != null) + \" \" + (value != null);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        String mode = new Scanner(System.in).next();\n        if (!Set.of(\"weak\", \"strong\", \"back\", \"remove\").contains(mode))\n            throw new IllegalArgumentException();\n        ThreadLocal<Object> key = new ThreadLocal<>();\n        Slot slot = new Slot(key);\n        if (mode.equals(\"strong\")) slot.anchor = key;\n        slot.value = new Payload(mode.equals(\"back\") ? key : null);\n        boolean retained = slot.anchor != null || slot.value.back() != null;\n        if (mode.equals(\"remove\")) slot.unlink();\n        else if (!retained) slot.ref.clear();\n        System.out.println(slot.describe());\n        if (slot.ref.get() == null) slot.unlink();\n        System.out.println(slot.describe());\n        Reference.reachabilityFence(key);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "采用普通弱键设计",
+          "text": "输入 weak，假设除表内弱引用外，业务已经不再保留键。",
+          "picture": {
+            "caption": "假设的引用关系",
+            "cards": [
+              {
+                "value": "weak",
+                "detail": "普通弱键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "区分键与业务值",
+          "text": "key 是 ThreadLocal 对象本身，随后另建的 Payload 才是业务数据。",
+          "picture": {
+            "caption": "查找入口",
+            "cards": [
+              {
+                "value": "key",
+                "detail": "线程局部变量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "建立一个弱引用槽位",
+          "text": "Slot 的 ref 包装 key。保留 Slot 不会通过 ref 建立一条新的强引用路径。",
+          "picture": {
+            "caption": "槽位的键",
+            "cards": [
+              {
+                "value": "弱引用",
+                "detail": "指向 key",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "排除强键反例",
+          "text": "weak 模式不在 anchor 字段保存键。改用 strong 时，这个普通字段会让键继续可达。",
+          "picture": {
+            "caption": "有无额外强键",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "anchor",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "单独保存业务值",
+          "text": "业务对象由槽位的 value 字段强持有，普通模式下业务对象不反向持有 key。",
+          "picture": {
+            "caption": "值的可达性",
+            "cards": [
+              {
+                "value": "强引用",
+                "detail": "业务对象",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "反向引用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "检查表内其他保活路径",
+          "text": "没有强键，也没有值到键的引用，所以模型允许清除弱引用。",
+          "picture": {
+            "caption": "表内强路径",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "未发现",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "确定性模拟弱引用清除",
+          "text": "手动调用 clear 让弱引用读出 null，不改变另外的 value 字段。",
+          "picture": {
+            "caption": "只清掉键",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "弱引用",
+                "active": true
+              },
+              {
+                "value": "存在",
+                "detail": "值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "观察失效条目的残留",
+          "text": "第一行输出 false true。无法通过弱引用找到键，但槽位依然保存着业务值。",
+          "picture": {
+            "caption": "清理之前",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "键",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "模拟主动检查失效槽位",
+          "text": "发现弱引用为空后清掉字段。真实实现还可能搬移后续条目，以维持探测路径。",
+          "picture": {
+            "caption": "失效项移除",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "值字段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "核对哪些路径会保留键",
+          "text": "第二行输出 false false。strong 与 back 两种模式两行都为 true true，remove 则从第一行起都为 false false。",
+          "picture": {
+            "caption": "清理之后",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "键",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "值",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "weak\n",
+          "output": "false true\nfalse false\n"
+        },
+        {
+          "input": "strong\n",
+          "output": "true true\ntrue true\n"
+        },
+        {
+          "input": "back\n",
+          "output": "true true\ntrue true\n"
+        },
+        {
+          "input": "remove\n",
+          "output": "false false\nfalse false\n"
+        }
+      ]
+    }
+  ]
+}

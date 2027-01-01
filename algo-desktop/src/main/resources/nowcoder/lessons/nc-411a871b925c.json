@@ -1,0 +1,256 @@
+{
+  "prompt": "普通引用、软引用、弱引用和虚引用，在能否取回对象以及接收通知方面有什么差别？输入 keep、clear、weak 或 phantom，分别表示不操作、清除弱引用、手动将弱引用入队、手动将虚引用入队。",
+  "idea": "只要仍有强可达路径，对象就不会因为仅剩弱引用而被回收。若对象只剩软可达路径，垃圾收集器可以根据内存需求清除软引用。若已没有强或软可达路径，收集器确定对象弱可达时会清除相应弱引用。具体何时发生没有固定倒计时。",
+  "proof": "SoftReference 和 WeakReference 在被清除之前可用 get 取回对象。PhantomReference 的 get 始终为 null，通常配合 ReferenceQueue 接收清理通知。入队的是引用对象本身，可以据此查找清理信息，无法借虚引用重新取回目标。",
+  "complexity": "Java 21 中，主动 clear 清除引用但本身不触发入队。对已注册队列且尚未入队的新引用调用 enqueue，会清除并尝试入队。这里让目标一直保持强可达，故意使用手动操作，以便重复得到相同结果。程序不主动触发 GC。",
+  "boundary": "本例展示的是引用 API 的可观察行为。不能把手动入队当作目标已被回收的证据，也不能把软引用当成带稳定过期时间的缓存策略。关键资源应尽量显式关闭。引用队列只能辅助处理清理工作。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ref/package-summary.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.lang.ref.*;\n\npublic class Main {\n    static void show(Object owner, SoftReference<Object> s, WeakReference<Object> w,\n            PhantomReference<Object> p) {\n        System.out.println((s.get() == owner) + \" \" + (w.get() == owner) + \" \"\n                + (p.get() == null) + \" \" + p.refersTo(owner));\n    }\n\n    public static void main(String[] args) {\n        String mode = new Scanner(System.in).next();\n        Object owner = new Object();\n        ReferenceQueue<Object> queue = new ReferenceQueue<>();\n        var soft = new SoftReference<>(owner, queue);\n        var weak = new WeakReference<>(owner, queue);\n        var phantom = new PhantomReference<>(owner, queue);\n        show(owner, soft, weak, phantom);\n        switch (mode) {\n            case \"keep\" -> { }\n            case \"clear\" -> weak.clear();\n            case \"weak\" -> weak.enqueue();\n            case \"phantom\" -> phantom.enqueue();\n            default -> throw new IllegalArgumentException();\n        }\n        show(owner, soft, weak, phantom);\n        Reference<?> event = queue.poll();\n        System.out.println(event == weak ? \"weak\" : event == phantom ? \"phantom\" : \"empty\");\n        Reference.reachabilityFence(owner);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "保留普通强引用",
+          "text": "第一组输入 weak。owner 从头到尾保持可达，观察过程不依赖虚拟机什么时候收集垃圾。",
+          "picture": {
+            "caption": "一份目标对象",
+            "cards": [
+              {
+                "value": "owner",
+                "detail": "强引用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "让软引用和弱引用指向它",
+          "text": "这两个引用都登记到同一队列。它们刚创建且未清除，此时 get 均可取回 owner。",
+          "picture": {
+            "caption": "与强引用比较",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "soft.get",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "weak.get",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "再建虚引用",
+          "text": "虚引用同样指向该目标并登记队列，get 却始终返回 null。可用 refersTo 检查它当前是否关联指定对象。",
+          "picture": {
+            "caption": "两种不同的问题",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "get 为空",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "关联 owner",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "读懂第一行的四项",
+          "text": "第一行 true true true true，依次为软引用可取、弱引用可取、虚引用 get 为空、虚引用仍关联目标。",
+          "picture": {
+            "caption": "第三项测的是空值",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "软可取",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "弱可取",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "虚为空",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "虚仍关联",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "手动让弱引用入队",
+          "text": "对 weak 调用 enqueue。这里由程序主动清除该引用并把引用对象送进其登记队列，owner 本身仍可访问。",
+          "picture": {
+            "caption": "清掉一条路径",
+            "cards": [
+              {
+                "value": "weak",
+                "detail": "手动入队",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "第二次比较",
+          "text": "打印 true false true true。弱引用的 get 现在为 null，同一个目标的软引用依然可取。",
+          "picture": {
+            "caption": "只有第二项改变",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "软可取",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "弱可取",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "虚为空",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "虚仍关联",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "从队列取一次",
+          "text": "poll 取出的是先前创建的 WeakReference 实例。取到它并不表示 owner 已经被回收。",
+          "picture": {
+            "caption": "区分引用和目标",
+            "cards": [
+              {
+                "value": "weak",
+                "detail": "引用对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "对照入队身份",
+          "text": "与 weak 比较身份相等，末行输出 weak。keep 模式下没有主动入队，末行则是 empty。",
+          "picture": {
+            "caption": "两组对照",
+            "cards": [
+              {
+                "value": "weak",
+                "detail": "手动入队",
+                "active": true
+              },
+              {
+                "value": "empty",
+                "detail": "保持不动",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "说明如何排除回收时机的干扰",
+          "text": "末尾的 reachabilityFence 保证 owner 至少保持强可达到此处。实验不用等待，也没有假定某次垃圾收集必然执行。",
+          "picture": {
+            "caption": "目标保持可达",
+            "cards": [
+              {
+                "value": "owner",
+                "detail": "强可达",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "单独执行 clear",
+          "text": "改用 clear 输入。弱引用同样不能取回对象，但这次队列为空，说明清除和入队是可以区分的操作。",
+          "picture": {
+            "caption": "第二组对照",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "弱可取",
+                "active": false
+              },
+              {
+                "value": "empty",
+                "detail": "队列",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "手动让虚引用入队",
+          "text": "输入 phantom 后第三项仍为 true，第四项从 true 变成 false。虚引用的 get 从来都返回 null，refersTo 才显示关联被清除，末行是 phantom。",
+          "picture": {
+            "caption": "检查关联变化",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "虚为空",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "虚仍关联",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "weak\n",
+          "output": "true true true true\ntrue false true true\nweak\n"
+        },
+        {
+          "input": "keep\n",
+          "output": "true true true true\ntrue true true true\nempty\n"
+        },
+        {
+          "input": "clear\n",
+          "output": "true true true true\ntrue false true true\nempty\n"
+        },
+        {
+          "input": "phantom\n",
+          "output": "true true true true\ntrue true true false\nphantom\n"
+        }
+      ]
+    }
+  ]
+}

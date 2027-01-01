@@ -1,0 +1,247 @@
+{
+  "prompt": "同一条模型回复可能分多次到达，一个网络块也可能包含很多字。怎样让显示速度稳定，并避免把表情或组合字符拆开？示例从协议解码后的文本增量开始，每行一个事件。D 后接空格和新增文本，T 表示一次显示时机，E 表示正常结束，C 表示取消。T 时最多显示一个已确定的字素簇并输出当前整行，没变化就不输出。E 后按同一规则播完，C 丢弃未绘制内容。最后输出 END 或 CANCEL，输入未显式结束时按 E 处理。",
+  "idea": "网络与绘制分别运行。服务端持续发送增量，SSE 使用 text/event-stream 和空行分隔事件。浏览器可用 EventSource 接受 GET 事件流，需要 POST 请求体时可用 fetch 读取响应流，要求服务端按约定格式发送。先用流式 UTF-8 解码器保留不完整字节，再解析完整事件、提取文本。显示层按帧预算消费队列，积压时可增大发送批量。Java 用 T 模拟绘制时机，正则 \\X 匹配字素簇，并保留最后一簇等待后续增量。",
+  "proof": "一次追加可能让上一段末尾的字符与新来的组合标记或连接符组成同一簇，因此最后一簇暂时不入队。只有确认后继边界或收到正常结束才允许绘制。队列按原顺序消费，正常结束时最后一簇也会被取出。取消时停止读取并清空队列，就不会把旧回复混进新对话。",
+  "complexity": "对于 n 个 UTF-16 单元，分段处理量包括原文和每次重新检查的末尾簇，一般接近线性。极长的单个字素簇反复分片会退化。示例保存完整已显示文本和待播队列，空间 O(n)。为教学输出每一帧的全部前缀，输出量最坏为 O(n²)，界面可以只追加变化的部分。",
+  "boundary": "对照程序用于短文本。保留末尾一簇会带来一个簇的延迟。生产环境要给待播队列和单次响应设上限，超限时按协议暂停或取消。区分增量与累计快照，断线重连要按事件标识去重。把内容作为纯文本显示，用户关闭动效时直接批量追加。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.regex.*;\nimport java.io.*;\n\npublic class Main {\n    static class Typing {\n        static final Pattern CLUSTER = Pattern.compile(\"\\\\X\");\n        final Queue<String> ready = new ArrayDeque<>();\n        final StringBuilder visible = new StringBuilder();\n        String tail = \"\";\n\n        void append(String delta) {\n            var m = CLUSTER.matcher(tail + delta);\n            String last = \"\";\n            while (m.find()) {\n                if (!last.isEmpty()) ready.add(last);\n                last = m.group();\n            }\n            tail = last;\n        }\n        void tick() {\n            if (!ready.isEmpty()) {\n                visible.append(ready.remove());\n                System.out.println(visible);\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var input = new BufferedReader(new InputStreamReader(System.in));\n        var session = new Typing();\n        String event;\n        while ((event = input.readLine()) != null) {\n            if (event.equals(\"C\")) {\n                session.ready.clear();\n                session.tail = \"\";\n                System.out.println(\"CANCEL\");\n                return;\n            }\n            if (event.equals(\"E\")) break;\n            if (event.equals(\"T\")) session.tick();\n            else if (event.startsWith(\"D \")) session.append(event.substring(2));\n            else throw new IllegalArgumentException();\n        }\n        if (!session.tail.isEmpty()) session.ready.add(session.tail);\n        while (!session.ready.isEmpty()) session.tick();\n        System.out.println(\"END\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 42,
+          "title": "收到第一段",
+          "text": "示例依次收到「你e」、一次显示时机、组合重音加「好」、一次显示时机和正常结束。",
+          "picture": {
+            "caption": "收到第一段",
+            "cards": [
+              {
+                "value": "你e",
+                "detail": "第一段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "保留最后一簇",
+          "text": "暂时收起 e。只有「你」确认边界，可以放入队列。",
+          "picture": {
+            "caption": "保留最后一簇",
+            "cards": [
+              {
+                "value": "你",
+                "detail": "已就绪",
+                "active": true
+              },
+              {
+                "value": "e",
+                "detail": "留到下一段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "到达一次显示时机",
+          "text": "接收了两个字符，这一帧只显示一个。",
+          "picture": {
+            "caption": "到达一次显示时机",
+            "cards": [
+              {
+                "value": "T",
+                "detail": "一次绘制",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "取出队首",
+          "text": "首次输出「你」。",
+          "picture": {
+            "caption": "取出队首",
+            "cards": [
+              {
+                "value": "你",
+                "detail": "已显示",
+                "active": true
+              },
+              {
+                "value": "e",
+                "detail": "仍保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "下一段从组合标记开始",
+          "text": "重音符 U+0301 跟在 e 之后，两者应一起出现。",
+          "picture": {
+            "caption": "下一段从组合标记开始",
+            "cards": [
+              {
+                "value": "e",
+                "detail": "保留字符",
+                "active": false
+              },
+              {
+                "value": "U+0301",
+                "detail": "组合标记",
+                "active": true
+              },
+              {
+                "value": "好",
+                "detail": "后继字符",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再确认边界",
+          "text": "e 和重音符粘合在一起进入队列，保留「好」。",
+          "picture": {
+            "caption": "再确认边界",
+            "cards": [
+              {
+                "value": "é",
+                "detail": "已就绪",
+                "active": true
+              },
+              {
+                "value": "好",
+                "detail": "仍保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "一次画出整个字素",
+          "text": "没有先出现一个缺少重音的 e。",
+          "picture": {
+            "caption": "一次画出整个字素",
+            "cards": [
+              {
+                "value": "你",
+                "detail": "原文",
+                "active": false
+              },
+              {
+                "value": "é",
+                "detail": "本帧新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "正常结束",
+          "text": "确认不会再来组合标记，将最后的「好」放入队列。",
+          "picture": {
+            "caption": "正常结束",
+            "cards": [
+              {
+                "value": "好",
+                "detail": "已就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "按序播完",
+          "text": "最后一次 tick 把「好」也显示出来。",
+          "picture": {
+            "caption": "按序播完",
+            "cards": [
+              {
+                "value": "你",
+                "detail": "第 1 簇",
+                "active": false
+              },
+              {
+                "value": "é",
+                "detail": "第 2 簇",
+                "active": false
+              },
+              {
+                "value": "好",
+                "detail": "第 3 簇",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "结束本次会话",
+          "text": "整条回复恰好显示了三个字素簇。",
+          "picture": {
+            "caption": "结束本次会话",
+            "cards": [
+              {
+                "value": "END",
+                "detail": "已完成",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "排队数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "D 你e\nT\nD ́好\nT\nE\n",
+          "output": "你\n你é\n你é好\nEND\n"
+        },
+        {
+          "input": "E\n",
+          "output": "END\n"
+        },
+        {
+          "input": "D abc\nT\nC\na\n",
+          "output": "a\nCANCEL\n"
+        },
+        {
+          "input": "T\nD 单\nT\nE\n",
+          "output": "单\nEND\n"
+        },
+        {
+          "input": "D 👩\nD ‍\nD 💻中\nT\nE\n",
+          "output": "👩‍💻\n👩‍💻中\nEND\n"
+        },
+        {
+          "input": "D 12\nD 3\n",
+          "output": "1\n12\n123\nEND\n"
+        },
+        {
+          "input": "D 🇨\nT\nD 🇳\nE\n",
+          "output": "🇨🇳\nEND\n"
+        },
+        {
+          "input": "D x\nD y\nD z\nT\nT\nT\nC\n",
+          "output": "x\nxy\nCANCEL\n"
+        }
+      ]
+    }
+  ]
+}

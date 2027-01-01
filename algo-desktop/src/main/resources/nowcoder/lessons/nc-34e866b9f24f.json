@@ -1,0 +1,245 @@
+{
+  "prompt": "消费者读取一条活动事件，写入结果主题并调用外部发券服务。崩溃恢复后代码可能跑两次。怎样证明可见输出和发券效果各只有一份？Kafka 的事务能保证到哪里？",
+  "idea": "先规定验证范围。同一 Kafka 集群内从输入主题读取、转换并写入输出主题时，关闭独立自动提交，使用配置了 transactional.id 的事务生产者。把输出记录和消费组下一次应读的位点通过 sendOffsetsToTransaction 放进同一事务，提交后再作为一次成功处理。",
+  "proof": "下游以 read_committed 读取，跳过已中止事务的输出。失败时按事务状态处理，中止后还要按已提交位点恢复消费位置或重新创建消费者，避免只看当前内存位置。应用逻辑可以重跑，检查的是可见输出和消费进度是否共同生效。",
+  "complexity": "外部发券数据库不在 Kafka 事务里。发券服务要按活动、用户和发放意图建立稳定唯一键，将查重与写券原子提交，重试时返回原结果。RocketMQ 延时消息再次到达时也要在这一层把关。生产端幂等无法代替下游对同一业务意图的判断。",
+  "boundary": "Java 从位点 7 开始。输入 tx 表示第一次事务中止，split 表示输出已单独发布后退出，ok 表示无故障。第二个参数表示发券服务是否按原业务号去重。假设首次故障前外部调用已成功且重启后第二次必能提交，统计的是已提交可见的主题结果。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/42/design/design/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Commit(int offset, int results) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String mode = in.next();\n        boolean guarded = in.nextBoolean();\n        if (!Set.of(\"tx\", \"split\", \"ok\").contains(mode)) throw new IllegalArgumentException();\n        Commit committed = new Commit(7, 0);\n        Set<String> issued = new HashSet<>();\n        int attempts = 0;\n        while (committed.offset() == 7 && attempts < 2) {\n            attempts++;\n            String grant = guarded ? \"gift7\" : \"request-\" + attempts;\n            issued.add(grant);\n            int proposed = committed.results() + 1;\n            boolean interrupted = attempts == 1 && !mode.equals(\"ok\");\n            if (interrupted) {\n                if (mode.equals(\"split\")) committed = new Commit(7, proposed);\n                System.out.println(committed.offset() + \" \" + committed.results());\n                continue;\n            }\n            committed = new Commit(8, proposed);\n        }\n        System.out.println(attempts + \" \" + committed.offset() + \" \"\n            + committed.results() + \" \" + issued.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "启用事务和外部幂等",
+          "text": "输入 tx true。Kafka 第一次事务会中止，外部服务按业务号记账。",
+          "picture": {
+            "caption": "两个保护范围",
+            "cards": [
+              {
+                "value": "tx",
+                "detail": "主题和位点",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "发券去重",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "从已提交位点 7 开始",
+          "text": "尚无可见的结果记录，下一次要读取编号为 7 的输入记录。",
+          "picture": {
+            "caption": "提交快照",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "下一位点",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可见记录",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "开始第一次业务处理",
+          "text": "读取位点 7 的事件。这一轮会在提交结果阶段之前发生故障。",
+          "picture": {
+            "caption": "尝试次数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首次执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "生成稳定的发券意图标识",
+          "text": "本次意图始终是 gift7，进程重启也不改变这个值。",
+          "picture": {
+            "caption": "外部幂等键",
+            "cards": [
+              {
+                "value": "gift7",
+                "detail": "业务身份",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "指定的外部动作先成功",
+          "text": "发券服务已经产生一张券，后续 Kafka 事务中止无法自动回滚它。",
+          "picture": {
+            "caption": "外部业务",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已发券",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "暂存待提交的结果",
+          "text": "预计输出一条消息，但此刻只是候选结果，尚未计入 read_committed 的观察值。",
+          "picture": {
+            "caption": "事务内外",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "在两项一起提交前退出",
+          "text": "模拟事务中止，第一行输出 7 0。若为 split，已经发布的独立结果会让第一行变为 7 1。",
+          "picture": {
+            "caption": "恢复依据",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "下一位点",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已提交结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "按持久进度重读",
+          "text": "已提交位点仍是 7，所以恢复后需要再跑一次处理逻辑。",
+          "picture": {
+            "caption": "第二次执行",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "尝试次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "再次请求发券",
+          "text": "相同的 gift7 已经存在。去重后仍然只有一张券，关闭保护则产生第二张。",
+          "picture": {
+            "caption": "外部幂等效果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "仍只有一张",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "一次更新可见输出和下一位点",
+          "text": "第二轮正常结束，同时提交一个结果并将下一次消费起点推进到 8。",
+          "picture": {
+            "caption": "共同提交",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "下一位点",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可见记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "分别数清楚三个次数",
+          "text": "末行输出 2 8 1 1。tx false 的末行是 2 8 1 2，说明一个可见输出仍可能伴随两次外部发券。",
+          "picture": {
+            "caption": "最终效果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "执行次数",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "下一位点",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "可见记录",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "券",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "tx true\n",
+          "output": "7 0\n2 8 1 1\n"
+        },
+        {
+          "input": "tx false\n",
+          "output": "7 0\n2 8 1 2\n"
+        },
+        {
+          "input": "split true\n",
+          "output": "7 1\n2 8 2 1\n"
+        },
+        {
+          "input": "split false\n",
+          "output": "7 1\n2 8 2 2\n"
+        },
+        {
+          "input": "ok false\n",
+          "output": "1 8 1 1\n"
+        }
+      ]
+    }
+  ]
+}

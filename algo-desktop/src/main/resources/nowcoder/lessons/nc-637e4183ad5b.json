@@ -1,0 +1,221 @@
+{
+  "prompt": "页面往下滚，普通标题、相对移动的标签、绝对定位按钮、固定栏和粘性标题各在什么位置？依次输入父容器在文档中的顶部和高度、元素相对父容器的正常顶部、自身高度、top 偏移，再输入若干滚动量。输出五种写法相对视口的顶部坐标。",
+  "idea": "static 随普通流定位，忽略 top。relative 保留原来的流内空间，并相对原位偏移。absolute 脱离普通流，在本例以建立定位包含块的父容器为基准。fixed 也脱离普通流，本例以视口为基准。",
+  "proof": "sticky 在普通流中保留空间。正常顶部尚未碰到给定 top 时跟随页面，之后尽量保持在该阈值。还要受包含块底部限制，因此最终也会随父容器离开视口。",
+  "complexity": "求粘性位置时，先取正常位置和顶边阈值中较大的一个，再限制为不超过父容器底部减去元素高度。观察跨过两个临界点的滚动量，比背诵定位定义更容易看出区别。",
+  "boundary": "Java 一次只比较同一元素的五种替代布局。假设仅有视口滚动、无边框和边距、元素正常位置完全在父范围内且高度适合视口。祖先的变换等属性可能改写包含块，祖先滚动机制也可能改变 sticky 的参照。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/position",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long parent = in.nextInt(), height = in.nextInt();\n        long normal = in.nextInt(), size = in.nextInt(), top = in.nextInt();\n        while (in.hasNextInt()) {\n            long scroll = in.nextInt();\n            long base = parent - scroll;\n            long flow = base + normal;\n            long relative = flow + top;\n            long absolute = base + top;\n            long fixed = top;\n            long limit = base + height - size;\n            long sticky = Math.min(Math.max(flow, top), limit);\n            System.out.println(flow + \" \" + relative + \" \" + absolute + \" \" + fixed + \" \" + sticky);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "给出父范围",
+          "text": "输入 100 200 40 30 10 0 150 280。父容器从文档 100 开始，高 200。",
+          "picture": {
+            "caption": "文档坐标",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "顶",
+                "active": true
+              },
+              {
+                "value": "300",
+                "detail": "底",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "设定标题",
+          "text": "正常状态下距离父顶部 40，自身高 30，top 为 10。",
+          "picture": {
+            "caption": "三个尺寸",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "正常偏移",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "高度",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "定位阈值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "尚未滚动",
+          "text": "第一次 scroll 为 0，static 顶部是 100 加 40，得到 140。",
+          "picture": {
+            "caption": "普通流",
+            "cards": [
+              {
+                "value": "140",
+                "detail": "位置",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "从原位偏移",
+          "text": "relative 以 140 为起点加 10，得到 150。原先的位置仍占空间。",
+          "picture": {
+            "caption": "相对定位",
+            "cards": [
+              {
+                "value": "140",
+                "detail": "原位",
+                "active": false
+              },
+              {
+                "value": "150",
+                "detail": "显示位置",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "从父级定位",
+          "text": "absolute 从父顶部 100 加 10，得到 110。",
+          "picture": {
+            "caption": "绝对定位",
+            "cards": [
+              {
+                "value": "110",
+                "detail": "按钮",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "以视口为准",
+          "text": "fixed 始终距视口顶边 10。",
+          "picture": {
+            "caption": "固定定位",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "固定栏",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "滚动到 150",
+          "text": "第二轮父顶部是 -50，普通位置是 -10。",
+          "picture": {
+            "caption": "向上移出",
+            "cards": [
+              {
+                "value": "-50",
+                "detail": "父顶部",
+                "active": true
+              },
+              {
+                "value": "-10",
+                "detail": "普通位置",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "达到吸附条件",
+          "text": "受 top 约束，上边界从 -10 提到 10。父容器还能容纳整个标题。",
+          "picture": {
+            "caption": "第二轮",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "粘性标题",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "滚动到 280",
+          "text": "父容器底部只剩 20，标题高度 30，所以标题顶部最高只能取到数值 -10。",
+          "picture": {
+            "caption": "父底约束",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "底边",
+                "active": false
+              },
+              {
+                "value": "-10",
+                "detail": "可用上界",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "观察末轮",
+          "text": "第三行依序是 -140、-130、-170、10、-10。fixed 仍在顶部，sticky 已被父容器带走。",
+          "picture": {
+            "caption": "第三轮",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "固定栏",
+                "active": false
+              },
+              {
+                "value": "-10",
+                "detail": "粘性标题",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "100 200 40 30 10 0 150 280\n",
+          "output": "140 150 110 10 140\n-10 0 -40 10 10\n-140 -130 -170 10 -10\n"
+        },
+        {
+          "input": "0 100 0 20 0 0 85\n",
+          "output": "0 0 0 0 0\n-85 -85 -85 0 -5\n"
+        },
+        {
+          "input": "30 200 50 40 10 70\n",
+          "output": "10 20 -30 10 10\n"
+        },
+        {
+          "input": "20 30 0 30 0 20 21\n",
+          "output": "0 0 0 0 0\n-1 -1 -1 0 -1\n"
+        }
+      ]
+    }
+  ]
+}

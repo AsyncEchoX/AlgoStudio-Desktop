@@ -1,0 +1,283 @@
+{
+  "prompt": "创建一组独立的计数器，每次调用让对应值先加一再返回。输入第一行是计数器个数 n（0 到 100000），随后给出 n 个初值，再读一串从 0 开始的计数器编号，直到输入结束。初值与结果均在 long 范围内。按调用顺序输出结果，越界编号输出 INVALID，无调用输出 EMPTY。",
+  "idea": "JavaScript 函数可以记住创建时所在的词法环境。让每次调用工厂都创建自己的局部状态，并返回能更新它的函数。Java 的 lambda 只能捕获 final 或事实不可变的局部变量，这里捕获一个始终指向同一数组的引用，更新其中的一个数。外层方法已返回，内部状态仍可达。",
+  "proof": "第 i 次创建的函数持有第 i 个独立状态，其他函数无法改变它。初值加上至今的有效调用次数就是它当前的值。每次只更新被选中的一项，所以交叉调用也满足这个关系。若把同一个函数引用复制到两个位置，它们反而共享状态。",
+  "complexity": "创建 n 份状态用时和辅助空间都是 O(n)，q 次调用用时 O(q)。每次递增和查表都是 O(1)。输出逐项写出，不用保存整个调用序列。",
+  "boundary": "注意先加再返回。JavaScript 中多个回调共用一个被循环更新的 var 绑定会观察到同一变量，可用每轮独立的 let 绑定或工厂隔开。JS 的 Number 在安全整数范围以外可能失去精度。示例按单线程调用，若多线程共享应考虑原子递增并明确溢出策略。",
+  "form": "解法",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.function.LongSupplier;\n\npublic class Main {\n    static LongSupplier counter(long start) {\n        long[] value = {start};\n        return () -> {\n            return value[0] = Math.incrementExact(value[0]);\n        };\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        var counters = new LongSupplier[n];\n        for (int i = 0; i < n; i++) {\n            counters[i] = counter(in.nextLong());\n        }\n        boolean first = true;\n        while (in.hasNextInt()) {\n            int i = in.nextInt();\n            if (!first) System.out.print(\" \");\n            first = false;\n            if (i < 0 || i >= n) {\n                System.out.print(\"INVALID\");\n                continue;\n            }\n            long value = counters[i].getAsLong();\n            System.out.print(value);\n        }\n        System.out.println(first ? \"EMPTY\" : \"\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "分配两个位置",
+          "text": "本次要创建两个计数器，两个位置都还没有函数。",
+          "picture": {
+            "caption": "分配两个位置",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "计数器数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "用 5 调用工厂",
+          "text": "函数尚未执行，传入的是第一个计数器的初值。",
+          "picture": {
+            "caption": "用 5 调用工厂",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "初值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "创建私有状态",
+          "text": "状态 A 存在新分配的数组中，工厂返回后仍由函数持有。",
+          "picture": {
+            "caption": "创建私有状态",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "返回第一个函数",
+          "text": "这一行创建函数，函数体还没有执行，所以没有发生递增。",
+          "picture": {
+            "caption": "返回第一个函数",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "函数 0 捕获",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "A",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "再创建一份",
+          "text": "编号 1 的初值为 20，第二次调用工厂得到另一个数组 B。",
+          "picture": {
+            "caption": "再创建一份",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "读取调用编号",
+          "text": "第一个调用编号为 1，选中状态 B。",
+          "picture": {
+            "caption": "读取调用编号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "调用函数 1",
+          "text": "进入编号 1 保存的函数。",
+          "picture": {
+            "caption": "调用函数 1",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "当前状态",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "旧值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "先递增再返回",
+          "text": "只给 B 加一，函数 0 所持的 A 维持原值。",
+          "picture": {
+            "caption": "先递增再返回",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "21",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "写出第一个数",
+          "text": "首个输出是 21。下一个编号是 0。",
+          "picture": {
+            "caption": "写出第一个数",
+            "cards": [
+              {
+                "value": "21",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "调用函数 0",
+          "text": "独立的 A 从 5 变为 6，第二个输出为 6。",
+          "picture": {
+            "caption": "调用函数 0",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "21",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "再调用函数 1",
+          "text": "B 还记得上次的结果 21，更新后得到 22。",
+          "picture": {
+            "caption": "再调用函数 1",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "22",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "查看全部结果",
+          "text": "依次调用 1、0、1 得到 21、6、22。",
+          "picture": {
+            "caption": "查看全部结果",
+            "cards": [
+              {
+                "value": "21",
+                "detail": "第 1 次",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "第 2 次",
+                "active": false
+              },
+              {
+                "value": "22",
+                "detail": "第 3 次",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n5 20\n1 0 1\n",
+          "output": "21 6 22\n"
+        },
+        {
+          "input": "0\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "0\n0 -1\n",
+          "output": "INVALID INVALID\n"
+        },
+        {
+          "input": "1\n-2\n0 0 0\n",
+          "output": "-1 0 1\n"
+        },
+        {
+          "input": "2\n0 0\n1 1 0 2 -1 0\n",
+          "output": "1 2 1 INVALID INVALID 2\n"
+        },
+        {
+          "input": "1\n9223372036854775806\n0\n",
+          "output": "9223372036854775807\n"
+        },
+        {
+          "input": "3\n0 9 18\n",
+          "output": "EMPTY\n"
+        }
+      ]
+    }
+  ]
+}

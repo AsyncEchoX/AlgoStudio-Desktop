@@ -1,0 +1,146 @@
+{
+  "prompt": "用一个只有一项的元组保存一张列表，名称 current 起初也指向这张列表。先输入初始单词，再输入若干 add 单词或 bind 单词。add 在当前列表末尾追加，bind 让 current 指向一张只含新单词的列表。每步输出元组持有的列表和 current 指向的列表。",
+  "idea": "Python 对象的可变性由类型决定。list、dict、set 常见操作会原地改变对象。int、str、tuple、frozenset 是不可变类型。名称重新绑定和对象原地修改是不同操作，例如给整数变量重新赋值不会改变原来的整数对象。",
+  "proof": "元组固定的是各位置直接引用的对象。不能直接替换元组的第一项，但若该项是列表，仍可对列表执行 append。若另一个名称也引用这张列表，直到重新绑定前，它能看到对列表的修改。",
+  "complexity": "画两条箭头最容易判断结果。追加操作不改变箭头，而 bind 只移动 current 这条箭头。不可变容器也不保证能作为字典键，元组若包含不可哈希的列表，就不能作为键。",
+  "boundary": "Java 用一个 record 的固定组件引用模拟单项元组，用 ArrayList 模拟列表。打印两张列表之间的竖线只用作分隔。该 record 的相等和哈希行为不代表 Python 元组，不在 Java 中验证 Python 的类型错误。输入单词不含空格。",
+  "form": "解答要点",
+  "reference": "https://docs.python.org/3/reference/datamodel.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Single(List<String> item) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var current = new ArrayList<>(List.of(in.next()));\n        var tuple = new Single(current);\n        while (in.hasNext()) {\n            String op = in.next(), word = in.next();\n            if (op.equals(\"add\")) {\n                current.add(word);\n            } else {\n                current = new ArrayList<>(List.of(word));\n            }\n            System.out.println(tuple.item() + \" | \" + current);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "创建第一张列表",
+          "text": "current 指向只含 red 的列表。",
+          "picture": {
+            "caption": "创建第一张列表",
+            "cards": [
+              {
+                "value": "current",
+                "detail": "[red]",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "保存一份引用",
+          "text": "元组的唯一位置指向同一张列表，没有复制元素。",
+          "picture": {
+            "caption": "保存一份引用",
+            "cards": [
+              {
+                "value": "元组",
+                "detail": "列表 1",
+                "active": true
+              },
+              {
+                "value": "current",
+                "detail": "列表 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "向当前列表追加",
+          "text": "加入 blue 后，两处看到的内容都变为 red 和 blue。",
+          "picture": {
+            "caption": "向当前列表追加",
+            "cards": [
+              {
+                "value": "列表 1",
+                "detail": "red, blue",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "名称重新绑定",
+          "text": "current 指向只含 green 的列表 2，元组仍保留列表 1。",
+          "picture": {
+            "caption": "名称重新绑定",
+            "cards": [
+              {
+                "value": "元组",
+                "detail": "列表 1",
+                "active": false
+              },
+              {
+                "value": "current",
+                "detail": "列表 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "修改新列表",
+          "text": "加入 gold 的是列表 2，它与元组中的列表不再相同。",
+          "picture": {
+            "caption": "修改新列表",
+            "cards": [
+              {
+                "value": "列表 1",
+                "detail": "red, blue",
+                "active": false
+              },
+              {
+                "value": "列表 2",
+                "detail": "green, gold",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "核对最后一行",
+          "text": "左边仍是 red 和 blue，右边变成 green 和 gold。",
+          "picture": {
+            "caption": "核对最后一行",
+            "cards": [
+              {
+                "value": "左侧",
+                "detail": "red, blue",
+                "active": true
+              },
+              {
+                "value": "右侧",
+                "detail": "green, gold",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "red add blue bind green add gold\n",
+          "output": "[red, blue] | [red, blue]\n[red, blue] | [green]\n[red, blue] | [green, gold]\n"
+        },
+        {
+          "input": "a bind b\n",
+          "output": "[a] | [b]\n"
+        },
+        {
+          "input": "x add x add y\n",
+          "output": "[x, x] | [x, x]\n[x, x, y] | [x, x, y]\n"
+        },
+        {
+          "input": "a bind a add b\n",
+          "output": "[a] | [a]\n[a] | [a, b]\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "prompt": "输入若干个别名。text 对应 String，sql 对应 java.sql.Driver，book 对应程序中的 Book，lost 对应一个不存在的类。创建两层使用默认委派规则的加载器 Child 和 Parent，Parent 的上级为应用加载器。每行打印两层自定义加载器的调用轨迹及最终定义加载器。",
+  "idea": "默认 loadClass 先查本加载器是否已作为发起加载器载入该类，再向父加载器请求。父为 null 时走虚拟机的引导加载路径。父路径找不到，才轮到自己的 findClass。沿途逐级请求，查找失败时则逐级回退。双亲指委派关系，不代表每个加载器有两个父级。",
+  "proof": "这里两层均不提供任何类。若应用及其上游能找到目标，两层都不会进入自己的 findClass。找不到 lost 时，Parent 先尝试本地，Child 后尝试。运行时类身份还取决于定义它的加载器，只有类名相同并不充分。",
+  "complexity": "JDK 21 常见内建层次有引导、平台和应用加载器。默认委派有助于复用上层已定义的类。内建加载器还涉及模块映射，容器也可能采用特殊策略，不能把演示里的简单树当成所有实现的完整流程。",
+  "boundary": "Java 21 实际调用 loadClass，只接受列出的四个别名，类路径只含本例和 JDK。记录自定义两层的动作，上游只观察最终定义者。加载、链接和初始化应分开，loadClass 这个动作本身不要求执行 Book 的静态初始化代码。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ClassLoader.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Book {}\n    static class Trace extends ClassLoader {\n        final String label;\n        StringJoiner log;\n        Trace(String label, ClassLoader parent, StringJoiner log) {\n            super(parent);\n            this.label = label;\n            this.log = log;\n        }\n        protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {\n            log.add(label + \"?\");\n            return super.loadClass(name, resolve);\n        }\n        protected Class<?> findClass(String name) throws ClassNotFoundException {\n            log.add(label + \"!\");\n            throw new ClassNotFoundException(name);\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var log = new StringJoiner(\" \");\n        var parent = new Trace(\"Parent\", Main.class.getClassLoader(), log);\n        var child = new Trace(\"Child\", parent, log);\n        while (in.hasNext()) {\n            String name = switch (in.next()) {\n                case \"text\" -> \"java.lang.String\";\n                case \"sql\" -> \"java.sql.Driver\";\n                case \"book\" -> \"Main$Book\";\n                case \"lost\" -> \"missing.lesson.Absent\";\n                default -> throw new IllegalArgumentException();\n            };\n            log = new StringJoiner(\" \");\n            parent.log = child.log = log;\n            try {\n                ClassLoader loader = child.loadClass(name).getClassLoader();\n                String source = loader == null ? \"bootstrap\"\n                    : loader == ClassLoader.getPlatformClassLoader() ? \"platform\" : \"app\";\n                log.add(source);\n            } catch (ClassNotFoundException ex) {\n                log.add(\"missing\");\n            }\n            System.out.println(log);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "连接委派链",
+          "text": "Child 的父级是 Parent，Parent 又连接应用加载器。",
+          "picture": {
+            "caption": "连接委派链",
+            "cards": [
+              {
+                "value": "入口",
+                "detail": "Child",
+                "active": true
+              },
+              {
+                "value": "上级",
+                "detail": "Parent",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "首次查 String",
+          "text": "对 text 调用 Child 的 loadClass。",
+          "picture": {
+            "caption": "首次查 String",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "String",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "记录请求顺序",
+          "text": "子层先进入，随后父层进入，日志出现 Child? Parent?。",
+          "picture": {
+            "caption": "记录请求顺序",
+            "cards": [
+              {
+                "value": "次序",
+                "detail": "子再父",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "沿默认规则委派",
+          "text": "两层都使用标准逻辑，交给已有上游查找。",
+          "picture": {
+            "caption": "沿默认规则委派",
+            "cards": [
+              {
+                "value": "上游",
+                "detail": "应用加载器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "识别定义者",
+          "text": "String 的定义加载器读取为 null，标作 bootstrap。sql 和 book 分别由平台与应用加载器定义。",
+          "picture": {
+            "caption": "识别定义者",
+            "cards": [
+              {
+                "value": "text",
+                "detail": "引导",
+                "active": true
+              },
+              {
+                "value": "sql",
+                "detail": "平台",
+                "active": false
+              },
+              {
+                "value": "book",
+                "detail": "应用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "测试缺失类",
+          "text": "到 lost 时上游查找失败，先回到 Parent.findClass，再到 Child.findClass。",
+          "picture": {
+            "caption": "测试缺失类",
+            "cards": [
+              {
+                "value": "回退",
+                "detail": "父再子",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "抛出未找到",
+          "text": "两层都未提供该类，外层捕获异常并标记 missing。",
+          "picture": {
+            "caption": "抛出未找到",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "missing",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "对比两种次序",
+          "text": "最后一行中问号标出向上请求，感叹号标出本地尝试。",
+          "picture": {
+            "caption": "对比两种次序",
+            "cards": [
+              {
+                "value": "轨迹",
+                "detail": "子 父 父 子",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "text sql book lost\n",
+          "output": "Child? Parent? bootstrap\nChild? Parent? platform\nChild? Parent? app\nChild? Parent? Parent! Child! missing\n"
+        },
+        {
+          "input": "book\n",
+          "output": "Child? Parent? app\n"
+        },
+        {
+          "input": "lost text\n",
+          "output": "Child? Parent? Parent! Child! missing\nChild? Parent? bootstrap\n"
+        },
+        {
+          "input": "sql book\n",
+          "output": "Child? Parent? platform\nChild? Parent? app\n"
+        }
+      ]
+    }
+  ]
+}

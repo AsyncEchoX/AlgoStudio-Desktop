@@ -1,0 +1,176 @@
+{
+  "prompt": "输入原始标题、数量、替换标题、新数量，以及深拷贝副本想改成的数量。购物车有顶层 title 和嵌套 item.qty。先对同一原单分别做浅拷贝与深拷贝，再改浅副本的 title 和 item.qty，最后只改深副本的 item.qty。依次输出原单、浅副本和深副本的标题与数量。",
+  "idea": "赋值给另一个变量会让两个名字指向同一对象。对象展开或 Object.assign({}, source) 新建了外层对象，顶层字符串值可独立替换，但嵌套对象仍是同一引用。再次写 item.qty 会改变共享的商品。",
+  "proof": "深拷贝应按数据类型递归复制需要独立的可变对象。对于受支持的数据可使用 structuredClone。若自己实现通用复制，需要映射已访问的源对象和对应副本，既能处理环，也能保留同一引用在副本内部的共享关系。",
+  "complexity": "序列化再解析不适合所有对象。普通 JSON 往返会把常见日期对象变成字符串，丢失正则语义和函数属性，循环引用还会报错。structuredClone 也不支持函数。只更新一条分支时可以只复制该路径，减少开销。",
+  "boundary": "Java 明确构造两层普通数据来对照引用。这里嵌套对象只有一个且没有环，手动重建即可完成本例深复制。未模拟属性描述符、原型链、访问器或浏览器序列化算法。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Item {\n        int qty;\n        Item(int qty) { this.qty = qty; }\n    }\n    static class Cart {\n        String title;\n        Item item;\n        Cart(String title, Item item) { this.title = title; this.item = item; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Cart source = new Cart(in.next(), new Item(in.nextInt()));\n        Cart shallow = new Cart(source.title, source.item);\n        Cart deep = new Cart(source.title, new Item(source.item.qty));\n        shallow.title = in.next();\n        shallow.item.qty = in.nextInt();\n        deep.item.qty = in.nextInt();\n        for (Cart c : List.of(source, shallow, deep)) {\n            System.out.println(c.title + \" \" + c.item.qty);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "原始订单",
+          "text": "标题 A，数量 2，先把商品记作对象 P。",
+          "picture": {
+            "caption": "原始订单",
+            "cards": [
+              {
+                "value": "原单",
+                "detail": "A P",
+                "active": true
+              },
+              {
+                "value": "P",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "复制外层",
+          "text": "浅副本是另一个订单，但商品仍指向 P。",
+          "picture": {
+            "caption": "复制外层",
+            "cards": [
+              {
+                "value": "浅副本",
+                "detail": "A P",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "复制嵌套对象",
+          "text": "深副本拥有新的商品 Q，初值同为 2。",
+          "picture": {
+            "caption": "复制嵌套对象",
+            "cards": [
+              {
+                "value": "深副本",
+                "detail": "A Q",
+                "active": true
+              },
+              {
+                "value": "Q",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "替换标题",
+          "text": "只有浅副本的标题变为 B。",
+          "picture": {
+            "caption": "替换标题",
+            "cards": [
+              {
+                "value": "浅副本",
+                "detail": "B P",
+                "active": true
+              },
+              {
+                "value": "原单",
+                "detail": "A P",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "改共享商品",
+          "text": "把 P 的数量改为 9，原单与浅副本都会读到 9。",
+          "picture": {
+            "caption": "改共享商品",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "Q",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "改深副本商品",
+          "text": "Q 的数量改成 4，没有写入 P。",
+          "picture": {
+            "caption": "改深副本商品",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "9",
+                "active": false
+              },
+              {
+                "value": "Q",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "对照三行",
+          "text": "原单 A 9，浅副本 B 9，深副本 A 4。",
+          "picture": {
+            "caption": "对照三行",
+            "cards": [
+              {
+                "value": "原单",
+                "detail": "A 9",
+                "active": true
+              },
+              {
+                "value": "浅副本",
+                "detail": "B 9",
+                "active": false
+              },
+              {
+                "value": "深副本",
+                "detail": "A 4",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A 2 B 9 4\n",
+          "output": "A 9\nB 9\nA 4\n"
+        },
+        {
+          "input": "x 1 y 0 1\n",
+          "output": "x 0\ny 0\nx 1\n"
+        },
+        {
+          "input": "p 5 p 6 7\n",
+          "output": "p 6\np 6\np 7\n"
+        },
+        {
+          "input": "old 3 new 3 8\n",
+          "output": "old 3\nnew 3\nold 8\n"
+        }
+      ]
+    }
+  ]
+}

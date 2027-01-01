@@ -1,0 +1,246 @@
+{
+  "prompt": "主线程分派若干子线程各自计算平方，必须在所有子线程退出后再进入下一阶段。应选 join、CountDownLatch 还是 Future？如果闩锁已归零，子线程就一定结束了吗？",
+  "idea": "明确等待目标。若必须等具体线程终止，先把所有线程启动，再逐一成功 join。若只需等待每项工作到达一个里程碑，可在完成该步骤时 countDown，让主线程 await。线程池任务通常等待 Future，池中的工作线程可能一直复用。",
+  "proof": "示例中每个子线程写入自己的数组元素，随后递减闩锁，再等待收尾许可。主线程成功 await 后可见递减之前的写入，此时所有子线程仍存活。主线程打开收尾闸门，逐一确认终止，再读取收尾标记。",
+  "complexity": "等待 n 个具体线程要登记 n 个句柄，逐个 join 不妨碍已经启动的其他线程并发执行。在线程启动循环内立刻 join 会让本可重叠的工作串行。若只关心一个阶段的到达，可保留一个计数闩锁。",
+  "boundary": "闩锁计数要覆盖每个任务的退出路径，真正业务中可在 finally 递减并另存成功或失败。join 不负责传播子线程业务异常，限时版本还要核实是否终止。主线程不能一边持有子线程必需的锁，一边等待它退出。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.time.Duration;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        int n = new Scanner(System.in).nextInt();\n        if (n < 0 || n > 8) throw new IllegalArgumentException();\n        var ready = new CountDownLatch(n);\n        var finish = new CountDownLatch(1);\n        var workers = new Thread[n];\n        var values = new int[n];\n        var cleaned = new int[n];\n        try {\n            for (int i = 0; i < n; i++) {\n                int slot = i;\n                workers[i] = Thread.ofPlatform().start(() -> {\n                    values[slot] = (slot + 1) * (slot + 1);\n                    ready.countDown();\n                    try {\n                        if (finish.await(5, TimeUnit.SECONDS)) cleaned[slot] = 1;\n                    } catch (InterruptedException e) {\n                        Thread.currentThread().interrupt();\n                    }\n                });\n            }\n            if (!ready.await(3, TimeUnit.SECONDS)) throw new TimeoutException();\n            long alive = Arrays.stream(workers).filter(Thread::isAlive).count();\n            System.out.println(Arrays.stream(values).sum() + \" \" + alive);\n        } finally {\n            finish.countDown();\n        }\n        for (var worker : workers) {\n            if (!worker.join(Duration.ofSeconds(2))) throw new TimeoutException();\n        }\n        System.out.println(Arrays.stream(cleaned).sum());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "确定子线程数",
+          "text": "输入 3，分别计算 1、2、3 的平方。每个线程写独立槽位，不竞争同一个累加器。",
+          "picture": {
+            "caption": "工作分片",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首项",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "次项",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "末项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "设两个方向相反的闩锁",
+          "text": "ready 由子线程报告结果就绪，finish 由主线程统一发放收尾许可。",
+          "picture": {
+            "caption": "两个计数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "待就绪",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "待放行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "先启动全部工作线程",
+          "text": "在这一循环内没有 join，三项工作可并发进行，实际运行次序不影响数组布局。",
+          "picture": {
+            "caption": "发起计算",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "线程数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "写各自的结果槽",
+          "text": "数组依下标保存 1、4、9。每项的写入都发生在它对应的递减之前。",
+          "picture": {
+            "caption": "分槽保存",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "槽零",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "槽一",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "槽二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "分别报告结果已好",
+          "text": "每项递减一次，计数降到零后主线程可以继续。收尾许可仍未发放。",
+          "picture": {
+            "caption": "里程碑已达",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待就绪",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "待放行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "主线程成功等待",
+          "text": "await 返回真，可以汇总在各自 countDown 前写入的值。",
+          "picture": {
+            "caption": "三份结果可见",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "平方和",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "观察线程仍存活",
+          "text": "三个子线程都不能正常越过收尾闸门，第一行输出 14 和 3。",
+          "picture": {
+            "caption": "完成阶段与终止不同",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "结果",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "仍存活",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "发出统一收尾许可",
+          "text": "主线程把 finish 递减到零，允许所有子线程完成收尾。",
+          "picture": {
+            "caption": "闸门打开",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待放行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "各自记录收尾",
+          "text": "每个线程在允许通过后将自己的标志置一，随后退出。",
+          "picture": {
+            "caption": "各写一格",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "槽零",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "槽一",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "槽二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "核实每个线程都终止",
+          "text": "逐个验证限时 join 的返回值。无论谁先退出，都必须全部成功才能汇总。",
+          "picture": {
+            "caption": "终止确认",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "读取最后阶段",
+          "text": "三个标记之和为 3。输入零时两个循环都可跳过，无须额外特判等待。",
+          "picture": {
+            "caption": "最终收尾数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已收尾",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n",
+          "output": "14 3\n3\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1 1\n1\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 0\n0\n"
+        },
+        {
+          "input": "4\n",
+          "output": "30 4\n4\n"
+        }
+      ]
+    }
+  ]
+}

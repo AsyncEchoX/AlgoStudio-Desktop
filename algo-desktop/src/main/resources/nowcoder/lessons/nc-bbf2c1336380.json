@@ -1,0 +1,146 @@
+{
+  "prompt": "输入若干对值。数字写作 n0、n1 等，数字字符串写作 s0、s1 等，字母 s 单独表示空串。其余值为 true、false、null、undefined 或 NaN。每对输出 JavaScript 的宽松相等与严格相等。数字及字符串部分限绝对值小于 1000 的十进制整数。",
+  "idea": "严格相等先看类型，类型不同通常直接为假。同类型数字中 NaN 与自己比较也不等，正负零相等。字符串比较字符内容，布尔值比较真假。对象通常按身份比较。",
+  "proof": "宽松相等遇到同类型时沿用严格判定。这里 null 和 undefined 彼此相等，却都不等于 0。布尔值与其他非空类型混比时先转为 1 或 0，数字和字符串比较时再把字符串转成数字。两个字符串相互比较时不会自动转成数字。",
+  "complexity": "混合类型不保证相等关系的传递性。例如空串和字符串 0 都宽松等于数字 0，却不等于彼此。代码中通常优先显式转换配合严格比较，让输入要求清晰可查。",
+  "boundary": "Java 用前缀和标签表示限定的 JavaScript 值集。未模拟对象转原始值、BigInt、Symbol 或浏览器历史兼容对象。两个输出中的相等规则均由本题实现，不是把 Java 的引用比较当成 JavaScript 的严格比较。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Equality",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static boolean empty(String s) { return s.equals(\"null\") || s.equals(\"undefined\"); }\n    static String type(String s) {\n        if (empty(s)) return s;\n        if (s.equals(\"true\") || s.equals(\"false\")) return \"boolean\";\n        return s.startsWith(\"s\") ? \"string\" : \"number\";\n    }\n    static double num(String s) {\n        return switch (s) {\n            case \"true\" -> 1;\n            case \"false\", \"s\" -> 0;\n            case \"NaN\" -> Double.NaN;\n            default -> Double.parseDouble(s.substring(1));\n        };\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String a = in.next(), b = in.next();\n            boolean same = type(a).equals(type(b));\n            boolean strict = same && (type(a).equals(\"number\") ? num(a) == num(b) : a.equals(b));\n            boolean loose;\n            if (same) loose = strict;\n            else if (empty(a) || empty(b)) loose = empty(a) && empty(b);\n            else loose = num(a) == num(b);\n            System.out.println(loose + \" \" + strict);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "取出值对",
+          "text": "第一对是布尔值 false 与空字符串 s。",
+          "picture": {
+            "caption": "取出值对",
+            "cards": [
+              {
+                "value": "左",
+                "detail": "false",
+                "active": true
+              },
+              {
+                "value": "右",
+                "detail": "空串",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "严格检查",
+          "text": "类型不同，=== 为 false。",
+          "picture": {
+            "caption": "严格检查",
+            "cards": [
+              {
+                "value": "同类型",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "宽松检查",
+          "text": "false 和空串都转成数字 0，== 为 true。",
+          "picture": {
+            "caption": "宽松检查",
+            "cards": [
+              {
+                "value": "转换",
+                "detail": "0 与 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "再看两个字符串",
+          "text": "s 和 s0 都是字符串，但内容不同。",
+          "picture": {
+            "caption": "再看两个字符串",
+            "cards": [
+              {
+                "value": "严格",
+                "detail": "false",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "不再转换",
+          "text": "两个字符串同类型，宽松判定也是 false。",
+          "picture": {
+            "caption": "不再转换",
+            "cards": [
+              {
+                "value": "宽松",
+                "detail": "false",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "单独处理空值",
+          "text": "null 与 undefined 宽松相等，严格不等。",
+          "picture": {
+            "caption": "单独处理空值",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "true false",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "对照特殊数值",
+          "text": "NaN 和自身两种比较均为 false。",
+          "picture": {
+            "caption": "对照特殊数值",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "false false",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "false s s s0 null undefined NaN NaN\n",
+          "output": "true false\nfalse false\ntrue false\nfalse false\n"
+        },
+        {
+          "input": "true n1 s1 n1 n1 n1\n",
+          "output": "true false\ntrue false\ntrue true\n"
+        },
+        {
+          "input": "null n0 undefined undefined\n",
+          "output": "false false\ntrue true\n"
+        },
+        {
+          "input": "n-0 n0 s0 s00\n",
+          "output": "true true\nfalse false\n"
+        }
+      ]
+    }
+  ]
+}

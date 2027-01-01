@@ -1,0 +1,198 @@
+{
+  "prompt": "检索结果流到达第一条后，调用者决定不再读取。另一个协程正要把第二条结果送入无缓冲通道，为什么请求已经结束，内存占用还可能继续上升？",
+  "idea": "无人再接收时，这次发送可能永远等不到配对。运行时不会因为业务放弃结果就回收仍未退出的协程。它的栈和栈上仍可达的对象也可能长期保留。排查时先看请求量回落后协程数是否也回落，再比较多次 goroutine 剖析中相同阻塞栈的数量和位置。",
+  "proof": "Go 中由调用者负责在提前返回时发出取消信号，上游每个可能阻塞的发送点都应同时监听取消，用 select 选择交付或退出。也可把请求的 Context 传给支持取消的调用。退出后停止计时器、释放连接，并为派生任务安排等待收尾的地方。",
+  "complexity": "多加几个缓冲位只推迟拥塞，无法覆盖未知长度的结果流。下游直接关闭仍有发送者的结果通道会引发 panic。若发送和取消同时可选，不能假定取消必然优先。需要严格拒绝过期结果的业务还须核验请求是否有效。",
+  "boundary": "Java 用零容量交接队列演示相同的等待关系，以可中断的 put 和 interrupt 模拟协作退出。Go 没有对应的强制协程中断操作。示例先固定无人接收，再选择放弃或继续接收，最终等待生产者完成，不在机器上留下阻塞任务。",
+  "form": "解答要点",
+  "reference": "https://go.dev/blog/pipelines",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        boolean abandon = new Scanner(System.in).nextBoolean();\n        var handoff = new SynchronousQueue<Integer>();\n        var ready = new CountDownLatch(1);\n        var job = new FutureTask<String>(() -> {\n            try {\n                ready.countDown();\n                handoff.put(42);\n                return \"sent\";\n            } catch (InterruptedException ex) {\n                Thread.currentThread().interrupt();\n                return \"stopped\";\n            }\n        });\n        Thread writer = Thread.startVirtualThread(job);\n        try {\n            if (!ready.await(4, TimeUnit.SECONDS)) throw new TimeoutException();\n            System.out.println(job.isDone());\n            if (abandon) {\n                writer.interrupt();\n            } else {\n                Integer value = handoff.poll(4, TimeUnit.SECONDS);\n                if (value == null) throw new TimeoutException();\n                System.out.println(value);\n            }\n            System.out.println(job.get(4, TimeUnit.SECONDS));\n        } finally {\n            writer.interrupt();\n            writer.join(4000);\n            if (writer.isAlive()) throw new TimeoutException();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "选择下游提前结束",
+          "text": "输入 true 表示不再接收下一条结果，生产者还不知道这件事。",
+          "picture": {
+            "caption": "请求状态",
+            "cards": [
+              {
+                "value": "放弃",
+                "detail": "下游",
+                "active": true
+              },
+              {
+                "value": "42",
+                "detail": "待交付",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "不给发送者额外缓存",
+          "text": "零容量队列必须等接收方参与，数据才会交接成功。",
+          "picture": {
+            "caption": "交接条件",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "容量",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "当前接收者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "启动生产者",
+          "text": "子任务只负责交付整数 42。主线程不会通过睡眠猜测它是否已经开始。",
+          "picture": {
+            "caption": "工作分配",
+            "cards": [
+              {
+                "value": "发送",
+                "detail": "子任务",
+                "active": true
+              },
+              {
+                "value": "等待",
+                "detail": "主线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "标记进入交付阶段",
+          "text": "主线程收到这个信号后再检查状态。信号表示准备发送，并不保证已经停在阻塞调用内部。",
+          "picture": {
+            "caption": "已准备",
+            "cards": [
+              {
+                "value": "就绪",
+                "detail": "发送者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "判断发送能否结束",
+          "text": "直到下游接收或有人中断，该次发送都无法正常完成。这里分析等待条件，无需观测线程的瞬时状态。",
+          "picture": {
+            "caption": "缺少接收者",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "待送出",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可配对",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "读取完成标记",
+          "text": "尚无接收者，也没有中断，输出 false。若此时直接离开，生产者就失去自然结束的机会。",
+          "picture": {
+            "caption": "请求未完",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "任务完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "明确撤销交付",
+          "text": "调用者发出中断。如果生产者刚准备发送，随后进入可中断操作时也能看到中断信号。",
+          "picture": {
+            "caption": "提前返回路径",
+            "cards": [
+              {
+                "value": "中断",
+                "detail": "生产者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "处理退出请求",
+          "text": "生产者结束交付，保留中断状态并返回 stopped。",
+          "picture": {
+            "caption": "生产者结果",
+            "cards": [
+              {
+                "value": "stopped",
+                "detail": "未发送",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "验证任务已经收尾",
+          "text": "在有限等待内取得结果。输入 false 时主线程实际接收 42，生产者改为返回 sent。",
+          "picture": {
+            "caption": "取消分支",
+            "cards": [
+              {
+                "value": "stopped",
+                "detail": "已结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "确认线程退出",
+          "text": "清理块再做一次防御性中断并等待退出，避免异常路径遗留生产者。",
+          "picture": {
+            "caption": "剩余任务",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "仍运行",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true\n",
+          "output": "false\nstopped\n"
+        },
+        {
+          "input": "false\n",
+          "output": "false\n42\nsent\n"
+        }
+      ]
+    }
+  ]
+}

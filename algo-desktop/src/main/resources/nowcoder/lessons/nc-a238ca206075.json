@@ -1,0 +1,270 @@
+{
+  "prompt": "同学看见任务 A 和 B 的开始结束时间重叠，就认为它们一定使用了两个处理器。这个推论成立吗？仅有一个执行单元时能不能让两个任务都取得进展？",
+  "idea": "并发关注一段时间内多个任务都处于推进过程中，可以交替执行，也可以一个等待时另一个工作。并行关注某个时刻是否有多个任务真正同时执行。只用一个可执行指令流的处理单元也能通过调度形成并发。具有多个执行资源只是提供并行的可能性。",
+  "proof": "观察时间线时先记录每项工作的开始和结束，再检查真实占用执行单元的区间。只要任务没有完成，即使当前正在等数据，它也可能与另一任务的执行期重叠。要证明实际并行还需要处理器轨迹等证据，不能只看任务数量或提交时间。",
+  "complexity": "例如知序可以在一个知识库检索等待外部响应时推进另一个请求，这是并发。若两个独立的本地计算在不同执行资源上同时运行，就观察到了并行。共同写入共享状态时仍需考虑同步，是否并行不决定操作是否安全。",
+  "boundary": "Java 输入由 A、B、X、- 组成的时间线，每个字符代表一个时间片。A 或 B 表示只有它在执行，X 表示两项同时执行，- 表示都没有执行。简化地以各自首次到末次执行为该任务的存续区间。要求两项都出现，输出是否并发、是否并行以及执行单元时间之和。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/tutorial/essential/concurrency/procthread.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String trace = new Scanner(System.in).next();\n        if (!trace.matches(\"[ABX-]{1,32}\")) throw new IllegalArgumentException();\n        int[] start = {trace.length(), trace.length()};\n        int[] end = {-1, -1};\n        int units = 0, peak = 0;\n        for (int t = 0; t < trace.length(); t++) {\n            char slot = trace.charAt(t);\n            int running = 0;\n            for (int id = 0; id < 2; id++) {\n                if (slot != 'X' && slot != (char) ('A' + id)) continue;\n                start[id] = Math.min(start[id], t);\n                end[id] = t;\n                running++;\n            }\n            units += running;\n            peak = Math.max(peak, running);\n        }\n        if (end[0] < 0 || end[1] < 0) throw new IllegalArgumentException();\n        int laterStart = Math.max(start[0], start[1]);\n        int earlierEnd = Math.min(end[0], end[1]);\n        boolean concurrent = laterStart <= earlierEnd;\n        boolean parallel = peak == 2;\n        System.out.println(concurrent + \" \" + parallel + \" \" + units);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "编排一条交替执行的时间线",
+          "text": "输入 AB-AB。时间片从 0 开始编号，正中间有一个空闲片。",
+          "picture": {
+            "caption": "五个时间片",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "-",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "分别记录两项的首尾",
+          "text": "两个结束位置初始为 -1，便于发现某个任务从未出现的无效输入。",
+          "picture": {
+            "caption": "初始记录",
+            "cards": [
+              {
+                "value": "-1",
+                "detail": "A 未出现",
+                "active": true
+              },
+              {
+                "value": "-1",
+                "detail": "B 未出现",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "记录 A 的首次执行",
+          "text": "第 0 个时间片只有 A 在执行，A 的起点确定为 0。",
+          "picture": {
+            "caption": "起点 A",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "首次执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "记录 B 的首次执行",
+          "text": "第 1 个时间片轮到 B。此时没有证据说明它与 A 同时在运行。",
+          "picture": {
+            "caption": "起点 B",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "更新各自的末次执行",
+          "text": "A 最后出现在 3，B 最后出现在 4，中间的空闲片不改写任何终点。",
+          "picture": {
+            "caption": "任务存续范围",
+            "cards": [
+              {
+                "value": "0 到 3",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "1 到 4",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "累计实际占用",
+          "text": "有四片各运行一项，中间一片运行零项，因此共用了四个执行单元时间。",
+          "picture": {
+            "caption": "有效工作",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "单元时间",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "空闲片",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "查看任一时刻的并行数量",
+          "text": "整条时间线没有 X，峰值只有一个实际执行者。",
+          "picture": {
+            "caption": "运行峰值",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "同片最多",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "找出较晚的起点",
+          "text": "两项都已经出现的最早时刻为 1。",
+          "picture": {
+            "caption": "交集左边界",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "较晚开始",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "找出较早的终点",
+          "text": "A 较早结束，最后执行的时间片为 3。",
+          "picture": {
+            "caption": "交集右边界",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "较早结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "判断存续区间是否相交",
+          "text": "从 1 到 3 都落在两项的存续区间内，说明两项存在并发。",
+          "picture": {
+            "caption": "任务并发",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "存续相交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "检查同一时刻是否一起执行",
+          "text": "运行峰值未达到 2，时间线里没有实际并行。",
+          "picture": {
+            "caption": "本例无并行",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "未同时运行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "对照串行和并行",
+          "text": "输出 true false 4。输入 AABB 输出 false false 4，输入 XX 输出 true true 4，三种安排的工作量相同。",
+          "picture": {
+            "caption": "三项观测",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "并发",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "并行",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "工作量",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "AB-AB\n",
+          "output": "true false 4\n"
+        },
+        {
+          "input": "AABB\n",
+          "output": "false false 4\n"
+        },
+        {
+          "input": "XX\n",
+          "output": "true true 4\n"
+        },
+        {
+          "input": "A-X-B\n",
+          "output": "true true 4\n"
+        },
+        {
+          "input": "B--A\n",
+          "output": "false false 2\n"
+        }
+      ]
+    }
+  ]
+}

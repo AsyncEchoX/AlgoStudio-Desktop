@@ -1,0 +1,245 @@
+{
+  "prompt": "Linux 上一个 Java 服务的 CPU 突然升高，怎样从进程定位到具体线程和方法，再区分忙循环、正常计算与垃圾回收？用两次 CPU 计数和几条简化的线程栈做一次离线对照。",
+  "idea": "先对照实例流量、发版时间、容器配额和进程 CPU。确认是目标 JVM 后，用 top -H -p <PID> 连续观察线程，再在同一进程和时间窗采集几份 jcmd <PID> Thread.print -l。把热点平台线程的系统编号与线程栈里的 nid 对齐，注意十进制与十六进制。",
+  "proof": "同一秒内，线程累计 CPU 毫秒数的增量越大，占用的处理器时间越多。先找增量最大者，再统计其代表栈帧重复出现的次数。重复热点只能缩小范围，还需结合完整调用栈、每秒请求量和短时 JFR 采样判断原因。",
+  "complexity": "首行给线程数和栈样本条数。每个线程一行写十进制编号、起止累计 CPU 毫秒。每条栈样本写 nid 和方法名。业务线程高就核对循环退出条件、重试与单次计算量，回收线程高就看分配速率和 GC 日志。修复后按相近负载复测 CPU 与延迟。",
+  "boundary": "累计值最大不一定最近最忙。一次 RUNNABLE 也不能证明死循环。不要拿 Java 线程序号或转储中的 tid 代替 nid。样本缺失时先核对进程、编号命名空间和线程生命周期。虚拟线程会切换载体，不能按载体编号固定归因。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/jcmd.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt();\n        var used = new TreeMap<Long, Long>();\n        long peak = 0;\n        for (int i = 0; i < n; i++) {\n            long id = in.nextLong();\n            long begin = in.nextLong(), end = in.nextLong();\n            if (begin < 0 || end < begin) {\n                System.out.println(\"invalid window\");\n                return;\n            }\n            long delta = end - begin;\n            used.put(id, delta);\n            peak = Math.max(peak, delta);\n        }\n        if (peak == 0) {\n            System.out.println(\"no growth\");\n            return;\n        }\n\n        Map<Long, Map<String, Integer>> frames = new HashMap<>();\n        for (int i = 0; i < m; i++) {\n            String nid = in.next(), method = in.next();\n            long id = nid.startsWith(\"0x\")\n                ? Long.parseLong(nid.substring(2), 16)\n                : Long.parseLong(nid);\n            if (used.getOrDefault(id, -1L) != peak) continue;\n            var counts = frames.computeIfAbsent(id, k -> new TreeMap<>());\n            counts.merge(method, 1, Integer::sum);\n        }\n\n        for (long id : used.keySet()) {\n            if (used.get(id) != peak) continue;\n            System.out.println(id + \" 0x\" + Long.toHexString(id) + \" \" + peak);\n            var hits = frames.get(id);\n            System.out.println(hits == null ? \"no match\" : hits);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "统一时间窗口",
+          "text": "输入 2 个线程和 5 条栈样本。每个线程的两个累计值都取自同一秒的起点和终点。",
+          "picture": {
+            "caption": "同一进程、同一时间段",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "线程数",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "栈样本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查计数器是否重置",
+          "text": "若后一次计数小于前一次，可能跨进程或发生计数重置，应重新取样。这里两次计数均递增。",
+          "picture": {
+            "caption": "线程 42 的累计 CPU 毫秒",
+            "cards": [
+              {
+                "value": "1200",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "2130",
+                "detail": "终点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "算出最近的消耗",
+          "text": "编号 42 增加 2130 − 1200 = 930 毫秒，约占一个处理器核心这一秒的 93%。",
+          "picture": {
+            "caption": "用差值衡量当前占用",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "系统编号",
+                "active": true
+              },
+              {
+                "value": "930 ms",
+                "detail": "区间用量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "比较两个增量",
+          "text": "编号 77 最终累计达到 9940 毫秒，最近却只增加 40 毫秒。最大的增量仍是 930。",
+          "picture": {
+            "caption": "按区间用量重新排序",
+            "cards": [
+              {
+                "value": "930 ms",
+                "detail": "线程 42",
+                "active": true
+              },
+              {
+                "value": "40 ms",
+                "detail": "线程 77",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "统一编号进制",
+          "text": "第一份样本的 nid 为 0x2a，转成十进制是 2 × 16 + 10 = 42。十进制编号可直接读取。",
+          "picture": {
+            "caption": "同一线程的两种写法",
+            "cards": [
+              {
+                "value": "0x2a",
+                "detail": "栈内编号",
+                "active": true
+              },
+              {
+                "value": "42",
+                "detail": "系统编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "只分析热点线程",
+          "text": "下一条样本的 0x4d 是 77，区间用量低于峰值。它的 Pool.take 不计入热点线程的统计。",
+          "picture": {
+            "caption": "过滤低占用线程的样本",
+            "cards": [
+              {
+                "value": "77",
+                "detail": "系统编号",
+                "active": false
+              },
+              {
+                "value": "40 ms",
+                "detail": "低于峰值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "归并多次样本",
+          "text": "线程 42 的三个样本里，Parse.step 出现两次，Buffer.copy 出现一次。",
+          "picture": {
+            "caption": "线程 42 的方法出现次数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "Parse.step",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "Buffer.copy",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "保留所有并列者",
+          "text": "例中只有 42 达到峰值。若多个线程用量相同，就分别展示它们的证据。",
+          "picture": {
+            "caption": "最大增量所属线程",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "入选",
+                "active": true
+              },
+              {
+                "value": "77",
+                "detail": "跳过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "输出两种编号",
+          "text": "同时输出十进制、十六进制和区间用量，便于回查系统监控与线程转储。",
+          "picture": {
+            "caption": "查询监控与线程栈的依据",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "十进制",
+                "active": true
+              },
+              {
+                "value": "0x2a",
+                "detail": "十六进制",
+                "active": false
+              },
+              {
+                "value": "930",
+                "detail": "毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "决定下一步",
+          "text": "优先复查 Parse.step 的输入规模和退出条件。三个样本不足以估算精确的方法耗时。",
+          "picture": {
+            "caption": "重点复查的计算路径",
+            "cards": [
+              {
+                "value": "2 次",
+                "detail": "Parse.step",
+                "active": true
+              },
+              {
+                "value": "3 条",
+                "detail": "命中栈",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 5\n42 1200 2130\n77 9900 9940\n0x2a Parse.step\n0x4d Pool.take\n42 Parse.step\n77 Pool.take\n42 Buffer.copy\n",
+          "output": "42 0x2a 930\n{Buffer.copy=1, Parse.step=2}\n"
+        },
+        {
+          "input": "2 2\n50 400 1000\n16 10 610\n0x32 GC.work\n0x10 Query.run\n",
+          "output": "16 0x10 600\n{Query.run=1}\n50 0x32 600\n{GC.work=1}\n"
+        },
+        {
+          "input": "1 1\n42 900 1100\n0x3b Other.run\n",
+          "output": "42 0x2a 200\nno match\n"
+        },
+        {
+          "input": "1 0\n5 100 100\n",
+          "output": "no growth\n"
+        },
+        {
+          "input": "1 0\n5 100 10\n",
+          "output": "invalid window\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "prompt": "读取本例按 Java 21 目标编译的 Main.class 文件头，再输入若干个目标运行时版本 8、11、17 或 21。每行打印实际主版本、该运行时支持的最大主版本、仅按版本判断的结果。",
+  "idea": "javac 把源文件编译为规定格式的类文件。不同系统的 JVM 各自负责装载、验证和执行同一套字节码，可解释执行，也可让即时编译器把热点代码转成适配本机的机器码。",
+  "proof": "常规 Java 21 类文件的主版本为 65，Java 17 通常最多识别到 61。字节码跨操作系统不等于能跨所有 JVM 版本。需要兼容较低版本时，应选择合适的编译目标和平台 API。",
+  "complexity": "传统 C++ 本地编译结果通常已面向某个处理器与系统 ABI，换平台一般重新编译。Java 同样可能依赖系统路径、字符编码、原生库等，版本通过仍需验证实际依赖。",
+  "boundary": "代码只检查自身文件头和列出的版本，忽略预览特性、依赖缺失及其他校验。示例固定用 --release 21，不在其他系统上启动进程。读取文件头只需固定字节数。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-4.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.io.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        try (var file = new DataInputStream(Main.class.getResourceAsStream(\"/Main.class\"))) {\n            if (file.readInt() != 0xCAFEBABE) throw new IOException();\n            file.readUnsignedShort();\n            int major = file.readUnsignedShort();\n            while (in.hasNextInt()) {\n                int version = in.nextInt();\n                int limit = 44 + version;\n                String result = major <= limit ? \"compatible\" : \"too-new\";\n                System.out.println(major + \" \" + limit + \" \" + result);\n            }\n        } catch (IOException e) {\n            throw new UncheckedIOException(e);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "找到本例文件",
+          "text": "输入 17 21。读取和正在运行的主类对应的 class 资源。",
+          "picture": {
+            "caption": "找到本例文件",
+            "cards": [
+              {
+                "value": "资源",
+                "detail": "Main.class",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "检查格式",
+          "text": "前四字节是类文件格式标记。",
+          "picture": {
+            "caption": "检查格式",
+            "cards": [
+              {
+                "value": "标记",
+                "detail": "CAFEBABE",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "跨过次版本",
+          "text": "次版本占两字节，本例未启用预览。",
+          "picture": {
+            "caption": "跨过次版本",
+            "cards": [
+              {
+                "value": "偏移",
+                "detail": "6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "获取主版本",
+          "text": "目标 Java 21 的编译结果读出 65。",
+          "picture": {
+            "caption": "获取主版本",
+            "cards": [
+              {
+                "value": "主版本",
+                "detail": "65",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查旧运行时",
+          "text": "对 Java 17，支持上限为 61。",
+          "picture": {
+            "caption": "检查旧运行时",
+            "cards": [
+              {
+                "value": "上限",
+                "detail": "61",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "判断超出",
+          "text": "65 大于 61，文件过新。",
+          "picture": {
+            "caption": "判断超出",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "too-new",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查同版本",
+          "text": "Java 21 上限为 65，版本判断通过。",
+          "picture": {
+            "caption": "检查同版本",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "compatible",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "17 21\n",
+          "output": "65 61 too-new\n65 65 compatible\n"
+        },
+        {
+          "input": "8\n",
+          "output": "65 52 too-new\n"
+        },
+        {
+          "input": "11 17\n",
+          "output": "65 55 too-new\n65 61 too-new\n"
+        },
+        {
+          "input": "21\n",
+          "output": "65 65 compatible\n"
+        }
+      ]
+    }
+  ]
+}

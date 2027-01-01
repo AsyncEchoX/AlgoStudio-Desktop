@@ -1,0 +1,183 @@
+{
+  "prompt": "两个检索器给出的分数不能直接比较，请用倒数排名融合（RRF）重排。输入偏移量 c、返回数量 K、第一路长度 n、第二路长度 m，后面依次给出两路排名中的正整数文档号。从第 1 名开始，同一路重复编号只采用最早的原始名次。每一路贡献 1/(c+名次)，未出现则贡献 0。按总分降序、同分按编号升序，输出最多 K 个编号，无候选输出 NONE。",
+  "idea": "两路分别登记各文档首次出现的位置，把它们合并到同一张映射表。若某文档两路的分母为 a、b，总分可以写成 (a+b)/(ab)。只出现一路则为该路分数。排序时用交叉乘法精确比较，无需把检索分数或名次转成浮点数。",
+  "proof": "交叉相乘的两项分母均为正，消去分母不改变大小关系。一份文档至多在每个检索源中贡献一次。总分相同时只参考编号，因此结果与散列表的遍历顺序无关。",
+  "complexity": "n、m、K、c 都在 0 到 10 万之间，分母 a、b 至多 20 万，比较时的乘积至多 1.6×10¹⁶，可用 long。若有 u 个不同文档，正常散列时总时间 O(n+m+u log(u+1))，额外空间 O(u)。",
+  "boundary": "偏移越大，靠前相邻名次的分差越小。例子为了方便手算用 2，实际可在开发集上选择常数。两路排序前先做权限过滤。如果来源数量或取值范围增大，需重新检查交叉乘积是否溢出。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Score(int id, long num, long den) implements Comparable<Score> {\n        public int compareTo(Score other) {\n            int cmp = Long.compare(other.num * den, num * other.den);\n            return cmp == 0 ? Integer.compare(id, other.id) : cmp;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int c = in.nextInt(), k = in.nextInt(), n = in.nextInt(), m = in.nextInt();\n        Map<Integer, long[]> ranks = new LinkedHashMap<>();\n        for (int src = 0; src < 2; src++) {\n            int size = src == 0 ? n : m;\n            for (int i = 1; i <= size; i++) {\n                int id = in.nextInt();\n                var pair = ranks.computeIfAbsent(id, t -> new long[2]);\n                if (pair[src] == 0) pair[src] = c + i;\n            }\n        }\n        var scores = new ArrayList<Score>();\n        for (var e : ranks.entrySet()) {\n            long a = e.getValue()[0], b = e.getValue()[1];\n            if (a == 0 || b == 0) scores.add(new Score(e.getKey(), 1, a + b));\n            else scores.add(new Score(e.getKey(), a + b, a * b));\n        }\n        scores.sort(null);\n        var answer = scores.stream().limit(k).map(s -> String.valueOf(s.id())).toList();\n        System.out.println(answer.isEmpty() ? \"NONE\" : String.join(\" \", answer));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "读入关键词名次",
+          "text": "偏移为 2，第一路的 7、9、3 依次得到分母 3、4、5。",
+          "picture": {
+            "caption": "读入关键词名次",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "第 1",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "第 2",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "第 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "登记语义名次",
+          "text": "第二路为 9、3、6，文档 9 的两个分母是 4 和 3。",
+          "picture": {
+            "caption": "登记语义名次",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "第 1",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "第 2",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "第 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "计算单路得分",
+          "text": "7 和 6 各自只出现一次，得分是 1/3 和 1/5。",
+          "picture": {
+            "caption": "计算单路得分",
+            "cards": [
+              {
+                "value": "1/3",
+                "detail": "文档 7",
+                "active": true
+              },
+              {
+                "value": "1/5",
+                "detail": "文档 6",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "合并两路支持",
+          "text": "9 的得分是 7/12，3 的得分是 9/20。",
+          "picture": {
+            "caption": "合并两路支持",
+            "cards": [
+              {
+                "value": "7/12",
+                "detail": "文档 9",
+                "active": true
+              },
+              {
+                "value": "9/20",
+                "detail": "文档 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "用分数比较大小",
+          "text": "7×20 大于 9×12，所以 9 排在 3 前面，两者都胜过 7。",
+          "picture": {
+            "caption": "用分数比较大小",
+            "cards": [
+              {
+                "value": "140",
+                "detail": "左交叉积",
+                "active": true
+              },
+              {
+                "value": "108",
+                "detail": "右交叉积",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "取前三",
+          "text": "最终选 9、3、7，文档 6 落在截断线之外。",
+          "picture": {
+            "caption": "取前三",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "第 1",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "第 2",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "第 3",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 3 3 3\n7 9 3\n9 3 6\n",
+          "output": "9 3 7\n"
+        },
+        {
+          "input": "0 2 2 2\n2 1\n1 2\n",
+          "output": "1 2\n"
+        },
+        {
+          "input": "60 4 3 0\n8 8 2\n",
+          "output": "8 2\n"
+        },
+        {
+          "input": "5 0 2 1\n8 1\n3\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "0 9 0 0\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "0 5 1 3\n4\n2 2 1\n",
+          "output": "2 4 1\n"
+        },
+        {
+          "input": "100000 2 3 3\n3 2 1\n1 2 3\n",
+          "output": "1 3\n"
+        }
+      ]
+    }
+  ]
+}

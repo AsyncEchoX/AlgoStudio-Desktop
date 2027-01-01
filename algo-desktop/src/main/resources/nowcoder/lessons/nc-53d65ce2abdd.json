@@ -1,0 +1,175 @@
+{
+  "prompt": "输入 n 和 n 个整数，使用末尾基准和严格小于比较的原地快排。让每个元素随身携带初始下标，输出排序后的下标序列，并判断本次运行中相等元素是否仍保持原顺序。",
+  "idea": "若算法要稳定，任意一组输入中等键记录的相对次序都必须保持。常见原地快排会做跨位置交换，即便没有直接比较两个等键记录，也可能让其中一个跨过另一个。",
+  "proof": "给记录附上编号后，所有比较只使用数值。分区完成后再对子区间递归。最终相等的记录彼此相邻，若发现同一组内原下标下降，就找到了顺序被破坏的证据。",
+  "complexity": "输入为 2、2、1 时，最后的 1 与第一个 2 交换，两个 2 的顺序此时已反转。但后续分区还可能把它们换回来。因此判定必须以整个排序结束时的顺序为准。主样例用三个相同值给出最终反例。",
+  "boundary": "一次运行输出 true 只能说明这一组输入保持了顺序。稳定版快排可以用保持顺序的辅助分组再递归。此例 n 在 0 到 500 之间，排序最坏 O(n²)，检查为 O(n)，对应记录和递归栈最多占 O(n) 空间。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Item(int key, int id) {}\n\n    static void swap(Item[] a, int i, int j) {\n        Item tmp = a[i]; a[i] = a[j]; a[j] = tmp;\n    }\n\n    static void quick(Item[] a, int lo, int hi) {\n        if (lo >= hi) return;\n        int pivot = a[hi].key, cut = lo;\n        for (int i = lo; i < hi; i++)\n            if (a[i].key < pivot) swap(a, cut++, i);\n        swap(a, cut, hi);\n        quick(a, lo, cut - 1);\n        quick(a, cut + 1, hi);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Item[] a = new Item[in.nextInt()];\n        for (int i = 0; i < a.length; i++) a[i] = new Item(in.nextInt(), i);\n        quick(a, 0, a.length - 1);\n        boolean kept = true;\n        for (int i = 1; i < a.length; i++) {\n            if (a[i - 1].key == a[i].key && a[i - 1].id > a[i].id) {\n                kept = false;\n                break;\n            }\n        }\n        System.out.println(Arrays.stream(a).map(Item::id).toList());\n        System.out.println(kept);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "分配原编号",
+          "text": "三项数值都是 2，依次标为 0、1、2。",
+          "picture": {
+            "caption": "分配原编号",
+            "cards": [
+              {
+                "value": "编号",
+                "detail": "0 1 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "按数值启动快排",
+          "text": "编号只供事后观察，不参与排序。",
+          "picture": {
+            "caption": "按数值启动快排",
+            "cards": [
+              {
+                "value": "数值",
+                "detail": "2 2 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第一次选基准",
+          "text": "选择编号 2 的元素，没有其他元素严格小于它。",
+          "picture": {
+            "caption": "第一次选基准",
+            "cards": [
+              {
+                "value": "基准编号",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "换到首位",
+          "text": "编号 2 与 0 交换，当前编号变成 2、1、0。",
+          "picture": {
+            "caption": "换到首位",
+            "cards": [
+              {
+                "value": "编号",
+                "detail": "2 1 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "处理剩下两项",
+          "text": "继续递归处理下标 1 到 2，基准编号为 0。",
+          "picture": {
+            "caption": "处理剩下两项",
+            "cards": [
+              {
+                "value": "剩余",
+                "detail": "1 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第二次交换",
+          "text": "末项换到当前区间开头，最终编号为 2、0、1。",
+          "picture": {
+            "caption": "第二次交换",
+            "cards": [
+              {
+                "value": "编号",
+                "detail": "2 0 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "检查第一对",
+          "text": "数值相同，但 2 在 0 前面，出现编号下降。",
+          "picture": {
+            "caption": "检查第一对",
+            "cards": [
+              {
+                "value": "逆序",
+                "detail": "2 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "输出最终次序",
+          "text": "数值仍是 2、2、2，仅查看数值无法察觉变化。",
+          "picture": {
+            "caption": "输出最终次序",
+            "cards": [
+              {
+                "value": "原编号",
+                "detail": "2 0 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "给出反例",
+          "text": "这一组输入已足以说明该实现不稳定。",
+          "picture": {
+            "caption": "给出反例",
+            "cards": [
+              {
+                "value": "保持顺序",
+                "detail": "false",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 2 2 2\n",
+          "output": "[2, 0, 1]\nfalse\n"
+        },
+        {
+          "input": "3 2 2 1\n",
+          "output": "[2, 0, 1]\ntrue\n"
+        },
+        {
+          "input": "3 1 2 3\n",
+          "output": "[0, 1, 2]\ntrue\n"
+        },
+        {
+          "input": "2 4 4\n",
+          "output": "[1, 0]\nfalse\n"
+        },
+        {
+          "input": "0\n",
+          "output": "[]\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

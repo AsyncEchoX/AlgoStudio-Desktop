@@ -1,0 +1,149 @@
+{
+  "prompt": "容器中有名称为 fast 和 safe 的两个同类型 Bean，fast 标为 Primary。输入注入方式 auto 或 resource、字段名和显式名称，名称用 - 表示未提供。auto 的显式名称表示限定符，resource 的显式名称表示资源名。输出选中项或 missing。",
+  "idea": "Autowired 从类型相容的候选出发，限定符可缩小集合，多个匹配项中还可以用 Primary 消除歧义。本例的限定符恰好与 Bean 名相同，且没有自定义限定符。无显式限定时，fast 优先于同名字段匹配。",
+  "proof": "Resource 按名称解析。若给出显式名称，需要找到该名称且类型兼容的 Bean。若未显式指定，先用字段名。当该默认名称不存在且允许默认回退时，Spring 可以按类型解析，本例回退到 fast。",
+  "complexity": "需要按业务角色选择实现时，可使用构造器参数配合 Autowired 及 Qualifier。若需求明确指向一个命名资源，可在字段或属性设置方法上使用 Resource。Resource 属于标准资源注解，现代 Spring 中通常来自 jakarta.annotation。",
+  "boundary": "Java 程序只模拟两个同类型组件，没有优先级、多重限定符或异名别名等其他条件。显式名称不可用时输出 missing，实际的必要依赖无法解析通常会导致容器启动失败。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/resource.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next(), field = in.next(), given = in.next();\n        Set<String> names = Set.of(\"fast\", \"safe\");\n        boolean explicit = !given.equals(\"-\");\n        String selected = \"fast\";\n        if (explicit) {\n            selected = names.contains(given) ? given : \"missing\";\n        } else if (mode.equals(\"resource\") && names.contains(field)) {\n            selected = field;\n        }\n        System.out.println(selected);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "查看注入点",
+          "text": "使用 Resource，字段名为 safe。",
+          "picture": {
+            "caption": "查看注入点",
+            "cards": [
+              {
+                "value": "字段",
+                "detail": "safe",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "核对候选",
+          "text": "fast 和 safe 都满足要求的类型。",
+          "picture": {
+            "caption": "核对候选",
+            "cards": [
+              {
+                "value": "候选数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "判断名称来源",
+          "text": "横线表示没有提供显式名称。",
+          "picture": {
+            "caption": "判断名称来源",
+            "cards": [
+              {
+                "value": "显式名",
+                "detail": "无",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "预备回退结果",
+          "text": "若走按类型回退，会选中首选项 fast。",
+          "picture": {
+            "caption": "预备回退结果",
+            "cards": [
+              {
+                "value": "回退",
+                "detail": "fast",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查默认资源名",
+          "text": "容器里存在与字段同名的 safe。",
+          "picture": {
+            "caption": "检查默认资源名",
+            "cards": [
+              {
+                "value": "命中",
+                "detail": "safe",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "使用名称匹配",
+          "text": "成功按字段名解析，无需再按类型回退。",
+          "picture": {
+            "caption": "使用名称匹配",
+            "cards": [
+              {
+                "value": "选中",
+                "detail": "safe",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "对照另一种注入",
+          "text": "当前打印 safe，改成 auto 且仍无限定符就会选 fast。",
+          "picture": {
+            "caption": "对照另一种注入",
+            "cards": [
+              {
+                "value": "输出",
+                "detail": "safe",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "resource safe -\n",
+          "output": "safe\n"
+        },
+        {
+          "input": "auto safe -\n",
+          "output": "fast\n"
+        },
+        {
+          "input": "resource cache -\n",
+          "output": "fast\n"
+        },
+        {
+          "input": "resource safe missingBean\n",
+          "output": "missing\n"
+        },
+        {
+          "input": "auto fast safe\n",
+          "output": "safe\n"
+        },
+        {
+          "input": "auto x missingBean\n",
+          "output": "missing\n"
+        }
+      ]
+    }
+  ]
+}

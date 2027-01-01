@@ -1,0 +1,171 @@
+{
+  "prompt": "先输入一组整数。把它装在独占缓冲区 a 中，依次从 a 移动构造 b，从同一个 a 再构造 c。最后通过 b 将首元素加一。三行分别显示 a、b、c 的最终内容，空句柄显示 empty。最后一行显示缓冲区申请次数、释放次数。",
+  "idea": "移动构造的形状可以是 Buffer(Buffer&& src) noexcept。对自行管理的指针，先接过数据地址和长度，再把源改为可安全析构的状态。这里约定源清空。若成员本身已是 unique_ptr，优先让编译器按成员移动。",
+  "proof": "std::move 只改变表达式的值类别，让移动重载有机会入选。真正转移资源的是构造函数。已经移空的 a 仍然是一个对象，按本题契约再次移动会得到空对象。移动构造是在建新对象，移动赋值还须处理旧资源。",
+  "complexity": "这个句柄转移只改几个字段，开销与数据长度无关。内嵌数组的移动未必是常数时间。若移动确实不抛异常，声明 noexcept 可以帮助容器扩容时选择移动，具体仍取决于元素能力和操作要求。",
+  "boundary": "Java 用数组引用模拟指针，用 close 计数模拟析构。释放是逻辑记账，真实内存由 JVM 管理。源为空是该类承诺，不能推广到全部 C++ 类型。输入非空，首元素小于 int 上限。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.copy.ctor",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Buffer implements AutoCloseable {\n        static int creates, closes;\n        int[] values;\n        Buffer(List<Integer> src) {\n            values = src.stream().mapToInt(Integer::intValue).toArray();\n            creates++;\n        }\n        Buffer(Buffer from) {\n            values = from.values;\n            from.values = null;\n        }\n        public String toString() { return values == null ? \"empty\" : Arrays.toString(values); }\n        public void close() {\n            if (values != null) closes++;\n            values = null;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var data = new ArrayList<Integer>();\n        while (in.hasNextInt()) data.add(in.nextInt());\n        try (var a = new Buffer(data);\n             var b = new Buffer(a);\n             var c = new Buffer(a)) {\n            b.values[0]++;\n            System.out.println(a);\n            System.out.println(b);\n            System.out.println(c);\n        }\n        System.out.println(Buffer.creates + \" \" + Buffer.closes);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 26,
+          "title": "分配一次",
+          "text": "a 的缓冲区存 3 和 8，申请计数为 1。",
+          "picture": {
+            "caption": "分配一次",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "3 8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "进入移动构造",
+          "text": "目标 b 刚开始生存，没有需要先释放的旧数据。",
+          "picture": {
+            "caption": "进入移动构造",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "b",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "接过数据",
+          "text": "b 保存原来的数组引用，没有复制每个元素。",
+          "picture": {
+            "caption": "接过数据",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "3 8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "清空源",
+          "text": "将 a 的数组引用置空。今后 a 的清理函数会直接跳过。",
+          "picture": {
+            "caption": "清空源",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "empty",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "再移动",
+          "text": "同一个 a 已空，c 也得到空句柄。",
+          "picture": {
+            "caption": "再移动",
+            "cards": [
+              {
+                "value": "c",
+                "detail": "empty",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "更新首项",
+          "text": "b 拥有原来的数组，更新后内容为 4 和 8。",
+          "picture": {
+            "caption": "更新首项",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "4 8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "观察三个句柄",
+          "text": "a、c 为空，中间的 b 有数据。",
+          "picture": {
+            "caption": "观察三个句柄",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "b",
+                "detail": "4 8",
+                "active": true
+              },
+              {
+                "value": "c",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "检验清理",
+          "text": "按 c、b、a 顺序退出，只有 b 增加一次释放计数。",
+          "picture": {
+            "caption": "检验清理",
+            "cards": [
+              {
+                "value": "申请",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "释放",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 8\n",
+          "output": "empty\n[4, 8]\nempty\n1 1\n"
+        },
+        {
+          "input": "0\n",
+          "output": "empty\n[1]\nempty\n1 1\n"
+        },
+        {
+          "input": "-1 7 8\n",
+          "output": "empty\n[0, 7, 8]\nempty\n1 1\n"
+        },
+        {
+          "input": "5 5\n",
+          "output": "empty\n[6, 5]\nempty\n1 1\n"
+        }
+      ]
+    }
+  ]
+}

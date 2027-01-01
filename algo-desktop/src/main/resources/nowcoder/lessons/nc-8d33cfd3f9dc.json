@@ -1,0 +1,166 @@
+{
+  "prompt": "程序只读自身编译生成的空类文件。输入若干个 A 或 B，分别代表交给哪个加载器。每次对照第一份结果打印三个判断，依次是二进制名称相同、定义加载器相同、Class 对象相同。",
+  "idea": "普通类在 JVM 中的身份由二进制名称和定义它的加载器共同决定。即使字节完全相同，分别由两个加载器独立定义的类也不是同一类型。不同发起加载的加载器若都委派给同一父加载器，反而可能拿到同一个 Class。",
+  "proof": "同一加载器先检查已经定义的类，找到就直接返回。重复定义同名类会产生链接错误。示例刻意让 A、B 各定义一次，只比较 Class 的身份，不把它们混作同一类型使用。",
+  "complexity": "两个 JAR 含同名类时，要看实际类加载策略、委派关系与搜索路径顺序。常见单一类路径配置通常先找到哪个就用哪个，不能凭包名判断来自哪个包。可查看定义加载器和代码来源，再消除重复依赖。",
+  "boundary": "示例只读 Main 自身附带的 Main$Marker.class，需按普通 javac 方式编译后运行，不接收外部字节码。为展示独立定义，显式调用定义方法，正常 loadClass 的默认委派行为不同。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-5.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static class Marker {}\n    static class DemoLoader extends ClassLoader {\n        Class<?> obtain(byte[] data) {\n            String name = \"Main$Marker\";\n            Class<?> old = findLoadedClass(name);\n            return old != null ? old : defineClass(name, data, 0, data.length);\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var loaders = Map.of(\"A\", new DemoLoader(), \"B\", new DemoLoader());\n        try (var bytes = Main.class.getResourceAsStream(\"/Main$Marker.class\")) {\n            byte[] data = Objects.requireNonNull(bytes).readAllBytes();\n            Class<?> first = null;\n            while (in.hasNext()) {\n                Class<?> now = loaders.get(in.next()).obtain(data);\n                if (first == null) first = now;\n                boolean name = first.getName().equals(now.getName());\n                boolean owner = first.getClassLoader() == now.getClassLoader();\n                System.out.println(name + \" \" + owner + \" \" + (first == now));\n            }\n        } catch (java.io.IOException e) {\n            throw new java.io.UncheckedIOException(e);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "建立两位定义者",
+          "text": "输入 A B A，两份加载器对象不同。",
+          "picture": {
+            "caption": "建立两位定义者",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "加载器一",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "加载器二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "固定字节",
+          "text": "两者只用同一份空类的字节。",
+          "picture": {
+            "caption": "固定字节",
+            "cards": [
+              {
+                "value": "二进制名",
+                "detail": "Main$Marker",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "交给 A",
+          "text": "第一次查找还没有结果，需要定义该类。",
+          "picture": {
+            "caption": "交给 A",
+            "cards": [
+              {
+                "value": "加载器",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "记作基准",
+          "text": "和自身比，三个判断都是真。",
+          "picture": {
+            "caption": "记作基准",
+            "cards": [
+              {
+                "value": "基准",
+                "detail": "A 的类",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "换给 B",
+          "text": "B 定义的类名称与基准完全相同。",
+          "picture": {
+            "caption": "换给 B",
+            "cards": [
+              {
+                "value": "名称",
+                "detail": "相同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "比较定义者",
+          "text": "A 和 B 是不同加载器，第二行是 true false false。",
+          "picture": {
+            "caption": "比较定义者",
+            "cards": [
+              {
+                "value": "名称",
+                "detail": "相同",
+                "active": false
+              },
+              {
+                "value": "身份",
+                "detail": "不同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "再次请求 A",
+          "text": "它从已加载类中取回最初结果。",
+          "picture": {
+            "caption": "再次请求 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "复用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "复核身份",
+          "text": "再次得到 true true true。",
+          "picture": {
+            "caption": "复核身份",
+            "cards": [
+              {
+                "value": "Class",
+                "detail": "同一对象",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A B A\n",
+          "output": "true true true\ntrue false false\ntrue true true\n"
+        },
+        {
+          "input": "B B\n",
+          "output": "true true true\ntrue true true\n"
+        },
+        {
+          "input": "B A\n",
+          "output": "true true true\ntrue false false\n"
+        },
+        {
+          "input": "A\n",
+          "output": "true true true\n"
+        }
+      ]
+    }
+  ]
+}

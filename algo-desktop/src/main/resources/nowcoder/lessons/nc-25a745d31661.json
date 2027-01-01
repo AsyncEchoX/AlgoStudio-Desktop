@@ -1,0 +1,229 @@
+{
+  "prompt": "外层业务已持有一把锁，又调用同样需要这把锁的内部逻辑。内置锁和 ReentrantLock 会怎样处理？内部逻辑一返回，其他线程就能获得它吗？",
+  "idea": "可重入锁允许当前持有者再次获取同一把锁。每次成功进入都对应一次退出，最后一层释放后其他线程才有机会取得锁。内置锁由语言结构自动退出，ReentrantLock 要显式匹配 unlock。",
+  "proof": "两个嵌套同步块使用同一个 monitor。退出内层后当前线程仍持有它。再用 getHoldCount 观察显式锁，计数从 1 到 2，再从 2 回到 1 和 0。",
+  "complexity": "同一对象的公共操作调用内部受保护逻辑时，重入可避免因重复获取同一把锁而等待自己。优先把锁的作用域写清，减少不必要的嵌套。",
+  "boundary": "重入只对同一持有线程和同一把锁有效。Lock 接口的所有实现并不都可重入。它也不能解决两个线程以相反顺序获取两把不同锁产生的死锁。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.locks.ReentrantLock;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Object monitor = new Object();\n        synchronized (monitor) {\n            synchronized (monitor) {\n                System.out.println(Thread.holdsLock(monitor));\n            }\n            System.out.println(Thread.holdsLock(monitor));\n        }\n        System.out.println(Thread.holdsLock(monitor));\n\n        var lock = new ReentrantLock();\n        lock.lock();\n        try {\n            System.out.println(lock.getHoldCount());\n            lock.lock();\n            try {\n                System.out.println(lock.getHoldCount());\n            } finally {\n                lock.unlock();\n            }\n            System.out.println(lock.getHoldCount());\n        } finally {\n            lock.unlock();\n        }\n        System.out.println(lock.getHoldCount());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "首次进入",
+          "text": "当前线程获取 monitor 对象的监视器，进入外层临界区。",
+          "picture": {
+            "caption": "内置锁进入外层",
+            "cards": [
+              {
+                "value": "外层",
+                "detail": "已持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "同一线程再次进入",
+          "text": "内层括号里是同一个对象，可重入语义允许当前线程继续执行。",
+          "picture": {
+            "caption": "内置锁嵌套",
+            "cards": [
+              {
+                "value": "外层",
+                "detail": "持有",
+                "active": false
+              },
+              {
+                "value": "内层",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "在内层检查",
+          "text": "holdsLock 只能回答是否持有，结果为 true，不能从它读出层数。",
+          "picture": {
+            "caption": "内层检查",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "离开内层再检查",
+          "text": "外层仍然有效，主线程依旧持有监视器。",
+          "picture": {
+            "caption": "还剩外层",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "退出最后一层",
+          "text": "此时再检查，结果才变成 false。",
+          "picture": {
+            "caption": "内置锁已完全释放",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "换成显式锁",
+          "text": "首次获得锁，当前线程持有计数为 1。",
+          "picture": {
+            "caption": "第一次获取",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "持有次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "对同一把锁重入",
+          "text": "第二次调用 lock 的还是原线程，可以直接重入。",
+          "picture": {
+            "caption": "第二次获取",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "持有次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "读取重入深度",
+          "text": "getHoldCount 给出当前线程持有这把锁的次数 2。",
+          "picture": {
+            "caption": "内层读数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "持有次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "内层 finally 配对释放",
+          "text": "执行一次 unlock 只抵消一次成功获取。",
+          "picture": {
+            "caption": "内层结束",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "释放前",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "释放后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "外层仍受保护",
+          "text": "现在打印 1，其他线程仍不能成功获得这把锁。",
+          "picture": {
+            "caption": "仍有持有者",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "持有次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "外层 finally 释放",
+          "text": "第二次 unlock 抵消最外层的获取。",
+          "picture": {
+            "caption": "完全释放",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余层数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "最后核对",
+          "text": "显式锁的计数轨迹依次为 1、2、1、0。",
+          "picture": {
+            "caption": "可重入次数轨迹",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首次",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "重入",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "内层退出",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "外层退出",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true\ntrue\nfalse\n1\n2\n1\n0\n"
+        }
+      ]
+    }
+  ]
+}

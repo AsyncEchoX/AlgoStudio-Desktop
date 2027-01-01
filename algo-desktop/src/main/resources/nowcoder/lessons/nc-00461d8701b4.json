@@ -1,0 +1,192 @@
+{
+  "prompt": "C++ 中派生类覆盖一个虚函数，又隐藏一个同名普通函数。用基类引用调用、显式限定基类调用、按值复制再调用，结果相同吗？输入 0 到 100 的基础分和奖励分，让 Java 演示这三种选择。",
+  "idea": "编译时先按表达式的静态类型查找成员。普通成员函数在此确定要调用的函数。对没有显式限定的虚调用，再根据对象的动态类型选择最终重写者。例中 Promo 的 points 在基础分上加奖励。",
+  "proof": "常见实现让对象中的虚表指针关联一张函数入口表。基类引用仍指向完整的派生对象，所以能调用 Promo 的虚函数。显式写 Score::points 会抑制虚派发。按值复制成 Score 时，新对象只保留基类部分。",
+  "complexity": "想保留多态时一般通过引用或合适的指针传递对象。用 override 标注本应覆盖的函数可以及早发现参数或 const 限定不一致。普通函数 tag 只是被同名声明隐藏。",
+  "boundary": "Java 中普通的可重写实例方法也有动态派发。这里用静态重载 tag 模拟 C++ 的非虚调用，用 super.points() 指定基类版本，再手动复制基类字段表示对象切片。二者的底层布局不必相同，C++ 编译器也可能优化掉实际查表。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.virtual",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Score {\n        final int base;\n        Score(int base) { this.base = base; }\n        int points() { return base; }\n    }\n    static final class Promo extends Score {\n        final int bonus;\n        Promo(int base, int bonus) { super(base); this.bonus = bonus; }\n        @Override int points() {\n            return super.points() + bonus;\n        }\n        int baseOnly() { return super.points(); }\n    }\n    // 静态重载用来演示 C++ 非虚成员按静态类型选择。\n    static String tag(Score x) { return \"base\"; }\n    static String tag(Promo x) { return \"promo\"; }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Promo item = new Promo(in.nextInt(), in.nextInt());\n        Score view = item;\n        System.out.println(view.points() + \" \" + tag(view));\n        System.out.println(item.baseOnly());\n        Score copy = new Score(view.base);\n        System.out.println(copy.points());\n        System.out.println(item.points() + \" \" + tag(item));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "创建有奖励的对象",
+          "text": "输入 10 3，Promo 先构造基础分 10，再保存奖励 3。",
+          "picture": {
+            "caption": "派生对象的两部分",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "基础分",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "奖励",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "用基类引用观察",
+          "text": "Java 变量 view 声明为 Score，原对象仍是 Promo，相当于通过 C++ 基类引用观察。",
+          "picture": {
+            "caption": "没有按值复制",
+            "cards": [
+              {
+                "value": "Score",
+                "detail": "静态类型",
+                "active": false
+              },
+              {
+                "value": "Promo",
+                "detail": "动态类型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "同一行调用两类函数",
+          "text": "points 按对象实际类型派发。静态重载 tag 按 view 的声明类型 Score 选择，得到 base。",
+          "picture": {
+            "caption": "两次调用的选择依据",
+            "cards": [
+              {
+                "value": "points",
+                "detail": "看动态类型",
+                "active": true
+              },
+              {
+                "value": "tag",
+                "detail": "看静态类型",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "调用派生实现",
+          "text": "Promo 的 points 把两部分得分相加，因此第一行是 13 base。",
+          "picture": {
+            "caption": "虚调用的返回值",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "基础",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "奖励",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "显式选择基类",
+          "text": "C++ 的 Score:: 限定会执行基类版本。Java 的 baseOnly 用 super.points() 得到同样的 10。",
+          "picture": {
+            "caption": "第二行结果",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "基类实现",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "按值创建基类副本",
+          "text": "copy 是独立的 Score，只有 item 的基类部分参与复制。",
+          "picture": {
+            "caption": "副本不再包含奖励",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "副本基础",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "仍只在原对象中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "用副本调用",
+          "text": "copy 的动态类型就是 Score，第三行同样是 10，但原因与显式限定不同。",
+          "picture": {
+            "caption": "基类对象自行派发",
+            "cards": [
+              {
+                "value": "Score",
+                "detail": "实际类型",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "回到原对象",
+          "text": "item 的静态类型和动态类型都是 Promo，所以两种选择都落在 Promo 版本，最后输出 13 promo。",
+          "picture": {
+            "caption": "原对象未被切片改变",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "points",
+                "active": true
+              },
+              {
+                "value": "promo",
+                "detail": "tag",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 3\n",
+          "output": "13 base\n10\n10\n13 promo\n"
+        },
+        {
+          "input": "0 7\n",
+          "output": "7 base\n0\n0\n7 promo\n"
+        },
+        {
+          "input": "6 0\n",
+          "output": "6 base\n6\n6\n6 promo\n"
+        }
+      ]
+    }
+  ]
+}

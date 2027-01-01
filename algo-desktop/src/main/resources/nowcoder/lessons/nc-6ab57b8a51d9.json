@@ -1,0 +1,236 @@
+{
+  "prompt": "排查加锁问题时，同事用 GET 读普通锁键没有问题，读 Redisson 的锁键却收到类型错误。这能说明锁坏了吗？如果想知道谁持有、重入了几次，应看哪个字段？",
+  "idea": "Redis 没有统一的锁数据类型。简单条件写入常把资源名作为键、随机持有标识作为字符串值，过期时间附在这个键上。先确认 TYPE，字符串可读取 GET 的结果，但该标识本身不表示重入深度。",
+  "proof": "以 Redisson 4.9.0 的普通 RLock 为例，它使用哈希。资源名对应哈希键，客户端实例标识与线程标识组成字段，字段的整数值是重入次数。可以查看对应字段或在受控排障中核对哈希内容，再查看该锁键的剩余有效期。哈希字段不存在与整个锁键不存在是两种情况。",
+  "complexity": "排障时应先确认具体客户端、锁种类、版本、名称映射和数据所在的实例。随手把一种锁当作另一种锁去读取或删除有风险。分开的诊断命令之间记录可能已变，不能拿调试读数代替原子授权判断。生产日志也不应打印真实持有凭据。",
+  "boundary": "Java 读取一个字符串标识、一个哈希持有字段、重入次数和查询数。已有键 simple 与 nested 分别存这两个示例。每条查询给出键名、读法和字段，读法为 type、get 或 hget，不需要字段时填短横线。空结果显示 nil，类型错误显示 WRONGTYPE。本例只查询冻结的内存快照。",
+  "form": "解答要点",
+  "reference": "https://github.com/redisson/redisson/blob/redisson-4.9.0/redisson/src/main/java/org/redisson/RedissonLock.java",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String token = in.next();\n        String owner = in.next();\n        int count = in.nextInt();\n        Map<String, Object> data = Map.of(\n            \"simple\", token,\n            \"nested\", Map.of(owner, count));\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            String key = in.next(), op = in.next(), field = in.next();\n            Object value = data.get(key);\n            String type = value == null ? \"none\"\n                : value instanceof String ? \"string\" : \"hash\";\n            String answer = switch (op) {\n                case \"type\" -> type;\n                case \"get\" -> value == null ? \"nil\"\n                    : value instanceof String s ? s : \"WRONGTYPE\";\n                case \"hget\" -> {\n                    if (value == null) yield \"nil\";\n                    if (!(value instanceof Map<?, ?> map)) yield \"WRONGTYPE\";\n                    Object depth = map.get(field);\n                    yield depth == null ? \"nil\" : depth.toString();\n                }\n                default -> throw new IllegalArgumentException();\n            };\n            System.out.println(answer);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "读取诊断快照",
+          "text": "简单锁标识为 t9，另一把锁登记 A-7 持有三次。",
+          "picture": {
+            "caption": "两种数据",
+            "cards": [
+              {
+                "value": "t9",
+                "detail": "字符串",
+                "active": true
+              },
+              {
+                "value": "A-7",
+                "detail": "字段",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "把资源分开存放",
+          "text": "simple 直接对应字符串，nested 对应一个包含字段的映射。",
+          "picture": {
+            "caption": "按键组织",
+            "cards": [
+              {
+                "value": "simple",
+                "detail": "字符串",
+                "active": false
+              },
+              {
+                "value": "nested",
+                "detail": "哈希",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "查询第一种类型",
+          "text": "simple 存的是字符串，所以类型查询返回 string。",
+          "picture": {
+            "caption": "查看类型",
+            "cards": [
+              {
+                "value": "string",
+                "detail": "simple",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "读字符串值",
+          "text": "对 simple 读取 GET，返回标识 t9。它不包含重入次数。",
+          "picture": {
+            "caption": "持有标识",
+            "cards": [
+              {
+                "value": "t9",
+                "detail": "字符串值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "查询第二种类型",
+          "text": "nested 的值是哈希。取出重入次数需要进一步指定字段。",
+          "picture": {
+            "caption": "查看类型",
+            "cards": [
+              {
+                "value": "hash",
+                "detail": "nested",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "用错读取方式",
+          "text": "GET 需要字符串。对已经存在的哈希使用这种方式会得到类型错误。",
+          "picture": {
+            "caption": "不是空值",
+            "cards": [
+              {
+                "value": "WRONGTYPE",
+                "detail": "类型错误",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "读持有者字段",
+          "text": "对 nested 查询字段 A-7，找到这名持有者对应的计数。",
+          "picture": {
+            "caption": "指定字段",
+            "cards": [
+              {
+                "value": "nested",
+                "detail": "键",
+                "active": false
+              },
+              {
+                "value": "A-7",
+                "detail": "字段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "取得计数",
+          "text": "读到整数 3，表示同一持有者尚有三次获取没有配对释放。",
+          "picture": {
+            "caption": "同一身份重入",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "重入次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "查询另一身份",
+          "text": "B-7 并未持有这把锁，因此对应的字段不存在，返回 nil。",
+          "picture": {
+            "caption": "键仍存在",
+            "cards": [
+              {
+                "value": "hash",
+                "detail": "键类型",
+                "active": false
+              },
+              {
+                "value": "nil",
+                "detail": "字段缺失",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "查询不存在的键",
+          "text": "最后查询的是 absent，连键本身都不存在，类型为 none。",
+          "picture": {
+            "caption": "键不存在",
+            "cards": [
+              {
+                "value": "none",
+                "detail": "无键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "解读最后一项",
+          "text": "none 描述整个键，nil 是空读取结果，WRONGTYPE 提示读法与值类型不匹配。",
+          "picture": {
+            "caption": "三种信号",
+            "cards": [
+              {
+                "value": "none",
+                "detail": "无键",
+                "active": true
+              },
+              {
+                "value": "nil",
+                "detail": "空结果",
+                "active": false
+              },
+              {
+                "value": "WRONGTYPE",
+                "detail": "类型错误",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "t9 A-7 3 7 simple type - simple get - nested type - nested get - nested hget A-7 nested hget B-7 absent type -\n",
+          "output": "string\nt9\nhash\nWRONGTYPE\n3\nnil\nnone\n"
+        },
+        {
+          "input": "k B-2 1 2 nested hget B-2 simple hget B-2\n",
+          "output": "1\nWRONGTYPE\n"
+        },
+        {
+          "input": "t D-1 5 3 lost type - lost get - lost hget A-1\n",
+          "output": "none\nnil\nnil\n"
+        },
+        {
+          "input": "f C-8 2 2 nested hget C-7 nested hget C-8\n",
+          "output": "nil\n2\n"
+        }
+      ]
+    }
+  ]
+}

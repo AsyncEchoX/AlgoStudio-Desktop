@@ -1,0 +1,161 @@
+{
+  "prompt": "输入两个不含空白的短词，分别表示显示名称和角色。编写一个 Badge 对象，继承一个保存名称的父类，同时符合两种显示接口。两个接口都有默认的 label 方法。用两种接口类型分别调用它，再打印父类的方法结果。",
+  "idea": "Java 的普通类最多直接继承一个类，但可以实现多个接口。接口也可以继承多个接口。单一父类链让继承的实例状态和父类构造过程有明确来源。接口允许组合多份行为约定，字段隐含 public static final 修饰，不会给每个实例各保存一份状态。",
+  "proof": "当两个互不相关的父接口提供相同签名的默认方法时，必须明确消解冲突。这里让子接口 Combined 重写 label，并用父接口名加 super 显式调用两个直接父接口各自的默认实现。Badge 只需保存角色和实现 role 方法。",
+  "complexity": "继承到的公开 name 方法满足接口对 name 的要求。通过两种接口引用调用 label，都执行已经合并的实现。如果类层次中还存在同签名的适用具体实例方法，它通常优先于接口默认方法。需要组合多份可变状态时，可以采用组合和委托。",
+  "boundary": "这是可以编译的 Java 21 代码。去掉 Combined 里的 label 会留下两个互不相关的默认实现，此时编译器要求解决冲突。若一个父接口已经重写另一个的实现，则还要考虑更具体的继承关系。用两种接口引用没有复制出两个对象。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.4.1.3",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Person {\n        private final String name;\n        Person(String name) { this.name = name; }\n        public String name() { return name; }\n    }\n    interface Named {\n        String name();\n        default String label() { return name(); }\n    }\n    interface Tagged {\n        String role();\n        default String label() { return \"[\" + role() + \"]\"; }\n    }\n    interface Combined extends Named, Tagged {\n        @Override default String label() {\n            return Named.super.label() + Tagged.super.label();\n        }\n    }\n    static class Badge extends Person implements Combined {\n        private final String role;\n        Badge(String name, String role) {\n            super(name);\n            this.role = role;\n        }\n        public String role() { return role; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Badge badge = new Badge(in.next(), in.next());\n        Named first = badge;\n        Tagged second = badge;\n        System.out.println(first.label());\n        System.out.println(second.label());\n        System.out.println(badge.name());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 33,
+          "title": "构造一个实例",
+          "text": "父类部分保存 Ada，Badge 内保存 editor。",
+          "picture": {
+            "caption": "构造一个实例",
+            "cards": [
+              {
+                "value": "父类",
+                "detail": "Ada",
+                "active": true
+              },
+              {
+                "value": "角色",
+                "detail": "editor",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "通过第一个接口观察",
+          "text": "Named 引用仍指向同一个 Badge。",
+          "picture": {
+            "caption": "通过第一个接口观察",
+            "cards": [
+              {
+                "value": "接口",
+                "detail": "Named",
+                "active": true
+              },
+              {
+                "value": "对象",
+                "detail": "Badge",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "再观察另一种能力",
+          "text": "Tagged 也指向它，两个引用可以同时存在。",
+          "picture": {
+            "caption": "再观察另一种能力",
+            "cards": [
+              {
+                "value": "Named",
+                "detail": "Badge",
+                "active": false
+              },
+              {
+                "value": "Tagged",
+                "detail": "Badge",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "调用统一入口",
+          "text": "通过 Named 调用 label，进入 Combined 中的重写方法。",
+          "picture": {
+            "caption": "调用统一入口",
+            "cards": [
+              {
+                "value": "入口",
+                "detail": "Combined",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "明确消解冲突",
+          "text": "分别调用 Named 和 Tagged 的父接口实现，拼成 Ada[editor]。",
+          "picture": {
+            "caption": "明确消解冲突",
+            "cards": [
+              {
+                "value": "名称",
+                "detail": "Ada",
+                "active": true
+              },
+              {
+                "value": "角色",
+                "detail": "[editor]",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "换接口再调用",
+          "text": "Tagged 引用仍执行同一个合并方法，第二行也输出 Ada[editor]。",
+          "picture": {
+            "caption": "换接口再调用",
+            "cards": [
+              {
+                "value": "第二行",
+                "detail": "Ada[editor]",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "读取唯一父类的状态",
+          "text": "name 方法来自 Person，第三行只有 Ada。",
+          "picture": {
+            "caption": "读取唯一父类的状态",
+            "cards": [
+              {
+                "value": "姓名",
+                "detail": "Ada",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "Ada editor\n",
+          "output": "Ada[editor]\nAda[editor]\nAda\n"
+        },
+        {
+          "input": "Bo guest\n",
+          "output": "Bo[guest]\nBo[guest]\nBo\n"
+        },
+        {
+          "input": "A A\n",
+          "output": "A[A]\nA[A]\nA\n"
+        },
+        {
+          "input": "青禾 作者\n",
+          "output": "青禾[作者]\n青禾[作者]\n青禾\n"
+        }
+      ]
+    }
+  ]
+}

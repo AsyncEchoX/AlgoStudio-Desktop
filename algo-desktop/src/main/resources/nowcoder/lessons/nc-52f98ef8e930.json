@@ -1,0 +1,180 @@
+{
+  "prompt": "输入正间隔 w 和 keep 或 drop，随后是非递减毫秒时间与参数单词。keep 在受限时保留最后一次供尾沿执行，drop 直接丢弃受限事件。首个事件都立即执行。输出每次实际执行的时间和参数。",
+  "idea": "包装函数保存下一次允许执行的时间。每次调用先检查有没有到期的尾沿，再决定立即执行、更新尾沿参数或忽略。只有真正执行才开启新的限制期。尾沿总是最后一份参数，不延长原定期限。",
+  "proof": "每次执行后，下一次不得早于当前执行时间加 w。若尾沿到期的同时又来了事件，本例先执行尾沿，再把新事件按新窗口处理。若窗口内没有其他调用，就不额外触发尾沿。",
+  "complexity": "窗口判断和更新每次常数时间，待办至多一份。滚动进度希望保留最后位置时用 keep，允许丢掉中间和末次值才用 drop。回调里做的昂贵工作仍需单独优化。",
+  "boundary": "Java 通过 advance 模拟计时，输入毫秒和间隔均不超过十亿。JavaScript 实作可用单调时钟与一个可取消定时器，执行前清掉已消费的参数，保留 this。真实调度延迟时要按实际执行时间重新计时。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Glossary/Throttle",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.Consumer;\n\npublic class Main {\n    static class Throttle {\n        final long gap;\n        final boolean keepLast;\n        final Consumer<String> callback;\n        long next;\n        String pending;\n        Throttle(long gap, boolean keepLast, Consumer<String> callback) {\n            this.gap = gap;\n            this.keepLast = keepLast;\n            this.callback = callback;\n        }\n        void fire(long time, String arg) {\n            pending = null;\n            next = time + gap;\n            callback.accept(time + \":\" + arg);\n        }\n        void advance(long time) {\n            if (pending != null && next <= time) fire(next, pending);\n        }\n        void call(long time, String arg) {\n            if (time >= next) fire(time, arg);\n            else if (keepLast) pending = arg;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var log = new ArrayList<String>();\n        var fn = new Throttle(in.nextLong(), in.next().equals(\"keep\"), log::add);\n        while (in.hasNextLong()) {\n            long now = in.nextLong();\n            fn.advance(now);\n            fn.call(now, in.next());\n        }\n        fn.advance(Long.MAX_VALUE);\n        System.out.println(log);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 33,
+          "title": "选择策略",
+          "text": "输入 5 keep 0 A 1 B 4 C 8 D。启用首沿和尾沿。",
+          "picture": {
+            "caption": "选择策略",
+            "cards": [
+              {
+                "value": "窗口",
+                "detail": "5",
+                "active": true
+              },
+              {
+                "value": "尾沿",
+                "detail": "保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "首次触发",
+          "text": "时间 0 可以立即执行 A。",
+          "picture": {
+            "caption": "首次触发",
+            "cards": [
+              {
+                "value": "日志",
+                "detail": "0:A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "划定限制",
+          "text": "下一次最早执行时间为 5。",
+          "picture": {
+            "caption": "划定限制",
+            "cards": [
+              {
+                "value": "开放",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "更新待办",
+          "text": "B 先成为待办，C 在 4 时将它覆盖，期限仍然是 5。",
+          "picture": {
+            "caption": "更新待办",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "被覆盖",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "等待 5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "检查到期",
+          "text": "走到 8 时先补算 5 时的 C。",
+          "picture": {
+            "caption": "检查到期",
+            "cards": [
+              {
+                "value": "到期",
+                "detail": "5:C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "开启新窗口",
+          "text": "C 的执行将下次允许时刻推到 10。D 在 8 时只能排到尾沿。",
+          "picture": {
+            "caption": "开启新窗口",
+            "cards": [
+              {
+                "value": "限制",
+                "detail": "5 至 10",
+                "active": true
+              },
+              {
+                "value": "D",
+                "detail": "待办",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "补齐末次值",
+          "text": "没有更多输入，10 时执行 D。",
+          "picture": {
+            "caption": "补齐末次值",
+            "cards": [
+              {
+                "value": "末次",
+                "detail": "10:D",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "对照选择",
+          "text": "keep 得到 A、C、D。相同输入若用 drop，只有 0 时的 A 和 8 时的 D。",
+          "picture": {
+            "caption": "对照选择",
+            "cards": [
+              {
+                "value": "保留",
+                "detail": "A C D",
+                "active": true
+              },
+              {
+                "value": "丢弃",
+                "detail": "A D",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 keep 0 A 1 B 4 C 8 D\n",
+          "output": "[0:A, 5:C, 10:D]\n"
+        },
+        {
+          "input": "5 drop 0 A 1 B 4 C 8 D\n",
+          "output": "[0:A, 8:D]\n"
+        },
+        {
+          "input": "5 keep 0 A 1 B 5 C\n",
+          "output": "[0:A, 5:B, 10:C]\n"
+        },
+        {
+          "input": "5 keep 0 A 5 B\n",
+          "output": "[0:A, 5:B]\n"
+        },
+        {
+          "input": "3 drop\n",
+          "output": "[]\n"
+        }
+      ]
+    }
+  ]
+}

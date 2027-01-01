@@ -1,0 +1,304 @@
+{
+  "prompt": "输入一行文本，输出其中出现频次最高的字母及次数，用空格分隔。面经没有统一规定字母范围和并列处理，练习采用 Java Character.isLetter(int) 的 Unicode 字母定义，区分大小写，忽略其余字符。并列时取在原文中先出现的字母。没有字母输出 NONE。",
+  "idea": "用 codePoints() 遍历，避免把一个辅助平面字母拆成两个 char。按第一次出现的顺序在 LinkedHashMap 中计数。每个字母的次数固定后，再从表头向后扫描，只有严格大于当前最高次数才替换候选。",
+  "proof": "扫描输入时，每处理一个字母，只有该字母的计数增加一。更新已有键不会改变默认 LinkedHashMap 的插入顺序。第二遍处理完前 i 个键后，候选是这些键中次数最多且首次出现最早的一个。遇到相同次数保持原候选，即可维持这个性质。",
+  "complexity": "令 n 为输入的 UTF-16 长度，u 为不同字母数。哈希查找按均摊常数计算，统计用时 O(n)，选优用时 O(u)，总用时 O(n)，除输入行外额外空间 O(u)。",
+  "boundary": "示例 abba 中 b 先达到两次，但 a 首次出现更早。若只在每个字母计数创新高时更新答案，会错误保留 b。若限英文小写，可用 26 个计数器，再按原文查找第一个次数达到最大值的字母。这里按码点计数，不进行大小写折叠或组合字符规范化。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Character.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.LinkedHashMap;\nimport java.io.*;\n\npublic class Main {\n    static String winner(String s) {\n        var counts = new LinkedHashMap<Integer, Integer>();\n        var codes = s.codePoints().iterator();\n        while (codes.hasNext()) {\n            int cp = codes.nextInt();\n            if (!Character.isLetter(cp)) continue;\n            counts.merge(cp, 1, Integer::sum);\n        }\n        int best = -1, max = 0;\n        for (var e : counts.entrySet()) {\n            if (e.getValue() > max) {\n                best = e.getKey();\n                max = e.getValue();\n            }\n        }\n        if (best < 0) return \"NONE\";\n        return Character.toString(best) + \" \" + max;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new BufferedReader(new InputStreamReader(System.in));\n        String line = in.readLine();\n        System.out.println(winner(line == null ? \"\" : line));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 26,
+          "title": "看一个会产生并列的输入",
+          "text": "依次处理 a、b、b、数字 1 和 a。",
+          "picture": {
+            "caption": "看一个会产生并列的输入",
+            "cards": [
+              {
+                "value": "abb1a",
+                "detail": "文本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "按首次出现记录",
+          "text": "表中的次序稍后用来处理并列。",
+          "picture": {
+            "caption": "按首次出现记录",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "不同字母",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "读取第一个码点",
+          "text": "a 是字母，纳入统计。",
+          "picture": {
+            "caption": "读取第一个码点",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "当前",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第一次遇到 a",
+          "text": "a 成为表中的第一个键。",
+          "picture": {
+            "caption": "第一次遇到 a",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "a",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "接连读到两个 b",
+          "text": "b 在 a 后面。虽然它先达到两次，此时不能决定最终结果。",
+          "picture": {
+            "caption": "接连读到两个 b",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "b",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "跳过数字",
+          "text": "1 不是字母，不增加任何计数。",
+          "picture": {
+            "caption": "跳过数字",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "忽略",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "最后的 a",
+          "text": "更新次数不会改变键的先后顺序。",
+          "picture": {
+            "caption": "最后的 a",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "从最早出现的键开始",
+          "text": "当前最高次数从 0 开始。",
+          "picture": {
+            "caption": "从最早出现的键开始",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "先出现",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "后出现",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "发现更高次数",
+          "text": "a 的次数为 2，高于 0。",
+          "picture": {
+            "caption": "发现更高次数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "旧最高",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "保存 a",
+          "text": "现在的最佳答案是 a，共出现 2 次。",
+          "picture": {
+            "caption": "保存 a",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "最高",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "b 与 a 并列",
+          "text": "b 的次数没有严格超过 2，保留原来的 a。",
+          "picture": {
+            "caption": "b 与 a 并列",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "b",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "最高",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "将码点还原为文本",
+          "text": "支持在 UTF-16 中要用两个编码单元才能表示的字母。",
+          "picture": {
+            "caption": "将码点还原为文本",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "字母",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "返回",
+          "text": "输出 a 2。",
+          "picture": {
+            "caption": "返回",
+            "cards": [
+              {
+                "value": "a 2",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "abb1a\n",
+          "output": "a 2\n"
+        },
+        {
+          "input": "abba\n",
+          "output": "a 2\n"
+        },
+        {
+          "input": "...123😀\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "aAaaAA\n",
+          "output": "a 3\n"
+        },
+        {
+          "input": "zZzzz\n",
+          "output": "z 4\n"
+        },
+        {
+          "input": "学 a 学 文 文\n",
+          "output": "学 2\n"
+        },
+        {
+          "input": "𐐀-𐐁𐐁\n",
+          "output": "𐐁 2\n"
+        },
+        {
+          "input": "🐳🐳a🐳\n",
+          "output": "a 1\n"
+        },
+        {
+          "input": "abccbaC\n",
+          "output": "a 2\n"
+        },
+        {
+          "input": "cba\n",
+          "output": "c 1\n"
+        }
+      ]
+    }
+  ]
+}

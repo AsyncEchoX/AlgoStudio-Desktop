@@ -1,0 +1,251 @@
+{
+  "prompt": "知识库同时检索几个分区，等所有分区完成后再按分区编号汇总。某个分区查询失败时，怎样避免主协程提前读取或永远卡在等待处？",
+  "idea": "Go 的 WaitGroup 维护未完成任务数。传统写法在启动协程前先登记任务，每个子协程在入口安排退出时执行 Done，主协程用 Wait 等到计数归零。Go 1.25 起还可用 WaitGroup.Go 负责启动和计数，传入的函数不得发生 panic。",
+  "proof": "从零开始登记时，登记必须先于等待。若在子协程内部才增加计数，主协程可能先看到零就返回。每个任务恰好交还一次计数，少交可能卡住，多交导致负计数会触发 panic。已经使用的 WaitGroup 不能复制，复用下一批前要等前一批等待全部返回。",
+  "complexity": "等待完成只提供完成同步，错误信息和结果需要自行传递。预先固定结果槽，每个任务只写自己的位置，等待完成后再读取。要在首个失败后取消其他任务，还需传递取消信号并让工作函数响应，不能只靠等待计数。",
+  "boundary": "Java 用一次性倒计时闩锁对照完成语义，等待设置超时，任务用虚拟线程执行。输入任务数 0 到 8 和失败分区下标，负一表示全部成功。模拟成功结果为分区编号加一再乘十。Java 这把闩锁不支持像 WaitGroup 那样新增计数。",
+  "form": "解答要点",
+  "reference": "https://go.dev/pkg/sync/#WaitGroup",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), fail = in.nextInt();\n        if (n < 0 || n > 8 || fail < -1 || fail >= n)\n            throw new IllegalArgumentException();\n        var done = new CountDownLatch(n);\n        String[] answers = new String[n];\n        for (int i = 0; i < n; i++) {\n            int part = i;\n            Thread.startVirtualThread(() -> {\n                try {\n                    if (part == fail) throw new IllegalStateException(\"offline\");\n                    answers[part] = \"\" + (part + 1) * 10;\n                } catch (IllegalStateException ex) {\n                    answers[part] = \"ERR\";\n                } finally {\n                    done.countDown();\n                }\n            });\n        }\n        if (!done.await(4, TimeUnit.SECONDS)) throw new TimeoutException();\n        long good = Arrays.stream(answers).filter(s -> !s.equals(\"ERR\")).count();\n        System.out.println(Arrays.toString(answers));\n        System.out.println(good + \"/\" + n);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "选出失败分区",
+          "text": "三个分区从 0 开始编号，其中编号 1 的查询会失败。",
+          "picture": {
+            "caption": "任务说明",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "总数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "失败编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "启动前先登记",
+          "text": "主线程准备一次性等待三个任务，初始计数就是 3。",
+          "picture": {
+            "caption": "未完成数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "待归还",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "固定结果位置",
+          "text": "预留三个不同槽位，不让任务共同追加到一个会扩容的列表。",
+          "picture": {
+            "caption": "结果布局",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "分区零",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "分区一",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "分区二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "固定每个任务的编号",
+          "text": "每轮捕获自己的下标。这里按结果位置说明行为，实际完成先后可以不同。",
+          "picture": {
+            "caption": "任务标识",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "首个",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "中间",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "最后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "记录两个成功结果",
+          "text": "分区 0 和 2 分别把 10 和 30 写到自己的位置。",
+          "picture": {
+            "caption": "成功分支",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "分区零",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "分区二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "给失败也留证据",
+          "text": "分区 1 记录 ERR，不把失败伪装成一个正常的数值结果。",
+          "picture": {
+            "caption": "错误分支",
+            "cards": [
+              {
+                "value": "ERR",
+                "detail": "分区一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "无论成败都交还计数",
+          "text": "三个任务都会经过清理块，每个任务只减少一次计数。",
+          "picture": {
+            "caption": "完成通知",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "共三次",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "最终计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "等全部结果可读",
+          "text": "等待成功返回后再检查数组。若超时就停止本次汇总，不读半成品。",
+          "picture": {
+            "caption": "汇总条件",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "未完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "区分成功和结束",
+          "text": "过滤掉记录为 ERR 的那一项，剩下两个成功分区。",
+          "picture": {
+            "caption": "成功数量",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已完成",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "已成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "按分区顺序呈现",
+          "text": "就算编号 2 的任务先完成，它的答案仍位于数组末尾。",
+          "picture": {
+            "caption": "固定输出次序",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "分区零",
+                "active": false
+              },
+              {
+                "value": "ERR",
+                "detail": "分区一",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "分区二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "显示成功比例",
+          "text": "输出 2/3。输入零个任务时等待直接返回，输出空数组和计数字符串 0/0，不做除法。",
+          "picture": {
+            "caption": "汇总",
+            "cards": [
+              {
+                "value": "2/3",
+                "detail": "成功与总数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 1\n",
+          "output": "[10, ERR, 30]\n2/3\n"
+        },
+        {
+          "input": "0 -1\n",
+          "output": "[]\n0/0\n"
+        },
+        {
+          "input": "2 -1\n",
+          "output": "[10, 20]\n2/2\n"
+        },
+        {
+          "input": "1 0\n",
+          "output": "[ERR]\n0/1\n"
+        }
+      ]
+    }
+  ]
+}

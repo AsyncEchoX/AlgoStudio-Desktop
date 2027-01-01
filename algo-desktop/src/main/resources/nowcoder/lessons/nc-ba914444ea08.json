@@ -1,0 +1,228 @@
+{
+  "prompt": "Linux 上如何统计文本文件里 hello 出现的总次数？约定区分大小写，逐行查找非空字面量，匹配不能重叠。用 Java 从第一行读关键词，后续各行模拟文件正文。也试试中文、点号和以短横线开头的字符串。",
+  "idea": "核心命令是 grep -Fo -- \"$needle\" < \"$file\" | wc -l。GNU grep 的 -F 按普通字符串匹配，-o 让每个命中单独占一行。-- 结束选项解析。wc -l 统计这些输出的换行符，得到出现次数。",
+  "proof": "例如第一行有两处 hello，第二行的 shelloworld 里也有一处。grep -c 只给出命中的 2 行，-o 会输出 3 行。匹配 aaa 中的 aa 时，取走前两个字符后只剩 a，所以结果是 1。",
+  "complexity": "Java 按行读取正文，用 indexOf 做字面查找，命中后从整段关键词之后继续。额外保留关键词和当前行即可。Linux 命令中的双引号保留路径和关键词里的空格。GNU grep 的退出码 1 表示零命中，遇到读取错误应另外报告。",
+  "boundary": "程序没有启动 Shell 或读取本地文件。Java 在 UTF-8 解码后的行内查找，GNU grep 的实际行为还受区域设置与二进制判定等影响。空关键词在本例会被拒绝。若允许重叠匹配，aaa 中的 aa 应计 2 次。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/grep.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.io.*;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(\n                new InputStreamReader(System.in, StandardCharsets.UTF_8));\n        String needle = in.readLine();\n        if (needle == null || needle.isEmpty()) {\n            System.out.println(\"invalid keyword\");\n            return;\n        }\n        long count = 0;\n        String line;\n        while ((line = in.readLine()) != null) {\n            int from = 0;\n            while (true) {\n                int hit = line.indexOf(needle, from);\n                if (hit < 0) break;\n                count++;\n                from = hit + needle.length();\n            }\n        }\n        System.out.println(count);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "只读取第一行作关键词",
+          "text": "输入的第一行是 hello，剩余三行用作正文。不要对关键词调用 trim，否则原本需要匹配的空格会被去掉。",
+          "picture": {
+            "caption": "第一行不参与计数",
+            "cards": [
+              {
+                "value": "hello",
+                "detail": "关键词",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "正文行数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "排除空关键词",
+          "text": "本例要求非空，这样每次命中后至少向后移动一个位置，不会一直停留在同一个下标。",
+          "picture": {
+            "caption": "确保查找会前进",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "关键词长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "进入第一行",
+          "text": "读入 hello hello，起始下标设为 0。下一行会重新从 0 开始。",
+          "picture": {
+            "caption": "第一次扫描",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "开始位置",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "行长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "查找普通字符串",
+          "text": "indexOf 返回 0，说明开头就命中。Linux 中 grep 的 -F 同样表示按字面值匹配，点号不会被当成通配符。",
+          "picture": {
+            "caption": "首次匹配",
+            "cards": [
+              {
+                "value": "hello",
+                "detail": "下标 0 到 4",
+                "active": true
+              },
+              {
+                "value": "hello",
+                "detail": "下标 6 到 10",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "增加一次",
+          "text": "一次命中只加一。grep -o 的效果是让每个非空匹配单独输出一行。",
+          "picture": {
+            "caption": "第一处命中",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "累计次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "跳过整个关键词",
+          "text": "下次从 0 + 5 开始，跨过一个空格后在下标 6 再次找到 hello。至此累计两次。",
+          "picture": {
+            "caption": "同一行共两次",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "新的搜索起点",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "第二次命中",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "累计次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "查完本行",
+          "text": "从下标 11 继续找得到 −1，退出内层循环。若使用 grep -c，目前只会算作一行命中。",
+          "picture": {
+            "caption": "命中行数与次数不同",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "命中行",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "出现次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "在另一个单词中命中",
+          "text": "第二行 shelloworld 的下标 1 开始也是 hello，因此再累计一次。第三行 bye 没有命中。",
+          "picture": {
+            "caption": "查找子串不要求独立成词",
+            "cards": [
+              {
+                "value": "s",
+                "detail": "前缀",
+                "active": false
+              },
+              {
+                "value": "hello",
+                "detail": "第三次",
+                "active": true
+              },
+              {
+                "value": "world",
+                "detail": "后缀",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "输出总次数",
+          "text": "Java 输出 3。对应的 Linux 管道中 grep -Fo 输出三行，wc -l 统计这三行的换行符。",
+          "picture": {
+            "caption": "最终结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "命中原文行数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "非重叠次数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "hello\nhello hello\nshelloworld\nbye\n",
+          "output": "3\n"
+        },
+        {
+          "input": "aa\naaa\n",
+          "output": "1\n"
+        },
+        {
+          "input": "a.b\na.b axb a.b\n",
+          "output": "2\n"
+        },
+        {
+          "input": "--\na-- --\n",
+          "output": "2\n"
+        },
+        {
+          "input": "甲\n甲甲\n乙甲\n",
+          "output": "3\n"
+        },
+        {
+          "input": "hello\nHello\nbye\n",
+          "output": "0\n"
+        },
+        {
+          "input": "x\n",
+          "output": "0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,350 @@
+{
+  "prompt": "输入节点数 n，再输入 n 对整数 id 和 parentId。id 非负且不重复，父编号 −1 表示根，父节点可稍后出现。返回按输入顺序排列的根列表，每个节点的 children 也保留输入顺序。为了核对结构，示例按层打印各节点编号，父编号无效、编号冲突或存在环时输出 INVALID。",
+  "idea": "先为所有编号各建一个节点，再按原顺序分发到根列表或父节点的 children。根节点一起进入队列。按层取出节点、加入孩子，顺便数一共能到达多少个节点。构造时无须排序或递归查找父亲。",
+  "proof": "每个节点只有一个父编号，所以从任意根出发都不可能走入环，两个根也不能到达同一节点。如果还有节点未访问，从该节点沿父指针无限回溯，既到不了根，也找不到缺失的父亲，只能在有限个节点中重复，说明有环。相反，无环且父引用完整时每个节点最终都能回到某个根。",
+  "complexity": "散列查询均摊为常数时，两次扫描和一次遍历合计 O(n)，索引与队列占 O(n) 空间。检查所需的计数可以与展示遍历合并。空输入列表返回空森林。",
+  "boundary": "示例针对单一父编号，根的标记是 −1，不是 0。没有连接到任何根的自环或多节点环都不能忽略。JavaScript 中也可用 Map 存索引，挂接时放入已建节点的引用，不能按编号重新构造空节点。示例打印层次供核对，真正的树保存在返回值里。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Row(int id, int parent) {}\n    static final class Node {\n        final int id;\n        final List<Node> children = new ArrayList<>();\n        Node(int id) { this.id = id; }\n    }\n    static List<Node> build(List<Row> input) {\n        var byId = new HashMap<Integer, Node>();\n        for (Row row : input) {\n            if (row.id() < 0 || byId.putIfAbsent(row.id(), new Node(row.id())) != null) {\n                throw new IllegalArgumentException();\n            }\n        }\n        var roots = new ArrayList<Node>();\n        for (Row row : input) {\n            Node node = byId.get(row.id());\n            if (row.parent() == -1) {\n                roots.add(node);\n            } else {\n                Node parent = byId.get(row.parent());\n                if (parent == null) throw new IllegalArgumentException();\n                parent.children.add(node);\n            }\n        }\n        int seen = 0;\n        var queue = new ArrayDeque<>(roots);\n        while (!queue.isEmpty()) {\n            Node node = queue.remove();\n            seen++;\n            queue.addAll(node.children);\n        }\n        if (seen != input.size()) throw new IllegalArgumentException();\n        return roots;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        if (n < 0) { System.out.println(\"INVALID\"); return; }\n        var edges = new ArrayList<Row>();\n        for (int i = 0; i < n; i++) {\n            edges.add(new Row(in.nextInt(), in.nextInt()));\n        }\n        try {\n            var roots = build(edges);\n            var queue = new ArrayDeque<>(roots);\n            List<List<Integer>> levels = new ArrayList<>();\n            while (!queue.isEmpty()) {\n                int size = queue.size();\n                var level = new ArrayList<Integer>();\n                for (int i = 0; i < size; i++) {\n                    var node = queue.remove();\n                    level.add(node.id);\n                    queue.addAll(node.children);\n                }\n                levels.add(level);\n            }\n            System.out.println(levels);\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"INVALID\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 41,
+          "title": "先读五对编号",
+          "text": "输入顺序为 4→2、1→−1、3→1、2→1、8→−1。4 的父节点 2 还没出现。",
+          "picture": {
+            "caption": "先读五对编号",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "最早读到",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "父编号",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "交给建树函数",
+          "text": "传入原始有序列表。保留所有行，稍后第二遍仍按这里的顺序走。",
+          "picture": {
+            "caption": "交给建树函数",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "待建节点",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已挂接",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "为每个编号建节点",
+          "text": "同一编号只允许建一次。读完整份列表后，索引中已经能找到 2。",
+          "picture": {
+            "caption": "为每个编号建节点",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "节点",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "父节点",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "索引大小",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "先找到父节点",
+          "text": "4 的父编号是 2。直接在索引里取出 2 的对象，此时它还没有挂到 1 上。",
+          "picture": {
+            "caption": "先找到父节点",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "父节点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "挂接第一条边",
+          "text": "把 4 放进节点 2 的 children。之后挂接节点 2 时，这条边会随对象一起保留。",
+          "picture": {
+            "caption": "挂接第一条边",
+            "cards": [
+              {
+                "value": "2 → 4",
+                "detail": "已有边",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "放入第一个根",
+          "text": "1 的父编号是 −1。把 1 放进根列表，不根据编号数值猜测根节点。",
+          "picture": {
+            "caption": "放入第一个根",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "根",
+                "active": true
+              },
+              {
+                "value": "−1",
+                "detail": "父编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "保留兄弟顺序",
+          "text": "先把 3、再把 2 追加到 1 的孩子列表。2 的孩子仍然是 4。",
+          "picture": {
+            "caption": "保留兄弟顺序",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "根",
+                "active": false
+              },
+              {
+                "value": "3 2",
+                "detail": "孩子",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "孙辈",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "第二棵树",
+          "text": "最后一行 8 也是根，把它追加到 1 后面。",
+          "picture": {
+            "caption": "第二棵树",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "根一",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "根二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "从所有根出发",
+          "text": "依次取出 1、8、3、2、4。根没有父亲，已访问的节点不会被其他边重复加入。",
+          "picture": {
+            "caption": "从所有根出发",
+            "cards": [
+              {
+                "value": "1 8",
+                "detail": "根",
+                "active": false
+              },
+              {
+                "value": "3 2",
+                "detail": "第二层",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "第三层",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "排除独立的环",
+          "text": "已到达 5 个节点，和输入数一致。如果改成 4 与 2 互相指向，计数就会少两个。",
+          "picture": {
+            "caption": "排除独立的环",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "可达",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "返回完整森林",
+          "text": "主程序拿到两个根对象，建立展示队列。",
+          "picture": {
+            "caption": "返回完整森林",
+            "cards": [
+              {
+                "value": "1 8",
+                "detail": "第一层",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "固定本层大小",
+          "text": "进入本轮时先记下 2。扫描本层期间新进队的孩子属于下一层。",
+          "picture": {
+            "caption": "固定本层大小",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "本层宽度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 57,
+          "title": "层间推进",
+          "text": "处理 1 时加入 3、2，8 没有孩子。下一层处理 2 时加入 4。",
+          "picture": {
+            "caption": "层间推进",
+            "cards": [
+              {
+                "value": "1 8",
+                "detail": "完成",
+                "active": false
+              },
+              {
+                "value": "3 2",
+                "detail": "下一层",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "再下一层",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 61,
+          "title": "查看结构",
+          "text": "层序结果是 [[1, 8], [3, 2], [4]]。父子关系保存在各节点内部。",
+          "picture": {
+            "caption": "查看结构",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "层数",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "节点",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\n4 2\n1 -1\n3 1\n2 1\n8 -1\n",
+          "output": "[[1, 8], [3, 2], [4]]\n"
+        },
+        {
+          "input": "0\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "1 0 -1\n",
+          "output": "[[0]]\n"
+        },
+        {
+          "input": "2 3 -1 3 -1\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1 -1 -1\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "2 1 -1 2 99\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "2 1 -1 2 2\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "3 2 1 1 2 3 -1\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "2 0 1 1 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "4 3 2 2 1 1 0 0 -1\n",
+          "output": "[[0], [1], [2], [3]]\n"
+        }
+      ]
+    }
+  ]
+}

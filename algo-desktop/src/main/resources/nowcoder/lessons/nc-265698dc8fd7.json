@@ -1,0 +1,250 @@
+{
+  "prompt": "Kafka 分区首领 A 故障，副本 B 保持同步，C 较落后。订单系统的发件表里有三笔已提交事件，其中最后一笔没有拿到发送确认。怎样恢复服务并查出缺失范围？",
+  "idea": "先区分客户端超时、分区暂不可用和已确认记录确实缺失。查看首领变更、ISR 变化、未同步分区、生产确认和消费者进度。控制器正常且有安全候选时可以切换，所有安全候选不可用时贸然让落后副本接手，可能截断原本已提交的日志。",
+  "proof": "平时让副本跨故障域，配合 acks=all、合理的最小同步副本数和禁止非安全选主，保留本地待发事件。没有安全候选时告警并暂存新请求，按故障预案恢复安全副本。切换成功也要等写入所需副本恢复，不能直接假设所有生产请求已经恢复。",
+  "complexity": "恢复后在明确的时间范围内核对业务事件号、发布记录及下游入账结果。确认不明的事件可以用相同业务号补发，消费方去重。日志已有而消费方尚未入账时先排查积压和处理错误。不能仅凭位点差判定某笔交易丢失。",
+  "boundary": "Java 假设普通三副本分区未启用 ELR，A 已失联。输入 B 是否可用、是否允许演示危险选主、B 是否收到未确认的 E3。已确认的 E1 和 E2 在 B 上，C 只到 E1。用完整可核对的小日志计算候选缺口，不执行真实选主或补发。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/42/design/design/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean bOnline = in.nextBoolean(), unsafe = in.nextBoolean();\n        boolean bHasLast = in.nextBoolean();\n        var journal = new LinkedHashSet<>(List.of(\"E1\", \"E2\", \"E3\"));\n        Set<String> confirmed = Set.of(\"E1\", \"E2\");\n        var b = new HashSet<>(confirmed);\n        if (bHasLast) b.add(\"E3\");\n        Set<String> c = Set.of(\"E1\");\n        String leader = bOnline ? \"B\" : (unsafe ? \"C\" : \"NONE\");\n        if (leader.equals(\"NONE\")) {\n            System.out.println(\"PAUSE UNKNOWN\");\n            return;\n        }\n        Set<String> visible = leader.equals(\"B\") ? b : c;\n        var absent = new LinkedHashSet<>(journal);\n        absent.removeAll(visible);\n        long lostConfirmed = absent.stream().filter(confirmed::contains).count();\n        String ids = absent.isEmpty() ? \"-\" : String.join(\",\", absent);\n        System.out.println(leader + \" \" + ids + \" \" + lostConfirmed);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "制造失去同步候选的事故",
+          "text": "输入 false true false。A 已故障，B 也不可用，允许观察危险选主的后果。",
+          "picture": {
+            "caption": "故障分布",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "离线",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "离线",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "在线落后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "找出完整的业务事实",
+          "text": "发件表按业务顺序留下 E1、E2 和 E3 三笔已提交的事件。",
+          "picture": {
+            "caption": "本地可恢复事件",
+            "cards": [
+              {
+                "value": "E1",
+                "detail": "已提交",
+                "active": true
+              },
+              {
+                "value": "E2",
+                "detail": "已提交",
+                "active": false
+              },
+              {
+                "value": "E3",
+                "detail": "已提交",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "区分已确认与结果不明",
+          "text": "E1 和 E2 拿到了服务端确认。E3 没有回执，是否已复制仍需核对。",
+          "picture": {
+            "caption": "生产记录",
+            "cards": [
+              {
+                "value": "E1",
+                "detail": "已确认",
+                "active": false
+              },
+              {
+                "value": "E2",
+                "detail": "已确认",
+                "active": true
+              },
+              {
+                "value": "E3",
+                "detail": "结果不明",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "还原正常接手者的内容",
+          "text": "B 具备两笔已确认事件，本例第三个输入为 false，表明 E3 也没复制到 B。",
+          "picture": {
+            "caption": "B 的最后快照",
+            "cards": [
+              {
+                "value": "E1",
+                "detail": "存在",
+                "active": true
+              },
+              {
+                "value": "E2",
+                "detail": "存在",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "确认 C 为什么落后",
+          "text": "C 只有 E1。机器在线无法证明它拥有最新的已提交记录。",
+          "picture": {
+            "caption": "C 的快照",
+            "cards": [
+              {
+                "value": "E1",
+                "detail": "存在",
+                "active": true
+              },
+              {
+                "value": "E2",
+                "detail": "缺少",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "观察非安全选主的代价",
+          "text": "在给定故障下，仅开启危险选主才会让 C 接手。关闭时程序暂停并保留未知状态。",
+          "picture": {
+            "caption": "仅作反例",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "危险接手",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "用接手者实际数据核查",
+          "text": "选择 C 看到的日志。B 的离线快照不能冒充现在可以读取的记录。",
+          "picture": {
+            "caption": "可见的业务事件",
+            "cards": [
+              {
+                "value": "E1",
+                "detail": "唯一可见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "以相同事件号逐笔比对",
+          "text": "从本地发件记录中去掉可见的 E1，得到 E2、E3 两笔待核查事件。",
+          "picture": {
+            "caption": "缺口列表",
+            "cards": [
+              {
+                "value": "E2",
+                "detail": "未找到",
+                "active": true
+              },
+              {
+                "value": "E3",
+                "detail": "未找到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "单列曾经确认过的缺口",
+          "text": "两笔里只有 E2 是已确认但当前缺失的事件，应优先告警。E3 仍属结果不明。",
+          "picture": {
+            "caption": "故障严重程度",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "确认后缺失",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "未确认缺失",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对处置范围",
+          "text": "输出 C E2,E3 1。若 B 可以接手且已有 E3，输出 B - 0，无须仅因回执丢失就认定消息丢失。",
+          "picture": {
+            "caption": "接手与对账",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "接手",
+                "active": true
+              },
+              {
+                "value": "E2,E3",
+                "detail": "待核查",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "已确认缺口",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "false true false\n",
+          "output": "C E2,E3 1\n"
+        },
+        {
+          "input": "false false false\n",
+          "output": "PAUSE UNKNOWN\n"
+        },
+        {
+          "input": "true false false\n",
+          "output": "B E3 0\n"
+        },
+        {
+          "input": "true false true\n",
+          "output": "B - 0\n"
+        },
+        {
+          "input": "true true true\n",
+          "output": "B - 0\n"
+        }
+      ]
+    }
+  ]
+}

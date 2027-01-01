@@ -1,0 +1,278 @@
+{
+  "prompt": "知识库提交一篇文档，接口一秒内就能收到入队确认。能立即对用户说“现在可以搜索”吗？若前面已有五篇，两个处理单元每篇都要四秒，文档能否在九秒内入索引？",
+  "idea": "先区分“已受理”和“已可搜索”。若调用方马上依赖索引，单靠入队确认无法兑现承诺。允许稍后完成时，可用消息队列隔离上传与索引，分别扩容、重试，也可让审计等独立订阅方接入。此时仍需约束从受理到可用的时间。",
+  "proof": "假设所有工作单元开始时空闲，遵循先进先出。前方每凑满一组并行度就要等待一整轮。排在 b 个任务之后、并行度为 k 时，等待轮数为 b 整除 k。再加上自己的处理时间，才是结果可用时刻。反过来用时限能容纳的完整轮数，可以算出本批允许排在前面的任务数。",
+  "complexity": "评估时区分受理延迟、最老待办年龄、首试和重试耗时、端到端成功率。超出预算时可限制新提交、拆分慢任务或在下游容量允许时扩容。还要评估消息重复、乱序、持久化、故障恢复、运维与排障成本。简单且必须当场完成的操作通常直接等待结果更清楚。",
+  "boundary": "输入 accepted 或 ready、前方任务数、并行度、每篇处理秒数、从受理起的时限。数值介于 0 与一百万，并行度和耗时为正。输出开始与完成时刻、时限内最多容纳的前置任务数，负一表示空队列也来不及。模型忽略传输、入队前耗时与重试，FIT 只表示在给定条件下可行。",
+  "form": "解答要点",
+  "reference": "https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String contract = in.next();\n        long ahead = in.nextLong(), workers = in.nextLong();\n        long seconds = in.nextLong(), deadline = in.nextLong();\n        if (ahead < 0 || workers <= 0 || seconds <= 0 || deadline < 0)\n            throw new IllegalArgumentException();\n        long fullWaves = ahead / workers;\n        long start = fullWaves * seconds;\n        long finish = start + seconds;\n        long allowedWaves = deadline / seconds;\n        long maxAhead = allowedWaves * workers - 1;\n        System.out.println(start + \" \" + finish + \" \" + maxAhead);\n        String result = switch (contract) {\n            case \"ready\" -> \"WAIT_FOR_RESULT\";\n            case \"accepted\" -> finish <= deadline ? \"FIT\" : \"LATE\";\n            default -> throw new IllegalArgumentException();\n        };\n        System.out.println(result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先定返回语义",
+          "text": "accepted 只承诺任务已受理，用户接受稍后查索引状态。",
+          "picture": {
+            "caption": "可提前返回",
+            "cards": [
+              {
+                "value": "accepted",
+                "detail": "受理回执",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "找出队列位置",
+          "text": "前面有五篇，两台工作单元同时开工。目标文档在第六位。",
+          "picture": {
+            "caption": "每轮最多两篇",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "前方任务",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "目标位置",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "并行度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "看端到端时限",
+          "text": "每篇四秒，从受理时算起九秒内应当可搜索。",
+          "picture": {
+            "caption": "完成时刻受限",
+            "cards": [
+              {
+                "value": "4秒",
+                "detail": "单篇",
+                "active": false
+              },
+              {
+                "value": "9秒",
+                "detail": "截止",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "算完整等待轮数",
+          "text": "五除以二取整为二，余下的一篇可以与目标文档同一轮执行。",
+          "picture": {
+            "caption": "两轮先完成四篇",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "等待轮",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "同轮前项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "计算最早开始时间",
+          "text": "前四篇先占八秒。到第八秒，两个空位刚好接手第五和第六篇。",
+          "picture": {
+            "caption": "此时只完成排队",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "第一轮结束",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "开始处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "加上自己的处理时间",
+          "text": "第八秒开工还需四秒，最早第十二秒完成，超过了九秒。",
+          "picture": {
+            "caption": "开始时间不等于完成时间",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "开始",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "时限",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "反推能装下多少轮",
+          "text": "九秒只能装进两轮四秒任务。剩余一秒无法完成第三轮。",
+          "picture": {
+            "caption": "只计完整轮次",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "允许轮数",
+                "active": true
+              },
+              {
+                "value": "1秒",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "给新任务留一席",
+          "text": "两轮共四个位置，目标任务自己也占一个位置，最多允许前面排三篇。",
+          "picture": {
+            "caption": "哪个位置还能满足时限",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "总位置",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "可排前面",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "交叉核对",
+          "text": "实际前方五篇超过上限三篇，与完成时刻超过截止的结果一致。",
+          "picture": {
+            "caption": "位置与时刻得到相同判断",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "前方",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "上限",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "判定受理方案",
+          "text": "允许提前答复，只解决了请求等待。按这批工作量，文档仍将迟到。",
+          "picture": {
+            "caption": "受理成功后仍需追踪",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "时限",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "可搜索",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "给出结论",
+          "text": "LATE 表示当前排队计划不能满足目标。把并行度增至三且下游能承受时，六篇可在八秒内做完。",
+          "picture": {
+            "caption": "调整并行度即可复验",
+            "cards": [
+              {
+                "value": "LATE",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "8秒",
+                "detail": "三路并行",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "accepted 5 2 4 9\n",
+          "output": "8 12 3\nLATE\n"
+        },
+        {
+          "input": "accepted 5 3 4 9\n",
+          "output": "4 8 5\nFIT\n"
+        },
+        {
+          "input": "accepted 3 2 4 8\n",
+          "output": "4 8 3\nFIT\n"
+        },
+        {
+          "input": "accepted 0 2 4 3\n",
+          "output": "0 4 -1\nLATE\n"
+        },
+        {
+          "input": "ready 0 4 3 10\n",
+          "output": "0 3 11\nWAIT_FOR_RESULT\n"
+        },
+        {
+          "input": "ready 5 2 4 9\n",
+          "output": "8 12 3\nWAIT_FOR_RESULT\n"
+        },
+        {
+          "input": "accepted 1000000 1 1000000 1000000\n",
+          "output": "1000000000000 1000001000000 0\nLATE\n"
+        }
+      ]
+    }
+  ]
+}

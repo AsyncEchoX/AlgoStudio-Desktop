@@ -1,0 +1,203 @@
+{
+  "prompt": "已检出 main，跟踪 origin/main。输入四个字段，操作 FETCH 或 PULL、共同祖先之后本地独有提交数 L、远端独有提交数 R、原先远端跟踪分支指向的代号。两个数量都非负。用 B 表示基点，用 L加数量、R加数量表示各自新增的末端。模拟普通 git fetch origin 或显式的 git pull --ff-only，输出本地分支、更新后的远端跟踪分支及状态。",
+  "idea": "fetch 下载所需对象，并按抓取规则更新远端跟踪引用，当前检出的分支保持原位。pull 先抓取，再根据参数和设置将指定上游整合到当前分支。这里固定 --ff-only 策略，本地没有额外提交时可以快进，远端没有新提交时不需要整合，双方分叉则拒绝。",
+  "proof": "共同祖先之后两段独有路径互不重合。R 为 0 时远端已经包含在本地历史中。L 为 0 且 R 大于 0 时，本地末端就是远端末端的祖先。若两者都大于 0，直接移动本地引用会丢下本地提交。即使整合被拒绝，抓取阶段仍然已经更新了跟踪引用。",
+  "complexity": "输入预先给出独有数量，模型比较和额外空间均为 O(1)，视提交数量为固定宽整数。真正抓取的成本与网络、对象协商和下载量相关，计算祖先关系还需要遍历提交历史。",
+  "boundary": "本题假设工作区干净、上游存在、抓取成功、采用常规引用映射。实际可先 git fetch origin，再用 git log --left-right HEAD...origin/main 查看分歧。显式传 --rebase 或 --no-rebase 会改变整合策略，不能把所有 pull 都理解为生成合并提交。",
+  "form": "解答要点",
+  "reference": "https://git-scm.com/docs/git-pull",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        String op = in.next();\n        long l = in.nextLong(), r = in.nextLong();\n        String tracking = in.next();\n        String local = l == 0 ? \"B\" : \"L\" + l;\n        tracking = r == 0 ? \"B\" : \"R\" + r;\n        String status = \"FETCHED\";\n        if (op.equals(\"PULL\")) {\n            if (r == 0) status = \"UP_TO_DATE\";\n            else if (l > 0) status = \"DIVERGED\";\n            else {\n                local = tracking;\n                status = \"FAST_FORWARD\";\n            }\n        }\n        System.out.println(local + \" \" + tracking + \" \" + status);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "明确整合策略",
+          "text": "选择 PULL，约定只允许快进，L=1、R=2。",
+          "picture": {
+            "caption": "明确整合策略",
+            "cards": [
+              {
+                "value": "PULL",
+                "detail": "操作",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "本地独有",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "远端独有",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "读取旧的跟踪引用",
+          "text": "上次抓取后还停留在共同祖先 B。",
+          "picture": {
+            "caption": "读取旧的跟踪引用",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "origin/main",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "定位本地提交",
+          "text": "main 已有独立提交 L1。",
+          "picture": {
+            "caption": "定位本地提交",
+            "cards": [
+              {
+                "value": "L1",
+                "detail": "main",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "共同祖先",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "先更新跟踪分支",
+          "text": "抓取把 origin/main 更新到 R2。若操作是 FETCH，接下来可以直接输出。",
+          "picture": {
+            "caption": "先更新跟踪分支",
+            "cards": [
+              {
+                "value": "L1",
+                "detail": "main",
+                "active": false
+              },
+              {
+                "value": "R2",
+                "detail": "origin/main",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "决定是否需要整合",
+          "text": "这是 PULL，还要根据双方提交关系判断。",
+          "picture": {
+            "caption": "决定是否需要整合",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "L",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "R",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "远端有新提交",
+          "text": "R 不是 0，无法直接回答本地已包含所有提交。",
+          "picture": {
+            "caption": "远端有新提交",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "R",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "两条历史已经分叉",
+          "text": "L 也大于 0，快进操作不可行。",
+          "picture": {
+            "caption": "两条历史已经分叉",
+            "cards": [
+              {
+                "value": "L1",
+                "detail": "本地",
+                "active": false
+              },
+              {
+                "value": "DIVERGED",
+                "detail": "整合",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "查看两个引用",
+          "text": "main 仍指向 L1，origin/main 已经是 R2。",
+          "picture": {
+            "caption": "查看两个引用",
+            "cards": [
+              {
+                "value": "L1",
+                "detail": "main",
+                "active": true
+              },
+              {
+                "value": "R2",
+                "detail": "origin/main",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "PULL 1 2 B\n",
+          "output": "L1 R2 DIVERGED\n"
+        },
+        {
+          "input": "FETCH 1 2 B\n",
+          "output": "L1 R2 FETCHED\n"
+        },
+        {
+          "input": "PULL 0 2 R1\n",
+          "output": "R2 R2 FAST_FORWARD\n"
+        },
+        {
+          "input": "FETCH 0 2 R1\n",
+          "output": "B R2 FETCHED\n"
+        },
+        {
+          "input": "PULL 2 0 B\n",
+          "output": "L2 B UP_TO_DATE\n"
+        },
+        {
+          "input": "PULL 0 0 B\n",
+          "output": "B B UP_TO_DATE\n"
+        },
+        {
+          "input": "FETCH 0 0 old\n",
+          "output": "B B FETCHED\n"
+        }
+      ]
+    }
+  ]
+}

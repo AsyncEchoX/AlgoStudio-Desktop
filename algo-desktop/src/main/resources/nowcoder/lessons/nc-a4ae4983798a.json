@@ -1,0 +1,192 @@
+{
+  "prompt": "读入一串报名编号。怎样回答“有谁来过”和“某个人来了几次”这两个不同的问题？先输入报名次数 n，再给 n 个编号，最后给一个待查询的编号。编号都是不带空格的字符串，n 可以为 0。",
+  "idea": "HashSet 表示不重复的元素集合，用 add 判断是否首次出现，用 contains 判断是否存在。HashMap 维护键和值的对应关系，适合保存每个编号的累计次数。Map 的键也不重复，但不同键可以对应相同的值。",
+  "proof": "每条记录都交给两个容器。Set 第一次见到编号就新增元素，Map 第一次记录次数 1。后续同编号不会改变集合大小，但会更新计数。处理完任意前缀，集合都应与 Map 的 keySet 相等。",
+  "complexity": "OpenJDK 21 的 HashSet 内部使用 HashMap，元素作为键，值为同一个占位对象。只需要判断成员时直接用 Set 表意更清楚。若需要频率、时间等属性，就使用带具体值类型的 Map。",
+  "boundary": "两个容器都不保证迭代顺序。示例按输入顺序打印每次操作结果，再核对键集合。Map.keySet 是映射的视图，若需要独立快照就显式复制。哈希分散合理时，两者基本操作的期望时间均为常数级。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashSet.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        Set<String> people = new HashSet<>();\n        Map<String, Integer> visits = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            String id = in.next();\n            boolean first = people.add(id);\n            int count = visits.merge(id, 1, Integer::sum);\n            System.out.println(id + \" \" + first + \" \" + count);\n        }\n        String query = in.next();\n        System.out.println(people.size() + \" \" + people.equals(visits.keySet()));\n        System.out.println(people.contains(query) + \" \" + visits.getOrDefault(query, 0));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "建立签到名单",
+          "text": "第一组依次读入 A B A A，最后查询 A。名单只需要知道某个编号出现过没有。",
+          "picture": {
+            "caption": "当前名单",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "到过的人数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "准备累计次数",
+          "text": "visits 用编号做键，整数做值。它会保存每个人来过几次。",
+          "picture": {
+            "caption": "计数表",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "初始映射数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "首次遇到 A",
+          "text": "people 中还没有 A，add 把它放进去并返回 true。",
+          "picture": {
+            "caption": "集合新增一项",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "第一次签到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "写入第一条次数",
+          "text": "merge 找不到已有映射，直接保存 1，无须调用求和函数。",
+          "picture": {
+            "caption": "A 的到访次数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "累计次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第二条编号为 B",
+          "text": "B 也首次出现，输出 B true 1。两个键都能对应值 1。",
+          "picture": {
+            "caption": "相同的值允许重复",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1 次",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "1 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "重复编号不增加人数",
+          "text": "第三条又是 A。集合返回 false，当前仍然只有 A 和 B。",
+          "picture": {
+            "caption": "两个人三次签到",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "没有新增",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "人数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "重复到访需要增加次数",
+          "text": "visits 中 A 已经对应 1，合并得到 2。第四条再给 A 加一，得到 3。",
+          "picture": {
+            "caption": "最后的计数表",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "3 次",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "1 次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "对照两套结构",
+          "text": "人数为 2，而且 people 与 visits.keySet() 相等。程序输出 2 true。",
+          "picture": {
+            "caption": "当前键相同",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "人数",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "键集合相等",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "回答两个不同问题",
+          "text": "查询 A，名单返回 true，计数表返回 3。换成没有来过的编号时返回 false 0。",
+          "picture": {
+            "caption": "查询结果",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "是否出现",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "累计到访",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\nA B A A\nA\n",
+          "output": "A true 1\nB true 1\nA false 2\nA false 3\n2 true\ntrue 3\n"
+        },
+        {
+          "input": "2\nx y\nz\n",
+          "output": "x true 1\ny true 1\n2 true\nfalse 0\n"
+        },
+        {
+          "input": "0\nnew\n",
+          "output": "0 true\nfalse 0\n"
+        }
+      ]
+    }
+  ]
+}

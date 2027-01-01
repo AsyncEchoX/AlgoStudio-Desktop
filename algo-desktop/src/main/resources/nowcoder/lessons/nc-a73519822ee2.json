@@ -1,0 +1,281 @@
+{
+  "prompt": "输入两个十进制串。第一个是没有前导零的非负整数 N，第二个列出可重复使用的数字，例如 249 代表集合 {2,4,9}。两个串长度均为 1 至 100,000。请输出只使用集合内数字、严格小于 N 的最大非负整数。结果不能有多余前导零，0 可以单独出现。无解返回 -1。",
+  "idea": "从左向右尝试保留与 N 相等的前缀。每到一位，先找可替换的最大较小数字，若存在就记住位置和替代值。若原数字不可用则停止。最后一次记录就是最靠右的可降位，用它替换后将余位全填最大数字。没有可降位时，改试少一位的最大数。",
+  "proof": "同位数的数字按字典序排序。严格较小的数一定有一个首次不同的位置，该位置之前的字符必须可用，此处必须下降。首次下降越晚越大，算法检查了所有合法的相等前缀，并留下最晚的下降。固定该位置后，选最大的合法替代值并把尾部填满，达到该前缀下的上界。没有同长度解时先最大化长度，再最大化各位。",
+  "complexity": "设目标长 n，数字表长 m。布尔数组去重，每位最多比较 10 个数字。时间 O(n + m)，除输入输出和构造返回串外辅助空间 O(1)，返回的字符串占 O(n)。",
+  "boundary": "如果原数每位都能用，仍必须选一次下降。首位不允许用 0 拼出多位数。N 为 0 时无解。若只有 0 可用，任何正目标都应返回 0。若限制每个数字只能用一次，需要额外记录剩余次数，不能直接沿用本题的填尾规则。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/java/lang/String.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static String best(String target, String allowed) {\n        boolean[] has = new boolean[10];\n        int largest = -1;\n        for (int i = 0; i < allowed.length(); i++) {\n            int d = allowed.charAt(i) - '0';\n            has[d] = true;\n            largest = Math.max(largest, d);\n        }\n        int n = target.length();\n        int fallback = -1, replacement = -1;\n        for (int i = 0; i < n; i++) {\n            int d = target.charAt(i) - '0';\n            int minimum = (i == 0 && n > 1) ? 1 : 0;\n            for (int x = d - 1; x >= minimum; x--) {\n                if (has[x]) {\n                    fallback = i; replacement = x;\n                    break;\n                }\n            }\n            if (!has[d]) break;\n        }\n        if (fallback >= 0) {\n            var ans = new StringBuilder(n);\n            ans.append(target, 0, fallback).append(replacement);\n            while (ans.length() < n) ans.append(largest);\n            return ans.toString();\n        }\n        if (n == 1) return \"-1\";\n        if (largest == 0) return \"0\";\n        return String.valueOf(largest).repeat(n - 1);\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        String target = in.next(), allowed = in.next();\n        System.out.println(best(target, allowed));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 38,
+          "title": "保留数字串",
+          "text": "目标 23121，允许数字 2、4、9，每种可多次使用。",
+          "picture": {
+            "caption": "保留数字串",
+            "cards": [
+              {
+                "value": "23121",
+                "detail": "严格上界",
+                "active": true
+              },
+              {
+                "value": "249",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "构造查询表",
+          "text": "表内标记 2、4、9，最大值为 9。输入顺序和重复次数不影响答案。",
+          "picture": {
+            "caption": "构造查询表",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可选",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "可选",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "可选最大值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "从最高位对齐",
+          "text": "目标首位是 2。可用数字里没有更小的非零数字，暂时没有退路。",
+          "picture": {
+            "caption": "从最高位对齐",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "当前位",
+                "active": true
+              },
+              {
+                "value": "−1",
+                "detail": "备选位置",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "还能相等",
+          "text": "首位 2 可用，继续保持相同前缀。",
+          "picture": {
+            "caption": "还能相等",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "相等前缀",
+                "active": true
+              },
+              {
+                "value": "3121",
+                "detail": "未处理",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "看第二位",
+          "text": "目标数字为 3。从 2 开始倒着找，2 可以使用。",
+          "picture": {
+            "caption": "看第二位",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "前缀",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "目标位",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "替代位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "保存最佳退路",
+          "text": "记下位置 1，替代值为 2。若后面还可延长相等前缀，后来的记录会更优。",
+          "picture": {
+            "caption": "保存最佳退路",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "位置",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可换数字",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "不能保持相等",
+          "text": "3 不在允许集合中，不能再沿相等前缀继续向右。",
+          "picture": {
+            "caption": "不能保持相等",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "不可用",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "最近备选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "只下降这一位",
+          "text": "保留首位 2，接上替代值 2，前缀 22 已经严格小于 23。",
+          "picture": {
+            "caption": "只下降这一位",
+            "cards": [
+              {
+                "value": "22",
+                "detail": "已确定",
+                "active": true
+              },
+              {
+                "value": "23",
+                "detail": "对应上界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "将后缀填满",
+          "text": "后三位全选 9，得到 22999。改动尾部的任何一位，都不会得到更大的合法结果。",
+          "picture": {
+            "caption": "将后缀填满",
+            "cards": [
+              {
+                "value": "22",
+                "detail": "前缀",
+                "active": false
+              },
+              {
+                "value": "999",
+                "detail": "最大尾部",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "验证结果",
+          "text": "所有数位均属于集合，22999 严格小于 23121。如果所有数字都恰好匹配，也必须回到最后一个可降位。",
+          "picture": {
+            "caption": "验证结果",
+            "cards": [
+              {
+                "value": "22999",
+                "detail": "答案",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "23121 249\n",
+          "output": "22999\n"
+        },
+        {
+          "input": "249 123\n",
+          "output": "233\n"
+        },
+        {
+          "input": "222 12\n",
+          "output": "221\n"
+        },
+        {
+          "input": "1000 10\n",
+          "output": "111\n"
+        },
+        {
+          "input": "200 029\n",
+          "output": "99\n"
+        },
+        {
+          "input": "101 100\n",
+          "output": "100\n"
+        },
+        {
+          "input": "1 0\n",
+          "output": "0\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "-1\n"
+        },
+        {
+          "input": "12 9\n",
+          "output": "9\n"
+        },
+        {
+          "input": "999 0\n",
+          "output": "0\n"
+        },
+        {
+          "input": "999 999\n",
+          "output": "99\n"
+        },
+        {
+          "input": "4 5\n",
+          "output": "-1\n"
+        },
+        {
+          "input": "1100 10\n",
+          "output": "1011\n"
+        },
+        {
+          "input": "100000000000000000000 09\n",
+          "output": "99999999999999999999\n"
+        }
+      ]
+    }
+  ]
+}

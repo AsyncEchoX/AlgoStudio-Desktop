@@ -1,0 +1,237 @@
+{
+  "prompt": "用户先打开会话甲，收到网络响应前又切到乙或退出页面。怎样让耗时请求离开 Android 主线程，同时保证迟到的甲响应不会覆盖乙？",
+  "idea": "Android 界面通常由主线程更新。网络和大计算交给工作线程，结果可通过绑定主 Looper 的 Handler、View.post 或 Activity.runOnUiThread 回到界面线程。使用 Kotlin 协程时还可通过调度器切换，并结合生命周期取消。",
+  "proof": "切回主线程只解决在哪里执行。还要判断结果属于谁，在真正提交界面变更时核对页面是否仍有效、请求编号是否仍是当前值。把这些状态的检查和更新都安排在同一条界面执行线上，避免在切换过程中失效。",
+  "complexity": "Java 示例用两个单线程执行器分别模拟界面消息循环与工作线程。先登记请求编号，再按输入模拟页面变化，最后触发后台结果并交给界面执行器。主程序是外部测试驱动，只有它同步等结果，界面任务不阻塞等待网络。",
+  "boundary": "程序使用 Java 标准库，没有 Android SDK、真实 Looper 和生命周期回调。请求编号不能替代资源清理，离开页面时还应撤销无用工作和回调，避免长时间持有页面对象。若只取消请求，也要考虑已发出的结果可能继续到达。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/guide/components/processes-and-threads",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static final class Page {\n        int generation;\n        boolean open = true;\n        String text = \"A\";\n    }\n    record Reply(int token, String text, Thread thread) {}\n\n    public static void main(String[] args) throws Exception {\n        int mode = new Scanner(System.in).nextInt();\n        if (mode < 0 || mode > 2) throw new IllegalArgumentException();\n        try (var ui = Executors.newSingleThreadExecutor();\n             var worker = Executors.newSingleThreadExecutor()) {\n            Thread screen = ui.submit(Thread::currentThread).get();\n            Page page = new Page();\n            int token = ui.submit(() -> ++page.generation).get();\n            var network = new CompletableFuture<String>();\n            var parsed = network.thenApplyAsync(data ->\n                    new Reply(token, data.toUpperCase(Locale.ROOT), Thread.currentThread()), worker);\n            var applied = parsed.thenApplyAsync(reply -> {\n                if (Thread.currentThread() != screen || reply.thread() == screen)\n                    throw new IllegalStateException(\"thread\");\n                if (!page.open) return \"closed\";\n                if (reply.token() != page.generation) return \"stale\";\n                page.text = reply.text();\n                return \"shown\";\n            }, ui);\n            ui.submit(() -> {\n                if (mode == 1) { page.generation++; page.text = \"B\"; }\n                if (mode == 2) page.open = false;\n            }).get();\n            network.complete(\"alpha\");\n            String status = applied.get(3, TimeUnit.SECONDS);\n            System.out.println(status + \" \" + ui.submit(() -> page.text).get());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "选择响应到达前的变化",
+          "text": "输入 1，表示用户从会话甲切换到会话乙。输入 0 时留在原页，2 表示退出。",
+          "picture": {
+            "caption": "主样例",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "切换会话",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "区分两条执行线",
+          "text": "一条单线程执行器模拟界面队列，另一条专做后台计算。额外保存界面线程身份供回调核对。",
+          "picture": {
+            "caption": "分工",
+            "cards": [
+              {
+                "value": "界面",
+                "detail": "状态修改",
+                "active": true
+              },
+              {
+                "value": "后台",
+                "detail": "处理响应",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "为甲分配编号",
+          "text": "界面执行器把当前请求编号从 0 增为 1。异步任务保存该值，不跟随页面的后续变化。",
+          "picture": {
+            "caption": "发起请求",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "甲编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "模拟仍在等待的请求",
+          "text": "请求对象尚未完成，主线程模型仍可处理用户事件。",
+          "picture": {
+            "caption": "等待结果",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "网络等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "注册结果投递目标",
+          "text": "后台解析完成后，页面检查和提交都明确放到界面执行器，避免依赖默认回调线程。",
+          "picture": {
+            "caption": "回调目标",
+            "cards": [
+              {
+                "value": "界面",
+                "detail": "提交执行器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "用户切到乙",
+          "text": "在网络结果到达前，界面编号变成 2，当前文本改为 B。",
+          "picture": {
+            "caption": "当前页面",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧请求",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新编号",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "显示值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "迟到的甲响应到达",
+          "text": "网络事件提供 alpha，触发事先登记的后台处理。",
+          "picture": {
+            "caption": "网络返回",
+            "cards": [
+              {
+                "value": "alpha",
+                "detail": "响应",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "工作线程完成转换",
+          "text": "后台把文本转为 ALPHA，仍保留编号 1，并带上实际处理线程供演示验证。",
+          "picture": {
+            "caption": "旧请求的结果",
+            "cards": [
+              {
+                "value": "ALPHA",
+                "detail": "内容",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "原编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "切回界面并检查存活",
+          "text": "代码先确认线程身份，再确认页面开放。主例只是切换会话，所以这一步通过。",
+          "picture": {
+            "caption": "页面有效性",
+            "cards": [
+              {
+                "value": "开启",
+                "detail": "界面",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "对照请求编号",
+          "text": "结果编号 1 与当前编号 2 不符，返回 stale。界面已换成 B，无须覆盖。",
+          "picture": {
+            "caption": "过期保护",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧响应",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "驱动程序等待判定",
+          "text": "等待发生在测试程序的主方法，模拟界面的线程无须等待网络线程释放资源。",
+          "picture": {
+            "caption": "判定",
+            "cards": [
+              {
+                "value": "stale",
+                "detail": "过期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "在界面线程读取最终文本",
+          "text": "主例输出 stale B。若原页不变则显示 ALPHA，退出页面则返回 closed。",
+          "picture": {
+            "caption": "页面保留新内容",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "最终文本",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1\n",
+          "output": "stale B\n"
+        },
+        {
+          "input": "0\n",
+          "output": "shown ALPHA\n"
+        },
+        {
+          "input": "2\n",
+          "output": "closed A\n"
+        }
+      ]
+    }
+  ]
+}

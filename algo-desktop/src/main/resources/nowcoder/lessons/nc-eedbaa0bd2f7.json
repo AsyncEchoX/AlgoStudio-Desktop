@@ -1,0 +1,184 @@
+{
+  "prompt": "设计一套可按关键词找资料的知识库。每份文档属于一个租户，输入文档数 n，随后每份为整数租户号、正整数文档号、词数和已经分好的词。最后给出目标租户、查询词数及各个词。仅返回同租户且包含全部查询词的文档号，按升序列出。空查询或无结果输出 NONE。同租户文档号唯一，词总数不超过 10 万。",
+  "idea": "解析和清洗后，用租户、词项共同定位倒排表。每张表保存不重复的文档号。先去掉重复查询词，再从最短的倒排表出发，逐一验证候选是否出现在其他表中。没有必要扫描整个知识库。这里依据整词精确命中，未做词干还原或同义改写。",
+  "proof": "任何满足全部条件的文档必在最短表里。检查所有其他表可排除缺任一词的文档。租户进入索引键后，不同租户即便有同号文档，也不会混合证据。结果再排序可以稳定复现。",
+  "complexity": "词长有界、散列正常时，索引构建期望 O(T)，T 为入库词总数。查询读入 q 个词，其中 r 个不同，最短表长 s，命中 h 份，期望 O(q+sr+h log(h+1))。索引和查询合计空间 O(T+q)。",
+  "boundary": "文件接入要验证类型与权限，去掉重复版本，保留原文坐标、更新时间和可见范围。查询时还要校验调用者对每份文档的当前权限，删除后同步清理索引和缓存。示例中的租户号充当已验证身份，线上不能从客户端任意指定。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Key(int tenant, String word) {}\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        Map<Key, Set<Integer>> index = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            int tenant = in.nextInt(), id = in.nextInt(), count = in.nextInt();\n            for (int j = 0; j < count; j++) {\n                Key key = new Key(tenant, in.next());\n                index.computeIfAbsent(key, k -> new HashSet<>()).add(id);\n            }\n        }\n        int tenant = in.nextInt(), q = in.nextInt();\n        Set<String> words = new HashSet<>();\n        for (int j = 0; j < q; ++j) words.add(in.next());\n        List<Set<Integer>> lists = new ArrayList<>();\n        for (String w : words)\n            lists.add(index.getOrDefault(new Key(tenant, w), Set.of()));\n        var seed = lists.stream().min(Comparator.comparingInt(Set::size))\n                .orElse(Set.of());\n        var hits = new ArrayList<Integer>();\n        for (int id : seed)\n            if (lists.stream().allMatch(ids -> ids.contains(id))) hits.add(id);\n        Collections.sort(hits);\n        System.out.println(hits.isEmpty() ? \"NONE\" :\n                String.join(\" \", hits.stream().map(String::valueOf).toList()));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "区分文档来源",
+          "text": "租户 1 的 7 号文档含有 api 和 db，索引键会带上租户号。",
+          "picture": {
+            "caption": "区分文档来源",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "租户",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "文档",
+                "active": false
+              },
+              {
+                "value": "api",
+                "detail": "词项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "转成词到文档的映射",
+          "text": "租户 1 的文档 2 含 api，文档 5 同时含 api 和 db，租户 2 的文档 3 另存。",
+          "picture": {
+            "caption": "转成词到文档的映射",
+            "cards": [
+              {
+                "value": "2,5,7",
+                "detail": "租户 1 的 api",
+                "active": true
+              },
+              {
+                "value": "5,7",
+                "detail": "租户 1 的 db",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "租户 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "去除重复查询",
+          "text": "目标为租户 1，查询 api、db、api，只需检查两张表。",
+          "picture": {
+            "caption": "去除重复查询",
+            "cards": [
+              {
+                "value": "api",
+                "detail": "查询词",
+                "active": true
+              },
+              {
+                "value": "db",
+                "detail": "查询词",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "按租户查表",
+          "text": "不会把另一个租户的 3 号文档加入候选。",
+          "picture": {
+            "caption": "按租户查表",
+            "cards": [
+              {
+                "value": "2,5,7",
+                "detail": "api",
+                "active": false
+              },
+              {
+                "value": "5,7",
+                "detail": "db",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "从更短的表开始",
+          "text": "db 只有两个候选，可以直接排除文档 2。",
+          "picture": {
+            "caption": "从更短的表开始",
+            "cards": [
+              {
+                "value": "5,7",
+                "detail": "需检查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "验证所有条件",
+          "text": "文档 5 和 7 同时包含两个词，都通过。",
+          "picture": {
+            "caption": "验证所有条件",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "匹配",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "匹配",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "固定输出顺序",
+          "text": "集合迭代顺序无需固定，排序后输出 5 7。",
+          "picture": {
+            "caption": "固定输出顺序",
+            "cards": [
+              {
+                "value": "5 7",
+                "detail": "文档号",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\n1 7 2 api db\n1 2 1 api\n1 5 2 db api\n2 3 2 db api\n1 3 api db api\n",
+          "output": "5 7\n"
+        },
+        {
+          "input": "0\n1 1 a\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "1\n2 1 3 a a a\n2 2 a a\n",
+          "output": "1\n"
+        },
+        {
+          "input": "1\n2 1 1 a\n2 0\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "2\n1 1 1 foo\n2 1 1 bar\n1 2 foo bar\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "1\n1 8 1 js\n1 1 java\n",
+          "output": "NONE\n"
+        }
+      ]
+    }
+  ]
+}

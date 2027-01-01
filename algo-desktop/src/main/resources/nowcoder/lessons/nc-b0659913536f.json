@@ -1,0 +1,309 @@
+{
+  "prompt": "以 IM 历史消息分页接口为例，如何设计一次可重复的压测，确定并发模型、请求速率与观察指标？拿到一组请求结果后，怎样判断本轮是否达标？",
+  "idea": "先约定业务正确性、目标吞吐、尾延迟、失败比例和停止条件。用隔离环境与合成数据，固定服务版本、资源、数据规模、冷热会话占比和每页大小。先验证响应内容，再预热、按阶梯增加负载、保持稳定窗口、回落并重复。每轮只改变一个因素，对照缓存命中和未命中场景。",
+  "proof": "固定并发数时慢请求会拖低新请求的发送速率。固定到达速率时应同时记录计划量、实发量、完成量、在途数和压测端资源，防止压测端先饱和。报告成功吞吐、错误类型、超时和成功与失败各自的延迟分布，并同步核对服务端 CPU、回收、队列与连接池。达标档位还要能重复且积压不持续增长。",
+  "complexity": "Java 只分析一个稳态窗口。首行是秒数、成功 P95 上限毫秒和失败百分比上限整数。其余每行是 OK 或 ERR 与非负耗时毫秒，超时按失败计。完成数除以秒数得到完成速率。排序后用向上取整的百分位秩。n 条记录用 O(n log n) 时间、O(n) 空间。",
+  "boundary": "本例用成功 P95 和失败率两项判定，等于上限允许通过。没有成功样本不能通过，没有记录单独标识。线上还需检查目标 RPS、超时和资源余量。短窗口样本很少时百分位波动大，不能平均各实例的 P95。示例不发起网络请求，示例阈值也不代表项目实测结果。",
+  "form": "解答要点",
+  "reference": "https://sre.google/sre-book/monitoring-distributed-systems/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int percentile(List<Integer> sorted, int p) {\n        if (sorted.isEmpty()) return -1;\n        int rank = (int) ((sorted.size() * (long) p + 99) / 100);\n        return sorted.get(rank - 1);\n    }\n    static String show(int ms) { return ms < 0 ? \"-\" : Integer.toString(ms); }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int seconds = in.nextInt(), maxP95 = in.nextInt(), maxError = in.nextInt();\n        if (seconds <= 0 || maxP95 < 0 || maxError < 0 || maxError > 100)\n            throw new IllegalArgumentException();\n        List<Integer> good = new ArrayList<>(), failed = new ArrayList<>();\n        while (in.hasNext()) {\n            String status = in.next();\n            int ms = in.nextInt();\n            if (ms < 0) throw new IllegalArgumentException();\n            switch (status) {\n                case \"OK\" -> good.add(ms);\n                case \"ERR\" -> failed.add(ms);\n                default -> throw new IllegalArgumentException();\n            }\n        }\n        int n = good.size() + failed.size();\n        if (n == 0) { System.out.println(\"no data\"); return; }\n        Collections.sort(good);\n        Collections.sort(failed);\n        int p50 = percentile(good, 50);\n        int p95 = percentile(good, 95);\n        int error95 = percentile(failed, 95);\n        System.out.printf(Locale.ROOT, \"rps %.2f ok %.2f error %.2f%%%n\",\n                (double) n / seconds, (double) good.size() / seconds, 100.0 * failed.size() / n);\n        System.out.printf(\"p50 %s p95 %s err95 %s%n\", show(p50), show(p95), show(error95));\n        boolean withinError = failed.size() * 100L <= (long) maxError * n;\n        boolean pass = !good.isEmpty() && p95 <= maxP95 && withinError;\n        System.out.println(pass ? \"PASS\" : \"FAIL\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "设定本轮判据",
+          "text": "采样两秒，成功 P95 不能超过 120 毫秒，失败率上限是 10%。",
+          "picture": {
+            "caption": "设定本轮判据",
+            "cards": [
+              {
+                "value": "2 秒",
+                "detail": "窗口",
+                "active": false
+              },
+              {
+                "value": "120 ms",
+                "detail": "P95 上限",
+                "active": true
+              },
+              {
+                "value": "10%",
+                "detail": "失败上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "收集成功耗时",
+          "text": "前三个请求成功，先按到达顺序保存。业务返回内容错误时，即使响应很快也应计为失败。",
+          "picture": {
+            "caption": "收集成功耗时",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "第一条",
+                "active": true
+              },
+              {
+                "value": "80",
+                "detail": "第二条",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "第三条",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "隔离快速失败",
+          "text": "第四条只耗时三毫秒却失败了。把它放入失败列表，避免快速错误拉低成功延迟。",
+          "picture": {
+            "caption": "隔离快速失败",
+            "cards": [
+              {
+                "value": "3 ms",
+                "detail": "失败耗时",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "失败数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "核对完成量",
+          "text": "窗口内合计完成十个请求，九个成功，一个失败。",
+          "picture": {
+            "caption": "核对完成量",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "完成数",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "成功",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "失败",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "排序成功耗时",
+          "text": "排序后前四项为 15、25、40、60。接下来是 75、80、90、100、500。",
+          "picture": {
+            "caption": "排序成功耗时",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "最短",
+                "active": false
+              },
+              {
+                "value": "75",
+                "detail": "中间",
+                "active": false
+              },
+              {
+                "value": "500",
+                "detail": "最长",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "计算 P50",
+          "text": "九个样本乘 50% 等于 4.5，向上取整后是第五项，值为 75 毫秒。",
+          "picture": {
+            "caption": "计算 P50",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "样本数",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "秩",
+                "active": true
+              },
+              {
+                "value": "75 ms",
+                "detail": "中位耗时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "用整数实现向上取整",
+          "text": "百分位为 95 时，九乘 95 得 855。加 99 再整除 100 得九。秩从一开始，数组下标需减一。",
+          "picture": {
+            "caption": "用整数实现向上取整",
+            "cards": [
+              {
+                "value": "855",
+                "detail": "乘积",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "秩",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "定位尾部延迟",
+          "text": "成功列表的第九项是 500，超过 120 的门槛。九个样本不足以稳定估计真实尾部。",
+          "picture": {
+            "caption": "定位尾部延迟",
+            "cards": [
+              {
+                "value": "500 ms",
+                "detail": "P95",
+                "active": true
+              },
+              {
+                "value": "120 ms",
+                "detail": "门槛",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "显示失败耗时",
+          "text": "唯一一条失败样本的 P95 是 3 毫秒。失败样本为空时显示短横线。",
+          "picture": {
+            "caption": "显示失败耗时",
+            "cards": [
+              {
+                "value": "3 ms",
+                "detail": "失败 P95",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "同时给出两种速率",
+          "text": "两秒完成十个，实际完成速率是每秒五个。扣掉失败，业务成功速率是每秒 4.5 个。",
+          "picture": {
+            "caption": "同时给出两种速率",
+            "cards": [
+              {
+                "value": "5.00",
+                "detail": "完成每秒",
+                "active": false
+              },
+              {
+                "value": "4.50",
+                "detail": "成功每秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "直接比较计数",
+          "text": "一次失败乘 100 等于上限十乘总数十，恰好达标。判断不依赖屏幕上四舍五入的百分数。",
+          "picture": {
+            "caption": "直接比较计数",
+            "cards": [
+              {
+                "value": "10%",
+                "detail": "实际失败率",
+                "active": true
+              },
+              {
+                "value": "10%",
+                "detail": "允许上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "判定本档失败",
+          "text": "错误比例合格，但成功请求的尾部延迟超标。下一步应对齐慢请求时间和系统饱和指标。",
+          "picture": {
+            "caption": "判定本档失败",
+            "cards": [
+              {
+                "value": "通过",
+                "detail": "失败率",
+                "active": false
+              },
+              {
+                "value": "未通过",
+                "detail": "成功 P95",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 120 10\nOK 90 OK 80 OK 100 ERR 3 OK 25 OK 15 OK 500 OK 75 OK 40 OK 60\n",
+          "output": "rps 5.00 ok 4.50 error 10.00%\np50 75 p95 500 err95 3\nFAIL\n"
+        },
+        {
+          "input": "4 100 25\nOK 10 OK 30 OK 100 ERR 250\n",
+          "output": "rps 1.00 ok 0.75 error 25.00%\np50 30 p95 100 err95 250\nPASS\n"
+        },
+        {
+          "input": "1 19 0\nOK 20 OK 19 OK 18 OK 17 OK 16 OK 15 OK 14 OK 13 OK 12 OK 11 OK 10 OK 9 OK 8 OK 7 OK 6 OK 5 OK 4 OK 3 OK 2 OK 1\n",
+          "output": "rps 20.00 ok 20.00 error 0.00%\np50 10 p95 19 err95 -\nPASS\n"
+        },
+        {
+          "input": "1 0 100\nERR 4 ERR 7\n",
+          "output": "rps 2.00 ok 0.00 error 100.00%\np50 - p95 - err95 7\nFAIL\n"
+        },
+        {
+          "input": "3 50 33\nOK 10 OK 10 ERR 8\n",
+          "output": "rps 1.00 ok 0.67 error 33.33%\np50 10 p95 10 err95 8\nFAIL\n"
+        },
+        {
+          "input": "5 100 1\n",
+          "output": "no data\n"
+        }
+      ]
+    }
+  ]
+}

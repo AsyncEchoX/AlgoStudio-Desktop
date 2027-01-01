@@ -1,0 +1,161 @@
+{
+  "prompt": "输入上限 n（0 到 100）。从 i=0 到 i<n 每次递增 1，同时对照三种操作。第一行记录 var i 配合延后读取的结果，第二行是 for (let i=0…) 的延后读取，第三行是循环体内直接读取。假定回调均在整个循环结束后按登记顺序执行。",
+  "idea": "var 只在当前函数中建立一份共享绑定。每个回调都等执行时才读它。循环退出时 i 已经是 n，所以 n 个回调都读到 n。写成普通函数或箭头函数不会改变这里对 i 的查找。",
+  "proof": "在 for 的初始化位置用 let，循环体内创建的闭包各自保留对应轮次的绑定。直接在循环体内读取则使用当轮值。另一种方法是把 i 作为参数传给辅助函数，再在该次调用里创建闭包。",
+  "complexity": "定时器延迟只决定最早具备运行资格的时间，零延迟也不会打断当前同步循环。要同步获得每轮值可在循环里直接执行。若要每项异步完成后才启动下一项，则需按完成信号串行推进，不能只用相同延迟批量登记。",
+  "boundary": "Java 使用共享盒子和每轮独立盒子模拟两种绑定，再显式清空队列。这里没有创建定时器，也没有假设不同宿主的实际运行时间相同。面试原题若范围、步长或调用时机不同，应先算退出条件。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        int[] shared = {0};\n        var tasks = new ArrayDeque<Runnable>();\n        var byVar = new ArrayList<Integer>();\n        var byLet = new ArrayList<Integer>();\n        var now = new ArrayList<Integer>();\n        for (; shared[0] < n; shared[0]++) {\n            int[] local = {shared[0]};\n            now.add(shared[0]);\n            tasks.add(() -> {\n                byVar.add(shared[0]);\n                byLet.add(local[0]);\n            });\n        }\n        while (!tasks.isEmpty()) tasks.remove().run();\n        System.out.println(byVar);\n        System.out.println(byLet);\n        System.out.println(now);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "建立一份共享值",
+          "text": "输入 n 为 5，循环变量从 0 开始。",
+          "picture": {
+            "caption": "建立一份共享值",
+            "cards": [
+              {
+                "value": "共享",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "进入第一轮",
+          "text": "当轮的独立绑定从 0 开始。",
+          "picture": {
+            "caption": "进入第一轮",
+            "cards": [
+              {
+                "value": "本轮",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "同步读取",
+          "text": "第一轮就读到 0，后面四轮也都在自增前读取。",
+          "picture": {
+            "caption": "同步读取",
+            "cards": [
+              {
+                "value": "同步",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "登记延后工作",
+          "text": "保存回调，循环体此刻没有运行回调内容。",
+          "picture": {
+            "caption": "登记延后工作",
+            "cards": [
+              {
+                "value": "队列",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "判断退出",
+          "text": "第五轮之后共享值变为 5，条件不再成立。",
+          "picture": {
+            "caption": "判断退出",
+            "cards": [
+              {
+                "value": "共享",
+                "detail": "5",
+                "active": true
+              },
+              {
+                "value": "排队",
+                "detail": "5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "取首个回调",
+          "text": "循环已结束，现在才开始读取捕获的值。",
+          "picture": {
+            "caption": "取首个回调",
+            "cards": [
+              {
+                "value": "剩余",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "读取共享绑定",
+          "text": "第一个回调看到 5，后续四次也读到同一个 5。",
+          "picture": {
+            "caption": "读取共享绑定",
+            "cards": [
+              {
+                "value": "var",
+                "detail": "5 5 5 5 5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "读取当轮绑定",
+          "text": "每轮局部值分别为 0 到 4，与同步日志一致。",
+          "picture": {
+            "caption": "读取当轮绑定",
+            "cards": [
+              {
+                "value": "let",
+                "detail": "0 1 2 3 4",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\n",
+          "output": "[5, 5, 5, 5, 5]\n[0, 1, 2, 3, 4]\n[0, 1, 2, 3, 4]\n"
+        },
+        {
+          "input": "0\n",
+          "output": "[]\n[]\n[]\n"
+        },
+        {
+          "input": "1\n",
+          "output": "[1]\n[0]\n[0]\n"
+        },
+        {
+          "input": "3\n",
+          "output": "[3, 3, 3]\n[0, 1, 2]\n[0, 1, 2]\n"
+        }
+      ]
+    }
+  ]
+}

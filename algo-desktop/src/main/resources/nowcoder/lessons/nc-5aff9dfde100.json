@@ -1,0 +1,161 @@
+{
+  "prompt": "模块 A 和 B 都访问一个工具注册表。输入若干组操作，add 后跟工具名表示由 A 注册，has 后跟工具名表示由 B 查询。每组输出 true 或 false，末行打印两个模块是否拿到了同一个注册表及工具数。",
+  "idea": "当应用确实只需一个工具目录，而且多个入口要看到同一组注册信息时，单例可以统一登记与查找。Java 可以用只有一个枚举常量的枚举定义注册表，利用类初始化得到共享实例。",
+  "proof": "示例让两个模块独立获取 INSTANCE。注册用集合的 add 保证同名工具只登记一次，查询用 contains。注册表复用和工具去重是两项不同职责，即使持有同一实例也仍需定义重复登记的规则。",
+  "complexity": "单例的范围要说清楚，同一个枚举类型的同一个常量只有一个实例。不同定义类加载器、不同进程或不同机器不共享这份注册表。若需要跨进程一致性，应选择具备相应能力的存储和协调机制。",
+  "boundary": "示例按顺序执行，枚举的初始化安全不等于内部 HashSet 也能并发修改。生产程序可选不可变快照或并发容器。若不同测试或租户需要隔离，注入独立注册表通常更方便。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    enum Registry {\n        INSTANCE;\n        final Set<String> tools = new HashSet<>();\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Registry a = Registry.INSTANCE;\n        Registry b = Registry.INSTANCE;\n        while (in.hasNext()) {\n            String op = in.next(), tool = in.next();\n            boolean result;\n            if (op.equals(\"add\")) result = a.tools.add(tool);\n            else result = b.tools.contains(tool);\n            System.out.println(result);\n        }\n        System.out.println((a == b) + \" \" + b.tools.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "模块 A 取实例",
+          "text": "A 获得空的注册表。",
+          "picture": {
+            "caption": "模块 A 取实例",
+            "cards": [
+              {
+                "value": "工具数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "模块 B 取实例",
+          "text": "B 获取同一个枚举常量。",
+          "picture": {
+            "caption": "模块 B 取实例",
+            "cards": [
+              {
+                "value": "实例数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "接收首个操作",
+          "text": "本次要登记 search。",
+          "picture": {
+            "caption": "接收首个操作",
+            "cards": [
+              {
+                "value": "操作",
+                "detail": "add",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "插入新工具",
+          "text": "第一次加入成功，大小为 1。",
+          "picture": {
+            "caption": "插入新工具",
+            "cards": [
+              {
+                "value": "工具数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "报告注册结果",
+          "text": "新登记输出 true。",
+          "picture": {
+            "caption": "报告注册结果",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "true",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "从 B 查询",
+          "text": "B 在自己的引用上能直接看到 search。",
+          "picture": {
+            "caption": "从 B 查询",
+            "cards": [
+              {
+                "value": "存在",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "再次登记",
+          "text": "相同名称已存在，集合返回 false。",
+          "picture": {
+            "caption": "再次登记",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "比较实例",
+          "text": "两个引用相同，目录仍只有一个工具。",
+          "picture": {
+            "caption": "比较实例",
+            "cards": [
+              {
+                "value": "同一对象",
+                "detail": "是",
+                "active": true
+              },
+              {
+                "value": "工具",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "add search has search add search\n",
+          "output": "true\ntrue\nfalse\ntrue 1\n"
+        },
+        {
+          "input": "has k\n",
+          "output": "false\ntrue 0\n"
+        },
+        {
+          "input": "add x add y has z\n",
+          "output": "true\ntrue\nfalse\ntrue 2\n"
+        },
+        {
+          "input": "add a has A\n",
+          "output": "true\nfalse\ntrue 1\n"
+        }
+      ]
+    }
+  ]
+}

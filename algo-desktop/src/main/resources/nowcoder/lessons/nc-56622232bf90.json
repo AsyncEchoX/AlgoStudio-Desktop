@@ -1,0 +1,189 @@
+{
+  "prompt": "同步方法和同步代码块分别怎样取得监视器？如果在同步块中抛出异常，外层 catch 里还持有这把锁吗？此前的写入会回滚吗？",
+  "idea": "同步方法在类文件中有 ACC_SYNCHRONIZED 标记，调用时由 JVM 负责进入和退出监视器。同步代码块通常编译成 monitorenter 和覆盖正常、异常路径的 monitorexit 指令。",
+  "proof": "进入同步区域的线程独占相应监视器。正常返回或异常传播出同步区域都会释放本次取得的锁。异常不会自动撤销普通字段写入，示例在外层 catch 看到锁已释放且写入还在。",
+  "complexity": "内置锁适合词法范围明确的短临界区。对同一个监视器的释放先行发生于后续成功获取，可以让后续持锁者看到之前的写入。",
+  "boundary": "异常若在同步块内部就被捕获，执行还未离开该区域，锁也仍在。重入情况下每次退出只释放对应的一层。需要回滚时应显式恢复业务状态或先验证再提交。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-6.html#jvms-6.5.monitorenter",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.lang.reflect.Modifier;\n\npublic class Main {\n    static class Box {\n        int value;\n        synchronized boolean normal() {\n            return Thread.holdsLock(this);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var box = new Box();\n        var method = Box.class.getDeclaredMethod(\"normal\");\n        System.out.println(Modifier.isSynchronized(method.getModifiers()));\n        System.out.println(box.normal());\n        System.out.println(Thread.holdsLock(box));\n        try {\n            synchronized (box) {\n                box.value = 7;\n                System.out.println(Thread.holdsLock(box));\n                throw new IllegalStateException();\n            }\n        } catch (IllegalStateException expected) {\n            System.out.println(Thread.holdsLock(box));\n        }\n        System.out.println(box.value);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "定位同步方法",
+          "text": "通过反射找到 Box 的 normal 方法，准备检查它的声明属性。",
+          "picture": {
+            "caption": "查询方法",
+            "cards": [
+              {
+                "value": "normal",
+                "detail": "实例方法",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "识别同步标志",
+          "text": "该方法的修饰符包含 synchronized。第一行输出 true。",
+          "picture": {
+            "caption": "方法级同步",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "同步修饰符",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "调用实例方法",
+          "text": "JVM 进入方法体前会获取接收者 box 的监视器。",
+          "picture": {
+            "caption": "方法入口",
+            "cards": [
+              {
+                "value": "box",
+                "detail": "接收者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "在方法里验证",
+          "text": "此时 Thread.holdsLock(this) 返回 true，返回值算好后退出方法并自动解锁。",
+          "picture": {
+            "caption": "方法内的持有状态",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "方法外复查",
+          "text": "正常返回后，主线程已经不持有这个对象的监视器。",
+          "picture": {
+            "caption": "正常退出",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "进入同步代码块",
+          "text": "再次使用同一对象作为锁，进入块后获得监视器。",
+          "picture": {
+            "caption": "块级同步",
+            "cards": [
+              {
+                "value": "box",
+                "detail": "锁对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "先做一次普通写入",
+          "text": "把字段从默认的 0 改为 7，为后续检查回滚语义做准备。",
+          "picture": {
+            "caption": "当前字段",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "value",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "确认块内仍持有",
+          "text": "抛异常前持锁检查返回 true，说明写入发生在同步区域。",
+          "picture": {
+            "caption": "块内的状态",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "异常越过同步块边界",
+          "text": "这里没有内部处理器，异常将传播到外层 catch。退出同步区域时会释放本次获得的锁。",
+          "picture": {
+            "caption": "异常退出过程",
+            "cards": [
+              {
+                "value": "退出",
+                "detail": "同步区域",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "在外层捕获",
+          "text": "外层 catch 中检查结果为 false。异常没有把锁永久留给当前线程。",
+          "picture": {
+            "caption": "异常退出后的锁",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "查看字段",
+          "text": "读到的值仍为 7。自动解锁只负责结束临界区，不会撤销已执行的赋值。",
+          "picture": {
+            "caption": "写入仍在",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "value",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true\ntrue\nfalse\ntrue\nfalse\n7\n"
+        }
+      ]
+    }
+  ]
+}

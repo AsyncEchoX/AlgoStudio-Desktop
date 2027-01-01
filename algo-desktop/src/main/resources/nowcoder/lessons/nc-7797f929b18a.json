@@ -1,0 +1,279 @@
+{
+  "prompt": "消息服务要建一个能限制积压、可辨认线程、拒绝时能通知调用方的池。ThreadPoolExecutor 最完整的构造器有哪七个参数？输入核心数、最大数、队列容量、空闲秒数，各为 0 至 1000 的整数。配置无效时输出 INVALID。",
+  "idea": "corePoolSize 和 maximumPoolSize 控制创建线程的两个门槛。达到核心数后先尝试把任务放进 workQueue，放不下才考虑增加线程，最多增至最大数。keepAliveTime 和 unit 一起指定空闲保留时间。threadFactory 创建工作线程，handler 处理拒绝。",
+  "proof": "本例为待处理消息预留独立队列，线程名从 mail-1 开始。先读回两个门槛、空队列的剩余容量和换算成毫秒的保留时间，再提交任务读取线程名。主动关闭后再提交一次，可以在没有并发竞争的情况下验证 AbortPolicy 会抛出异常。",
+  "complexity": "用有界队列控制积压，配合能识别业务的线程名排查慢任务。提交方捕获拒绝后应按业务返回繁忙、降级或可靠地记录待办。这里用 Java 21 的 try 语句等待池关闭。",
+  "boundary": "核心数允许为零，最大数必须为正且不小于核心数，空闲时间不能为负。ArrayBlockingQueue 容量至少为 1，需要直接移交时可用 SynchronousQueue。默认保留时间只影响超出核心数的空闲线程，无法终止超时的业务调用。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int core = in.nextInt(), max = in.nextInt();\n        int capacity = in.nextInt(), seconds = in.nextInt();\n        try {\n            var queue = new ArrayBlockingQueue<Runnable>(capacity);\n            var names = Thread.ofPlatform().name(\"mail-\", 1).factory();\n            var reject = new ThreadPoolExecutor.AbortPolicy();\n            try (var pool = new ThreadPoolExecutor(core, max, seconds,\n                    TimeUnit.SECONDS, queue, names, reject)) {\n                long ms = pool.getKeepAliveTime(TimeUnit.MILLISECONDS);\n                System.out.printf(\"%d %d %d %d%n\", pool.getCorePoolSize(),\n                        pool.getMaximumPoolSize(), queue.remainingCapacity(), ms);\n                var name = pool.submit(() -> Thread.currentThread().getName());\n                System.out.println(name.get());\n                pool.shutdown();\n                try {\n                    pool.execute(() -> {});\n                } catch (RejectedExecutionException e) {\n                    System.out.println(\"REJECTED\");\n                }\n            }\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"INVALID\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "确定两个线程门槛",
+          "text": "样例输入前两个数为 1 和 3。池可以在队列满时继续增加工作线程。",
+          "picture": {
+            "caption": "线程数的两个边界",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "核心数",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "最大数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "分清容量和时间",
+          "text": "后两个数是 2 和 5。前者按任务计数，后者的单位要由构造器指定。",
+          "picture": {
+            "caption": "队列与空闲时间",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "等待位",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "给排队的任务留位置",
+          "text": "数组队列只有两个槽位。正在工作的线程无需占用这里的槽位。",
+          "picture": {
+            "caption": "数组队列初始状态",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "槽位一",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "槽位二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "给新线程命名",
+          "text": "线程工厂从序号 1 开始命名。建立工厂时还没有线程开始工作。",
+          "picture": {
+            "caption": "命名规则",
+            "cards": [
+              {
+                "value": "mail-",
+                "detail": "名称前缀",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "起始值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "选择拒绝动作",
+          "text": "AbortPolicy 让调用方能通过异常得知本次提交失败。",
+          "picture": {
+            "caption": "拒绝时的反馈",
+            "cards": [
+              {
+                "value": "抛异常",
+                "detail": "拒绝动作",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "组合七个参数",
+          "text": "传入两个门槛、时间和单位、队列、工厂与拒绝策略。新池默认按需创建线程。",
+          "picture": {
+            "caption": "按需创建的初始状态",
+            "cards": [
+              {
+                "value": "1 到 3",
+                "detail": "门槛",
+                "active": false
+              },
+              {
+                "value": "5 秒",
+                "detail": "空闲保留",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "队列容量",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "当前线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "核对时间单位",
+          "text": "保留时间以秒传入，以毫秒读取，5 秒换算为 5000 毫秒。",
+          "picture": {
+            "caption": "同一时长的两种单位",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "秒",
+                "active": false
+              },
+              {
+                "value": "5000",
+                "detail": "毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查配置",
+          "text": "第一行依次是核心数、最大数、可用排队位置和空闲毫秒数。",
+          "picture": {
+            "caption": "尚未提交任务",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "核心",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "最大",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "可排队",
+                "active": true
+              },
+              {
+                "value": "5000",
+                "detail": "毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "在工作线程读名称",
+          "text": "把取名操作放进任务中，主线程通过 Future 读到工厂创建的首个线程名。",
+          "picture": {
+            "caption": "第一项任务返回的名字",
+            "cards": [
+              {
+                "value": "mail-1",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "主线程",
+                "detail": "取结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "关闭提交通道",
+          "text": "任务已经返回。调用 shutdown 后，即使队列仍有空位，也不会再接收新任务。",
+          "picture": {
+            "caption": "关闭时仍有空位",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用槽位",
+                "active": false
+              },
+              {
+                "value": "关闭",
+                "detail": "池状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "看到拒绝信号",
+          "text": "再提交触发预设处理器，调用方捕获异常并打印 REJECTED。",
+          "picture": {
+            "caption": "第二次提交的结果",
+            "cards": [
+              {
+                "value": "拒绝",
+                "detail": "新任务",
+                "active": true
+              },
+              {
+                "value": "异常",
+                "detail": "调用方收到",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 3 2 5\n",
+          "output": "1 3 2 5000\nmail-1\nREJECTED\n"
+        },
+        {
+          "input": "0 1 1 0\n",
+          "output": "0 1 1 0\nmail-1\nREJECTED\n"
+        },
+        {
+          "input": "2 2 3 10\n",
+          "output": "2 2 3 10000\nmail-1\nREJECTED\n"
+        },
+        {
+          "input": "3 2 2 5\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1 2 0 5\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "0 0 1 0\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

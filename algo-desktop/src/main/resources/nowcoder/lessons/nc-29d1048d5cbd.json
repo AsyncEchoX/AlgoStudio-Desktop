@@ -1,0 +1,187 @@
+{
+  "prompt": "把一组数量定义为“输入值加一”，计算三组的总量。C++ 宏和 const 整数为什么可能得到不同结果？输入 0 到 100 的整数，在 Java 中直接对照宏展开后的两种表达式和已经保存的值。",
+  "idea": "对象式宏在预处理阶段按预处理记号替换，宏名本身没有 C++ 类型或块作用域。const int 定义具有类型的对象，先按初始化表达式求值，之后不能通过普通赋值修改。它可以使用运行期输入初始化。",
+  "proof": "不加括号的宏展开进乘法后，运算符优先级把乘法限制在第一个操作数上。用括号包住整个替换列表可修复此处的结合问题。已经初始化的 const 对象还会保留定义时的数值，之后改变输入变量不会改变它。",
+  "complexity": "有类型的值通常用 const 表达只读约束。要求编译期常量时可用 constexpr，并满足常量表达式的要求。需要参数的计算优先考虑函数，条件编译等预处理任务则仍适合宏。",
+  "boundary": "Java 没有 C++ 的预处理宏。代码中的两行乘法是替换完成后的结果，final int 只对照本例 const int 不再赋值的特性。宏的替换结果仍需通过语法及类型检查。加括号可以修复这里的优先级，不能解决函数式宏重复求值的问题。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/cpp.replace",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        final int saved = n + 1;\n        final int groups = 3;\n\n        // C++ 的 #define GROUP n + 1 展开到 groups * GROUP 后\n        int a = groups * n + 1;\n        // C++ 的 #define GROUP_PAREN (n + 1) 展开后\n        int b = groups * (n + 1);\n        int c = groups * saved;\n        System.out.println(a + \" \" + b + \" \" + c);\n        n++;\n        System.out.println((n + 1) + \" \" + saved);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "读入运行期数量",
+          "text": "输入 4。C++ 在预处理阶段已经完成替换，Java 示例直接写出替换后的表达式。",
+          "picture": {
+            "caption": "准备三个计算",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "n",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "初始化有类型的对象",
+          "text": "n + 1 得到 5，存入 saved。Java 的 final int 在这里对照 C++ 的 const int。",
+          "picture": {
+            "caption": "记录这一刻的组大小",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "n",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "saved",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "设定组数",
+          "text": "groups 用字面量 3 初始化，能参与常量表达式。在这里它还会与运行期数值相乘。",
+          "picture": {
+            "caption": "固定为三组",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "groups",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "按替换后的表达式计算",
+          "text": "这行的右侧实际是 groups * n + 1。先算 3 乘 4，再加 1，结果是 13。",
+          "picture": {
+            "caption": "少加了两次一",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "乘法结果",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "a",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "把加法放入括号",
+          "text": "加括号后等价于 groups * (n + 1)，这次先算 5，再乘 3。",
+          "picture": {
+            "caption": "按整组计算",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "组大小",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "b",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "使用已初始化的值",
+          "text": "saved 持有 5，所以 c 也为 15。第一行依次输出 13 15 15。",
+          "picture": {
+            "caption": "三种写法的结果",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "b",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "c",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "修改原输入变量",
+          "text": "n 从 4 增到 5，saved 并没有重新求值。",
+          "picture": {
+            "caption": "两个对象互相独立",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "现在的 n",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "原有的 saved",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "重新读展开式",
+          "text": "此处的表达式使用当前 n，算出 6。saved 继续读出 5。",
+          "picture": {
+            "caption": "第二行验证求值时机",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "再次计算",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "初始化的值",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\n",
+          "output": "13 15 15\n6 5\n"
+        },
+        {
+          "input": "0\n",
+          "output": "1 3 3\n2 1\n"
+        },
+        {
+          "input": "9\n",
+          "output": "28 30 30\n11 10\n"
+        }
+      ]
+    }
+  ]
+}

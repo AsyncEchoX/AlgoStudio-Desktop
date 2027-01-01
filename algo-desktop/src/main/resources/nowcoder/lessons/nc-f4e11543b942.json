@@ -1,0 +1,166 @@
+{
+  "prompt": "单个位置反复渲染，输入多组标签名和单词。每次输出操作、真实节点编号、当前文字。假定标签都不带 key 和属性，也没有子元素。",
+  "idea": "虚拟节点是对所需界面的描述，真实 DOM 节点由浏览器持有。渲染函数产生新描述，渲染器对照旧描述决定把哪些操作提交给宿主环境，浏览器再按需做样式计算、布局和绘制。",
+  "proof": "首次挂载要建节点。标签不同要替换。同标签且身份一致时可复用节点，只修改变化的文字。描述对象换了，真实节点可以没变。真实列表还要结合 key，组件节点需考虑组件类型。",
+  "complexity": "声明式描述让状态更新、跨节点比较与批量调度更容易组织，Vue 编译器也能标记动态部分。生成和比较描述本身有成本，已知目标的单次直接 DOM 修改也可能更省。",
+  "boundary": "Java 使用不可变记录表示描述，另用可变对象充当真实节点。每步只比较一对描述，无浏览器布局、事件绑定、组件状态或虚拟列表。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/extras/rendering-mechanism.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record VNode(String tag, String text) {}\n    static class Node {\n        final int id;\n        String text;\n        Node(int id, String text) { this.id = id; this.text = text; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        VNode last = null;\n        Node node = null;\n        int sequence = 0;\n        while (in.hasNext()) {\n            VNode next = new VNode(in.next(), in.next());\n            String action;\n            if (last == null || !last.tag().equals(next.tag())) {\n                action = last == null ? \"mount\" : \"replace\";\n                node = new Node(++sequence, next.text());\n            } else if (!last.text().equals(next.text())) {\n                node.text = next.text();\n                action = \"text\";\n            } else action = \"skip\";\n            last = next;\n            System.out.println(action + \" \" + node.id + \" \" + node.text);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "渲染描述",
+          "text": "p A 只表示希望屏幕出现什么。",
+          "picture": {
+            "caption": "渲染描述",
+            "cards": [
+              {
+                "value": "描述",
+                "detail": "p A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "创建节点",
+          "text": "首次挂载分配编号 1，文字为 A。",
+          "picture": {
+            "caption": "创建节点",
+            "cards": [
+              {
+                "value": "节点 1",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "对比相同内容",
+          "text": "再来一次 p A。虽然新建了描述，真实节点无需修改。",
+          "picture": {
+            "caption": "对比相同内容",
+            "cards": [
+              {
+                "value": "操作",
+                "detail": "跳过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "对照标签",
+          "text": "p B 仍然使用 p，可以保留同一节点。",
+          "picture": {
+            "caption": "对照标签",
+            "cards": [
+              {
+                "value": "旧",
+                "detail": "p",
+                "active": true
+              },
+              {
+                "value": "新",
+                "detail": "p",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "只写文字",
+          "text": "把节点 1 的 A 换为 B，编号不变。",
+          "picture": {
+            "caption": "只写文字",
+            "cards": [
+              {
+                "value": "节点 1",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "保存最新描述",
+          "text": "下一轮用 p B 作为对照。",
+          "picture": {
+            "caption": "保存最新描述",
+            "cards": [
+              {
+                "value": "旧描述",
+                "detail": "p B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "替换标签",
+          "text": "h1 B 和 p B 文字相同，标签不同，不能继续复用。",
+          "picture": {
+            "caption": "替换标签",
+            "cards": [
+              {
+                "value": "旧",
+                "detail": "p",
+                "active": false
+              },
+              {
+                "value": "新",
+                "detail": "h1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "查看编号",
+          "text": "最后新建节点 2 并显示 B。",
+          "picture": {
+            "caption": "查看编号",
+            "cards": [
+              {
+                "value": "节点 2",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "p A p A p B h1 B\n",
+          "output": "mount 1 A\nskip 1 A\ntext 1 B\nreplace 2 B\n"
+        },
+        {
+          "input": "i A b A i A\n",
+          "output": "mount 1 A\nreplace 2 A\nreplace 3 A\n"
+        },
+        {
+          "input": "p A p B p A\n",
+          "output": "mount 1 A\ntext 1 B\ntext 1 A\n"
+        },
+        {
+          "input": "div hello\n",
+          "output": "mount 1 hello\n"
+        }
+      ]
+    }
+  ]
+}

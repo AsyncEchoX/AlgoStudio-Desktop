@@ -1,0 +1,167 @@
+{
+  "prompt": "C++ 中基类构造函数调用一个非纯虚函数，派生类又覆盖了它。构造派生类时先调用谁？输入派生类要保存的整数，用 Java 把 C++ 当前构造层的规则与 Java 构造期间的实际派发并排对照。",
+  "idea": "C++ 允许在构造期间对正在构造的对象调用非纯虚函数。基类构造函数中会选中当前构造层的最终覆盖版本，不能直接跳到更派生的覆盖。进入派生类构造函数体之后，可以调用派生层的版本。",
+  "proof": "Java 在父类构造函数中调用可重写方法时，可能已经选中子类实现。此时子类字段初始化尚未执行，int 字段仍为默认值 0。本例在同一个父类构造函数里，分别调用私有辅助方法模拟 C++ 的选择，再实际调用 Java 的可重写方法。",
+  "complexity": "构造函数尽量只建立本层不变量。如果确实需要根据完整对象执行多态逻辑，可以在构造完成后再显式调用，或由工厂在构造后安排一次初始化。这样不会提前使用派生层尚未就绪的字段。",
+  "boundary": "示例第一行由私有方法显式表示 C++ 规则，其余方法调用由 Java 执行。C++ 析构时也按正在析构的层次派发。在构造或析构中对当前对象虚调用纯虚函数可能落到未定义行为，不能拿这种调用测试输出。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.cdtor",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static class Base {\n        Base() {\n            // 私有方法固定到当前层，模拟 C++ 构造时的派发。\n            System.out.println(\"model \" + baseName());\n            System.out.println(\"java \" + name());\n        }\n        private String baseName() { return \"Base\"; }\n        String name() { return baseName(); }\n    }\n\n    static final class Child extends Base {\n        int value;\n        Child(int n) {\n            value = n;\n            System.out.println(\"derived \" + name());\n        }\n        @Override String name() {\n            return \"Child(\" + value + \")\";\n        }\n    }\n\n    public static void main(String[] args) {\n        int value = new Scanner(System.in).nextInt();\n        Base object = new Child(value);\n        System.out.println(\"after \" + object.name());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "开始创建派生对象",
+          "text": "输入 7。构造 Child 时先进入 Base 构造函数。Java 字段已有默认值，子类的显式赋值还没发生。",
+          "picture": {
+            "caption": "当前构造阶段",
+            "cards": [
+              {
+                "value": "Base",
+                "detail": "正在执行",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "Java 子类字段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "模拟 C++ 的基类阶段",
+          "text": "在 C++ 的同类场景里，Base 构造时对当前对象的虚调用选中 Base 的实现。这里用私有方法固定该选择，打印 model Base。",
+          "picture": {
+            "caption": "第一行对应 C++ 规则",
+            "cards": [
+              {
+                "value": "Base",
+                "detail": "当前覆盖层",
+                "active": true
+              },
+              {
+                "value": "Child",
+                "detail": "尚未进入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "在相同位置实际调用 Java 方法",
+          "text": "这次直接调用可重写的 name。即使父类构造还没结束，Java 仍会进入 Child.name。",
+          "picture": {
+            "caption": "第二行由 Java 自身派发",
+            "cards": [
+              {
+                "value": "Base",
+                "detail": "调用位置",
+                "active": false
+              },
+              {
+                "value": "Child",
+                "detail": "所选方法",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "读取尚未赋值的字段",
+          "text": "子类实现读取到 int 的默认值 0，第二行是 java Child(0)。这正是构造期间依赖可重写方法的风险。",
+          "picture": {
+            "caption": "提前观察子类",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "字段默认值",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "计划写入值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "进入派生类构造函数体",
+          "text": "父类构造返回后，执行子类赋值。现在 value 才等于 7。",
+          "picture": {
+            "caption": "子类状态就绪",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "字段值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "在派生层调用",
+          "text": "当前构造层已是 Child。对这道只有两层继承的题，两种语言的相应调用都选 Child，第三行打印 derived Child(7)。",
+          "picture": {
+            "caption": "此处选择一致",
+            "cards": [
+              {
+                "value": "Child",
+                "detail": "当前实现",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "字段值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "通过基类变量再次调用",
+          "text": "对象已构造完成，变量声明为 Base，实际对象是 Child。最后打印 after Child(7)。",
+          "picture": {
+            "caption": "构造后的正常动态派发",
+            "cards": [
+              {
+                "value": "Base",
+                "detail": "变量类型",
+                "active": false
+              },
+              {
+                "value": "Child",
+                "detail": "实际实现",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\n",
+          "output": "model Base\njava Child(0)\nderived Child(7)\nafter Child(7)\n"
+        },
+        {
+          "input": "0\n",
+          "output": "model Base\njava Child(0)\nderived Child(0)\nafter Child(0)\n"
+        },
+        {
+          "input": "-4\n",
+          "output": "model Base\njava Child(0)\nderived Child(-4)\nafter Child(-4)\n"
+        }
+      ]
+    }
+  ]
+}

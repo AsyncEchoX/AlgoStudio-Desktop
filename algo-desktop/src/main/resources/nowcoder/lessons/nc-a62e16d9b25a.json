@@ -1,0 +1,156 @@
+{
+  "prompt": "初始状态为浅色主题和 0 件商品。输入新状态，每次给主题 light 或 dark 和整数件数。输出整个值的 Context 消费者、只选主题的 Zustand 组件、只选主题的 React Redux 组件是否因本次状态变化而需要更新。",
+  "idea": "Context 把值传给下层。Provider 传入新对象时，读取整个 Context 的组件会收到值变化。即使只用了主题字段，也不自动按字段筛选。可拆分 Context 或让未变时保持引用稳定。",
+  "proof": "Zustand 可在 store 中定义状态和更新操作，组件用选择器只订阅主题。Redux 通过派发动作和归约函数得到下一状态，React Redux 的 useSelector 比较选择结果。两边都返回同一基本类型时，无关更新无需改变选择结果。",
+  "complexity": "Context 适合主题等范围明确的共享输入。Zustand 适合轻量共享及细粒度选择，Redux 适合需要明确动作流程、工具链和团队规范的状态。选择器每次新建对象也可能带来额外更新，需要稳定结果或适用的比较方法。",
+  "boundary": "Java 每行构造新对象，用引用比较整个值，用内容比较字符串模拟 JS 字符串选择器。输出只考虑订阅导致的变化，不代表真实渲染次数。未计入父级渲染、批处理和开发模式。",
+  "form": "解答要点",
+  "reference": "https://react.dev/reference/react/useContext",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record State(String theme, int items) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        State old = new State(\"light\", 0);\n        while (in.hasNext()) {\n            State next = new State(in.next(), in.nextInt());\n            int context = old != next ? 1 : 0;\n            String selected = next.theme();\n            int zustand = selected.equals(old.theme()) ? 0 : 1;\n            int redux = Objects.equals(old.theme(), selected) ? 0 : 1;\n            System.out.println(context + \" \" + zustand + \" \" + redux);\n            old = next;\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "决定读取范围",
+          "text": "按钮只显示主题。初始 light，商品 0 件。",
+          "picture": {
+            "caption": "决定读取范围",
+            "cards": [
+              {
+                "value": "主题",
+                "detail": "light",
+                "active": true
+              },
+              {
+                "value": "数量",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "购物车更新",
+          "text": "第一组 light 1 创建一个新对象。",
+          "picture": {
+            "caption": "购物车更新",
+            "cards": [
+              {
+                "value": "主题",
+                "detail": "light",
+                "active": false
+              },
+              {
+                "value": "数量",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查整个值",
+          "text": "Provider 给出不同引用，Context 消费者收到变化。",
+          "picture": {
+            "caption": "检查整个值",
+            "cards": [
+              {
+                "value": "Context",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "选取字段",
+          "text": "选择器只返回 light。",
+          "picture": {
+            "caption": "选取字段",
+            "cards": [
+              {
+                "value": "主题",
+                "detail": "light",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "比较主题",
+          "text": "与原来的 light 相等，不用因这次更新而刷新。",
+          "picture": {
+            "caption": "比较主题",
+            "cards": [
+              {
+                "value": "Zustand",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "再看动作结果",
+          "text": "React Redux 的选择结果也未变化，第一行是 1 0 0。",
+          "picture": {
+            "caption": "再看动作结果",
+            "cards": [
+              {
+                "value": "Redux",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "真正换主题",
+          "text": "第二组 dark 1 输出 1 1 1。再给相同内容的新对象时又是 1 0 0。",
+          "picture": {
+            "caption": "真正换主题",
+            "cards": [
+              {
+                "value": "换色",
+                "detail": "全部变化",
+                "active": true
+              },
+              {
+                "value": "同内容",
+                "detail": "仅整个值",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "light 1 dark 1 dark 1\n",
+          "output": "1 0 0\n1 1 1\n1 0 0\n"
+        },
+        {
+          "input": "light 0\n",
+          "output": "1 0 0\n"
+        },
+        {
+          "input": "dark 3 light 1\n",
+          "output": "1 1 1\n1 1 1\n"
+        },
+        {
+          "input": "light 9 light 10\n",
+          "output": "1 0 0\n1 0 0\n"
+        }
+      ]
+    }
+  ]
+}

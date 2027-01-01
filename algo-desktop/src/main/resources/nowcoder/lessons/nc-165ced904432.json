@@ -1,0 +1,281 @@
+{
+  "prompt": "聊天服务给两批消息各分配一段连续序号。初始可用编号为 100。线程先从 AtomicInteger 读取起点，再按本批大小增加计数器。两个方法都保证原子性，为何还可能分配到相同的编号？",
+  "idea": "原子性需要针对业务动作定义。这里一次申请必须同时确定旧起点和推进下一可用位置。get 与 addAndGet 单独都是原子操作，但两次调用之间另一个线程也能读取相同起点。volatile 提供相应的可见性与顺序约束，也不能把两个步骤合为一次更新。",
+  "proof": "用 getAndAdd 一次返回原起点并增加指定数量。每次成功的读改写都能排入同一个先后次序，后一个分配者读到的起点已越过前一段。若还要检查上限、维护多项状态，可将整个申请放进同一同步块，或用 CAS 在冲突后重新读取并检验。",
+  "complexity": "先定出必须同时成立的条件，再选择锁、原子类或其他同步机制。跨进程发号还需要统一分配者或持久化的唯一性约束。生产代码还要处理整数溢出、批任务失败后的编号空洞，以及发号顺序与真正发送顺序之间的差异。",
+  "boundary": "输入两批大小，各为 1 至 10。Java 用两个真实线程，让错误方案都先读到起点再放行，正确方案直接申请区间。每行输出下一可用编号、实际不同编号数和重复数量。先后由谁拿到第一段不影响这些统计。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    static int claim(AtomicInteger next, int size, boolean atomic,\n                     CyclicBarrier bothRead) throws Exception {\n        if (atomic) return next.getAndAdd(size);\n        int start = next.get();\n        bothRead.await(3, TimeUnit.SECONDS);\n        next.addAndGet(size);\n        return start;\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int a = in.nextInt(), b = in.nextInt();\n        if (a < 1 || b < 1 || a > 10 || b > 10) throw new IllegalArgumentException();\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            for (boolean atomic : new boolean[]{false, true}) {\n                AtomicInteger next = new AtomicInteger(100);\n                var bothRead = new CyclicBarrier(2);\n                Future<Integer> first = pool.submit(() -> claim(next, a, atomic, bothRead));\n                Future<Integer> second = pool.submit(() -> claim(next, b, atomic, bothRead));\n                int x = first.get(4, TimeUnit.SECONDS);\n                int y = second.get(4, TimeUnit.SECONDS);\n                Set<Integer> used = new HashSet<>();\n                for (int i = 0; i < a; i++) used.add(x + i);\n                for (int i = 0; i < b; i++) used.add(y + i);\n                int overlap = a + b - used.size();\n                System.out.println(next.get() + \" \" + used.size() + \" \" + overlap);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "两批各要多少个编号",
+          "text": "输入 2 3，合计需要五个互不重复的编号。",
+          "picture": {
+            "caption": "批量申请",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "批次 A",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "批次 B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "先执行拆开的读与加",
+          "text": "第一轮计数器从 100 开始，每个任务保存自己读到的起始编号。",
+          "picture": {
+            "caption": "下一可用编号",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "初始",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "提交两批申请",
+          "text": "两个工作线程共享计数器和屏障。屏障只用于稳定还原错误交错。",
+          "picture": {
+            "caption": "并发申请",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "任务数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "让两边都先读再加",
+          "text": "两个任务都能读到 100，任一方尚未读完之前，另一方无法越过屏障。",
+          "picture": {
+            "caption": "已保存的起点",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "批次 A",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "批次 B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "累加没有丢失",
+          "text": "两个 addAndGet 都会成功，计数器总共增加五，最后恰好是 105。",
+          "picture": {
+            "caption": "看似正常",
+            "cards": [
+              {
+                "value": "105",
+                "detail": "下一编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "收集分配起点",
+          "text": "两个任务返回的都是旧起点 100，已发生重复分配。",
+          "picture": {
+            "caption": "两份结果",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "起点 A",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "起点 B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "对实际发出的编号去重",
+          "text": "A 拿到 100、101，B 拿到 100、101、102。取并集只剩三个编号。",
+          "picture": {
+            "caption": "去重之后",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "重复",
+                "active": true
+              },
+              {
+                "value": "101",
+                "detail": "重复",
+                "active": true
+              },
+              {
+                "value": "102",
+                "detail": "仅 B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "计算冲突数量",
+          "text": "五次分配扣掉三个不同编号，有两个编号被重复发出。",
+          "picture": {
+            "caption": "检查关键条件",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "重复数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "不要只检查末尾计数",
+          "text": "第一行输出 105 3 2。计数器终值无法证明两批编号互不重叠。",
+          "picture": {
+            "caption": "拆开操作",
+            "cards": [
+              {
+                "value": "105",
+                "detail": "下一编号",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "不同编号",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "重复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "用相同起点重做",
+          "text": "第二轮仍从 100 开始，这次一个方法同时完成取旧值和递增。",
+          "picture": {
+            "caption": "保持工作量不变",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "初始",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "将整段申请合成一个操作",
+          "text": "若 A 先取走两个，B 从 102 开始。若 B 先取走三个，A 从 103 开始。",
+          "picture": {
+            "caption": "两种合法次序",
+            "cards": [
+              {
+                "value": "102",
+                "detail": "A 先时 B 起点",
+                "active": true
+              },
+              {
+                "value": "103",
+                "detail": "B 先时 A 起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "检查两个区间的并集",
+          "text": "两种先后都会覆盖 100 到 104，且各出现一次。",
+          "picture": {
+            "caption": "恰好五个",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "不同编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "核实修复结果",
+          "text": "第二行输出 105 5 0。与第一行的终值相同，却消除了所有重复编号。",
+          "picture": {
+            "caption": "一次原子申请",
+            "cards": [
+              {
+                "value": "105",
+                "detail": "下一编号",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "不同编号",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "重复",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 3\n",
+          "output": "105 3 2\n105 5 0\n"
+        },
+        {
+          "input": "1 1\n",
+          "output": "102 1 1\n102 2 0\n"
+        },
+        {
+          "input": "6 2\n",
+          "output": "108 6 2\n108 8 0\n"
+        },
+        {
+          "input": "10 10\n",
+          "output": "120 10 10\n120 20 0\n"
+        }
+      ]
+    }
+  ]
+}

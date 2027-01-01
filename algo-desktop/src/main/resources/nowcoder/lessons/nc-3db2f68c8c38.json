@@ -1,0 +1,290 @@
+{
+  "prompt": "新版本上线前怎样设计一轮可复现的性能测试？假设旧版和新版各跑了多轮配对测试，单次耗时偶尔会抖动。请按预先约定的规则判断是否应复查，并解释只比较平均响应时间会漏掉什么。",
+  "idea": "先确认核心操作、目标用户量、请求组合和验收门槛。低负载测基线，常规负载查目标是否达成，再按风险安排逐渐加压、短时突增、长时间稳定性和恢复测试。固定硬件配额、依赖版本、数据分布、缓存状态和预热策略，用同样的业务断言确认结果正确。",
+  "proof": "让基线版和候选版在等量工作下配对，交替先后顺序并重复采样。观察成功和失败请求的延迟分布、吞吐、错误率、CPU、内存、回收、I/O 和队列。区分固定到达速率与固定用户数，后者在响应变慢时可能自然降低发起速率。同时检查压测端资源，记录每轮参数和异常事件。",
+  "complexity": "输入先给正奇数轮次 N 和允许的毫秒增量，再给 N 行基线成功请求 p95、新版成功请求 p95、基线失败数、新版失败数。每对请求总数相同且都有成功请求，各值均为非负 int。求每对 p95 的有符号差值，排序取中位数，并计算失败总数净增量。排序时间 O(N log(N + 1))，额外空间 O(N)。",
+  "boundary": "本例离线规则为中位差不超过允许值且失败总数未增加才标记 PASS，否则 REVIEW。它比较典型轮次的变化，不代表所有请求合并后的 p95。单次严重抖动仍应单独分析。实际报告要列出各阶段原始结果、瓶颈和风险，修复后用相同配置复测，不能据此自动发布。",
+  "form": "解答要点",
+  "reference": "https://sre.google/sre-book/monitoring-distributed-systems/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "比较配对测试中的版本变化",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), budget = in.nextInt();\n        int[] differences = new int[n];\n        long failures = 0;\n        for (int i = 0; i < n; i++) {\n            int before = in.nextInt(), after = in.nextInt();\n            differences[i] = after - before;\n            int oldErrors = in.nextInt(), newErrors = in.nextInt();\n            failures += (long) newErrors - oldErrors;\n        }\n        Arrays.sort(differences);\n        int median = differences[n / 2];\n        boolean latencyOk = median <= budget;\n        boolean failuresOk = failures <= 0;\n        String decision = latencyOk && failuresOk ? \"PASS\" : \"REVIEW\";\n        System.out.printf(\"medianDelta %d failureDelta %d %s%n\", median, failures, decision);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "固定验收标准",
+          "text": "先确定测试五轮，可以接受的典型 p95 增量是 10 毫秒。看完结果再修改门槛会降低比较的可信度。",
+          "picture": {
+            "caption": "固定验收标准",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "配对轮次",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "允许增量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "同一组条件下比较",
+          "text": "第一对的基线 p95 是 100 毫秒，候选版是 110 毫秒。同一对的请求量和请求分布应保持相同。",
+          "picture": {
+            "caption": "同一组条件下比较",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "基线",
+                "active": false
+              },
+              {
+                "value": "110",
+                "detail": "新版",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "保留变化方向",
+          "text": "第一轮增加 10，第二轮增加 7，第三轮增加 12。记录新版减基线的结果，不能把不同轮次任意重新配对。",
+          "picture": {
+            "caption": "保留变化方向",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "第一轮",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "第二轮",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "第三轮",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "独立统计错误",
+          "text": "第三对的失败数从 1 增至 2，此时累计多失败一次。即使成功请求仍然很快，也要检查失败是否增多。",
+          "picture": {
+            "caption": "独立统计错误",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "基线失败",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新版失败",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "净增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "保留异常轮次",
+          "text": "第四轮快了 2 毫秒，第五轮慢了 800 毫秒。中位数可以描述中间水平，异常轮次仍需跟进。",
+          "picture": {
+            "caption": "保留异常轮次",
+            "cards": [
+              {
+                "value": "−2",
+                "detail": "第四轮",
+                "active": false
+              },
+              {
+                "value": "800",
+                "detail": "第五轮",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "对差值排序",
+          "text": "排序结果是负 2、7、10、12、800。每个差值仍然来自原来同一对测试。",
+          "picture": {
+            "caption": "对差值排序",
+            "cards": [
+              {
+                "value": "−2",
+                "detail": "最小",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "第二",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "中间",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "第四",
+                "active": false
+              },
+              {
+                "value": "800",
+                "detail": "最大",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "取中间一轮的差值",
+          "text": "五个数的中位数在从零开始的下标 2。这里没有对多个 p95 取平均，也没有从它推算全部请求的 p95。",
+          "picture": {
+            "caption": "取中间一轮的差值",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "数组下标",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "中位差",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "判断时间门槛",
+          "text": "中位差恰好为 10 毫秒，满足不超过预算的要求。",
+          "picture": {
+            "caption": "判断时间门槛",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "预算",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "实际",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "判断失败门槛",
+          "text": "另外四对的失败数都没有变化，第三轮多出的一次失败仍在总差值里。失败数条件没有通过。",
+          "picture": {
+            "caption": "判断失败门槛",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "失败净增",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "允许增加",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "合并两个条件",
+          "text": "必须两项都成立。当前延迟中位差达标，但失败净增为正，标记为 REVIEW。",
+          "picture": {
+            "caption": "合并两个条件",
+            "cards": [
+              {
+                "value": "通过",
+                "detail": "中位差",
+                "active": false
+              },
+              {
+                "value": "未通过",
+                "detail": "失败数",
+                "active": false
+              },
+              {
+                "value": "REVIEW",
+                "detail": "复查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "回到实际测试流程",
+          "text": "优先对照第三轮错误和第五轮抖动的请求样本、监控及测试环境，然后重复同等负载验证。",
+          "picture": {
+            "caption": "回到实际测试流程",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "错误增加",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "延迟异常",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 10\n100 110 0 0\n105 112 0 0\n95 107 1 2\n102 100 1 1\n100 900 0 0\n",
+          "output": "medianDelta 10 failureDelta 1 REVIEW\n"
+        },
+        {
+          "input": "3 0\n100 110 0 0\n100 100 2 2\n100 90 1 0\n",
+          "output": "medianDelta 0 failureDelta -1 PASS\n"
+        },
+        {
+          "input": "3 1\n1 3 2 1\n10 12 2 1\n10 9 0 0\n",
+          "output": "medianDelta 2 failureDelta -2 REVIEW\n"
+        },
+        {
+          "input": "1 0\n100 99 0 0\n",
+          "output": "medianDelta -1 failureDelta 0 PASS\n"
+        },
+        {
+          "input": "3 0\n1 1 0 1500000000\n2 2 0 1500000000\n3 3 0 0\n",
+          "output": "medianDelta 0 failureDelta 3000000000 REVIEW\n"
+        }
+      ]
+    }
+  ]
+}

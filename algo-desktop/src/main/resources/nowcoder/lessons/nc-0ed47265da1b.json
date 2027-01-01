@@ -1,0 +1,284 @@
+{
+  "prompt": "预约通知在发送前可以改期或取消。现有 Kafka 已记录所有变更，团队又打算用 Redis 做延迟调度。第二份存储值得维护吗？如何避免最早那条到期事件把已经取消的通知发出去？",
+  "idea": "按到期时间查询并频繁改期时，Redis 有序集合可用稳定任务号作成员、到期时间作分数。ZADD 更新已有成员，ZREM 取消，按分数取到期任务。List 只有在追加与到期顺序一致时才适合简单检查队首。已被取出的旧任务仍需校验当前版本。",
+  "proof": "Kafka 普通主题适合保留变更历史、让多组消费者重放。后续改期事件不会立即改写旧记录，即使采用日志压缩，也不应把异步清理当作实时撤销。只用 Kafka 时可建立按任务号维护的状态和计时器，或对固定时长采用分级重试主题，这也需要恢复状态、处理迟到事件。",
+  "complexity": "对可修改的长周期预约，可让数据库保存权威状态和版本，用可靠变更事件维护到期索引，定期核对漏项。领取到期任务后按版本条件检查并标记，再投递给执行者，避免检查和发送之间被取消。若只需几档固定退避且已有成熟消费框架，增加 Redis 未必划算。",
+  "boundary": "Java 用当前映射近似 Redis 中每个成员的最新到期分数，用列表表示未压缩的变更日志，假定所有最新版本已到达。输入 move、cancel 或 keep 和检查时刻。输出当前索引条目数、日志条数、仅按原时间可能放行的旧事件数及核对版本后可执行的任务。程序不做产品性能比较。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/zadd/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Event(String id, int version, int due) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String mode = in.next();\n        int now = in.nextInt();\n        if (!Set.of(\"move\", \"cancel\", \"keep\").contains(mode) || now < 0)\n            throw new IllegalArgumentException();\n        var log = new ArrayList<>(List.of(new Event(\"A\", 1, 5), new Event(\"B\", 1, 7)));\n        if (!mode.equals(\"keep\"))\n            log.add(new Event(\"A\", 2, mode.equals(\"move\") ? 10 : -1));\n        Map<String, Event> latest = new HashMap<>();\n        for (Event e : log) latest.merge(e.id(), e,\n            (a, b) -> a.version() > b.version() ? a : b);\n        Map<String, Integer> index = new TreeMap<>();\n        for (Event e : latest.values())\n            if (e.due() >= 0) index.put(e.id(), e.due());\n        Set<String> ready = new TreeSet<>();\n        int stale = 0;\n        for (Event e : log) {\n            if (e.due() < 0 || e.due() > now) continue;\n            if (e.version() != latest.get(e.id()).version()) stale++;\n            else ready.add(e.id());\n        }\n        Set<String> indexed = new TreeSet<>();\n        index.forEach((id, due) -> { if (due <= now) indexed.add(id); });\n        if (!indexed.equals(ready)) throw new AssertionError();\n        System.out.println(index.size() + \" \" + log.size() + \" \" + stale\n            + \" \" + (ready.isEmpty() ? \"-\" : String.join(\",\", ready)));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "把 A 推迟到第十秒",
+          "text": "输入 move 7，改期已完成，现在要判断第 7 秒有哪些提醒可以发。",
+          "picture": {
+            "caption": "当前操作",
+            "cards": [
+              {
+                "value": "move",
+                "detail": "改期",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "当前时间",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "保存最初两条预约",
+          "text": "A 的第 1 版到期时间是 5，B 的第 1 版到期时间是 7。",
+          "picture": {
+            "caption": "初始计划",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "第 5 秒",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "第 7 秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "追加一条更新事件",
+          "text": "A 的第 2 版改为第 10 秒。日志仍保留原 5 秒记录，因此一共是三条。",
+          "picture": {
+            "caption": "历史日志",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "到期 5",
+                "active": false
+              },
+              {
+                "value": "B1",
+                "detail": "到期 7",
+                "active": false
+              },
+              {
+                "value": "A2",
+                "detail": "到期 10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "按任务号保留较新版本",
+          "text": "A 的当前版本变成 2，B 仍为 1。迟到的较小版本不能覆盖最新状态。",
+          "picture": {
+            "caption": "权威版本",
+            "cards": [
+              {
+                "value": "A2",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "B1",
+                "detail": "当前",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "构建当前有效的到期索引",
+          "text": "A 只有分数 10，B 为 7。若是 cancel，A 最新记录的时间为 -1，直接排除。",
+          "picture": {
+            "caption": "两个有效成员",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "10",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "7",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查历史记录自身的时间",
+          "text": "若只看日志第一条，A1 已在第 5 秒到期，表面上可以执行。",
+          "picture": {
+            "caption": "容易误发的旧事件",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "旧时刻 5",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "现在",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "用当前版本拦住过期意图",
+          "text": "A1 版本低于 A2，旧事件数加一，拒绝发出旧提醒。",
+          "picture": {
+            "caption": "版本不符",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "记录版本",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "最新版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "同时核查 B 的时间与版本",
+          "text": "B1 正好到期且仍是最新记录，加入可执行集合。",
+          "picture": {
+            "caption": "本次可执行",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "第 7 秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "略过未到期的更新",
+          "text": "A2 的到期时间 10 大于 7，暂时不发送。",
+          "picture": {
+            "caption": "保留待办",
+            "cards": [
+              {
+                "value": "A2",
+                "detail": "以后处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "从到期索引另做一次查询",
+          "text": "按最新分数选择不晚于 7 的成员，同样只找到 B。",
+          "picture": {
+            "caption": "索引结果",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "已到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "对照两种表示",
+          "text": "已应用最新变更的到期索引与校验版本后的日志结果相同。两者保存的条目数仍不同。",
+          "picture": {
+            "caption": "可执行内容一致",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "索引",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "校验后日志",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "区分改期、取消与不变",
+          "text": "输出 2 3 1 B。输入 cancel 7 得 1 3 1 B，输入 keep 7 得 2 2 0 A,B。",
+          "picture": {
+            "caption": "核对结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "索引数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "日志数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "过期意图",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "可执行",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "move 7\n",
+          "output": "2 3 1 B\n"
+        },
+        {
+          "input": "cancel 7\n",
+          "output": "1 3 1 B\n"
+        },
+        {
+          "input": "keep 7\n",
+          "output": "2 2 0 A,B\n"
+        },
+        {
+          "input": "move 10\n",
+          "output": "2 3 1 A,B\n"
+        },
+        {
+          "input": "cancel 4\n",
+          "output": "1 3 0 -\n"
+        },
+        {
+          "input": "move 5\n",
+          "output": "2 3 1 -\n"
+        }
+      ]
+    }
+  ]
+}

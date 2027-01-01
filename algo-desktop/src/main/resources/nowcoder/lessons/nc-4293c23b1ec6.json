@@ -1,0 +1,160 @@
+{
+  "prompt": "输入 n 项，之后是 n 个带前缀的单词。=A 表示普通值，+B 和 -E 分别是最终成功和失败的异步项。最后输入每个异步项的原下标，顺序代表完成的先后，下标从 0 开始。按输入位置输出 fulfilled(value) 或 rejected(reason)，空集合输出 []。",
+  "idea": "先把普通值和异步项统一到同一种结果接口。JavaScript 中可用 Promise.resolve 包装每项，再分别给 then 提供成功与失败处理函数。两个分支都应正常返回记录，分别带 status 和 value 或 reason。",
+  "proof": "另一种实现是预留 n 个位置，把第 i 个回调的记录填到位置 i。无论成功还是失败，都要将未完成数减一。只有全部位置都有结算记录时才一次性交付。空输入没有任何回调，需要单独立即完成。",
+  "complexity": "组合里的一项业务拒绝不应让汇总提前失败。把规范化后的记录 Promise 交给 Promise.all 也可以实现这一点。保存 n 条记录需要 O(n) 空间。若存在永不结算的输入，汇总也可能一直等下去。",
+  "boundary": "Java 用 handle 把每个异常结果转换为普通记录，使用 allOf 等所有记录就绪。程序用 pending 标注缺失下标造成的未完成状态。没有模拟微任务时机、可迭代对象本身抛错或自定义 thenable 的细节。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        var raw = new ArrayList<CompletableFuture<String>>();\n        var reports = new ArrayList<CompletableFuture<String>>();\n        String[] tokens = new String[n];\n        for (int i = 0; i < n; i++) {\n            String token = tokens[i] = in.next();\n            CompletableFuture<String> future = token.startsWith(\"=\")\n                ? CompletableFuture.completedFuture(token.substring(1)) : new CompletableFuture<>();\n            raw.add(future);\n            reports.add(future.handle((value, error) -> error == null\n                ? \"fulfilled(\" + value + \")\"\n                : \"rejected(\" + error.getMessage() + \")\"));\n        }\n        var all = CompletableFuture.allOf(reports.toArray(CompletableFuture[]::new));\n        while (in.hasNextInt()) {\n            int i = in.nextInt();\n            String text = tokens[i].substring(1);\n            if (tokens[i].startsWith(\"+\")) raw.get(i).complete(text);\n            else raw.get(i).completeExceptionally(new IllegalStateException(text));\n        }\n        if (!all.isDone()) { System.out.println(\"pending\"); return; }\n        System.out.println(reports.stream().map(CompletableFuture::join).toList());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "准备三项",
+          "text": "输入 +A、=B、-C，只有普通值 B 可以直接完成。",
+          "picture": {
+            "caption": "准备三项",
+            "cards": [
+              {
+                "value": "顺序",
+                "detail": "A B C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "装上转换器",
+          "text": "每项都能把成功值或异常转换成一条普通结果。",
+          "picture": {
+            "caption": "装上转换器",
+            "cards": [
+              {
+                "value": "记录槽",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "普通值已就绪",
+          "text": "下标 1 的报告是 fulfilled(B)。",
+          "picture": {
+            "caption": "普通值已就绪",
+            "cards": [
+              {
+                "value": "下标 1",
+                "detail": "成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "汇总报告",
+          "text": "等待的是转换后的三条记录，而非直接等待原始结果。",
+          "picture": {
+            "caption": "汇总报告",
+            "cards": [
+              {
+                "value": "待完成",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "先收到下标 2",
+          "text": "失败项 C 提前到达。",
+          "picture": {
+            "caption": "先收到下标 2",
+            "cards": [
+              {
+                "value": "下标",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "保存失败",
+          "text": "将异常原因包装成 rejected(C)，组合仍等待 A。",
+          "picture": {
+            "caption": "保存失败",
+            "cards": [
+              {
+                "value": "待完成",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "下标 0 成功",
+          "text": "A 的结果填好，三条报告都已完成。",
+          "picture": {
+            "caption": "下标 0 成功",
+            "cards": [
+              {
+                "value": "待完成",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "按输入输出",
+          "text": "即使先收到 C，第三个位置才显示对应失败。",
+          "picture": {
+            "caption": "按输入输出",
+            "cards": [
+              {
+                "value": "顺序",
+                "detail": "成功 成功 失败",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 +A =B -C 2 0\n",
+          "output": "[fulfilled(A), fulfilled(B), rejected(C)]\n"
+        },
+        {
+          "input": "0\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "2 -X -Y 1 0\n",
+          "output": "[rejected(X), rejected(Y)]\n"
+        },
+        {
+          "input": "3 =k +k =a 1\n",
+          "output": "[fulfilled(k), fulfilled(k), fulfilled(a)]\n"
+        },
+        {
+          "input": "2 +x -z 1\n",
+          "output": "pending\n"
+        }
+      ]
+    }
+  ]
+}

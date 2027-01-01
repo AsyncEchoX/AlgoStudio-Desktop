@@ -1,0 +1,229 @@
+{
+  "prompt": "在 Java 中首次 new 子类实例，父类和子类的静态字段、静态代码块、实例字段、实例代码块与构造器，分别按什么顺序执行？第二次 new 又有什么不同？",
+  "idea": "先处理类的初始化，再看每个对象的构造。普通父子类按父类在前的顺序初始化静态内容。进入构造器后，实例字段的初始化式和实例代码块在本类构造器主体执行前按源码顺序执行。",
+  "proof": "首次主动使用子类要求先初始化它的父类。此例中子类构造器隐式调用 super()，父类实例初始化完成且父类构造器返回后，才轮到子类的实例内容。两个对象不会重复做类初始化。",
+  "complexity": "可把输出分成两部分。每个类在对应类加载器中成功初始化一次，实例内容则每个对象一次。这里用私有静态辅助方法打印标记，方法只在被调用时执行。",
+  "boundary": "访问编译期常量可能不会触发定义类的初始化。继承来的静态字段通常只初始化真正声明该字段的类型。不要在父类构造器里依赖子类尚未完成初始化的字段。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "public class Main {\n    private static int tag(String s) {\n        System.out.println(s);\n        return 0;\n    }\n\n    static class Base {\n        static int x = tag(\"P1\");\n        static { tag(\"P2\"); }\n        int y = tag(\"P3\");\n        Base() { tag(\"P4\"); }\n    }\n    static class Child extends Base {\n        static { tag(\"C1\"); }\n        { tag(\"C2\"); }\n        int z = tag(\"C3\");\n        Child() { tag(\"C4\"); }\n    }\n\n    public static void main(String[] args) {\n        new Child();\n        new Child();\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "第一次创建子类对象",
+          "text": "在分配和构造第一个 Child 对象之前，需要完成相关类型的初始化。",
+          "picture": {
+            "caption": "第一次创建子类对象",
+            "cards": [
+              {
+                "value": "Child",
+                "detail": "首次使用",
+                "active": true
+              },
+              {
+                "value": "Base",
+                "detail": "待初始化",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "先初始化父类",
+          "text": "Base 的静态字段先输出 P1，随后才轮到父类静态代码块。",
+          "picture": {
+            "caption": "先初始化父类",
+            "cards": [
+              {
+                "value": "P1",
+                "detail": "父类静态字段",
+                "active": true
+              },
+              {
+                "value": "P2",
+                "detail": "下一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "执行父类静态代码块",
+          "text": "两条语句按它们在同一个类中的书写顺序执行。",
+          "picture": {
+            "caption": "执行父类静态代码块",
+            "cards": [
+              {
+                "value": "P1",
+                "detail": "父类字段",
+                "active": false
+              },
+              {
+                "value": "P2",
+                "detail": "父类代码块",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "初始化子类",
+          "text": "父类的静态部分已经完成。Child 的静态代码块输出 C1。",
+          "picture": {
+            "caption": "初始化子类",
+            "cards": [
+              {
+                "value": "P1 P2",
+                "detail": "已完成",
+                "active": false
+              },
+              {
+                "value": "C1",
+                "detail": "子类静态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "构造父类部分",
+          "text": "隐式 super() 启动父类构造过程。先初始化父类的实例字段。",
+          "picture": {
+            "caption": "构造父类部分",
+            "cards": [
+              {
+                "value": "P3",
+                "detail": "父类实例字段",
+                "active": true
+              },
+              {
+                "value": "P4",
+                "detail": "下一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "父类构造器主体",
+          "text": "父类实例初始化后，构造器主体输出 P4 并返回。",
+          "picture": {
+            "caption": "父类构造器主体",
+            "cards": [
+              {
+                "value": "P3",
+                "detail": "父类字段",
+                "active": false
+              },
+              {
+                "value": "P4",
+                "detail": "父类构造器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "子类的实例代码块",
+          "text": "子类实例代码块在实例字段的前面，因此先输出 C2。",
+          "picture": {
+            "caption": "子类的实例代码块",
+            "cards": [
+              {
+                "value": "C2",
+                "detail": "子类代码块",
+                "active": true
+              },
+              {
+                "value": "C3",
+                "detail": "待初始化",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "子类的实例字段",
+          "text": "私有辅助方法被调用时输出 C3。这里没有自动运行任意私有方法的规则。",
+          "picture": {
+            "caption": "子类的实例字段",
+            "cards": [
+              {
+                "value": "C2",
+                "detail": "子类代码块",
+                "active": false
+              },
+              {
+                "value": "C3",
+                "detail": "子类字段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "子类构造器主体",
+          "text": "输出 C4，第一个对象的构造结束。",
+          "picture": {
+            "caption": "子类构造器主体",
+            "cards": [
+              {
+                "value": "P3 P4",
+                "detail": "父类部分",
+                "active": false
+              },
+              {
+                "value": "C2 C3 C4",
+                "detail": "子类部分",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "建立第二个实例",
+          "text": "这两个类已经初始化。这里只重复 P3、P4、C2、C3、C4，不再输出 P1、P2、C1。",
+          "picture": {
+            "caption": "建立第二个实例",
+            "cards": [
+              {
+                "value": "跳过",
+                "detail": "静态部分",
+                "active": false
+              },
+              {
+                "value": "P3 P4",
+                "detail": "父类部分",
+                "active": true
+              },
+              {
+                "value": "C2 C3 C4",
+                "detail": "子类部分",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "P1\nP2\nC1\nP3\nP4\nC2\nC3\nC4\nP3\nP4\nC2\nC3\nC4\n"
+        }
+      ]
+    }
+  ]
+}

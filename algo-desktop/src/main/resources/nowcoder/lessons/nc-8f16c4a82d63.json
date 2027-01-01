@@ -1,0 +1,204 @@
+{
+  "prompt": "线程甲记住了引用 A。线程乙把它替换成 B，又换回原来那个 A。甲要求期间没有任何更新，怎样让它发现这两次变化？",
+  "idea": "普通引用 CAS 根据对象身份比较当前引用与预期引用，看不到中间历史。为引用附上版本戳，每次成功修改都同步推进版本，提交时同时检查预期的引用与版本。",
+  "proof": "用枚举常量确保换回的是同一个对象。普通引用从 A 经 B 回到 A 后，甲的提交成功。带戳引用已经从 A 与 0 变成 A 与 2，甲保存的戳 0 无法通过比较。",
+  "complexity": "只有当中间变化会破坏业务前提时才需要跟踪它。加上版本后要确保每条写入路径都更新版本，并考虑有限宽度版本长期运行后回绕的可能。",
+  "boundary": "读取快照要同时取得引用与戳，分开读取可能拼出从未存在过的一对值。版本戳能检测这类变化，但不会自动保护引用所指对象内部的并发写入。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicStampedReference.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.atomic.*;\n\npublic class Main {\n    enum State { A, B, C }\n\n    public static void main(String[] args) throws Exception {\n        var plain = new AtomicReference<>(State.A);\n        var tagged = new AtomicStampedReference<>(State.A, 0);\n        State old = plain.get();\n        int[] stamp = new int[1];\n        State seen = tagged.get(stamp);\n\n        plain.set(State.B);\n        tagged.set(State.B, 1);\n        plain.set(State.A);\n        tagged.set(State.A, 2);\n\n        System.out.println(plain.compareAndSet(old, State.C));\n        System.out.println(tagged.compareAndSet(seen, State.C, stamp[0], 1));\n        State current = tagged.get(stamp);\n        System.out.println(current + \" \" + stamp[0]);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "同时准备两种引用",
+          "text": "普通引用初始为 A，带戳引用初始为 A 和 0。两者独立演算同一段历史。",
+          "picture": {
+            "caption": "起始状态",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "普通",
+                "active": false
+              },
+              {
+                "value": "A 0",
+                "detail": "带版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "甲记住普通引用",
+          "text": "保存的是枚举常量 A 的对象身份。",
+          "picture": {
+            "caption": "甲的普通快照",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "引用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "甲读出一致快照",
+          "text": "一次 get 同时返回 A 并将 0 写入 stamp 数组。",
+          "picture": {
+            "caption": "甲的版本快照",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "引用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "乙把 A 改为 B",
+          "text": "两种表示都切到 B，带戳表示同时记录第一次变更。",
+          "picture": {
+            "caption": "第一次变化",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "普通",
+                "active": false
+              },
+              {
+                "value": "B 1",
+                "detail": "带版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "乙又恢复 A",
+          "text": "普通引用已经看不出变化，带戳引用则保存版本 2。",
+          "picture": {
+            "caption": "第二次变化",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "普通",
+                "active": false
+              },
+              {
+                "value": "A 2",
+                "detail": "带版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "普通比较通过",
+          "text": "当前对象仍是甲最早见过的 A，普通 CAS 接受了甲提交的 C。",
+          "picture": {
+            "caption": "第一行输出",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "普通提交",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "普通新值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "带戳比较失败",
+          "text": "对象身份相同，但版本 2 与旧版本 0 不符，所以 C 没有被安装。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "甲预期",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "实际",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "带戳提交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "重新取得当前快照",
+          "text": "通过一次 get 读取引用和版本，确认失败没有改写任何一项。",
+          "picture": {
+            "caption": "带戳引用现状",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "当前对象",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "当前版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "对照最初的预期",
+          "text": "最后一行打印 A 2。即便对象复原，版本仍能说明期间发生过更新。",
+          "picture": {
+            "caption": "版本保留历史线索",
+            "cards": [
+              {
+                "value": "A 0",
+                "detail": "开始",
+                "active": false
+              },
+              {
+                "value": "A 2",
+                "detail": "结束",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true\nfalse\nA 2\n"
+        }
+      ]
+    }
+  ]
+}

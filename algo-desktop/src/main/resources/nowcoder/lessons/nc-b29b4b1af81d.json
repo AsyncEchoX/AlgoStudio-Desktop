@@ -1,0 +1,277 @@
+{
+  "prompt": "外层保存批次，内层保存明细，两个方法都按 REQUIRED 执行。输入 ok、fail 或 caught，分别模拟完整成功、内层抛异常、外层捕获内层异常。判断谁开启事务、何时提交、最终能看到几笔记录。",
+  "idea": "@Transactional 提供事务属性。启用声明式事务后，经代理调用匹配的方法会进入事务拦截器。它按传播设置请求事务管理器创建或加入事务，在目标返回或抛出异常后再完成事务。",
+  "proof": "REQUIRED 遇到已有事务通常加入它。两个逻辑范围可以共用一个物理事务。这里外层记一笔，内层再记两笔，顺利退出最外层时统一提交。内层正常退出并不代表其数据已单独持久化。",
+  "complexity": "在默认的参与失败处理下，内层未捕获的运行时异常经过内层拦截器，会让共享事务只能回滚。即使外层捕获异常再返回，提交时仍会回滚，调用者通常看到 UnexpectedRollbackException。要独立提交需另行评估 REQUIRES_NEW 的资源和一致性代价。",
+  "boundary": "Java 用两个真实的接口代理读取自定义 Required 标记，以内存计数模拟单线程、同一资源管理器的事务。程序中 Unexpected 是教学异常。没有连接数据库或运行 Spring，不覆盖嵌套保存点、跨线程、响应式事务或提交故障。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.lang.annotation.*;\nimport java.lang.reflect.Proxy;\n\npublic class Main {\n    @Retention(RetentionPolicy.RUNTIME)\n    @interface Required {}\n    public interface Unit { @Required void run(); }\n    static final class Unexpected extends RuntimeException {}\n    static int depth, staged, saved;\n    static boolean rollbackOnly;\n\n    static Unit proxy(Unit action) {\n        return (Unit) Proxy.newProxyInstance(\n                Unit.class.getClassLoader(), new Class<?>[]{Unit.class},\n                (p, method, args) -> {\n                    if (!method.isAnnotationPresent(Required.class))\n                        throw new UnsupportedOperationException();\n                    execute(action);\n                    return null;\n                });\n    }\n\n    static void execute(Unit action) {\n        boolean owner = depth++ == 0;\n        boolean returned = false;\n        System.out.println(owner ? \"begin\" : \"join\");\n        try {\n            action.run();\n            returned = true;\n        } catch (RuntimeException | Error e) {\n            if (!rollbackOnly) System.out.println(\"mark\");\n            rollbackOnly = true;\n            throw e;\n        } finally {\n            depth--;\n            if (owner) {\n                boolean rollback = rollbackOnly;\n                if (!rollback) saved += staged;\n                staged = 0;\n                rollbackOnly = false;\n                System.out.println(rollback ? \"rollback\" : \"commit\");\n                if (rollback && returned) throw new Unexpected();\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        String mode = new Scanner(System.in).next();\n        Unit detail = proxy(() -> {\n            staged += 2;\n            if (!mode.equals(\"ok\")) throw new IllegalStateException();\n        });\n        Unit batch = proxy(() -> {\n            staged++;\n            try {\n                detail.run();\n            } catch (IllegalStateException e) {\n                if (!mode.equals(\"caught\")) throw e;\n                System.out.println(\"caught\");\n            }\n        });\n        try {\n            batch.run();\n        } catch (Unexpected e) {\n            System.out.println(\"unexpected\");\n        } catch (IllegalStateException e) {\n            System.out.println(\"failure\");\n        }\n        System.out.println(\"saved=\" + saved);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 49,
+          "title": "选择最容易误判的一组",
+          "text": "主例输入 caught。外层会捕获明细异常，但两次调用都经过各自代理。",
+          "picture": {
+            "caption": "调用关系",
+            "cards": [
+              {
+                "value": "batch",
+                "detail": "外层",
+                "active": true
+              },
+              {
+                "value": "detail",
+                "detail": "内层",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 64,
+          "title": "从批次代理进入",
+          "text": "调用 batch.run，不直接调用业务闭包。",
+          "picture": {
+            "caption": "第一个代理",
+            "cards": [
+              {
+                "value": "run",
+                "detail": "批次方法",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "读取方法标记",
+          "text": "接口 run 上有运行时标记。示例只支持一个传播规则，匹配后交给事务管理逻辑。",
+          "picture": {
+            "caption": "事务属性",
+            "cards": [
+              {
+                "value": "Required",
+                "detail": "加入或新建",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "划定事务边界",
+          "text": "depth 的旧值是 0，外层拥有事务，输出 begin。",
+          "picture": {
+            "caption": "同一物理事务",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "逻辑深度",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "待保存",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 55,
+          "title": "暂存第一笔",
+          "text": "staged 从 0 变成 1，saved 仍是 0。",
+          "picture": {
+            "caption": "暂存区",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "批次",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已提交",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 57,
+          "title": "经过明细代理",
+          "text": "第二次进入时旧深度为 1，owner 为 false，输出 join。它会使用同一份暂存数据。",
+          "picture": {
+            "caption": "参与现有事务",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "逻辑深度",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "物理事务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "添加两笔明细",
+          "text": "暂存数变成 3，仍没有提交。",
+          "picture": {
+            "caption": "数据状态",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "等待提交",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已提交",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "让异常离开内层",
+          "text": "明细抛出 IllegalStateException。它会先经过自己的拦截器，再到外层的 catch。",
+          "picture": {
+            "caption": "异常路径",
+            "cards": [
+              {
+                "value": "明细",
+                "detail": "抛出异常",
+                "active": true
+              },
+              {
+                "value": "批次",
+                "detail": "尚未接到",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "设置只能回滚",
+          "text": "标志置为 true，输出 mark。当前层不是事务拥有者，退出时不做物理提交。",
+          "picture": {
+            "caption": "共享事务",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "只能回滚",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "仍为暂存",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 59,
+          "title": "外层捕获",
+          "text": "caught 路径打印 caught 并正常返回。catch 没有移除标志。",
+          "picture": {
+            "caption": "返回方式",
+            "cards": [
+              {
+                "value": "正常",
+                "detail": "外层方法",
+                "active": true
+              },
+              {
+                "value": "只能回滚",
+                "detail": "已有标志",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "到达真正完成点",
+          "text": "外层发现 rollbackOnly，丢弃 3 笔并输出 rollback。因为外层原本正常结束，所以抛教学异常 Unexpected。",
+          "picture": {
+            "caption": "未满足提交意图",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已保存",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 66,
+          "title": "让调用方知情",
+          "text": "输出 unexpected，这对应实际调用方收到提交并未成功的异常。",
+          "picture": {
+            "caption": "不能把捕获当作成功",
+            "cards": [
+              {
+                "value": "unexpected",
+                "detail": "返回给调用者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 70,
+          "title": "与另两组对照",
+          "text": "主例结尾是 saved=0。ok 路径只提交一次，saved=3。fail 路径回滚后继续传递原异常，输出 failure。",
+          "picture": {
+            "caption": "最终记录数",
+            "cards": [
+              {
+                "value": "caught",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "ok",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "fail",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "caught\n",
+          "output": "begin\njoin\nmark\ncaught\nrollback\nunexpected\nsaved=0\n"
+        },
+        {
+          "input": "ok\n",
+          "output": "begin\njoin\ncommit\nsaved=3\n"
+        },
+        {
+          "input": "fail\n",
+          "output": "begin\njoin\nmark\nrollback\nfailure\nsaved=0\n"
+        }
+      ]
+    }
+  ]
+}

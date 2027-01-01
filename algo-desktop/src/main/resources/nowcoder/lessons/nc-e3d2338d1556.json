@@ -1,0 +1,145 @@
+{
+  "prompt": "计算器提供同名的两个公开方法，参数分别是 int 和 Integer。输入 primitive、boxed 或 long 和一个整数 x，范围为负一千到一千。按指定类型查找方法并传入 x。找不到对应签名则输出 missing。",
+  "idea": "类加载后，虚拟机维护类型及其字段、方法、继承关系等元数据。应用通过 Class 对象操作这些信息。可从对象的 getClass、类字面量或受控的类加载入口得到 Class，无须自行计算内存地址。",
+  "proof": "getMethod 根据方法名和准确的参数类型查找公开方法，能找到继承的公开成员。查找阶段不会自动把 Integer 与 int 当成同一签名。得到 Method 后，invoke 在访问和调用参数均合法时执行目标代码。",
+  "complexity": "反射支持框架按注解和类型动态装配组件，也可能让错误延至运行时才暴露。实际使用中应限制可调用目标，按需缓存稳定元数据，并正确处理访问失败及目标方法抛出的异常。",
+  "boundary": "示例只允许选择已知签名。primitive 返回 x 加一，boxed 返回 x 加二。虽然 int 在普通方法调用中能拓宽到 long，此处直接按 long 查找依然匹配不到声明。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static class Calculator {\n        public int plus(int x) { return x + 1; }\n        public int plus(Integer x) { return x + 2; }\n    }\n\n    public static void main(String[] args) throws ReflectiveOperationException {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        int x = in.nextInt();\n        var calc = new Calculator();\n        Class<?> type = calc.getClass();\n        Class<?> arg = switch (mode) {\n            case \"primitive\" -> int.class;\n            case \"boxed\" -> Integer.class;\n            default -> long.class;\n        };\n        try {\n            var method = type.getMethod(\"plus\", arg);\n            Object result = method.invoke(calc, x);\n            System.out.println(result);\n        } catch (NoSuchMethodException absent) {\n            System.out.println(\"missing\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "读取实参",
+          "text": "样例选择 boxed，x 的值为 5。",
+          "picture": {
+            "caption": "读取实参",
+            "cards": [
+              {
+                "value": "输入",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "创建接收者",
+          "text": "两个重载都属于计算器实例。",
+          "picture": {
+            "caption": "创建接收者",
+            "cards": [
+              {
+                "value": "实例",
+                "detail": "Calculator",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "获取运行时类型",
+          "text": "通过 getClass 进入相应类型的公开反射接口。",
+          "picture": {
+            "caption": "获取运行时类型",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "Calculator",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "确定查找签名",
+          "text": "boxed 明确要求参数为 Integer。",
+          "picture": {
+            "caption": "确定查找签名",
+            "cards": [
+              {
+                "value": "参数",
+                "detail": "Integer",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "定位方法",
+          "text": "查到 plus 的包装类型重载。",
+          "picture": {
+            "caption": "定位方法",
+            "cards": [
+              {
+                "value": "匹配",
+                "detail": "plus",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "调用计算器",
+          "text": "在现有计算器上执行重载，5 加 2 得到 7。",
+          "picture": {
+            "caption": "调用计算器",
+            "cards": [
+              {
+                "value": "返回",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "检查结果",
+          "text": "输出 7，改选 primitive 时会得到 6。",
+          "picture": {
+            "caption": "检查结果",
+            "cards": [
+              {
+                "value": "输出",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "boxed 5\n",
+          "output": "7\n"
+        },
+        {
+          "input": "primitive 5\n",
+          "output": "6\n"
+        },
+        {
+          "input": "long 5\n",
+          "output": "missing\n"
+        },
+        {
+          "input": "primitive -1\n",
+          "output": "0\n"
+        },
+        {
+          "input": "boxed 1000\n",
+          "output": "1002\n"
+        }
+      ]
+    }
+  ]
+}

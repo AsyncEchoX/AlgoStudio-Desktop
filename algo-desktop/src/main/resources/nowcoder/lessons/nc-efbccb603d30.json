@@ -1,0 +1,291 @@
+{
+  "prompt": "给定 n 行、m 列的网格，0 为可走格，1 为障碍。每次向上下左右走一格，求最少步数。先输入 n、m（均为 1 到 1,000），然后每行一个长度为 m 的 01 串。最后可写起点行列和终点行列，均从 0 开始。省略时从左上到右下。端点越界、被挡或无路返回 -1。",
+  "idea": "问清能否斜走、是否有代价差异。这里的每条边都只走一步。用 FIFO 队列按距离递增扩展，格子首次入队就登记距离，之后不用再加入。同一层的处理顺序可以改变访问顺序，却不会改变最少步数。",
+  "proof": "起点的距离是 0。若弹出一个距离为 d 的格子，其未访问的可走邻格至多用 d + 1 步到达。如果有更短路径，倒数第二格会在更早的一层被弹出，与邻格尚未被访问矛盾。因此第一次登记就是最短距离。队列耗尽时，从起点能到达的所有格子都已找到。",
+  "complexity": "共有 n×m 个格子，每个格子最多入队一次、检查四个方向。时间 O(nm)，辅助空间 O(nm)，读入网格也需 O(nm) 空间。",
+  "boundary": "起终点重合且可走时答案是 0，不能在检查障碍前直接返回。如果题目要算经过的格子数，可达时再加 1。要还原一条路径就同时保存前驱。边权为 0 或 1 时应改用双端队列配合松弛，用普通 FIFO 加访问标记可能错过更短的路。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/java/util/ArrayDeque.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int distance(String[] g, int sr, int sc, int tr, int tc) {\n        int n = g.length, m = g[0].length();\n        if (sr < 0 || sr >= n || sc < 0 || sc >= m ||\n            tr < 0 || tr >= n || tc < 0 || tc >= m ||\n            g[sr].charAt(sc) == '1' || g[tr].charAt(tc) == '1')\n            return -1;\n        int[][] dist = new int[n][m];\n        for (int[] row : dist) Arrays.fill(row, -1);\n        int[] dr = {0, 1, 0, -1}, dc = {1, 0, -1, 0};\n        var queue = new ArrayDeque<Integer>();\n        dist[sr][sc] = 0;\n        queue.addLast(sr * m + sc);\n        while (!queue.isEmpty()) {\n            int pos = queue.removeFirst();\n            int r = pos / m, c = pos % m;\n            if (r == tr && c == tc) return dist[r][c];\n            for (int d = 0; d < 4; d++) {\n                int x = r + dr[d], y = c + dc[d];\n                if (x < 0 || y < 0 || x >= n || y >= m) continue;\n                if (g[x].charAt(y) == '1' || dist[x][y] >= 0) continue;\n                dist[x][y] = dist[r][c] + 1;\n                queue.addLast(x * m + y);\n            }\n        }\n        return -1;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt();\n        if (n < 1 || m < 1 || n > 1000 || m > 1000) {\n            System.out.println(-1);\n            return;\n        }\n        String[] grid = new String[n];\n        for (int i = 0; i < n; i++) {\n            grid[i] = in.next();\n            if (grid[i].length() != m || !grid[i].matches(\"[01]+\")) {\n                System.out.println(-1);\n                return;\n            }\n        }\n        int sr = 0, sc = 0, tr = n - 1, tc = m - 1;\n        if (in.hasNext()) {\n            sr = in.nextInt(); sc = in.nextInt();\n            tr = in.nextInt(); tc = in.nextInt();\n        }\n        System.out.println(distance(grid, sr, sc, tr, tc));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 33,
+          "title": "读一张地图",
+          "text": "3×4 网格。第一行 0010，第二行 1010，第三行 0000。默认从左上到右下。",
+          "picture": {
+            "caption": "读一张地图",
+            "cards": [
+              {
+                "value": "0010",
+                "detail": "第 0 行",
+                "active": true
+              },
+              {
+                "value": "1010",
+                "detail": "第 1 行",
+                "active": false
+              },
+              {
+                "value": "0000",
+                "detail": "第 2 行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "锁定目标",
+          "text": "起点 (0,0)，目标 (2,3)。路径长度取移动次数。",
+          "picture": {
+            "caption": "锁定目标",
+            "cards": [
+              {
+                "value": "0,0",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "2,3",
+                "detail": "目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "检查两端",
+          "text": "两端都在网格中，且字符都是 0。如果任一端为墙，此处就返回 -1。",
+          "picture": {
+            "caption": "检查两端",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "初始化",
+          "text": "将起点写入队尾，距离是零。其余距离暂为 -1。",
+          "picture": {
+            "caption": "初始化",
+            "cards": [
+              {
+                "value": "0,0",
+                "detail": "队首",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "距离",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "取出首格",
+          "text": "先看向右的一步。格 (0,1) 可以通过。",
+          "picture": {
+            "caption": "取出首格",
+            "cards": [
+              {
+                "value": "0,0",
+                "detail": "扩展来源",
+                "active": true
+              },
+              {
+                "value": "0,1",
+                "detail": "候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "入队即标记",
+          "text": "格 (0,1) 的距离变为 1。稍后再遇到它时直接跳过。",
+          "picture": {
+            "caption": "入队即标记",
+            "cards": [
+              {
+                "value": "0,1",
+                "detail": "加入队列",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "距离",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "遇墙绕路",
+          "text": "从起点向下到 (1,0) 是墙。随后从 (0,1) 看右边也是墙。",
+          "picture": {
+            "caption": "遇墙绕路",
+            "cards": [
+              {
+                "value": "1,0",
+                "detail": "不可走",
+                "active": true
+              },
+              {
+                "value": "0,2",
+                "detail": "不可走",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "走到中间一行",
+          "text": "从 (0,1) 向下到 (1,1)，距离为 2。",
+          "picture": {
+            "caption": "走到中间一行",
+            "cards": [
+              {
+                "value": "0,1",
+                "detail": "前驱",
+                "active": false
+              },
+              {
+                "value": "1,1",
+                "detail": "新格",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "距离",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "从第三行分叉",
+          "text": "先到 (2,1)。然后 (2,2) 和 (2,0) 都登记为 4 步。",
+          "picture": {
+            "caption": "从第三行分叉",
+            "cards": [
+              {
+                "value": "2,1",
+                "detail": "3 步",
+                "active": false
+              },
+              {
+                "value": "2,2",
+                "detail": "4 步",
+                "active": true
+              },
+              {
+                "value": "2,0",
+                "detail": "4 步",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "发现目标",
+          "text": "处理 (2,2) 时向右看，(2,3) 第一次入队。队首仍有一格距离 4 的分支。",
+          "picture": {
+            "caption": "发现目标",
+            "cards": [
+              {
+                "value": "2,0",
+                "detail": "尚待处理",
+                "active": false
+              },
+              {
+                "value": "2,3",
+                "detail": "5 步",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "结束搜索",
+          "text": "(2,0) 无新邻居。弹出终点返回 5，无需再沿右侧走回第一行。",
+          "picture": {
+            "caption": "结束搜索",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "最少步数",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "经过格子数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 4\n0010\n1010\n0000\n",
+          "output": "5\n"
+        },
+        {
+          "input": "2 2\n01\n10\n",
+          "output": "-1\n"
+        },
+        {
+          "input": "1 1\n0\n",
+          "output": "0\n"
+        },
+        {
+          "input": "1 1\n1\n",
+          "output": "-1\n"
+        },
+        {
+          "input": "2 4\n0000\n0100\n1 0 1 2\n",
+          "output": "4\n"
+        },
+        {
+          "input": "3 1\n0\n1\n0\n0 0 2 0\n",
+          "output": "-1\n"
+        },
+        {
+          "input": "1 3\n001\n",
+          "output": "-1\n"
+        },
+        {
+          "input": "1 3\n000\n4 0 0 0\n",
+          "output": "-1\n"
+        },
+        {
+          "input": "1 3\n000\n0 2 0 1\n",
+          "output": "1\n"
+        }
+      ]
+    }
+  ]
+}

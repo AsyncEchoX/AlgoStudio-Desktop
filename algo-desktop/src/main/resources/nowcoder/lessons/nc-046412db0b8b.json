@@ -1,0 +1,311 @@
+{
+  "prompt": "容量为 2 的 Go 通道中已有 1、2，发送 3 的协程正在等待。另一个协程取走 1 后，缓冲区还有几项，接下来收到的是 2 还是 3？如果接收方先到呢？",
+  "idea": "Go 常用运行时的通道结构 hchan 记录容量、已有元素数、环形缓冲的读写下标、等待发送和等待接收的队列、关闭标志及内部锁。发送发现可匹配的接收者时能直接交接。否则能入缓冲就写入，不能继续的阻塞发送会登记并挂起。",
+  "proof": "接收面对已满缓冲和等待发送者时，先取走队首旧值，再让待发送的值补到队尾。满环形缓冲的读写位置重合，这两个动作可以落在同一格。接收方先获得 1，原来的 2 仍排在 3 前面。无缓冲时可以直接与等待发送者交接。",
+  "complexity": "示例用 Java 按事件顺序模拟，先让一个接收请求等待并直接取得 7，再连续发送 1、2、3。输出每个关键时刻的缓冲项数、待发送项数和已交付列表，最后排空。输入容量可选 0 到 3。",
+  "boundary": "模型不包含真实协程调度、通道关闭、选择语句或内存屏障，这些内部字段也不是语言规范要求的固定布局。模拟中的待发送队列表示尚未完成的发送，不能把它算成额外缓冲容量。不同协程并发发送时，不要预设谁先取得发送机会。",
+  "form": "解答要点",
+  "reference": "https://go.dev/src/runtime/chan.go",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Channel {\n        final int[] ring;\n        int head, tail, size, waiting;\n        final Deque<Integer> senders = new ArrayDeque<>();\n        final List<Integer> delivered = new ArrayList<>();\n        Channel(int capacity) { ring = new int[capacity]; }\n\n        void push(int value) {\n            ring[tail] = value;\n            tail = (tail + 1) % ring.length;\n            size++;\n        }\n        void send(int value) {\n            if (waiting > 0) {\n                waiting--;\n                delivered.add(value);\n            } else if (size < ring.length) {\n                push(value);\n            } else {\n                senders.addLast(value);\n            }\n        }\n        void receive() {\n            if (size > 0) {\n                delivered.add(ring[head]);\n                head = (head + 1) % ring.length;\n                size--;\n                if (!senders.isEmpty()) push(senders.removeFirst());\n            } else if (!senders.isEmpty()) {\n                delivered.add(senders.removeFirst());\n            } else {\n                waiting++;\n            }\n        }\n        void show() {\n            System.out.println(size + \" \" + senders.size() + \" \" + delivered);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        int capacity = new Scanner(System.in).nextInt();\n        if (capacity < 0 || capacity > 3) throw new IllegalArgumentException();\n        var channel = new Channel(capacity);\n        channel.receive();\n        channel.send(7);\n        channel.send(1);\n        channel.send(2);\n        channel.send(3);\n        channel.show();\n        channel.receive();\n        channel.show();\n        channel.receive();\n        channel.receive();\n        channel.show();\n    }\n}\n",
+      "steps": [
+        {
+          "line": 44,
+          "title": "建一个两格环",
+          "text": "输入 2，读下标与写下标都从 0 开始。用数量区分全空和全满。",
+          "picture": {
+            "caption": "初始缓冲",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "槽零",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "槽一",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "先登记一个接收请求",
+          "text": "没有缓冲值，也没有等待发送者，模型记录一个正在等待的接收请求。",
+          "picture": {
+            "caption": "接收端先到",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "待接收",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "缓冲",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "发送 7",
+          "text": "发送路径会先检查能否直接满足已经登记的接收者。",
+          "picture": {
+            "caption": "首次发送",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "待交付",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "绕过缓冲完成交接",
+          "text": "接收请求拿到 7，等待计数归零。两个缓冲格仍空。",
+          "picture": {
+            "caption": "直接交接",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "已收到",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "缓冲",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "把 1 写入槽零",
+          "text": "没有等待接收者，缓冲还有空间，写下标从 0 前进到 1。",
+          "picture": {
+            "caption": "第一格",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "槽零",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "槽一",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "把 2 写入槽一",
+          "text": "第二次推进后写下标绕回 0。元素数为 2，所以这里是满环。",
+          "picture": {
+            "caption": "缓冲已满",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "槽零",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "槽一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "发送 3 暂时不能完成",
+          "text": "满缓冲又没有接收者，3 代表一个等待中的发送操作，尚未覆盖任何旧值。",
+          "picture": {
+            "caption": "发送等待",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "队尾",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "待发送",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "核对首次状态",
+          "text": "此时缓冲两项、等待发送一项，已交付列表中只有 7。",
+          "picture": {
+            "caption": "首行输出",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "缓冲",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "已交付",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "再来一个接收请求",
+          "text": "接收者必须先取得最早放进缓冲的值。",
+          "picture": {
+            "caption": "读下标为零",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "下一项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "取走槽零中的元素",
+          "text": "将 1 交给接收者，读下标移至槽一，暂时空出槽零。",
+          "picture": {
+            "caption": "取出队首",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "槽零",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新队首",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "让等待发送者补位",
+          "text": "将 3 放在写下标指向的槽零，写下标移到 1。物理格顺序和逻辑队列顺序有所不同。",
+          "picture": {
+            "caption": "恢复满缓冲",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "槽零为尾",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "槽一为首",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "核对补位后状态",
+          "text": "缓冲仍有两项，等待发送为零，已交付列表现在是 7、1。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "缓冲",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "7和1",
+                "detail": "已交付",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 57,
+          "title": "按逻辑顺序排空",
+          "text": "读下标先指向 2，再绕回 3，最终收到 7、1、2、3。输入零时没有缓冲，改由等待的发送者逐个交接。",
+          "picture": {
+            "caption": "最终顺序",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "首次",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "第二次",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "第三次",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "末次",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n",
+          "output": "2 1 [7]\n2 0 [7, 1]\n0 0 [7, 1, 2, 3]\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 3 [7]\n0 2 [7, 1]\n0 0 [7, 1, 2, 3]\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1 2 [7]\n1 1 [7, 1]\n0 0 [7, 1, 2, 3]\n"
+        },
+        {
+          "input": "3\n",
+          "output": "3 0 [7]\n2 0 [7, 1]\n0 0 [7, 1, 2, 3]\n"
+        }
+      ]
+    }
+  ]
+}

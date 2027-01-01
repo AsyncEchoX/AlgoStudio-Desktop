@@ -1,0 +1,282 @@
+{
+  "prompt": "聊天服务收到一次查询，返回在线人数，随后人数连续变化。HTTP 长连接一直没断开，服务端能直接再发两份独立响应吗？如果换成 WebSocket，双方发送消息还需要按一问一答排列吗？",
+  "idea": "普通 HTTP 保持连接可以减少反复建连的开销，但每个最终响应仍对应一个请求。上一次响应已经完整结束，没有新请求，就不能直接把另一份数据当成新的独立响应发回。服务端也可以让一次响应保持开放并流式输出多个事件，这些事件仍属于同一次响应。",
+  "proof": "经典 WebSocket 可以用 HTTP/1.1 握手启动，随后按 WebSocket 帧承载消息。连接开放期间，双方都能在需要时主动发送文本或二进制消息。协议不要求一发一答，业务若需要关联请求和结果，就自行定义请求号、消息类型以及错误回执。",
+  "complexity": "HTTP/2 和 HTTP/3 支持多路复用，流式请求、流式响应也能形成双向数据交换。这不意味着普通 HTTP 的请求与响应语义消失了。WebSocket 还可以通过扩展 CONNECT 在受支持的 HTTP 流上建立。连接是否长久、通信方向以及应用如何划分消息，要分开判断。",
+  "boundary": "Java 只模拟一条已建立的通道。输入 http 或 ws，再给最多 30 个事件。Q 发起查询，R 返回当前版本，E 让服务端版本加一。约定一次只等一个查询，HTTP 模式使用普通有限响应，WebSocket 模式额外主动通知每次变化。输出实际到达客户端的消息、最后看到的版本和是否仍等查询结果。空列表用短横线，尚未收到数据用 -1。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean ws = switch (in.next()) {\n            case \"ws\" -> true;\n            case \"http\" -> false;\n            default -> throw new IllegalArgumentException();\n        };\n        String events = in.next();\n        if (!events.matches(\"[QRE]{1,30}\")) throw new IllegalArgumentException();\n        int version = 0, observed = -1;\n        boolean pending = false;\n        var wire = new StringJoiner(\",\");\n        for (char action : events.toCharArray()) {\n            if (action == 'Q') {\n                if (pending) throw new IllegalArgumentException();\n                pending = true;\n            } else if (action == 'R') {\n                if (!pending) throw new IllegalArgumentException();\n                wire.add(\"R\" + version);\n                observed = version;\n                pending = false;\n            } else {\n                version++;\n                if (ws) {\n                    wire.add(\"E\" + version);\n                    observed = version;\n                }\n            }\n        }\n        System.out.println(wire.setEmptyValue(\"-\") + \" \" + observed\n                + (pending ? \" PENDING\" : \" IDLE\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "观察两次查询之间的变化",
+          "text": "输入 ws QREEQR。第一个查询完成后发生两次更新，最后客户端再次查询。",
+          "picture": {
+            "caption": "事件序列",
+            "cards": [
+              {
+                "value": "QR",
+                "detail": "首次查询",
+                "active": true
+              },
+              {
+                "value": "EE",
+                "detail": "两次更新",
+                "active": false
+              },
+              {
+                "value": "QR",
+                "detail": "再次查询",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "区分真实版本和所见版本",
+          "text": "服务端从版本 0 开始。客户端还没有收到任何数据，所见版本暂记为 -1。",
+          "picture": {
+            "caption": "通道已经可用",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "服务端",
+                "active": false
+              },
+              {
+                "value": "-1",
+                "detail": "客户端",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "客户端提出查询",
+          "text": "第一个 Q 让应用进入等待查询结果的状态。WebSocket 这里的查询与回答是应用自己定义的消息。",
+          "picture": {
+            "caption": "业务约定",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "等待回答",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "回答当前版本",
+          "text": "第一个 R 发出 R0。无论用本例的哪种方式，客户端都能得到这一份结果。",
+          "picture": {
+            "caption": "首个响应",
+            "cards": [
+              {
+                "value": "R0",
+                "detail": "版本零",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "结束这次查询",
+          "text": "pending 变为假。此时通道仍然开放，但已没有待回答的查询。",
+          "picture": {
+            "caption": "连接和业务状态",
+            "cards": [
+              {
+                "value": "开放",
+                "detail": "通道",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "等待回答",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "服务端发生第一次变化",
+          "text": "第一个 E 把内部版本推进到 1，客户端此刻还只见过版本 0。",
+          "picture": {
+            "caption": "新旧值不同",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "服务端",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "客户端",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "判断能否主动通知",
+          "text": "本例选择 ws，可以发一条事件消息。普通 HTTP 有限响应已经结束，不会凭空再有一份独立响应。",
+          "picture": {
+            "caption": "当前发送条件",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "等待回答",
+                "active": false
+              },
+              {
+                "value": "ws",
+                "detail": "可以通知",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "推送第一条变化",
+          "text": "E1 直接到达客户端。没有收到新的 Q，仍能把所见版本更新到 1。",
+          "picture": {
+            "caption": "业务通知",
+            "cards": [
+              {
+                "value": "R0",
+                "detail": "上次回答",
+                "active": false
+              },
+              {
+                "value": "E1",
+                "detail": "主动通知",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "继续推送第二条变化",
+          "text": "第二个 E 又发送 E2。客户端看到中间版本 1，也看到了最新版本 2。",
+          "picture": {
+            "caption": "连续通知",
+            "cards": [
+              {
+                "value": "E1",
+                "detail": "第一次",
+                "active": false
+              },
+              {
+                "value": "E2",
+                "detail": "第二次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "客户端再次发起查询",
+          "text": "主动通知没有消耗下一次查询的机会，这个 Q 重新设定等待状态。",
+          "picture": {
+            "caption": "仍可发请求",
+            "cards": [
+              {
+                "value": "Q",
+                "detail": "新查询",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "收到同一版本的查询结果",
+          "text": "返回 R2。它和 E2 的版本相同，客户端可以按版本决定是否需要重复刷新。",
+          "picture": {
+            "caption": "两种消息的关系",
+            "cards": [
+              {
+                "value": "E2",
+                "detail": "主动通知",
+                "active": false
+              },
+              {
+                "value": "R2",
+                "detail": "查询结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "比较实际到达顺序",
+          "text": "输出 R0,E1,E2,R2 2 IDLE。输入 http QREEQR 时只有 R0,R2 2 IDLE。最后值一致，观察到的中间过程不同。",
+          "picture": {
+            "caption": "比较消息条数",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "双向通道",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "普通响应",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ws QREEQR\n",
+          "output": "R0,E1,E2,R2 2 IDLE\n"
+        },
+        {
+          "input": "http QREEQR\n",
+          "output": "R0,R2 2 IDLE\n"
+        },
+        {
+          "input": "http QREE\n",
+          "output": "R0 0 IDLE\n"
+        },
+        {
+          "input": "ws QREE\n",
+          "output": "R0,E1,E2 2 IDLE\n"
+        },
+        {
+          "input": "http EE\n",
+          "output": "- -1 IDLE\n"
+        },
+        {
+          "input": "ws EE\n",
+          "output": "E1,E2 2 IDLE\n"
+        },
+        {
+          "input": "ws QER\n",
+          "output": "E1,R1 1 IDLE\n"
+        },
+        {
+          "input": "ws QE\n",
+          "output": "E1 1 PENDING\n"
+        }
+      ]
+    }
+  ]
+}

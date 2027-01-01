@@ -1,0 +1,373 @@
+{
+  "prompt": "活动系统可能两次收到同一份报名、取消或签到请求。即使前一条请求早已成功，重试还可能在后续操作之后抵达。怎样保证每种操作最多产生一次业务效果，并区分重试和无效操作？",
+  "idea": "先界定一次业务动作。报名对应报名号，支付对应支付单，工具执行可用审批记录和执行编号。查询或设置固定目标有时天然可重复，累加、发券和向外通知则要额外保护。这里固定同一报名号，B 报名，C 取消，I 签到，每个动作只有一次合法成功。",
+  "proof": "提交前先查成功记录，命中表示原操作已办妥，无须重演。没命中再验证前置状态，空记录只能报名，已报名才能取消或签到。成功后一起保存操作记录、目标状态和一份待发通知。前置条件不符不记作成功，否则真正合法的请求以后也会被拦下。",
+  "complexity": "多实例可用数据库唯一约束和带原状态条件的更新，同一事务写待发通知，通知接收方再按操作号去重。Redis 的 SET 加 NX 能原子争取首个执行资格，单靠占位却不能把数据库更新和通知一起提交。占位超时、故障或请求参数冲突都要单独处理。",
+  "boundary": "输入按时间排列的 B、C、I，输出每次处理决定、最终状态和已生成的通知条数。Java 用不可变记录整体替换，模拟单个事务的提交，不实际发通知。重复操作可返回原凭据，同时报告当前状态。允许重新报名或分次退款时要分配新操作号，不能只按动作名去重。",
+  "form": "解答要点",
+  "reference": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Ticket(String state, String done, int notices) {}\n\n    public static void main(String[] args) throws Exception {\n        String actions = new Scanner(System.in).next();\n        Ticket ticket = new Ticket(\"EMPTY\", \"\", 0);\n        List<String> results = new ArrayList<>();\n        for (char action : actions.toCharArray()) {\n            if (ticket.done().indexOf(action) >= 0) {\n                results.add(\"REPEAT\");\n                continue;\n            }\n            String required = action == 'B' ? \"EMPTY\" : \"BOOKED\";\n            if (!ticket.state().equals(required)) {\n                results.add(\"INVALID\");\n                continue;\n            }\n            String target = switch (action) {\n                case 'B' -> \"BOOKED\";\n                case 'C' -> \"CANCELED\";\n                case 'I' -> \"CHECKED_IN\";\n                default -> throw new IllegalArgumentException();\n            };\n            ticket = new Ticket(target, ticket.done() + action, ticket.notices() + 1);\n            results.add(\"APPLY\");\n        }\n        System.out.println(results);\n        System.out.println(ticket.state() + \" \" + ticket.notices());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "看一串抵达顺序",
+          "text": "B、C、B、I 代表报名、取消、迟到的报名重试和签到。所有请求都指向同一报名号。",
+          "picture": {
+            "caption": "操作顺序不保证恰好一次",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "报名",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "取消",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "迟到",
+                "active": false
+              },
+              {
+                "value": "I",
+                "detail": "签到",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "建立初始记录",
+          "text": "尚未报名，历史里没有成功的操作，也没有通知。",
+          "picture": {
+            "caption": "状态与历史分开保存",
+            "cards": [
+              {
+                "value": "EMPTY",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "成功动作",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "通知",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "查首次报名",
+          "text": "没处理过 B，需要继续校验当前状态。",
+          "picture": {
+            "caption": "尚未成功",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "请求",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "历史",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "验证报名资格",
+          "text": "当前是 EMPTY，允许第一次报名。",
+          "picture": {
+            "caption": "前置条件满足",
+            "cards": [
+              {
+                "value": "EMPTY",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "EMPTY",
+                "detail": "要求",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "确定新状态",
+          "text": "这次操作将报名状态改为 BOOKED。",
+          "picture": {
+            "caption": "只计算下一状态",
+            "cards": [
+              {
+                "value": "EMPTY",
+                "detail": "旧状态",
+                "active": false
+              },
+              {
+                "value": "BOOKED",
+                "detail": "目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "提交第一份结果",
+          "text": "状态、动作历史和新增通知在同一次替换中生效。",
+          "picture": {
+            "caption": "一份成功记录对应一条通知",
+            "cards": [
+              {
+                "value": "BOOKED",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "已办",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "通知",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "检查取消请求",
+          "text": "C 没有成功记录，当前确为已报名，允许进入取消状态。",
+          "picture": {
+            "caption": "允许取消",
+            "cards": [
+              {
+                "value": "BOOKED",
+                "detail": "原状态",
+                "active": false
+              },
+              {
+                "value": "CANCELED",
+                "detail": "目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "取消也只提交一次",
+          "text": "既要记住当前已取消，也要保留曾经报过名的事实。",
+          "picture": {
+            "caption": "历史没有随着取消消失",
+            "cards": [
+              {
+                "value": "CANCELED",
+                "detail": "状态",
+                "active": false
+              },
+              {
+                "value": "BC",
+                "detail": "已办",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "通知",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "旧的报名请求再次到达",
+          "text": "第三个动作 B 已在历史中。即便目前是取消状态，原请求依然曾经成功。",
+          "picture": {
+            "caption": "命中历史结果",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "迟到请求",
+                "active": true
+              },
+              {
+                "value": "BC",
+                "detail": "已办",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "结束这次重试",
+          "text": "返回原操作已处理，不恢复报名，也不必新增通知。",
+          "picture": {
+            "caption": "仍然是已取消",
+            "cards": [
+              {
+                "value": "REPEAT",
+                "detail": "响应",
+                "active": true
+              },
+              {
+                "value": "CANCELED",
+                "detail": "保持",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "通知",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "再收到一次签到",
+          "text": "I 未成功过。但签到需要 BOOKED，当前记录已经处于 CANCELED。",
+          "picture": {
+            "caption": "新请求不一定合法",
+            "cards": [
+              {
+                "value": "I",
+                "detail": "签到",
+                "active": true
+              },
+              {
+                "value": "BOOKED",
+                "detail": "要求",
+                "active": false
+              },
+              {
+                "value": "CANCELED",
+                "detail": "当前",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "拒绝无效的状态变更",
+          "text": "这次失败没有写进成功历史，不能和已办妥的重试混为一谈。",
+          "picture": {
+            "caption": "两种拒绝有不同语义",
+            "cards": [
+              {
+                "value": "INVALID",
+                "detail": "未成功",
+                "active": true
+              },
+              {
+                "value": "BC",
+                "detail": "已办",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "汇总操作结果",
+          "text": "报名和取消各生效一次，后两次分别是重复请求和不满足前置条件。",
+          "picture": {
+            "caption": "四次调用两次生效",
+            "cards": [
+              {
+                "value": "APPLY",
+                "detail": "报名",
+                "active": false
+              },
+              {
+                "value": "APPLY",
+                "detail": "取消",
+                "active": false
+              },
+              {
+                "value": "REPEAT",
+                "detail": "重试",
+                "active": true
+              },
+              {
+                "value": "INVALID",
+                "detail": "无效",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "数通知验证副作用",
+          "text": "最终已取消，通知总数为二。只看最终状态不足以证明通知没有重复。",
+          "picture": {
+            "caption": "状态和次数同时核对",
+            "cards": [
+              {
+                "value": "CANCELED",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "通知",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "BCBI\n",
+          "output": "[APPLY, APPLY, REPEAT, INVALID]\nCANCELED 2\n"
+        },
+        {
+          "input": "BB\n",
+          "output": "[APPLY, REPEAT]\nBOOKED 1\n"
+        },
+        {
+          "input": "IBI\n",
+          "output": "[INVALID, APPLY, APPLY]\nCHECKED_IN 2\n"
+        },
+        {
+          "input": "CI\n",
+          "output": "[INVALID, INVALID]\nEMPTY 0\n"
+        },
+        {
+          "input": "BICC\n",
+          "output": "[APPLY, APPLY, INVALID, INVALID]\nCHECKED_IN 2\n"
+        },
+        {
+          "input": "BCCB\n",
+          "output": "[APPLY, APPLY, REPEAT, REPEAT]\nCANCELED 2\n"
+        },
+        {
+          "input": "BIIB\n",
+          "output": "[APPLY, APPLY, REPEAT, REPEAT]\nCHECKED_IN 2\n"
+        }
+      ]
+    }
+  ]
+}

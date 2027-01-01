@@ -1,0 +1,246 @@
+{
+  "prompt": "C++ 的 vector 尾部还有空位时，传入构造参数与传入已有对象分别会发生什么？输入一个整数编号和一串操作。P 表示 push_back 临时对象，E 表示 emplace_back 直接传编号，T 表示 emplace_back 临时对象，L 与 S 分别表示两个接口接收已有左值。",
+  "idea": "push_back 接收元素对象，通常有 const T& 和 T&& 两个重载。emplace_back 转发参数，在目标位置直接构造元素。假设元素可以从编号构造，也有可用的拷贝构造和移动构造。直接传编号能省掉先造临时元素再移动的步骤。",
+  "proof": "如果已经有元素对象，emplace_back 并不会把它拆回原始参数。传入普通左值时两个接口都会调用拷贝构造，传入同类型的临时对象时都可以调用移动构造。逐行输出操作、普通构造次数、拷贝次数、移动次数与最终编号。",
+  "complexity": "两种尾插在不扩容且单次构造成本固定时都只需常数级工作。应按需要表达的操作选择接口。原地构造还可能选中 explicit 构造函数，替换调用前需核对参数含义。",
+  "boundary": "Java 数组保存引用。这里显式模拟把编号写进新元素、复制编号和转移编号三种操作。计数只针对本次尾插，预先创建的左值不计入。真实 vector 扩容时可能另需迁移旧元素，emplace_back 无法消除那部分开销。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/vector.modifiers",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static final class Item {\n        int id;\n        Item(int id) { this.id = id; }\n    }\n\n    static final class Counts {\n        int made, copied, moved;\n        Item make(int id) {\n            made++;\n            return new Item(id);\n        }\n        Item copy(Item source) {\n            copied++;\n            return new Item(source.id);\n        }\n        Item move(Item source) {\n            moved++;\n            Item target = new Item(source.id);\n            source.id = 0;\n            return target;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int id = in.nextInt();\n        String ops = in.next();\n        Item existing = new Item(id);\n        Item[] slots = new Item[ops.length()];\n        for (int i = 0; i < slots.length; i++) {\n            char op = ops.charAt(i);\n            Counts count = new Counts();\n            slots[i] = switch (op) {\n                case 'P' -> count.move(count.make(id));\n                case 'E' -> count.make(id);\n                case 'T' -> count.move(count.make(id));\n                case 'L' -> count.copy(existing);\n                case 'S' -> count.copy(existing);\n                default -> throw new IllegalArgumentException();\n            };\n            System.out.printf(\"%c %d %d %d %d%n\", op, count.made,\n                    count.copied, count.moved, slots[i].id);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 31,
+          "title": "准备已有左值",
+          "text": "输入 7 PETLS。先建一个编号为 7 的对象供后两次操作使用，单次插入计数还没有开始。",
+          "picture": {
+            "caption": "已有元素",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "existing",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "给五次插入留足空间",
+          "text": "五个槽位一次准备好，排除扩容对旧元素的影响。",
+          "picture": {
+            "caption": "只看新增元素",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "预留位置",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已插入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "每次操作单独计数",
+          "text": "从 P 开始。下方三项依次统计从编号构造、从现有对象拷贝、从临时对象移动。",
+          "picture": {
+            "caption": "第一轮计数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "普通",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "拷贝",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "移动",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "先准备临时对象",
+          "text": "P 对应给 push_back 传同类型临时对象。内层 make 先根据编号构造它，再交给 move。",
+          "picture": {
+            "caption": "先看临时对象",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "普通构造",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "临时编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "模拟移动到目标槽",
+          "text": "本例将编号转入目标对象并清空临时对象的字段。真实 C++ 对象移动后的具体状态取决于实现。",
+          "picture": {
+            "caption": "第一次插入完成",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "普通",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "拷贝",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "移动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "看第一行",
+          "text": "得到 P 1 0 1 7。末尾的 7 表示插入后容器里保存的编号。",
+          "picture": {
+            "caption": "P 路径",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "目标编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "将编号直接交给构造函数",
+          "text": "E 对应 emplace_back 直接接收编号。只创建目标元素，输出 E 1 0 0 7。",
+          "picture": {
+            "caption": "省去一次移动",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "普通",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "拷贝",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "移动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "改为传临时对象",
+          "text": "仍然调用 emplace_back，但 T 传入的是完整元素。临时对象已经建好，还要移动，结果与 P 一致。",
+          "picture": {
+            "caption": "比较参数种类",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "普通",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "移动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "传已有左值",
+          "text": "L 使用 push_back 接收 existing。需要构造一份新元素，复制原来的编号，原对象仍可使用。",
+          "picture": {
+            "caption": "左值路径",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "拷贝",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "移动",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "换成另一种接口",
+          "text": "S 把同一个左值交给 emplace_back。转发仍保留左值类别，末两行除操作字母外都是 0 1 0 7。",
+          "picture": {
+            "caption": "接口名不能决定是否拷贝",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "拷贝",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "移动",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "目标编号",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 PETLS\n",
+          "output": "P 1 0 1 7\nE 1 0 0 7\nT 1 0 1 7\nL 0 1 0 7\nS 0 1 0 7\n"
+        },
+        {
+          "input": "19 E\n",
+          "output": "E 1 0 0 19\n"
+        },
+        {
+          "input": "0 SL\n",
+          "output": "S 0 1 0 0\nL 0 1 0 0\n"
+        },
+        {
+          "input": "-3 TP\n",
+          "output": "T 1 0 1 -3\nP 1 0 1 -3\n"
+        }
+      ]
+    }
+  ]
+}

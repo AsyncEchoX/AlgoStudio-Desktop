@@ -1,0 +1,378 @@
+{
+  "prompt": "实现一个进程内、同步的事件总线，支持 on、off、emit 和 once。直到输入结束，每行三个无空格字段。+ 主题 名字 表示订阅，1 主题 名字 表示仅接收一次，− 主题 名字 表示取消（输入用半角减号），! 主题 内容 表示发布。按登记顺序通知，重复登记同名则替换回调，位置不变。输出每次收到消息的 名字=内容，没人收到时输出 EMPTY。",
+  "idea": "用一个散列表按主题分组，每组再用 LinkedHashMap 将名字映射到回调。发布时只复制该组的回调列表，再依次调用。给一次性监听包装一个函数，在第一次执行前标记为已用，并按名称和函数对象共同检查，防止误删同名的新登记。发送方只需要知道主题，接收方可以独立登记或退出。在前端的事件总线里，可以用函数或订阅令牌做键，思路相同。",
+  "proof": "每次登记后同一主题下每个名字只对应一个回调，更新已有键不改变顺序。删除再登记会排到队尾。列表快照截取发布开始时的所有回调，因此即使回调中有人取消订阅，也只影响下一次发布。如果回调再次发布消息，已触发的一次性监听在内层不会重复执行。已经存在于外层快照中但在内层先触发的监听，再次被调用时会看到已用标志。",
+  "complexity": "把一次散列和单次回调视为常数开销，登记与取消均摊 O(1)，主题下有 m 个订阅者时发布用时 O(m)，快照占 O(m)。存储占 O(s)，s 为订阅总数，不含示例为展示保留的输出。字符串和回调本身的开销另算。",
+  "boundary": "取消不存在的名字没有副作用。示例限单线程，回调抛出异常时会结束本次分发。快照解决回调修改登记表的问题，不提供多线程同步、消息持久化、重试或跨服务的可靠投递。真实应用还要规定异常处理方式，并在组件退出时注销监听。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.Consumer;\n\npublic class Main {\n    static final class Bus {\n        private final Map<String, LinkedHashMap<String, Consumer<String>>> byTopic\n                = new HashMap<>();\n\n        void on(String topic, String name, Consumer<String> handler) {\n            Objects.requireNonNull(handler);\n            byTopic.computeIfAbsent(topic, t -> new LinkedHashMap<>()).put(name, handler);\n        }\n        void once(String topic, String name, Consumer<String> handler) {\n            Objects.requireNonNull(handler);\n            on(topic, name, new Consumer<String>() {\n                boolean used;\n                public void accept(String message) {\n                    if (used) return;\n                    used = true;\n                    var group = byTopic.get(topic);\n                    if (group != null) {\n                        group.remove(name, this);\n                        if (group.isEmpty()) byTopic.remove(topic);\n                    }\n                    handler.accept(message);\n                }\n            });\n        }\n        void off(String topic, String name) {\n            var group = byTopic.get(topic);\n            if (group == null) return;\n            group.remove(name);\n            if (group.isEmpty()) byTopic.remove(topic);\n        }\n        void emit(String topic, String message) {\n            var group = byTopic.get(topic);\n            if (group == null) return;\n            var receivers = new ArrayList<>(group.values());\n            for (var receive : receivers) {\n                receive.accept(message);\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var bus = new Bus();\n        var log = new StringJoiner(\" \");\n        while (in.hasNext()) {\n            String op = in.next(), topic = in.next(), value = in.next();\n            switch (op) {\n                case \"+\" -> bus.on(topic, value, text -> log.add(value + \"=\" + text));\n                case \"1\" -> bus.once(topic, value, text -> log.add(value + \"=\" + text));\n                case \"-\" -> bus.off(topic, value);\n                case \"!\" -> bus.emit(topic, value);\n                default -> throw new IllegalArgumentException(op);\n            }\n        }\n        System.out.println(log.length() == 0 ? \"EMPTY\" : log);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 47,
+          "title": "建一张空订阅表",
+          "text": "示例有价格和库存两个主题。先注册价格监听，后面库存的消息不会发给它们。",
+          "picture": {
+            "caption": "建一张空订阅表",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "主题数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "读取第一条",
+          "text": "+ price A 要把 A 加入价格主题。",
+          "picture": {
+            "caption": "读取第一条",
+            "cards": [
+              {
+                "value": "+",
+                "detail": "登记",
+                "active": false
+              },
+              {
+                "value": "price",
+                "detail": "主题",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "名字",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "登记回调",
+          "text": "传给总线的是可调用的函数，当前没有消息，不会提前写日志。",
+          "picture": {
+            "caption": "登记回调",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "新订阅者",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "收到次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "按名字去重",
+          "text": "创建价格主题，依次登记 A 和 B。",
+          "picture": {
+            "caption": "按名字去重",
+            "cards": [
+              {
+                "value": "A B",
+                "detail": "price",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "一次性订阅",
+          "text": "再为库存主题登记 C，它只收一次。",
+          "picture": {
+            "caption": "一次性订阅",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "stock",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "次数上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 55,
+          "title": "收到一次价格事件",
+          "text": "发布 price 内容 8，查找范围仅限 price。",
+          "picture": {
+            "caption": "收到一次价格事件",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "内容",
+                "active": true
+              },
+              {
+                "value": "price",
+                "detail": "主题",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "冻结本次的接收名单",
+          "text": "按插入顺序复制回调。后续即使订阅表变化，也不会动当前遍历的列表。",
+          "picture": {
+            "caption": "冻结本次的接收名单",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "第一位",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "第二位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "依次发送",
+          "text": "先写 A=8，再写 B=8。库存主题里的 C 没有收到。",
+          "picture": {
+            "caption": "依次发送",
+            "cards": [
+              {
+                "value": "A=8",
+                "detail": "第一条",
+                "active": true
+              },
+              {
+                "value": "B=8",
+                "detail": "第二条",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "取消 A",
+          "text": "下一条操作是 - price A。",
+          "picture": {
+            "caption": "取消 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "退出",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "继续",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "还有一位听众",
+          "text": "删除 A 后 price 里只剩 B，保留主题。",
+          "picture": {
+            "caption": "还有一位听众",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "price",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "stock",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "再发布价格",
+          "text": "再收到数值 9，本次快照里只有 B。",
+          "picture": {
+            "caption": "再发布价格",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "听众",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "只写一条",
+          "text": "日志末尾追加 B=9。",
+          "picture": {
+            "caption": "只写一条",
+            "cards": [
+              {
+                "value": "B=9",
+                "detail": "第三条",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "未通知",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "库存也发布事件",
+          "text": "收到第一条库存事件 t，先标记 C 已使用，避免回调里再次发布造成重复。",
+          "picture": {
+            "caption": "库存也发布事件",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "已使用",
+                "active": true
+              },
+              {
+                "value": "t",
+                "detail": "内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "注销自己",
+          "text": "按监听对象移除旧登记。",
+          "picture": {
+            "caption": "注销自己",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "库存剩余监听",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "执行一次",
+          "text": "写入 C=t。随后第二条库存事件 u 找不到监听，直接返回。",
+          "picture": {
+            "caption": "执行一次",
+            "cards": [
+              {
+                "value": "C=t",
+                "detail": "收到",
+                "active": true
+              },
+              {
+                "value": "u",
+                "detail": "无人接收",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 59,
+          "title": "检查收到的次序",
+          "text": "全部输出为 A=8 B=8 B=9 C=t。",
+          "picture": {
+            "caption": "检查收到的次序",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "接收记录",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "发布次数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "+ price A\n+ price B\n1 stock C\n! price 8\n- price A\n! price 9\n! stock t\n! stock u\n",
+          "output": "A=8 B=8 B=9 C=t\n"
+        },
+        {
+          "input": "",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "! a hello\n- a b\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "+ a x\n- a y\n- a x\n! a z\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "+ a x\n+ a y\n+ a x\n! a 1\n",
+          "output": "x=1 y=1\n"
+        },
+        {
+          "input": "+ a x\n+ a y\n- a x\n+ a x\n! a 1\n",
+          "output": "y=1 x=1\n"
+        },
+        {
+          "input": "+ a x\n+ b x\n- a x\n! b abc\n! a z\n",
+          "output": "x=abc\n"
+        },
+        {
+          "input": "1 a x\n! a 7\n! a 8\n",
+          "output": "x=7\n"
+        },
+        {
+          "input": "1 a x\n- a x\n! a 9\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "1 a x\n+ a x\n! a 1\n! a 2\n",
+          "output": "x=1 x=2\n"
+        },
+        {
+          "input": "+ a x\n1 a x\n! a 1\n! a 2\n",
+          "output": "x=1\n"
+        },
+        {
+          "input": "+ 价格 甲\n! 价格 12\n! 价格 34\n",
+          "output": "甲=12 甲=34\n"
+        }
+      ]
+    }
+  ]
+}

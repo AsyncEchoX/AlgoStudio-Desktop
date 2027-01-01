@@ -1,0 +1,199 @@
+{
+  "prompt": "用一个原子引用表示锁的持有者。另一个线程最多尝试三次。如果主线程一直持有锁，它应该怎样退出？释放后下一次尝试应该怎样成功？",
+  "idea": "把 null 视为空闲，用 CAS 把空引用原子地替换成当前线程。失败说明这个时点锁不空闲，可以短暂自旋再试。释放时也通过 CAS 确认持有者身份，避免误释放其他线程的锁。",
+  "proof": "主线程在第一次探测完成之前一直持锁，工作线程的三次比较都必定失败并报告 0。主线程释放后再提交探测，工作线程第一次就能成功，并在 finally 中释放。",
+  "complexity": "自旋适合多核上持有时间极短、持有者有机会很快继续执行的场景。Thread.onSpinWait 只是向运行时提供提示，互斥与可见性来自原子操作。超过预算后可放弃本次操作或交给成熟的阻塞同步器。",
+  "boundary": "示例不是可重入或公平锁，返回值表示第几次成功，0 表示本次失败。若持有者在等待远程响应，长期空转会浪费处理器。实际项目优先使用标准并发库，不依赖固定次数推断耗时。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicReference.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicReference;\n\npublic class Main {\n    static final AtomicReference<Thread> owner = new AtomicReference<>();\n\n    static int acquire(int budget) {\n        for (int i = 0; i < budget; i++) {\n            if (owner.compareAndSet(null, Thread.currentThread())) return i + 1;\n            if (i + 1 < budget) Thread.onSpinWait();\n        }\n        return 0;\n    }\n\n    static void release() {\n        if (!owner.compareAndSet(Thread.currentThread(), null))\n            throw new IllegalMonitorStateException();\n    }\n\n    static int probe() {\n        int attempt = acquire(3);\n        if (attempt == 0) return 0;\n        try {\n            return attempt;\n        } finally {\n            release();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            if (acquire(1) == 0) throw new AssertionError();\n            try {\n                System.out.println(pool.submit(Main::probe).get());\n            } finally {\n                release();\n            }\n            System.out.println(pool.submit(Main::probe).get());\n            System.out.println(owner.get() == null);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "准备原子引用",
+          "text": "初始没有持有者，owner 为 null。",
+          "picture": {
+            "caption": "空闲锁",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "持有者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "主线程先取得锁",
+          "text": "唯一一次 CAS 成功，把 owner 从空变成主线程引用。",
+          "picture": {
+            "caption": "首次占有",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持有者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "提交三次机会的探测",
+          "text": "主线程会在后台任务返回以后才释放，因此后台任务不应无限自旋。",
+          "picture": {
+            "caption": "首轮预算",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "最多尝试",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "比较预期与当前持有者",
+          "text": "工作线程预期空引用，实际值是主线程引用，比较失败，owner 未被改写。",
+          "picture": {
+            "caption": "第一次失败",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "预期",
+                "active": false
+              },
+              {
+                "value": "主线程",
+                "detail": "实际",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "提示短暂自旋",
+          "text": "还有剩余预算，调用 onSpinWait 提示处理器，继续尝试。提示自身没有锁语义。",
+          "picture": {
+            "caption": "继续试探",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "剩余机会",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "达到上限",
+          "text": "三次都没有成功，探测返回 0，工作线程没有执行 release。",
+          "picture": {
+            "caption": "首轮结果",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "未获得",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "真正的持有者释放",
+          "text": "由主线程把自己的引用原子替换为空引用。",
+          "picture": {
+            "caption": "锁重新空闲",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "持有者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "第二次提交探测",
+          "text": "这次主线程已经不持锁，也没有其他竞争者。",
+          "picture": {
+            "caption": "新一轮尝试",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "最多尝试",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "首次比较就通过",
+          "text": "工作线程将 owner 从 null 改成自己的引用，成功尝试序号为 1。",
+          "picture": {
+            "caption": "第二轮结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首次成功",
+                "active": true
+              },
+              {
+                "value": "后台",
+                "detail": "持有者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "工作线程配对释放",
+          "text": "返回尝试序号之前，finally 把工作线程自己的持有记录清空。",
+          "picture": {
+            "caption": "释放成功",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "持有者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "检查结束状态",
+          "text": "主线程等到任务返回后核对 owner，打印 true。",
+          "picture": {
+            "caption": "两轮都已收尾",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "锁空闲",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "0\n1\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

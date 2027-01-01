@@ -1,0 +1,265 @@
+{
+  "prompt": "首领和两个跟随者都收到了一条消息。为什么只损失一台机器与三台机器同时断电的风险不同？怎样解释写到本地日志、完成复制和写入稳定介质的关系？",
+  "idea": "Kafka 在分区日志中顺序追加记录，跟随者从首领拉取并追赶。普通日志写入可先进入操作系统页缓存，再由系统或刷盘策略写到稳定介质。acks=all 关注同步副本复制与最小同步副本条件，不能由此推出所有副本都为每条记录单独完成了 fsync。",
+  "proof": "对于普通非事务记录，关注高水位代表的已提交前缀。跟随者尚未追上的首领尾部，故障切换时可能回退。可靠性依赖仍有包含已提交历史的可用副本和安全的选主策略。副本应隔离机架、供电等共同故障，多个副本同时失去未刷盘数据会超出常规单点容错假设。",
+  "complexity": "区分应用进程退出、操作系统崩溃、整机失电与磁盘损坏，不能把它们都当成清空全部页缓存。对已提交记录还要看日志保留、压缩和备份要求。观察未同步分区、复制延迟、磁盘健康和实际恢复演练，刷盘频率要结合存储保证与性能目标评估。",
+  "boundary": "Java 用从 0 开始且无空洞的相同日志前缀推演。三副本都在 ISR 且最小值满足，复制反馈已完成，未启用 ELR。输入三份已追加条数、三份已刷盘条数、断电掩码。掩码的 1、2、4 分别对应 A、B、C，每个断电节点只保留已刷盘前缀。只算可恢复的数据上界，不模拟实际选主。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/42/design/design/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int[] appended = {in.nextInt(), in.nextInt(), in.nextInt()};\n        int[] stable = {in.nextInt(), in.nextInt(), in.nextInt()};\n        int outage = in.nextInt();\n        if (outage < 0 || outage > 7) throw new IllegalArgumentException();\n        for (int i = 0; i < 3; i++)\n            if (stable[i] < 0 || stable[i] > appended[i] || appended[i] > appended[0])\n                throw new IllegalArgumentException();\n        int committed = Arrays.stream(appended).min().orElseThrow();\n        int pending = appended[0] - committed;\n        int longest = 0;\n        for (int i = 0; i < 3; i++) {\n            boolean lostCache = (outage & (1 << i)) != 0;\n            int available = lostCache ? stable[i] : appended[i];\n            longest = Math.max(longest, available);\n        }\n        int recoverable = Math.min(committed, longest);\n        int gap = committed - recoverable;\n        System.out.println(committed + \" \" + pending + \" \" + recoverable + \" \" + gap);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "三台机器的追加进度并不完全相等",
+          "text": "输入 7 6 6 5 5 5 7，首领 A 有七条，B 与 C 各有六条。",
+          "picture": {
+            "caption": "已追加条数",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "C",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "单独记录稳定介质上的进度",
+          "text": "三台都只完成了前五条的刷盘。各自的操作系统当前还可以读到更多数据。",
+          "picture": {
+            "caption": "已刷盘条数",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "C",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "模拟跨副本共同故障",
+          "text": "掩码 7 等于 1、2、4 三个位都置一，表示三台机器同时丢失未刷盘数据。",
+          "picture": {
+            "caption": "影响范围",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "断电",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "断电",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "断电",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "先求事故前共同具备的前缀",
+          "text": "在本题给定的稳定集合和反馈条件下，三份追加进度取最小值 6，即偏移 0 到 5 的六条。",
+          "picture": {
+            "caption": "提交边界",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "已提交条数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "分开计算尚未提交的首领尾部",
+          "text": "A 有七条，已提交六条，剩余一条属于尚未完成复制的尾部。",
+          "picture": {
+            "caption": "不能算进已提交缺口",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "未提交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "逐个判断是否丢失缓存",
+          "text": "用相应标志位检查每台机器。掩码换成 1 时，只有 A 受影响。",
+          "picture": {
+            "caption": "第一个标志",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A 的位",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "故障掩码",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "从受影响节点取稳定前缀",
+          "text": "三个节点都只能提供前五条。若有机器持续运行，则它仍能提供已追加数据。",
+          "picture": {
+            "caption": "故障后可读",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "C",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "找出仍有来源的最长前缀",
+          "text": "三份相同数据不能相加。在相同日志前缀的假设下，最完整的一份提供五条。",
+          "picture": {
+            "caption": "可恢复上界",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "最长前缀",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "限制在事故前的提交范围",
+          "text": "只统计已提交记录，即使某台保存了未提交尾部，也不将其当成已提交恢复结果。",
+          "picture": {
+            "caption": "提交范围内",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "仍有来源",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "找出已提交但无来源的记录",
+          "text": "原来已提交六条，目前最多恢复五条，有一条超出了这些副本的恢复能力。",
+          "picture": {
+            "caption": "已提交缺口",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "需另找来源",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "对比单点故障的情况",
+          "text": "输出 6 1 5 1。只把掩码改为 1，两个跟随者仍保有六条，输出 6 1 6 0。",
+          "picture": {
+            "caption": "事故结果",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "原提交",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "未提交",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "可恢复",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "缺口",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 6 6 5 5 5 7\n",
+          "output": "6 1 5 1\n"
+        },
+        {
+          "input": "7 6 6 5 5 5 1\n",
+          "output": "6 1 6 0\n"
+        },
+        {
+          "input": "7 6 6 6 5 5 7\n",
+          "output": "6 1 6 0\n"
+        },
+        {
+          "input": "7 6 6 5 5 5 0\n",
+          "output": "6 1 6 0\n"
+        },
+        {
+          "input": "0 0 0 0 0 0 7\n",
+          "output": "0 0 0 0\n"
+        }
+      ]
+    }
+  ]
+}

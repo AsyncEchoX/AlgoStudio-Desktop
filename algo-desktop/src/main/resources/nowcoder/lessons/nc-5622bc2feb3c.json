@@ -1,0 +1,169 @@
+{
+  "prompt": "业务服务的构造器需要单个 Sender。输入限定标签或 -、组件数 n，然后输入 n 组名称、类型、标签和首选开关。类型为 sender 或 other，首选开关为 0 或 1，名称唯一。输出选中名称，缺少候选输出 missing，无法消除歧义输出 ambiguous。",
+  "idea": "Spring 解析注入点的依赖描述，按类型寻找可用于装配的 Bean。单个构造器通常无需显式写 Autowired。带 Qualifier 的注入点可进一步缩小候选集合，Primary 可在多个匹配项中提供一个首选项。",
+  "proof": "本题限定符精确匹配组件标签。先过滤类型与标签，再统计被保留的首选项。只有一个候选时直接使用，存在多个候选且恰有一个首选项时使用该项。首选身份不会让不符合限定条件的组件重新入选。",
+  "complexity": "示例排除了参数名匹配、额外优先级、别名、后备组件及其他消歧机制。真实框架在必要依赖无法解析时通常会报告装配错误。自动装配负责寻找所需依赖，与 Spring Boot 根据条件提供配置的职责不同。",
+  "boundary": "Java 用数据记录模拟候选解析。为了直观展示筛选过程，保留完整列表。按标签长度有界估计，时间 O(n)，空间 O(n)。多个首选项不能用输入顺序任意选择。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/autowired-primary.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String tag = in.next();\n        int n = in.nextInt();\n        var matched = new ArrayList<String>();\n        var preferred = new ArrayList<String>();\n        for (int i = 0; i < n; i++) {\n            String name = in.next(), type = in.next(), label = in.next();\n            boolean primary = in.nextInt() == 1;\n            if (!type.equals(\"sender\")) continue;\n            if (!tag.equals(\"-\") && !tag.equals(label)) continue;\n            matched.add(name);\n            if (primary) preferred.add(name);\n        }\n        String result = \"ambiguous\";\n        if (matched.isEmpty()) result = \"missing\";\n        else if (matched.size() == 1) result = matched.get(0);\n        else if (preferred.size() == 1) result = preferred.get(0);\n        System.out.println(result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确定限定条件",
+          "text": "只接受标签为 fast 的 Sender。",
+          "picture": {
+            "caption": "确定限定条件",
+            "cards": [
+              {
+                "value": "标签",
+                "detail": "fast",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查第一个定义",
+          "text": "A 有首选标记。",
+          "picture": {
+            "caption": "检查第一个定义",
+            "cards": [
+              {
+                "value": "名称",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "判断类型",
+          "text": "A 可以提供 sender。",
+          "picture": {
+            "caption": "判断类型",
+            "cards": [
+              {
+                "value": "类型匹配",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查标签",
+          "text": "A 的标签为 slow，直接排除。",
+          "picture": {
+            "caption": "检查标签",
+            "cards": [
+              {
+                "value": "剩余",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "接受 B",
+          "text": "B 的类型和标签符合要求。",
+          "picture": {
+            "caption": "接受 B",
+            "cards": [
+              {
+                "value": "候选",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查 C",
+          "text": "C 同样匹配，而且是保留候选中的首选项。",
+          "picture": {
+            "caption": "检查 C",
+            "cards": [
+              {
+                "value": "候选数",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "首选",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "解除歧义",
+          "text": "B 和 C 同时存在，首选项只有 C。",
+          "picture": {
+            "caption": "解除歧义",
+            "cards": [
+              {
+                "value": "选中",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "输出名称",
+          "text": "A 虽也标为首选，却没有通过标签筛选。",
+          "picture": {
+            "caption": "输出名称",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "fast 3 A sender slow 1 B sender fast 0 C sender fast 1\n",
+          "output": "C\n"
+        },
+        {
+          "input": "- 0\n",
+          "output": "missing\n"
+        },
+        {
+          "input": "- 1 A sender x 0\n",
+          "output": "A\n"
+        },
+        {
+          "input": "- 2 A sender x 0 B sender x 0\n",
+          "output": "ambiguous\n"
+        },
+        {
+          "input": "- 2 A sender x 1 B sender x 1\n",
+          "output": "ambiguous\n"
+        },
+        {
+          "input": "x 1 X other x 1\n",
+          "output": "missing\n"
+        }
+      ]
+    }
+  ]
+}

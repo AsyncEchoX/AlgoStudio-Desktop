@@ -1,0 +1,288 @@
+{
+  "prompt": "生产者每次发一条和按分区积攒一批再发送，在吞吐上有什么差别？增加分区可以提高并行度，为什么流量不大时反而可能产生更多不满的批？顺序写、页缓存和传输优化分别在哪个环节起作用？",
+  "idea": "Kafka 把记录追加到分区日志，利用顺序访问和操作系统页缓存。生产端按分区积攒记录，使每批的固定开销由多条记录分担，也为批内压缩提供机会。消费端可以成批拉取，在传输路径允许时利用零拷贝优化。各分区可并行工作，实际吞吐仍受热点、磁盘、网络和副本确认限制。",
+  "proof": "设某一批最多能放 b 条等长记录。同一时间窗里，一个分区有 x 条就至少需要向上取整的 x 除以 b 批。应先对每个分区分别取整再求和，因为一个记录批只属于一个分区。一个网络请求却可能包含多个分区的批，不能把这两个计数混为一谈。",
+  "complexity": "模型扫描 p 个分区需 O(p) 时间和 O(1) 额外空间。调大批次或延长等待可能改善吞吐，也可能提高尾延迟。按分区观察实际批大小、等待、压缩比、热点和副本健康，用压测验证。减少可靠性要求会改变交付语义，不宜把这种变化算作无代价的优化。",
+  "boundary": "输入每批最多记录数、每条有效字节、每批固定字节、各分区在同一窗口内的记录数。首项和第二项为正，其余非负，单项不超过一百万，分区不超过十万个。输出总记录数与批数、逐条和成批的估算字节、节省字节。忽略压缩和提前刷新，固定开销为教学假设。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/41/design/design/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long capacity = in.nextLong(), bytes = in.nextLong(), overhead = in.nextLong();\n        long records = 0, batches = 0;\n        while (in.hasNextLong()) {\n            long count = in.nextLong();\n            long full = count / capacity;\n            long partial = count % capacity == 0 ? 0 : 1;\n            records += count;\n            batches += full + partial;\n        }\n        long payload = records * bytes;\n        long single = payload + records * overhead;\n        long packed = payload + batches * overhead;\n        System.out.println(records + \" \" + batches);\n        System.out.println(single + \" \" + packed);\n        System.out.println(\"SAVED \" + (single - packed));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "固定一个比较窗口",
+          "text": "每批最多四条，每条有效内容一百字节，每批额外四十字节。",
+          "picture": {
+            "caption": "固定一个比较窗口",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "批容量",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "每条字节",
+                "active": false
+              },
+              {
+                "value": "40",
+                "detail": "固定字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "查看第一个分区",
+          "text": "这个分区积累五条记录，只能在本分区内组成记录批。",
+          "picture": {
+            "caption": "查看第一个分区",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "分区0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "填满第一批",
+          "text": "五除以四先得到一整批。",
+          "picture": {
+            "caption": "填满第一批",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "整批",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "已装",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "给剩下的一条单独留一批",
+          "text": "还有一条放不进第一批，即便空着三个位置也需要额外一批。",
+          "picture": {
+            "caption": "给剩下的一条单独留一批",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "余数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "未满批",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第一分区累计两批",
+          "text": "目前五条记录需要两个记录批。",
+          "picture": {
+            "caption": "第一分区累计两批",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "记录",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "批",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "处理第二个分区",
+          "text": "第二个分区同样有五条，不能把尾部的一条放到其他分区的空位。",
+          "picture": {
+            "caption": "处理第二个分区",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "分区1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "累计得到四批",
+          "text": "如果误把十条记录一起除以四，只会算出三批。分区内分别取整才能看见第四批。",
+          "picture": {
+            "caption": "累计得到四批",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "分区0",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "分区1",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "总批数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "计算共同的有效字节",
+          "text": "十条记录每条一百字节，两种方式的有效载荷均为一千字节。",
+          "picture": {
+            "caption": "计算共同的有效字节",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "载荷",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "逐条封装会怎样",
+          "text": "付十次固定开销，共增加四百字节。",
+          "picture": {
+            "caption": "逐条封装会怎样",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "载荷",
+                "active": false
+              },
+              {
+                "value": "400",
+                "detail": "开销",
+                "active": false
+              },
+              {
+                "value": "1400",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "按分区成批",
+          "text": "四次固定开销一百六十字节，合计一千一百六十字节。",
+          "picture": {
+            "caption": "按分区成批",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "载荷",
+                "active": false
+              },
+              {
+                "value": "160",
+                "detail": "开销",
+                "active": false
+              },
+              {
+                "value": "1160",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "分清批次和请求",
+          "text": "共十条、四批。最终发几个网络请求，还要看这些分区的目标节点和发出时机。",
+          "picture": {
+            "caption": "分清批次和请求",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "记录",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "记录批",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "只比较这部分开销",
+          "text": "省下六次固定成本，每次四十字节，总减少两百四十字节。",
+          "picture": {
+            "caption": "只比较这部分开销",
+            "cards": [
+              {
+                "value": "240",
+                "detail": "节省字节",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 100 40 5 5\n",
+          "output": "10 4\n1400 1160\nSAVED 240\n"
+        },
+        {
+          "input": "4 100 40 10\n",
+          "output": "10 3\n1400 1120\nSAVED 280\n"
+        },
+        {
+          "input": "4 100 40 4 4 0\n",
+          "output": "8 2\n1120 880\nSAVED 240\n"
+        },
+        {
+          "input": "1 2 3 5 0\n",
+          "output": "5 5\n25 25\nSAVED 0\n"
+        },
+        {
+          "input": "6 1 0 1 2 3\n",
+          "output": "6 3\n6 6\nSAVED 0\n"
+        },
+        {
+          "input": "100 1 1 0\n",
+          "output": "0 0\n0 0\nSAVED 0\n"
+        },
+        {
+          "input": "1000000 1000000 1000000 1000000\n",
+          "output": "1000000 1\n2000000000000 1000001000000\nSAVED 999999000000\n"
+        }
+      ]
+    }
+  ]
+}

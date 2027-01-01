@@ -1,0 +1,317 @@
+{
+  "prompt": "一个无序文件可能比内存大很多。以 32 位有符号整数为例，输入首项为每次最多排序的元素数 B（1 至 1,000,000），后面是以空白分隔的整数，读至文件末尾。按升序每行输出一个数，重复值都保留。空输入序列输出 EMPTY。程序仅创建两个自己的临时文件，运行结束尝试删除。",
+  "idea": "内部排序只能容纳 B 个数时，每读满一块就排序，写成连续的二进制有序段。在同一个文件开两个读游标，分别停在左右段的起点。每次输出两个段首中较小的一个。不足两段时也走同一过程。轮末交换源和目标文件，段宽翻倍，直到只剩一段。",
+  "proof": "第一轮写出的每个段内有序。两个段的剩余部分各自有序，最小值一定在某个段首，只输出其中一个再推进对应游标。左右计数都归零时，两个段恰好消费完。下一对开始前让两个游标跳过对方的段。由归纳可知，每轮都保留所有值及其重数，最终全局有序。",
+  "complexity": "N 个数、初始 R = ⌈N/B⌉ 段。分段需 O(N log(B+1)) 时间，归并 O(N log(R+1))，临时磁盘空间 O(N)。常驻内存 O(B) 加固定流缓冲与内部排序开销，不保存全部段的清单。每轮顺序读写 O(N) 个数，双路归并需要 ⌈log₂ R⌉ 轮（R ≥ 1）。",
+  "boundary": "测试时可将 B 设为 1 迫使多轮归并。实际应为排序临时区、缓冲及 JVM 留余量，磁盘还要容纳两份中间结果。内存能支持 k 个输入缓冲时，可把二路改为小根堆多路归并，减少读写轮数。若值域只有 U 种且能放下频次数组，另一种方案是统计每个值的次数再按序输出，时间 O(N+U)，空间 O(U)。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/java/io/DataInputStream.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.io.*;\nimport java.nio.file.*;\nimport java.util.Arrays;\n\npublic class Main {\n    static DataInputStream reader(Path path) throws IOException {\n        return new DataInputStream(new BufferedInputStream(Files.newInputStream(path)));\n    }\n    static DataOutputStream writer(Path path) throws IOException {\n        return new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(path)));\n    }\n    static long runs(StreamTokenizer in, Path file, int size) throws IOException {\n        int[] block = new int[size];\n        long total = 0;\n        try (var out = writer(file)) {\n            while (true) {\n                int count = 0;\n                while (count < size && in.nextToken() != StreamTokenizer.TT_EOF)\n                    block[count++] = (int) in.nval;\n                if (count == 0) break;\n                Arrays.sort(block, 0, count);\n                for (int i = 0; i < count; i++) out.writeInt(block[i]);\n                total += count;\n            }\n        }\n        return total;\n    }\n    static void merge(Path source, Path target, long n, long width) throws IOException {\n        try (var a = reader(source); var b = reader(source); var out = writer(target)) {\n            b.skipNBytes(width * Integer.BYTES);\n            for (long start = 0; start < n; start += 2 * width) {\n                long left = Math.min(width, n - start);\n                long right = Math.min(width, n - start - left);\n                long i = left, j = right;\n                int x = a.readInt();\n                int y = j > 0 ? b.readInt() : 0;\n                while (i > 0 || j > 0) {\n                    if (j == 0 || (i > 0 && x <= y)) {\n                        out.writeInt(x);\n                        if (--i > 0) x = a.readInt();\n                    } else {\n                        out.writeInt(y);\n                        if (--j > 0) y = b.readInt();\n                    }\n                }\n                long remaining = n - start - left - right;\n                if (remaining > 0) {\n                    a.skipNBytes(right * Integer.BYTES);\n                    b.skipNBytes(Math.min(width, remaining) * Integer.BYTES);\n                }\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var input = new StreamTokenizer(new BufferedReader(\n                new InputStreamReader(System.in)));\n        input.nextToken();\n        int size = (int) input.nval;\n        if (size < 1 || size > 1_000_000) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        Path a = Files.createTempFile(\"runs-\", \".bin\");\n        try {\n            Path b = Files.createTempFile(\"merge-\", \".bin\");\n            try {\n                long n = runs(input, a, size);\n                if (n == 0) { System.out.println(\"EMPTY\"); return; }\n                Path source = a, target = b;\n                for (long width = size; width < n; width *= 2) {\n                    merge(source, target, n, width);\n                    Path old = source; source = target; target = old;\n                }\n                try (var sorted = reader(source)) {\n                    var out = new PrintWriter(System.out);\n                    for (long i = 0; i < n; i++) out.println(sorted.readInt());\n                    out.flush();\n                }\n            } finally {\n                Files.deleteIfExists(b);\n            }\n        } finally {\n            Files.deleteIfExists(a);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 59,
+          "title": "计算可用容量",
+          "text": "容量 B = 3。七个数据依次为 7、2、2、9、−1、4、3。",
+          "picture": {
+            "caption": "计算可用容量",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "块容量",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "数据量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 68,
+          "title": "生成初始段",
+          "text": "直接读一块，排好再落盘。同一块数组可反复使用。",
+          "picture": {
+            "caption": "生成初始段",
+            "cards": [
+              {
+                "value": "7 2 2",
+                "detail": "第一块",
+                "active": true
+              },
+              {
+                "value": "9 −1 4",
+                "detail": "下一块",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "尾块",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "首块排序",
+          "text": "只排序实际读到的部分。首块排序后为 2、2、7。",
+          "picture": {
+            "caption": "首块排序",
+            "cards": [
+              {
+                "value": "2 2 7",
+                "detail": "首段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "最后一块未满",
+          "text": "第二段为 −1、4、9。最后只写 3，旧缓冲区残值不能写出。",
+          "picture": {
+            "caption": "最后一块未满",
+            "cards": [
+              {
+                "value": "2 2 7",
+                "detail": "第一段",
+                "active": false
+              },
+              {
+                "value": "−1 4 9",
+                "detail": "第二段",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "末段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 71,
+          "title": "段宽从 3 开始",
+          "text": "归并后段宽上界为 6，目前把 a 的有序段读出，顺序写进 b。",
+          "picture": {
+            "caption": "段宽从 3 开始",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "读",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "写",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "段宽",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "定位右段",
+          "text": "每个整数占 4 字节。右读游标跳过 12 字节，下一次读到 −1。",
+          "picture": {
+            "caption": "定位右段",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "左首",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "右首",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "先取右侧",
+          "text": "−1 小于 2。此时右段还剩两个数，右首更新为 4。",
+          "picture": {
+            "caption": "先取右侧",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "左首",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "右首",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "已输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "保留重复",
+          "text": "连续两次取左边的 2。下一步比较 7 和 4，先输出 4。",
+          "picture": {
+            "caption": "保留重复",
+            "cards": [
+              {
+                "value": "2 2",
+                "detail": "重复值",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "左首",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "右首",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "对齐下一对",
+          "text": "写完 −1、2、2、4、7、9。余下只有一段，右段长度为 0，把最后的 3 复制过去。",
+          "picture": {
+            "caption": "对齐下一对",
+            "cards": [
+              {
+                "value": "−1 2 2 4 7 9",
+                "detail": "第一段",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "末段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 73,
+          "title": "翻倍再合并",
+          "text": "交换读写角色，宽度变为 6。右段只有一个数 3，放在两个 2 之后。",
+          "picture": {
+            "caption": "翻倍再合并",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "读",
+                "active": true
+              },
+              {
+                "value": "a",
+                "detail": "写",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "段宽",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 77,
+          "title": "输出完整结果",
+          "text": "归并结束，最后一轮写在 a。七个输入全部出现，顺序为 −1、2、2、3、4、7、9。",
+          "picture": {
+            "caption": "输出完整结果",
+            "cards": [
+              {
+                "value": "−1 2 2 3",
+                "detail": "前四项",
+                "active": true
+              },
+              {
+                "value": "4 7 9",
+                "detail": "其余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 84,
+          "title": "释放临时存储",
+          "text": "流先关闭。无论正常返回还是读写异常，均尝试清理由本次运行新建的两个文件。",
+          "picture": {
+            "caption": "释放临时存储",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "临时文件数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "保留文件数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n7 2 2\n9 -1 4\n3\n",
+          "output": "-1\n2\n2\n3\n4\n7\n9\n"
+        },
+        {
+          "input": "4\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "1\n2 -4 2 1 -2\n",
+          "output": "-4\n-2\n1\n2\n2\n"
+        },
+        {
+          "input": "9\n2 -3\n",
+          "output": "-3\n2\n"
+        },
+        {
+          "input": "1\n2147483647 0 -2147483648\n",
+          "output": "-2147483648\n0\n2147483647\n"
+        },
+        {
+          "input": "0\n1\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1\n100\n",
+          "output": "100\n"
+        },
+        {
+          "input": "2\n9 9 9 9\n",
+          "output": "9\n9\n9\n9\n"
+        }
+      ]
+    }
+  ]
+}

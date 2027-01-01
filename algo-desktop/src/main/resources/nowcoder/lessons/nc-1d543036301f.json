@@ -1,0 +1,289 @@
+{
+  "prompt": "一个模型既做事实问答，也按要求改写文本。怎样选测试数据、定义可复核的评分标准，再汇总不同场景的结果？给定两项人工评分及严重错误标记，分别计算各场景和全部样本的百分制均分，单列严重错误数。",
+  "idea": "先约定目标行为、不可接受的错误和可复查的依据。从有权使用且脱敏的真实场景抽样，再补充难例、多轮追问、无答案和边界输入。按任务、难度与时间分层，隔离开发和最终评测材料。固定模型配置、提示词与资料版本，对同一批题比较新旧模型，重复抽测波动并记录失败样本、延迟与成本。",
+  "proof": "分类任务可看混淆矩阵、精确率和召回率。生成任务先把要求拆成可独立评判的维度。例如事实正确性按核心结论错误、部分正确、全部有据评为 0、1、2，指令遵循按未满足、部分满足、全部满足同样分三级。给每级配好正反例，两人独立打分后裁决分歧。自动评分要与独立人工样本核对，重点复查高分但严重错误的结果。",
+  "complexity": "输入正整数 K 和非负整数 N。先给 K 个互异场景名和各自的正确性权重 W，W 是 0 到 100 的整数。再给 N 行场景名、正确性 C、指令遵循 F 和严重错误标记 B。C、F 是 0 到 2 的整数，B 为 0 或 1。若 B 为 1，本题得 0 分，否则得 (W×C + (100−W)×F) ÷ 2 分。名称为清单中的短词，保留 ALL 作总计，K、N 各不超过十万。期望时间 O(K + N)，空间 O(K)。",
+  "boundary": "按清单顺序输出场景、题数、均分和严重错误数，最后输出 ALL。均分保留两位小数，空组用 NA。程序只汇总模拟标注，严重错误仍进入总题数。总均分按样本数加权，样本分布失真时会高估或低估线上表现。真实评测需单列各场景、严重错误与样本量，避免高均分掩盖风险。",
+  "form": "解答要点",
+  "reference": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按场景汇总人工评分和严重错误",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Stats {\n        int count, critical;\n        long units;\n        void add(int score, int b) {\n            count++;\n            units += score;\n            critical += b;\n        }\n        void show(String name) {\n            String avg = \"NA\";\n            if (count > 0) {\n                long cents = (units * 100 + count) / (2L * count);\n                avg = String.format(Locale.ROOT, \"%d.%02d\", cents / 100, cents % 100);\n            }\n            System.out.println(name + \" \" + count + \" \" + avg + \" \" + critical);\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int k = in.nextInt(), n = in.nextInt();\n        Map<String, Integer> weights = new LinkedHashMap<>();\n        Map<String, Stats> groups = new HashMap<>();\n        for (int i = 0; i < k; i++) {\n            String name = in.next();\n            weights.put(name, in.nextInt());\n            groups.put(name, new Stats());\n        }\n        Stats all = new Stats();\n        for (int i = 0; i < n; i++) {\n            String name = in.next();\n            int c = in.nextInt(), f = in.nextInt(), b = in.nextInt();\n            int w = weights.get(name);\n            int units = b == 1 ? 0 : w * c + (100 - w) * f;\n            groups.get(name).add(units, b);\n            all.add(units, b);\n        }\n        for (String name : weights.keySet()) groups.get(name).show(name);\n        all.show(\"ALL\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "分开两种计数",
+          "text": "清单有三个场景，实际只得到五条标注。要保留未抽到样本的场景，便于后续补测。",
+          "picture": {
+            "caption": "分开两种计数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "场景",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "样本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "约定评分重点",
+          "text": "查询任务的正确性权重为 80，改写任务为 30。这里用两个不同权重说明，同一评分组合在不同任务下可以有不同总分。",
+          "picture": {
+            "caption": "约定评分重点",
+            "cards": [
+              {
+                "value": "80",
+                "detail": "查询",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "改写",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "缺资料",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "读第一条查询样本",
+          "text": "正确性得 2，指令遵循得 1，没有严重错误。每个维度先独立评分，再合成分数。",
+          "picture": {
+            "caption": "读第一条查询样本",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "正确性",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "指令遵循",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "严重错误",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "用半分作累积单位",
+          "text": "查询样本得 80 乘 2 加 20 乘 1，共 180 个半分，即 90 分。保留整数单位能避免逐题舍入。",
+          "picture": {
+            "caption": "用半分作累积单位",
+            "cards": [
+              {
+                "value": "180",
+                "detail": "半分单位",
+                "active": true
+              },
+              {
+                "value": "90",
+                "detail": "百分制",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "比较同分项的另一场景",
+          "text": "改写样本同样是 2 和 1。改写的权重不同，得到 30 乘 2 加 70 乘 1，共 130 个半分，即 65 分。",
+          "picture": {
+            "caption": "比较同分项的另一场景",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "正确性权重",
+                "active": false
+              },
+              {
+                "value": "65",
+                "detail": "改写得分",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "累加第二条查询",
+          "text": "第三条样本是查询，评分为 1 和 2，得到 120 个半分。两条查询合计 300 个半分。",
+          "picture": {
+            "caption": "累加第二条查询",
+            "cards": [
+              {
+                "value": "180",
+                "detail": "首条",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "第二条",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "处理严重错误",
+          "text": "第四条是改写，虽然两维都给了 2，但出现单独标记的严重错误，得分归零。仍要保留这次评测及错误标记。",
+          "picture": {
+            "caption": "处理严重错误",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "本次得分",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "严重错误",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "加入最后一题",
+          "text": "最后一条改写两项都满分，增加 200 个半分。改写共有三条，合计 330 个半分，包含一次严重错误。",
+          "picture": {
+            "caption": "加入最后一题",
+            "cards": [
+              {
+                "value": "330",
+                "detail": "改写累计",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "题数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "严重错误",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "还原百分制",
+          "text": "查询组用 300 除以 2 再除以题数 2，得 75 分。改写组用 330 除以 2 再除以 3，得 55 分。",
+          "picture": {
+            "caption": "还原百分制",
+            "cards": [
+              {
+                "value": "75.00",
+                "detail": "查询",
+                "active": true
+              },
+              {
+                "value": "55.00",
+                "detail": "改写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "标出没有观测的场景",
+          "text": "缺资料场景没有样本，无法计算均分。NA 提醒补充这一类，填零会被误解为所有答案都错。",
+          "picture": {
+            "caption": "标出没有观测的场景",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "样本数",
+                "active": false
+              },
+              {
+                "value": "NA",
+                "detail": "暂无分数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "按题目数量汇总",
+          "text": "五条样本合计 630 个半分，均分为 63。直接把 75 和 55 平均会得到 65，等于改变了两个场景的权重。",
+          "picture": {
+            "caption": "按题目数量汇总",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "总题数",
+                "active": false
+              },
+              {
+                "value": "63.00",
+                "detail": "样本均分",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "严重错误",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 5\nlookup 80\nrewrite 30\nabsent 100\nlookup 2 1 0\nrewrite 2 1 0\nlookup 1 2 0\nrewrite 2 2 1\nrewrite 2 2 0\n",
+          "output": "lookup 2 75.00 0\nrewrite 3 55.00 1\nabsent 0 NA 0\nALL 5 63.00 1\n"
+        },
+        {
+          "input": "1 0\nqa 50\n",
+          "output": "qa 0 NA 0\nALL 0 NA 0\n"
+        },
+        {
+          "input": "2 2\nX 100\nY 0\nY 0 2 0\nX 0 2 0\n",
+          "output": "X 1 0.00 0\nY 1 100.00 0\nALL 2 50.00 0\n"
+        },
+        {
+          "input": "1 2\nZ 1\nZ 1 0 0\nZ 1 0 1\n",
+          "output": "Z 2 0.25 1\nALL 2 0.25 1\n"
+        },
+        {
+          "input": "1 3\nA 50\nA 0 0 0\nA 2 2 0\nA 2 2 1\n",
+          "output": "A 3 33.33 1\nALL 3 33.33 1\n"
+        },
+        {
+          "input": "1 1\nM 70\nM 2 2 1\n",
+          "output": "M 1 0.00 1\nALL 1 0.00 1\n"
+        }
+      ]
+    }
+  ]
+}

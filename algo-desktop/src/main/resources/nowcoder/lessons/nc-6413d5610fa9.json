@@ -1,0 +1,228 @@
+{
+  "prompt": "按接收顺序处理 n 条偏好事件，格式为「用户 属性 版本 值」。各字符串不含空格，正整数版本在同一个用户的同一属性内可比较，值 - 表示撤销，? 保留作冲突标记，不作为输入。新版本覆盖旧版本，相同版本不同值视为冲突，遇到撤销时同版撤销优先。最后读入 q 对「用户 属性」，每行输出当前值，冲突输出 CLARIFY，缺失或已撤销输出 NONE。这两种输出为保留字。",
+  "idea": "对明确的单值属性，先以用户和属性作为复合键查最新记录，再按版本归并。撤销后保留版本号防止旧事件让偏好重新生效。检索时先限定用户和有效版本，再让排序模型选择相关事实。两条同版声明互相矛盾时应向用户确认。",
+  "proof": "对任意前缀，同一个键的状态只取决于已见到的最大版本以及这个版本的取值集合。集合有撤销就返回空，只有一个有效取值就保留它，否则冲突。无论重复几次同一请求或如何乱序到达，最终都满足这条规则。",
+  "complexity": "n、q 各不超过 10 万，键和值长度有界。在散列均匀时，处理与查询共需期望 O(n+q) 时间，空间 O(u)，u 为不同键的数量。",
+  "boundary": "例题假设有可信版本源。仅靠设备时间不能解决跨设备冲突。实际还要处理授权、过期、向量索引和缓存失效。撤销时不能只隐藏结果，应清理内容和副本，仅在必要期限内保留防重放所需的最少标记。",
+  "form": "解答要点",
+  "reference": "https://java.agentscope.io/v1/en/docs/task/memory",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Key(String user, String attr) {}\n    record Fact(long version, String value) {}\n    static Fact merge(Fact old, Fact next) {\n        if (old.version() < next.version()) return next;\n        if (old.version() > next.version()) return old;\n        if (old.value().equals(next.value())) return old;\n        if (old.value().equals(\"-\") || next.value().equals(\"-\"))\n            return new Fact(next.version(), \"-\");\n        return new Fact(next.version(), \"?\");\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        var facts = new HashMap<Key, Fact>();\n        for (int i = 0; i < n; i++) {\n            Key key = new Key(in.next(), in.next());\n            var next = new Fact(in.nextLong(), in.next());\n            facts.merge(key, next, Main::merge);\n        }\n        int q = in.nextInt();\n        for (int j = 0; j < q; j++) {\n            Fact f = facts.get(new Key(in.next(), in.next()));\n            String value = f == null ? \"-\" : f.value();\n            System.out.println(switch (value) {\n                case \"-\" -> \"NONE\";\n                case \"?\" -> \"CLARIFY\";\n                default -> value;\n            });\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "确定事实归属",
+          "text": "收到 u 的主题偏好，键为用户和属性的组合。",
+          "picture": {
+            "caption": "确定事实归属",
+            "cards": [
+              {
+                "value": "u",
+                "detail": "用户",
+                "active": true
+              },
+              {
+                "value": "theme",
+                "detail": "属性",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "第一次声明",
+          "text": "版本 1 的取值为 dark，先保存到 u 的记录里。",
+          "picture": {
+            "caption": "第一次声明",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "dark",
+                "detail": "值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "接受更正",
+          "text": "版本 3 改成 light，此时只把新值作为当前偏好。",
+          "picture": {
+            "caption": "接受更正",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧版",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "新版",
+                "active": true
+              },
+              {
+                "value": "light",
+                "detail": "值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "忽略晚到消息",
+          "text": "版本 2 此时才到达，不能让当前版本倒退。",
+          "picture": {
+            "caption": "忽略晚到消息",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "迟到",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "light",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "保持可解释",
+          "text": "另一个版本 3 给出 beige，没有依据决定哪条声明更可信。",
+          "picture": {
+            "caption": "保持可解释",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "版本",
+                "active": false
+              },
+              {
+                "value": "?",
+                "detail": "待澄清",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "隔离另一位用户",
+          "text": "v 的主题是 dark，不会覆盖 u 的冲突记录。",
+          "picture": {
+            "caption": "隔离另一位用户",
+            "cards": [
+              {
+                "value": "u",
+                "detail": "待澄清",
+                "active": false
+              },
+              {
+                "value": "v",
+                "detail": "dark",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "按指定键查找",
+          "text": "第一条查询请求的是 u 的主题，找到冲突标记。",
+          "picture": {
+            "caption": "按指定键查找",
+            "cards": [
+              {
+                "value": "u",
+                "detail": "用户",
+                "active": true
+              },
+              {
+                "value": "?",
+                "detail": "标记",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "把矛盾交给用户",
+          "text": "对 u 返回 CLARIFY，等待更高版本的明确选择。",
+          "picture": {
+            "caption": "把矛盾交给用户",
+            "cards": [
+              {
+                "value": "CLARIFY",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "返回另一条事实",
+          "text": "对 v，直接返回已经确认的主题。",
+          "picture": {
+            "caption": "返回另一条事实",
+            "cards": [
+              {
+                "value": "dark",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\nu theme 1 dark\nu theme 3 light\nu theme 2 dark\nu theme 3 beige\nv theme 1 dark\n2\nu theme\nv theme\n",
+          "output": "CLARIFY\ndark\n"
+        },
+        {
+          "input": "0\n1\nu k\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "3\nu k 1 a\nu k 3 -\nu k 2 b\n1\nu k\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "3\nu k 2 a\nu k 2 b\nu k 2 -\n1\nu k\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "3\nu k 2 -\nu k 2 a\nu k 3 x\n1\nu k\n",
+          "output": "x\n"
+        },
+        {
+          "input": "3\nu k 9 a\nu k 9 a\nu m 9 b\n2\nu k\nu m\n",
+          "output": "a\nb\n"
+        },
+        {
+          "input": "4\nx k 7 -\nx k 7 b\nx k 7 c\nx k 7 b\n1\nx k\n",
+          "output": "NONE\n"
+        }
+      ]
+    }
+  ]
+}

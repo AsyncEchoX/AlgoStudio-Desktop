@@ -1,0 +1,156 @@
+{
+  "prompt": "输入若干组线程标识和增量。把它们当作依次执行的函数调用。输出普通局部变量、函数静态变量和线程局部变量从零开始累加后的值。相同标识始终表示同一存活线程。",
+  "idea": "在常见系统中，机器指令放在代码区，字符串字面量常在只读区，非零初始化和零初始化的可写静态数据常分别对应数据段和 BSS。每个线程通常有自己的调用栈，动态申请的对象常由堆分配器管理。",
+  "proof": "语言层面应优先分清自动、静态、线程和动态存储期。普通局部变量每次进入块都会重新建立。函数中的 static 虽然只有局部作用域，却可以跨调用保留数据。thread_local 则是每个线程各有一份。",
+  "complexity": "本例每次调用只更新三份计数。全局累计反映共享数据，线程累计只看到自己的增量。并发下更新同一个非原子计数需要同步，这里没有同时写入。",
+  "boundary": "Java 用局部变量、循环外计数和按线程标识索引的 Map 模拟这些存储期。未启动线程，未读实际地址。物理布局受平台及优化影响，自动对象也可能进寄存器，C++ 未规定统一的固定分区图。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/basic.stc",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int persistent = 0;\n        var perThread = new HashMap<String,Integer>();\n        while (in.hasNext()) {\n            String thread = in.next();\n            int delta = in.nextInt();\n            int local = 0;\n            local += delta;\n            persistent += delta;\n            int mine = perThread.merge(thread, delta, Integer::sum);\n            System.out.println(local + \" \" + persistent + \" \" + mine);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "建立静态计数",
+          "text": "输入 A 2 B 3 A 4。静态值只初始化一次。",
+          "picture": {
+            "caption": "建立静态计数",
+            "cards": [
+              {
+                "value": "静态",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "分开线程",
+          "text": "线程初次出现时建立它自己的累计。",
+          "picture": {
+            "caption": "分开线程",
+            "cards": [
+              {
+                "value": "线程表",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "进入 A",
+          "text": "第一次从 0 开始，三列都得到 2。",
+          "picture": {
+            "caption": "进入 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "进入 B",
+          "text": "普通局部变量再次从 0 开始，只得到 3。",
+          "picture": {
+            "caption": "进入 B",
+            "cards": [
+              {
+                "value": "局部",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "共享跨调用值",
+          "text": "静态变量仍存着 2，累加后得到 5。",
+          "picture": {
+            "caption": "共享跨调用值",
+            "cards": [
+              {
+                "value": "静态",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "切回 A",
+          "text": "A 上次累计是 2，加 4 得 6，没计入 B。",
+          "picture": {
+            "caption": "切回 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "6",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "对照范围",
+          "text": "最后一行 4 9 6 分别对应本次、全部、当前线程。",
+          "picture": {
+            "caption": "对照范围",
+            "cards": [
+              {
+                "value": "局部",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "静态",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "线程",
+                "detail": "6",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A 2 B 3 A 4\n",
+          "output": "2 2 2\n3 5 3\n4 9 6\n"
+        },
+        {
+          "input": "A 2 A -1\n",
+          "output": "2 2 2\n-1 1 1\n"
+        },
+        {
+          "input": "A 4 B 0\n",
+          "output": "4 4 4\n0 4 0\n"
+        },
+        {
+          "input": "X 1\n",
+          "output": "1 1 1\n"
+        }
+      ]
+    }
+  ]
+}

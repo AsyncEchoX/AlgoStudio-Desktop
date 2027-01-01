@@ -1,0 +1,314 @@
+{
+  "prompt": "怎样把一条文字用例改成可以反复运行的自动化测试？以聊天消息撤回为例，约定只有发送者可撤回，已撤回消息再次操作返回 ALREADY，发送后恰好 120 秒仍允许撤回。用同一批测试数据对照旧版和修正版，同时核对返回码和消息可见状态。",
+  "idea": "先把需求拆成前置条件、动作和可观测结果。每条测试有独立编号和初始消息，时间参数由测试固定。覆盖非本人、重复提交、119 秒、120 秒及 121 秒，分别写出预期值。预期要来自需求或独立审核的样例。复用准备、调用、断言和报告逻辑，执行后清理测试数据，保留失败时的输入、预期与实际值。",
+  "proof": "Java 项目中可用 JUnit Jupiter 的参数化测试让每行输入独立执行，通过断言比较结果。涉及页面时把定位和交互放在页面对象中，用事件或状态等待替代固定睡眠。平台可负责环境选择、数据准备、执行编排、失败报告和回归记录。这里用标准 Java 直接调用被测方法，新建对象隔离每次调用，不需要测试框架。",
+  "complexity": "首行是正整数 N，每行给短编号、本人标记、初始可见标记、经过秒数、预期返回码和预期最终可见标记。标记为 0 或 1，秒数为非负 int。依次判断非本人 DENIED、已不可见 ALREADY、超过时限 LATE，否则 OK 并设为不可见。拒绝时保持原状态。时间 O(N)，额外空间 O(1)。",
+  "boundary": "每条用例按 OLD、FIX 顺序输出编号、版本、实际返回码、实际可见标记及 PASS 或 FAIL。只有两项断言同时符合才通过。旧版故意把 120 秒算成超时，便于检验测试能否发现这个边界错误。若两个版本都失败，需一起复核需求、预期和实现。程序没有发送或撤回真实消息。",
+  "form": "解答要点",
+  "reference": "https://docs.junit.org/current/writing-tests/parameterized-classes-and-tests.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "对照两个版本的消息撤回行为",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Message {\n        boolean visible;\n        Message(boolean visible) {\n            this.visible = visible;\n        }\n        String recall(boolean owner, int seconds, boolean old) {\n            if (!owner) return \"DENIED\";\n            if (!visible) return \"ALREADY\";\n            if (old ? seconds >= 120 : seconds > 120) return \"LATE\";\n            visible = false;\n            return \"OK\";\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            String id = in.next();\n            boolean owner = in.nextInt() == 1, visible = in.nextInt() == 1;\n            int age = in.nextInt();\n            String want = in.next();\n            int wantVisible = in.nextInt();\n            for (String version : List.of(\"OLD\", \"FIX\")) {\n                Message msg = new Message(visible);\n                String actual = msg.recall(owner, age, version.equals(\"OLD\"));\n                int now = msg.visible ? 1 : 0;\n                boolean pass = actual.equals(want) && now == wantVisible;\n                System.out.println(id + \" \" + version + \" \" + actual + \" \" + now\n                        + \" \" + (pass ? \"PASS\" : \"FAIL\"));\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "让一份脚本运行多行输入",
+          "text": "四条用例分别覆盖时限边界、超过时限、操作者不符和已经撤回。每条都要对两个版本独立执行。",
+          "picture": {
+            "caption": "让一份脚本运行多行输入",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "用例",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "执行次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "准备边界条件",
+          "text": "A 由发送者操作，消息仍然可见，经过时间恰好是 120 秒。这条用例能区分两个相差一个等号的判断。",
+          "picture": {
+            "caption": "准备边界条件",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "用例",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "本人",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "可见",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "经过秒数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "先明确两个预期",
+          "text": "规则允许恰好 120 秒时撤回，所以返回 OK，消息可见标记应从 1 变为 0。",
+          "picture": {
+            "caption": "先明确两个预期",
+            "cards": [
+              {
+                "value": "OK",
+                "detail": "预期返回码",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "预期可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "先执行旧版",
+          "text": "两个版本接收同一组预先写好的输入和期望。让被测实现自行给出预期会失去比较依据。",
+          "picture": {
+            "caption": "先执行旧版",
+            "cards": [
+              {
+                "value": "OLD",
+                "detail": "先执行",
+                "active": true
+              },
+              {
+                "value": "FIX",
+                "detail": "后执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "让边界错误暴露",
+          "text": "旧版把等于 120 的情况也判为超时，返回 LATE，函数提前结束，消息仍然可见。",
+          "picture": {
+            "caption": "让边界错误暴露",
+            "cards": [
+              {
+                "value": "LATE",
+                "detail": "实际返回码",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "实际可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "对照状态和返回码",
+          "text": "A 的旧版结果与两个预期都不相符，报告失败。脚本继续运行，后面的版本和用例仍能给出证据。",
+          "picture": {
+            "caption": "对照状态和返回码",
+            "cards": [
+              {
+                "value": "FAIL",
+                "detail": "旧版",
+                "active": true
+              },
+              {
+                "value": "OK",
+                "detail": "期望返回",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "期望可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "为修正版重新准备对象",
+          "text": "新建可见状态为 1 的消息，避免沿用上一次调用的结果。即使改变两个版本的执行顺序，前置条件也相同。",
+          "picture": {
+            "caption": "为修正版重新准备对象",
+            "cards": [
+              {
+                "value": "FIX",
+                "detail": "修正版",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "初始可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "改变真实的内存状态",
+          "text": "修正版只拒绝超过 120 秒的请求。本次进入成功路径，将 visible 置为 false，并返回 OK。",
+          "picture": {
+            "caption": "改变真实的内存状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "操作后可见",
+                "active": true
+              },
+              {
+                "value": "OK",
+                "detail": "返回码",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "读取操作后的状态",
+          "text": "从消息对象读取可见状态，再与预期比较。若方法只返回 OK 却忘了改变消息，该断言仍会失败。",
+          "picture": {
+            "caption": "读取操作后的状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "观测值",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "预期值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查边界之外",
+          "text": "B 的 121 秒已超过时限，两版均应返回 LATE 并保持可见。业务拒绝符合预期，因此测试通过。",
+          "picture": {
+            "caption": "检查边界之外",
+            "cards": [
+              {
+                "value": "121",
+                "detail": "经过秒数",
+                "active": false
+              },
+              {
+                "value": "LATE",
+                "detail": "正确拒绝",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "仍可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "检查非本人分支",
+          "text": "C 的操作者并非发送者，两个版本均先返回 DENIED，没有修改可见状态。",
+          "picture": {
+            "caption": "检查非本人分支",
+            "cards": [
+              {
+                "value": "DENIED",
+                "detail": "返回码",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "仍可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "核对重复操作",
+          "text": "D 初始就不可见，两个版本均返回 ALREADY，并保持 0。八次执行中仅 A 的旧版结果与预期不符。",
+          "picture": {
+            "caption": "核对重复操作",
+            "cards": [
+              {
+                "value": "ALREADY",
+                "detail": "返回码",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "仍不可见",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "失败次数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\nA 1 1 120 OK 0\nB 1 1 121 LATE 1\nC 0 1 10 DENIED 1\nD 1 0 3 ALREADY 0\n",
+          "output": "A OLD LATE 1 FAIL\nA FIX OK 0 PASS\nB OLD LATE 1 PASS\nB FIX LATE 1 PASS\nC OLD DENIED 1 PASS\nC FIX DENIED 1 PASS\nD OLD ALREADY 0 PASS\nD FIX ALREADY 0 PASS\n"
+        },
+        {
+          "input": "1\nE 1 1 119 OK 0\n",
+          "output": "E OLD OK 0 PASS\nE FIX OK 0 PASS\n"
+        },
+        {
+          "input": "1\nF 1 1 0 OK 1\n",
+          "output": "F OLD OK 0 FAIL\nF FIX OK 0 FAIL\n"
+        },
+        {
+          "input": "1\nG 0 0 200 DENIED 0\n",
+          "output": "G OLD DENIED 0 PASS\nG FIX DENIED 0 PASS\n"
+        },
+        {
+          "input": "1\nH 1 0 2147483647 ALREADY 0\n",
+          "output": "H OLD ALREADY 0 PASS\nH FIX ALREADY 0 PASS\n"
+        },
+        {
+          "input": "1\nJ 1 1 0 LATE 0\n",
+          "output": "J OLD OK 0 FAIL\nJ FIX OK 0 FAIL\n"
+        }
+      ]
+    }
+  ]
+}

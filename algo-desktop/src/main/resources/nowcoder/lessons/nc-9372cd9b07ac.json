@@ -1,0 +1,171 @@
+{
+  "prompt": "从一个按钮开始设计前端组件库。输入主题 light 或 dark、用途 primary 或 danger、加载标记、禁用标记、无空格的按钮文本，再输入若干次 click、enter、space 或其他事件。输出语义色名、能否触发以及回调次数。标记 1 代表开启，0 代表关闭。",
+  "idea": "先整理多个页面共同需要的输入、事件和插槽。主题只决定颜色等视觉变量，按钮约定可访问名称、禁用行为和触发事件。页面决定点击后提交什么业务数据。这样切换主题不会改变点击回调，也不要求每个页面手动补齐禁用判断。",
+  "proof": "原生 button 通常已支持回车、空格与点击激活，优先使用原生语义并给非提交按钮指定 type。这里规定正在加载也不可用。若换成自定义控件，只标记 aria-disabled 不会自动拦截事件，还得实现输入控制、焦点和键盘操作。",
+  "complexity": "把主题变量、基础控件和业务组合分层。为每个控件提供可单独导入的入口、类型声明、对应样式及演示文档，声明宿主框架版本约束。用状态组合测试、键盘操作和视觉回归检查样式与交互，发布时给出变更和迁移说明。",
+  "boundary": "Java 用一张表和一个按钮对象验证最小契约，颜色名只代表设计变量，仍须在页面测试对比度。每个输入事件代表一次独立手势，模拟层已经消除了重复派发，实际原生按钮只需监听激活事件，无需再把同一次按键和 click 相加。",
+  "form": "解答要点",
+  "reference": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Button(String label, boolean enabled) {\n        void activate(String event, Runnable onPress) {\n            if (!enabled) return;\n            if (!Set.of(\"click\", \"enter\", \"space\").contains(event)) return;\n            onPress.run();\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String theme = in.next(), variant = in.next();\n        boolean busy = in.nextInt() == 1, disabled = in.nextInt() == 1;\n        String label = in.next();\n        var palette = Map.of(\n            \"light\", Map.of(\"primary\", \"navy\", \"danger\", \"ruby\"),\n            \"dark\", Map.of(\"primary\", \"sky\", \"danger\", \"coral\")\n        );\n        String color = palette.get(theme).get(variant);\n        Button button = new Button(label, !busy && !disabled);\n        var calls = new ArrayList<String>();\n        while (in.hasNext()) {\n            String event = in.next();\n            button.activate(event, () -> calls.add(button.label()));\n        }\n        System.out.println(button.label() + \" \" + color + \" \" + button.enabled());\n        System.out.println(calls.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "确认公开参数",
+          "text": "dark 是主题，danger 表示危险操作，Delete 是可见文本。",
+          "picture": {
+            "caption": "确认公开参数",
+            "cards": [
+              {
+                "value": "主题",
+                "detail": "dark",
+                "active": true
+              },
+              {
+                "value": "用途",
+                "detail": "danger",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "确认状态",
+          "text": "加载、禁用标记都是 0。",
+          "picture": {
+            "caption": "确认状态",
+            "cards": [
+              {
+                "value": "加载",
+                "detail": "否",
+                "active": true
+              },
+              {
+                "value": "禁用",
+                "detail": "否",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "查语义色",
+          "text": "先按 dark 选色表，再取 danger 对应的 coral。",
+          "picture": {
+            "caption": "查语义色",
+            "cards": [
+              {
+                "value": "色名",
+                "detail": "coral",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "统一控制交互",
+          "text": "加载中或禁用任一项就会关闭入口，此例两项都没有。",
+          "picture": {
+            "caption": "统一控制交互",
+            "cards": [
+              {
+                "value": "启用",
+                "detail": "true",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "执行首个手势",
+          "text": "click 代表一次独立激活，触发页面提供的回调。",
+          "picture": {
+            "caption": "执行首个手势",
+            "cards": [
+              {
+                "value": "调用",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "跳过无效输入",
+          "text": "move 没有触发含义，不能让按钮执行删除。",
+          "picture": {
+            "caption": "跳过无效输入",
+            "cards": [
+              {
+                "value": "move",
+                "detail": "跳过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "支持键盘",
+          "text": "后面的 enter 和 space 各代表一次激活。",
+          "picture": {
+            "caption": "支持键盘",
+            "cards": [
+              {
+                "value": "enter",
+                "detail": "第 2 次",
+                "active": false
+              },
+              {
+                "value": "space",
+                "detail": "第 3 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "校验契约",
+          "text": "页面收到三次回调。另试加载标记 1，任何手势都不会派发。",
+          "picture": {
+            "caption": "校验契约",
+            "cards": [
+              {
+                "value": "合计",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "dark danger 0 0 Delete click move enter space\n",
+          "output": "Delete coral true\n3\n"
+        },
+        {
+          "input": "light primary 1 0 Send click enter\n",
+          "output": "Send navy false\n0\n"
+        },
+        {
+          "input": "dark primary 0 1 Save space\n",
+          "output": "Save sky false\n0\n"
+        },
+        {
+          "input": "light danger 0 0 Remove move click\n",
+          "output": "Remove ruby true\n1\n"
+        }
+      ]
+    }
+  ]
+}

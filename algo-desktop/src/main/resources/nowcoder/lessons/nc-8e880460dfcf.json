@@ -1,0 +1,151 @@
+{
+  "prompt": "给画图程序传一个圆的半径和一个正方形的边长，均为 0 到 10000 的整数。先用圆的具体类型，再用指向同一个圆的图形类型，最后用图形类型处理正方形。每行先输出静态选中的说明函数，再输出动态调用得到的图形和面积，圆周率为便于心算取 3。",
+  "idea": "C++ 中重载和模板是常见的编译期多态手段。重载决议从表达式的静态类型出发。假设说明函数重载分别接收 Shape& 和 Circle&，用 Shape& 传圆也只能选图形版本。",
+  "proof": "动态多态要求基类声明虚函数，派生类提供匹配的覆盖。通过基类指针或引用发起虚调用，由实际对象确定最终覆盖函数。常见实现借助虚表和指针，优化器在能证明目标时也可以直接调用。",
+  "complexity": "用 override 可以及早发现签名错写。按值复制到具体基类对象可能发生切片。打算通过基类指针常规 delete 派生对象时通常应提供虚析构。模板便于针对类型优化，动态接口则适合运行时选择异构对象。",
+  "boundary": "Java 用静态重载和接口方法在同一个对象上重现两种选择。C++ 中普通成员函数默认不具备动态派发，Java 可覆盖的实例方法通常动态派发。这里没有通过 Java 模拟 C++ 对象切片或析构。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.virtual",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    interface Shape { String paint(); }\n    record Circle(int r) implements Shape {\n        public String paint() { return \"circle=\" + 3 * r * r; }\n    }\n    record Square(int s) implements Shape {\n        public String paint() { return \"square=\" + s * s; }\n    }\n    static String label(Shape shape) { return \"general\"; }\n    static String label(Circle circle) { return \"specific\"; }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Circle c = new Circle(in.nextInt());\n        Shape view = c;\n        Shape other = new Square(in.nextInt());\n        System.out.println(label(c) + \" \" + c.paint());\n        System.out.println(label(view) + \" \" + view.paint());\n        System.out.println(label(other) + \" \" + other.paint());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "创建圆",
+          "text": "半径为 2，表达式 c 的静态类型是 Circle。",
+          "picture": {
+            "caption": "创建圆",
+            "cards": [
+              {
+                "value": "c",
+                "detail": "Circle",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "换一种引用",
+          "text": "view 的静态类型是 Shape，指向的仍是同一个圆。",
+          "picture": {
+            "caption": "换一种引用",
+            "cards": [
+              {
+                "value": "view",
+                "detail": "Shape",
+                "active": true
+              },
+              {
+                "value": "对象",
+                "detail": "Circle",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "再创建正方形",
+          "text": "other 的静态类型也是 Shape，边长为 5。",
+          "picture": {
+            "caption": "再创建正方形",
+            "cards": [
+              {
+                "value": "other",
+                "detail": "Square",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "选具体重载",
+          "text": "label(c) 选 specific，面积为 3 乘 2 的平方。",
+          "picture": {
+            "caption": "选具体重载",
+            "cards": [
+              {
+                "value": "说明",
+                "detail": "specific",
+                "active": true
+              },
+              {
+                "value": "面积",
+                "detail": "12",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "切换静态类型",
+          "text": "label(view) 选 general，但接下来的虚调用仍会画圆。",
+          "picture": {
+            "caption": "切换静态类型",
+            "cards": [
+              {
+                "value": "说明",
+                "detail": "general",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "检验动态目标",
+          "text": "两次调用圆的实现都得到 circle=12。",
+          "picture": {
+            "caption": "检验动态目标",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "circle=12",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "换实际对象",
+          "text": "说明仍是 general，绘制结果转为 square=25。",
+          "picture": {
+            "caption": "换实际对象",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "square=25",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 5\n",
+          "output": "specific circle=12\ngeneral circle=12\ngeneral square=25\n"
+        },
+        {
+          "input": "1 1\n",
+          "output": "specific circle=3\ngeneral circle=3\ngeneral square=1\n"
+        },
+        {
+          "input": "0 7\n",
+          "output": "specific circle=0\ngeneral circle=0\ngeneral square=49\n"
+        },
+        {
+          "input": "3 2\n",
+          "output": "specific circle=27\ngeneral circle=27\ngeneral square=4\n"
+        }
+      ]
+    }
+  ]
+}

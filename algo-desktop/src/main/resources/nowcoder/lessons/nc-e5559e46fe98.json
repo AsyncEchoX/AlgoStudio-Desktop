@@ -1,0 +1,251 @@
+{
+  "prompt": "资料索引服务登记了六条更新，但检索端只查到其中一条结果。其余五条都该立刻重发吗？怎样区分未发布、正常积压、被隔离、在途和无迹可查？",
+  "idea": "以业务事件表为基准，按同一业务键、版本和一致的时间范围比对发布确认、路由结果、消费提交记录和失败隔离记录。先排除尚在处理和最终可见延迟，再沿事件号查证。队列里看不到消息也可能是正常消费、过期、错误路由或过早确认。",
+  "proof": "有未完成的待发记录就让原发送流程继续，有正在处理的记录先观察超时和消费者健康，已隔离的先修复错误。确实超过正常延迟窗口、来源仍有效、各端又都找不到完成或在途证据时，生成带原事件号和版本的补偿计划。",
+  "complexity": "补偿前再次核实业务结果，防止晚到回执造成误判。限速、去重、监控补偿成功率并复查缺口。如果较新版本已经生效，先比较版本，避免旧通知覆盖新数据。保留期外无法还原事件时，可能要从业务快照重建。",
+  "boundary": "Java 用六个编号和几份离线审计记录进行核对。输入核查时刻与最后一笔是否已补到，超过或等于十拍才列为补发候选。示例的在途编号来自独立跟踪记录。RabbitMQ 的就绪数和未确认数是总体指标，本身不能列出对应业务事件号。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/monitoring",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int now = in.nextInt();\n        boolean late = in.nextBoolean();\n        if (now < 0 || now > 100) throw new IllegalArgumentException();\n        var source = List.of(11, 12, 13, 14, 15, 16);\n        var finished = new HashSet<>(Set.of(11));\n        if (late) finished.add(16);\n        var unpublished = Set.of(12);\n        var queued = Set.of(13);\n        var processing = Set.of(14);\n        var quarantined = Set.of(15);\n        var resend = new ArrayList<Integer>();\n        for (int id : source) {\n            String action;\n            if (finished.contains(id)) action = \"DONE\";\n            else if (unpublished.contains(id)) action = \"OUTBOX\";\n            else if (queued.contains(id)) action = \"QUEUE\";\n            else if (processing.contains(id)) action = \"BUSY\";\n            else if (quarantined.contains(id)) action = \"FIX\";\n            else if (now < 10) action = \"WAIT\";\n            else {\n                action = \"RECHECK\";\n                resend.add(id);\n            }\n            System.out.println(id + \" \" + action);\n        }\n        System.out.println(resend);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "确定核查窗口",
+          "text": "输入 12 false，表示已过十二拍，最后一笔还未查到完成回执。",
+          "picture": {
+            "caption": "审计时刻",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "最小等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "从业务来源开始",
+          "text": "六条更新都在时刻零提交。以这六个编号为全集，才能发现下游根本没有出现的记录。",
+          "picture": {
+            "caption": "来源范围",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "首项",
+                "active": true
+              },
+              {
+                "value": "16",
+                "detail": "末项",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "事件数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查晚到的业务结果",
+          "text": "输入为 false，当前只确认编号 11 已完成。",
+          "picture": {
+            "caption": "本轮结果集",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "有提交证据",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "合并各阶段证据",
+          "text": "编号 12 到 15 分别有待发、排队、处理中、已隔离四类证据，后续按事件逐项判断。",
+          "picture": {
+            "caption": "其他证据",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "待发",
+                "active": true
+              },
+              {
+                "value": "13",
+                "detail": "排队",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "执行",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "隔离",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "排除已完成项",
+          "text": "11 已写入检索结果，无需根据发布端是否收齐确认再做一遍。",
+          "picture": {
+            "caption": "已完成",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "DONE",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "交回原发送流程",
+          "text": "12 尚在待发表，由发送流程使用原事件号继续提交。",
+          "picture": {
+            "caption": "避免双路补发",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "OUTBOX",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "排队不等于丢失",
+          "text": "13 位于待消费队列，优先检查等待时长和消费速度。",
+          "picture": {
+            "caption": "已在队列",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "QUEUE",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核实在途任务",
+          "text": "14 有正在处理的记录，先确认租约和执行者状态，不能立刻并行再做一次。",
+          "picture": {
+            "caption": "处理中",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "BUSY",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "修复隔离项",
+          "text": "15 已进入隔离区，直接按原参数重投可能重演同一个错误。",
+          "picture": {
+            "caption": "需要排查",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "FIX",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "只有最后一项缺少证据",
+          "text": "16 没有任何已知去向，时刻 12 已达到等待门槛 10。",
+          "picture": {
+            "caption": "超过正常延迟",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "门槛",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "当前",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "加入二次核验名单",
+          "text": "标为 RECHECK。真正补发前还要再查一次当前业务版本和最新结果。",
+          "picture": {
+            "caption": "单项候选",
+            "cards": [
+              {
+                "value": "16",
+                "detail": "待二次核验",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "核对候选数量",
+          "text": "最后一行只有 [16]。若输入 9 false 仍在等待窗口，或输入 12 true 查到晚到结果，名单均为空。",
+          "picture": {
+            "caption": "补发候选",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "事件数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "12 false\n",
+          "output": "11 DONE\n12 OUTBOX\n13 QUEUE\n14 BUSY\n15 FIX\n16 RECHECK\n[16]\n"
+        },
+        {
+          "input": "10 false\n",
+          "output": "11 DONE\n12 OUTBOX\n13 QUEUE\n14 BUSY\n15 FIX\n16 RECHECK\n[16]\n"
+        },
+        {
+          "input": "9 false\n",
+          "output": "11 DONE\n12 OUTBOX\n13 QUEUE\n14 BUSY\n15 FIX\n16 WAIT\n[]\n"
+        },
+        {
+          "input": "12 true\n",
+          "output": "11 DONE\n12 OUTBOX\n13 QUEUE\n14 BUSY\n15 FIX\n16 DONE\n[]\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+{
+  "prompt": "给定三个单词，依次表示构造函数 Animal 的原型初始音色、修改后的音色、替换为全新原型后的音色。先创建 old，再修改旧原型字段，再替换 Animal.prototype，最后创建 young。四行输出依次是初始读取、修改后的读取、替换后的两次读取、两个实例的直接原型是否等于当前 Animal.prototype。",
+  "idea": "普通构造函数 Animal 是函数对象。它的 prototype 属性指向通常供实例继承的对象，而函数自身的内部原型通常是 Function.prototype。通过 new Animal() 创建普通实例时，实例的内部原型指向当时的 Animal.prototype。",
+  "proof": "读取属性先查实例自身，找不到再沿内部原型链向上搜索。就地修改原型对象，未遮蔽此属性的原有实例也能看到变化。替换构造函数的 prototype 属性只影响后续按它创建的对象，旧实例保留原来那条链接。",
+  "complexity": "用 Object.getPrototypeOf 检查实际原型。默认的 prototype 往往还有 constructor 属性指回构造函数，但它可以被改写。换成新的普通对象时也不会自动补回那条自有属性，不适合作为可靠的类型判定。",
+  "boundary": "Java 用可替换的变量保存当前原型，每个节点则保留创建时的父链接。只讨论可更换 prototype 的普通函数、简单数据属性和未显式返回替代对象的构造路径。这里没有模拟 Java 类继承或 JavaScript 访问器。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Node {\n        final Node parent;\n        String tone;\n        Node(Node parent, String tone) { this.parent = parent; this.tone = tone; }\n        String read() {\n            for (Node p = this; p != null; p = p.parent) {\n                if (p.tone != null) return p.tone;\n            }\n            return \"undefined\";\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Node prototype = new Node(null, in.next());\n        Node old = new Node(prototype, null);\n        System.out.println(old.read());\n        prototype.tone = in.next();\n        System.out.println(old.read());\n        prototype = new Node(null, in.next());\n        Node young = new Node(prototype, null);\n        System.out.println(old.read() + \" \" + young.read());\n        System.out.println((old.parent == prototype) + \" \" + (young.parent == prototype));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "初始原型",
+          "text": "原型 P 带有音色 low。",
+          "picture": {
+            "caption": "初始原型",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "low",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "创建旧实例",
+          "text": "old 自身没有音色，父链接指向 P。",
+          "picture": {
+            "caption": "创建旧实例",
+            "cards": [
+              {
+                "value": "old",
+                "detail": "指向 P",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "顺链查找",
+          "text": "从 old 读音色，先读到 low。",
+          "picture": {
+            "caption": "顺链查找",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "low",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "就地更新",
+          "text": "P 的音色被改成 high。",
+          "picture": {
+            "caption": "就地更新",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "high",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对旧实例",
+          "text": "old 仍然连接 P，因此读到 high。",
+          "picture": {
+            "caption": "核对旧实例",
+            "cards": [
+              {
+                "value": "old",
+                "detail": "high",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "换整个原型",
+          "text": "新建音色为 mid 的 Q，当前变量改指向 Q。",
+          "picture": {
+            "caption": "换整个原型",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "Q",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "创建新实例",
+          "text": "young 创建时才取得 Q。",
+          "picture": {
+            "caption": "创建新实例",
+            "cards": [
+              {
+                "value": "young",
+                "detail": "指向 Q",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "分别读取",
+          "text": "old 继续读 high，young 读 mid。",
+          "picture": {
+            "caption": "分别读取",
+            "cards": [
+              {
+                "value": "old",
+                "detail": "high",
+                "active": true
+              },
+              {
+                "value": "young",
+                "detail": "mid",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "比较身份",
+          "text": "只有 young 的直接原型是当前 prototype。",
+          "picture": {
+            "caption": "比较身份",
+            "cards": [
+              {
+                "value": "匹配",
+                "detail": "false true",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "low high mid\n",
+          "output": "low\nhigh\nhigh mid\nfalse true\n"
+        },
+        {
+          "input": "A A B\n",
+          "output": "A\nA\nA B\nfalse true\n"
+        },
+        {
+          "input": "A B B\n",
+          "output": "A\nB\nB B\nfalse true\n"
+        },
+        {
+          "input": "x x x\n",
+          "output": "x\nx\nx x\nfalse true\n"
+        }
+      ]
+    }
+  ]
+}

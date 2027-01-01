@@ -1,0 +1,199 @@
+{
+  "prompt": "两个线程各自累加一次，为什么结果可能只有 1？设计一个必能演示丢失更新的实验，再用原子自增修好它。",
+  "idea": "将一次自增分解成读、加、写。用两个线程和一道屏障强制两个线程先读，再写。第一只计数器故意分两次调用 get 和 set，第二只用一次 incrementAndGet。",
+  "proof": "每个线程在屏障前都读到 0，所以两个线程都写回 1。原子自增把读改写变成一次原子更新，两次成功的更新对应 0 到 1 再到 2。等两个任务完成后再看结果。",
+  "complexity": "演示用 AtomicInteger 让单次读写可见，可隔离出组合操作的问题。只累加独立计数时可以用原子类。若多个字段必须一同更新，应在同一把锁内维护它们。",
+  "boundary": "换成 volatile int 也无法让 i++ 整体原子化。屏障是为了复现时序而设，实际修复不需要它。线程池必须允许两个任务同时抵达屏障。Go 中两个协程各加 500 万次时，可用 atomic.Int64 的 Add 保证每次累加不可分，再用 WaitGroup 等两者完成后读取总数。只等待结束无法防止累加丢失。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var split = new AtomicInteger();\n        var safe = new AtomicInteger();\n        var read = new CyclicBarrier(2);\n        Callable<Void> task = () -> {\n            int old = split.get();\n            read.await();\n            split.set(old + 1);\n            safe.incrementAndGet();\n            return null;\n        };\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            Future<Void> a = pool.submit(task);\n            Future<Void> b = pool.submit(task);\n            a.get();\n            b.get();\n        }\n        System.out.println(split.get() + \" \" + safe.get());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "计数从零开始",
+          "text": "两个线程需要都读取旧值后才能继续。",
+          "picture": {
+            "caption": "计数从零开始",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "分步计数",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "原子计数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "屏障人数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "运行两个任务",
+          "text": "提交两次同一个任务，任务都访问这两只共享计数器。",
+          "picture": {
+            "caption": "运行两个任务",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "执行中",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "执行中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "各自保存旧值",
+          "text": "此时还没有线程写回，A 和 B 保存的局部变量都是 0。",
+          "picture": {
+            "caption": "各自保存旧值",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "A 的 old",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "B 的 old",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "等两个读操作都完成",
+          "text": "屏障放行，接下来两个线程的执行顺序可以任意变化。",
+          "picture": {
+            "caption": "等两个读操作都完成",
+            "cards": [
+              {
+                "value": "2/2",
+                "detail": "已到达",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "原值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "用旧值写回",
+          "text": "A 写 1，B 也写 1。即使交换两次写入的顺序也只剩 1。",
+          "picture": {
+            "caption": "用旧值写回",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A 写回",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "B 写回",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "最终值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "比较原子更新",
+          "text": "第二个成功更新的线程在 1 的基础上加 1。",
+          "picture": {
+            "caption": "比较原子更新",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "初值",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "一次更新",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "两次更新",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "先等待任务结束",
+          "text": "get 返回后，两个结果都已确定。",
+          "picture": {
+            "caption": "先等待任务结束",
+            "cards": [
+              {
+                "value": "完成",
+                "detail": "任务 A",
+                "active": true
+              },
+              {
+                "value": "完成",
+                "detail": "任务 B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "验证两个结果",
+          "text": "同样是两个线程各加一次，拆分的操作丢了一次更新。",
+          "picture": {
+            "caption": "验证两个结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "分步计数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "原子计数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "1 2\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "prompt": "容器正在装配一个已完成构造的单例 A，并允许提前暴露引用。输入代理开关 0 或 1 和初始化前被回查的次数 n，范围为 0 到 10。输出初始状态、每次回查后的状态与完成初始化后的状态，每行依次表示一级、二级、三级，空位用 - 表示。",
+  "idea": "一级 singletonObjects 存放已就绪的单例，二级 earlySingletonObjects 缓存提前暴露的对象引用，三级 singletonFactories 保存按需提供早期引用的工厂。三级保存工厂可以把是否需要生成早期引用的决定推迟到真正发生回查时。",
+  "proof": "如果 A 需要 B，而 B 又通过属性注入需要 A，第一次回查可以从工厂取得 A 的早期引用，必要时可能是代理。取得后转入二级，其他回查复用同一个引用。A 完成初始化后发布最终对象，清理早期条目。",
+  "complexity": "示例假定早期代理和最终代理可保持一致。没有早期回查时，可直接在完成初始化时创建所需代理。工厂提前返回的引用所指向的对象可能尚未完成初始化，不宜在此时调用依赖完整状态的业务方法。",
+  "boundary": "Java 只演示一个允许提前引用的单例条目。构造器互相依赖时尚无可暴露的 A 实例，原型作用域也不能直接套用这一机制。实际项目应优先消除循环依赖，并检查当前框架与配置是否允许这种引用。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/beans/factory/support/DefaultSingletonBeanRegistry.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.*;\n\npublic class Main {\n    static void show(String ready, String early, Supplier<String> factory) {\n        System.out.println((ready == null ? \"-\" : ready) + \" \"\n                + (early == null ? \"-\" : early) + \" \"\n                + (factory == null ? \"-\" : \"factory\"));\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean proxy = in.nextInt() == 1;\n        int n = in.nextInt();\n        String ready = null, early = null;\n        Supplier<String> factory = () -> proxy ? \"proxy\" : \"raw\";\n        show(ready, early, factory);\n        for (int i = 0; i < n; i++) {\n            if (early == null) {\n                early = factory.get();\n                factory = null;\n            }\n            show(ready, early, factory);\n        }\n        ready = early != null ? early : (proxy ? \"proxy\" : \"raw\");\n        early = null;\n        factory = null;\n        show(ready, early, factory);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "设置回查",
+          "text": "需要代理，初始化完成前将发生两次回查。",
+          "picture": {
+            "caption": "设置回查",
+            "cards": [
+              {
+                "value": "代理",
+                "detail": "开启",
+                "active": true
+              },
+              {
+                "value": "回查",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "暂存工厂",
+          "text": "创建 A 的早期引用工厂，此时还没有调用它。",
+          "picture": {
+            "caption": "暂存工厂",
+            "cards": [
+              {
+                "value": "三级",
+                "detail": "factory",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "观察初态",
+          "text": "一级和二级为空，仅三级有条目。",
+          "picture": {
+            "caption": "观察初态",
+            "cards": [
+              {
+                "value": "一级",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "二级",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "三级",
+                "detail": "有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第一次回查",
+          "text": "尚无已缓存的早期对象。",
+          "picture": {
+            "caption": "第一次回查",
+            "cards": [
+              {
+                "value": "二级",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "取得早期引用",
+          "text": "调用工厂取得 proxy，保存到二级。",
+          "picture": {
+            "caption": "取得早期引用",
+            "cards": [
+              {
+                "value": "二级",
+                "detail": "proxy",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "清理工厂",
+          "text": "已经持有早期引用，释放三级条目。",
+          "picture": {
+            "caption": "清理工厂",
+            "cards": [
+              {
+                "value": "三级",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "查看第一次结果",
+          "text": "只有二级可用。",
+          "picture": {
+            "caption": "查看第一次结果",
+            "cards": [
+              {
+                "value": "二级",
+                "detail": "proxy",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第二次回查",
+          "text": "二级已经命中，不必再次调用工厂。",
+          "picture": {
+            "caption": "第二次回查",
+            "cards": [
+              {
+                "value": "复用",
+                "detail": "proxy",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "完成初始化",
+          "text": "将一致的代理引用登记为最终单例。",
+          "picture": {
+            "caption": "完成初始化",
+            "cards": [
+              {
+                "value": "一级",
+                "detail": "proxy",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "清理早期状态",
+          "text": "删除二级和三级中的临时条目。",
+          "picture": {
+            "caption": "清理早期状态",
+            "cards": [
+              {
+                "value": "二级",
+                "detail": "空",
+                "active": true
+              },
+              {
+                "value": "三级",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "核对发布结果",
+          "text": "此后查找只需访问一级。",
+          "picture": {
+            "caption": "核对发布结果",
+            "cards": [
+              {
+                "value": "一级",
+                "detail": "proxy",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 2\n",
+          "output": "- - factory\n- proxy -\n- proxy -\nproxy - -\n"
+        },
+        {
+          "input": "0 1\n",
+          "output": "- - factory\n- raw -\nraw - -\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "- - factory\nraw - -\n"
+        },
+        {
+          "input": "1 0\n",
+          "output": "- - factory\nproxy - -\n"
+        }
+      ]
+    }
+  ]
+}

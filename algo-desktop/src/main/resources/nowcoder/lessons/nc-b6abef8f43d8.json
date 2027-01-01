@@ -1,0 +1,226 @@
+{
+  "prompt": "Java 八种基本类型分别有多少位？为什么一个 int 转成 float 后再读出来可能少一，而转成 double 却能保持原值？输入一个 int，观察截断、无符号解释和浮点精度。",
+  "idea": "byte、short、int、long 分别是 8、16、32、64 位有符号整数。char 是 16 位无符号 UTF-16 代码单元。float 和 double 使用 32、64 位二进制浮点格式。boolean 只有 true 与 false 两种值，Java 语言规范没有规定它在对象里必须占几个字节。",
+  "proof": "转成较窄的整数类型时保留相应的低位。低 16 位全部为 1 时，按 short 解读得到 −1，按 char 的非负数值解读得到 65535。浮点还有指数与符号，无法把总位宽都用来记录整数的有效数字。",
+  "complexity": "float 通常说有 24 位二进制有效精度，double 为 53 位。2 的 24 次方加 1 已不能用 float 精确表示，double 仍能精确表示每个 int。程序按整数格式打印转换后的值，便于观察舍入。",
+  "boundary": "第一行按 byte、short、int、long、char、float、double 打印位数。第二行依次给出 byte、short、char 的数值，第三行比较 float 与 double，最后输出两种浮点结果是否相同。对象头、对齐和引用开销与这里的数值位宽分开考虑。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.2",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        System.out.println(Byte.SIZE + \" \" + Short.SIZE + \" \" + Integer.SIZE + \" \"\n                + Long.SIZE + \" \" + Character.SIZE + \" \" + Float.SIZE + \" \" + Double.SIZE);\n        byte b = (byte) n;\n        short s = (short) n;\n        char c = (char) n;\n        System.out.println(b + \" \" + s + \" \" + (int) c);\n        float single = n;\n        double wide = n;\n        System.out.printf(Locale.ROOT, \"%.0f %.0f%n\", single, wide);\n        boolean same = (double) single == wide;\n        System.out.println(same);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "读出数值类型的位宽",
+          "text": "首组输入 16777217。SIZE 常量按位计，第一行依次得到 8 16 32 64 16 32 64。boolean 只规定两种逻辑值。",
+          "picture": {
+            "caption": "先看四种有符号整数",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "byte",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "short",
+                "active": false
+              },
+              {
+                "value": "32",
+                "detail": "int",
+                "active": true
+              },
+              {
+                "value": "64",
+                "detail": "long",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "截取最低八位",
+          "text": "16777217 等于 2 的 24 次方加 1。最低八位只有最后一位是 1，转成 byte 得到 1。",
+          "picture": {
+            "caption": "保留低八位",
+            "cards": [
+              {
+                "value": "00000001",
+                "detail": "对应 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "截取最低十六位",
+          "text": "低十六位也是 1，符号位为 0，所以 short 得到 1。",
+          "picture": {
+            "caption": "有符号十六位",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "short",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "换成无符号十六位",
+          "text": "char 保存一个 UTF-16 代码单元。转成 int 打印它的数值，避免直接输出不可见字符。",
+          "picture": {
+            "caption": "同一组低位",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "char 的数值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "核对三项结果",
+          "text": "第二行打印 1 1 1。改用 −1 时，低位全部为 1，三个结果将是 −1 −1 65535。",
+          "picture": {
+            "caption": "首组的窄化结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "byte",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "short",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "char",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查浮点舍入",
+          "text": "16777217 位于相邻的两个可表示值 16777216 与 16777218 正中间。按最近值且平局取偶的规则落到 16777216。",
+          "picture": {
+            "caption": "单精度结果",
+            "cards": [
+              {
+                "value": "16777216",
+                "detail": "舍入值",
+                "active": true
+              },
+              {
+                "value": "16777217",
+                "detail": "输入值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "保留原整数",
+          "text": "double 有足够的有效位数，可以精确记录这个 int。",
+          "picture": {
+            "caption": "双精度结果",
+            "cards": [
+              {
+                "value": "16777217",
+                "detail": "仍与输入一致",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "比较相邻输出",
+          "text": "使用零位小数的格式，输出 16777216 16777217。差异来自先前的转换。",
+          "picture": {
+            "caption": "同一个 int 的两条路径",
+            "cards": [
+              {
+                "value": "16777216",
+                "detail": "float",
+                "active": true
+              },
+              {
+                "value": "16777217",
+                "detail": "double",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "在相同精度下比较",
+          "text": "将 single 提升为 double 不会找回已经丢失的 1。两个值比较得到 false。",
+          "picture": {
+            "caption": "已丢失的精度无法自动恢复",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "数值相同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "用更小的数验证",
+          "text": "最后一行是 false。再输入 65535，两种浮点类型都能精确表示它，最后就会输出 true。",
+          "picture": {
+            "caption": "精度与总位宽有关但不等同",
+            "cards": [
+              {
+                "value": "24",
+                "detail": "float 有效位",
+                "active": true
+              },
+              {
+                "value": "53",
+                "detail": "double 有效位",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "16777217\n",
+          "output": "8 16 32 64 16 32 64\n1 1 1\n16777216 16777217\nfalse\n"
+        },
+        {
+          "input": "-1\n",
+          "output": "8 16 32 64 16 32 64\n-1 -1 65535\n-1 -1\ntrue\n"
+        },
+        {
+          "input": "65535\n",
+          "output": "8 16 32 64 16 32 64\n-1 -1 65535\n65535 65535\ntrue\n"
+        },
+        {
+          "input": "128\n",
+          "output": "8 16 32 64 16 32 64\n-128 128 128\n128 128\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

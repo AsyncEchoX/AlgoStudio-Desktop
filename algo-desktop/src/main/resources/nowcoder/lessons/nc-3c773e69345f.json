@@ -1,0 +1,231 @@
+{
+  "prompt": "点击桌面图标后，要经过哪些步骤才会出现第一帧并显示完整数据？输入 cold、warm 或 hot，再给出四项非负毫秒数，依次代表进程和应用初始化、创建或恢复页面、绘制首帧、异步准备内容。",
+  "idea": "桌面启动请求交给系统，系统解析入口 Activity 并确定目标任务。冷启动需要获得应用进程，通常由 Zygote 体系提供。应用主线程初始化并处理启动请求，创建应用组件和 Activity，构建视图，经过测量、布局、绘制和显示。",
+  "proof": "本例中 warm 保留进程但需重建页面，hot 保留原页面，只需恢复。第二项耗时按对应状态填写。TTID 衡量首帧出现时间。应用可以在关键内容可用时调用 reportFullyDrawn，协助度量完整可用时间 TTFD。",
+  "complexity": "假设内容任务在应用初始化完成时开始，与构建及绘制首帧并行。先显示骨架屏也能达到首帧里程碑，完整可交互时间取两条路径中更晚的时刻。只减少绘制耗时未必能缩短用户等待数据的时间。",
+  "boundary": "Java 只计算简化时间线。系统分派固定为教学用的 4 毫秒，其他数值也不是设备基准。热启动和温启动有多种情况，页面复用后仍可能需要重绘。真实分析应按启动状态分组，并结合系统跟踪。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/topic/performance/vitals/launch-time",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String state = in.next();\n        long init = in.nextLong(), page = in.nextLong();\n        long frame = in.nextLong(), data = in.nextLong();\n        long dispatch = 4;\n        long ready = dispatch + (state.equals(\"cold\") ? init : 0);\n        String phase = state.equals(\"hot\") ? \"resume\" : \"create\";\n        long view = ready + page;\n        long first = view + frame;\n        long content = ready + data;\n        long full = Math.max(first, content);\n        System.out.println(phase + \" app=\" + ready + \" view=\" + view);\n        System.out.println(\"TTID=\" + first + \" TTFD=\" + full);\n        System.out.println(\"after=\" + (full - first));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "识别冷启动",
+          "text": "输入 cold 30 20 10 80。起点没有可复用的应用进程和页面。",
+          "picture": {
+            "caption": "四项耗时",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "进程应用",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "页面",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "绘制",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "从桌面发出请求",
+          "text": "系统决定入口和任务，模型用 4 毫秒表示。",
+          "picture": {
+            "caption": "统一时间原点",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "点击",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "分派完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "准备应用",
+          "text": "冷启动要计入进程和应用初始化的 30 毫秒。到时刻 34 后同时开始页面和数据工作。",
+          "picture": {
+            "caption": "两条路径",
+            "cards": [
+              {
+                "value": "34",
+                "detail": "共同起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "选择页面动作",
+          "text": "本例需创建 Activity，输出标记为 create。hot 在程序中走 resume。",
+          "picture": {
+            "caption": "页面状态",
+            "cards": [
+              {
+                "value": "create",
+                "detail": "冷启动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "组织视图",
+          "text": "页面准备耗时 20，在时刻 54 完成。",
+          "picture": {
+            "caption": "第一条路径",
+            "cards": [
+              {
+                "value": "34",
+                "detail": "开始",
+                "active": false
+              },
+              {
+                "value": "54",
+                "detail": "视图就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "计算首次显示",
+          "text": "加上 10 毫秒的绘制与显示工作，首帧在 64 出现。",
+          "picture": {
+            "caption": "TTID",
+            "cards": [
+              {
+                "value": "64",
+                "detail": "初始内容可见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查另一条路径",
+          "text": "异步任务从 34 开始，经过 80 毫秒在 114 完成。它没有等到 64 才开始。",
+          "picture": {
+            "caption": "第二条路径",
+            "cards": [
+              {
+                "value": "34",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "114",
+                "detail": "内容就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "合并可用条件",
+          "text": "两条路径都满足才算完整可用，选 64 和 114 中更大的值。",
+          "picture": {
+            "caption": "最后完成的路径",
+            "cards": [
+              {
+                "value": "64",
+                "detail": "首帧",
+                "active": false
+              },
+              {
+                "value": "114",
+                "detail": "完整",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "验证输出",
+          "text": "第二行是 TTID=64 TTFD=114。第一行还能确认是否新建页面。",
+          "picture": {
+            "caption": "时间指标",
+            "cards": [
+              {
+                "value": "64",
+                "detail": "TTID",
+                "active": true
+              },
+              {
+                "value": "114",
+                "detail": "TTFD",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "解释额外等待",
+          "text": "主例额外等待 50 毫秒。改为 warm 30 20 10 5，不计进程初始化且数据早于首帧完成，额外时间为 0。",
+          "picture": {
+            "caption": "数据准备的影响",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "主例",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "第二组",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "cold 30 20 10 80\n",
+          "output": "create app=34 view=54\nTTID=64 TTFD=114\nafter=50\n"
+        },
+        {
+          "input": "warm 30 20 10 5\n",
+          "output": "create app=4 view=24\nTTID=34 TTFD=34\nafter=0\n"
+        },
+        {
+          "input": "hot 30 2 4 0\n",
+          "output": "resume app=4 view=6\nTTID=10 TTFD=10\nafter=0\n"
+        },
+        {
+          "input": "cold 10 10 5 15\n",
+          "output": "create app=14 view=24\nTTID=29 TTFD=29\nafter=0\n"
+        }
+      ]
+    }
+  ]
+}

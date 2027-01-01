@@ -1,0 +1,131 @@
+{
+  "prompt": "输入外层 x 的整数值、内层 x 的整数值和若干动作。进入块时创建一个读取 x 的闭包。read 表示调用闭包，type 表示求 typeof x，init 表示执行块内的 let x 初始化，leave 表示离开块并丢弃闭包。离开后 read 和 type 直接读取外层 x。只安排一次 init，leave 可在其后出现一次。",
+  "idea": "let 和 const 引入的词法绑定从作用域开始就会遮住同名外层变量。到真正完成初始化之前，这个绑定处于暂时性死区。查找已经命中内层，不能因它未初始化就继续用外层值。",
+  "proof": "创建闭包可以发生在声明前，只要那时不读取 x。若在初始化前调用并读取就会抛 ReferenceError，初始化之后调用则正常。typeof 对根本没有声明的普通标识符通常返回 undefined，但对死区内的名字仍会报错。",
+  "complexity": "判断时关注访问发生的时刻。let x = x 右侧也先读取尚未就绪的内层 x，因此会失败。函数的执行时机可能比定义位置更关键，拆成建立环境、执行初始化、读取三个步骤更容易推断。",
+  "boundary": "Java 用空盒子表达尚未初始化的内部绑定，输入值只允许整数，null 在这里是模拟标记。每次异常由模型单独记录并继续。离开后不再调用原闭包，若保存了它，它仍能读取捕获的内部绑定。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.Supplier;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int outer = in.nextInt(), value = in.nextInt();\n        Integer[] inner = {null};\n        Supplier<Integer> readInner = () -> inner[0];\n        boolean inside = true;\n        var answers = new StringJoiner(\" \");\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"init\")) { inner[0] = value; continue; }\n            if (op.equals(\"leave\")) { inside = false; continue; }\n            Integer found = inside ? readInner.get() : Integer.valueOf(outer);\n            if (found == null) answers.add(\"ReferenceError\");\n            else answers.add(op.equals(\"type\") ? \"number\" : found.toString());\n        }\n        System.out.println(answers);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "进入块",
+          "text": "外层 x 是 9，建立内部闭包时没有立即读取 x。",
+          "picture": {
+            "caption": "进入块",
+            "cards": [
+              {
+                "value": "外层",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "内层",
+                "detail": "未初始化",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "首次求类型",
+          "text": "type 先定位到内层 x，此时不会退回外层。",
+          "picture": {
+            "caption": "首次求类型",
+            "cards": [
+              {
+                "value": "命中",
+                "detail": "内层",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "两次提前访问",
+          "text": "type 和 read 均在 init 前执行，各记录一次 ReferenceError。",
+          "picture": {
+            "caption": "两次提前访问",
+            "cards": [
+              {
+                "value": "错误",
+                "detail": "2 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "到达声明",
+          "text": "初始化让内层 x 真正获得值 4。",
+          "picture": {
+            "caption": "到达声明",
+            "cards": [
+              {
+                "value": "内层",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "再次读取",
+          "text": "同一个闭包现在读到 4。",
+          "picture": {
+            "caption": "再次读取",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "退出块",
+          "text": "后续直接从外层读 x，最后得到 9。",
+          "picture": {
+            "caption": "退出块",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "9 4 type read init read leave read\n",
+          "output": "ReferenceError ReferenceError 4 9\n"
+        },
+        {
+          "input": "3 0 init type read\n",
+          "output": "number 0\n"
+        },
+        {
+          "input": "1 2 read init type\n",
+          "output": "ReferenceError number\n"
+        },
+        {
+          "input": "5 8 init leave type read\n",
+          "output": "number 5\n"
+        }
+      ]
+    }
+  ]
+}

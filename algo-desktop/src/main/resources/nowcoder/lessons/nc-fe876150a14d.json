@@ -1,0 +1,250 @@
+{
+  "prompt": "加锁可以直接使用带 NX 和 PX 的 SET，为什么有的项目解锁和续期还要写 Lua？怎样拒绝旧持有者的命令，脚本返回成功又代表什么？",
+  "idea": "简单获取只需要一次条件写入。释放和续期还依赖已有值，若先把标识读回客户端，等客户端决定后再发送删除或修改过期时间的命令，期间锁可能已经换人。脚本使读取、匹配、执行其中一种操作在单个 Redis 实例上连续完成。",
+  "proof": "把资源键作为键参数传入，其余参数传本轮唯一标识、动作和租期。先校验动作与参数，再读取当前标识。不存在或不匹配直接返回状态，匹配才删除或刷新时间，并把操作结果交给调用方。Redis 8.4 起，简单字符串的比较删除也可使用 DELEX 配合 IFEQ。",
+  "complexity": "脚本执行期间会阻塞该节点处理其他命令，逻辑应短小，避免大循环。原子执行不提供任意脚本错误后的自动回滚，也覆盖不到外部数据库写入。锁已失效时不要让旧任务凭一次成功的历史读取继续工作。",
+  "boundary": "Java 用同步方法代表存储端的一次脚本执行。输入初始持有者、剩余秒数和请求数，之后每条依次给持有者、动作和秒数。renew 需要正数，drop 的秒数位固定填零。本例不推进时钟，短横线表示锁不存在。每条输出动作结果和操作后的剩余秒数。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/programmability/eval-intro/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static class Lease {\n        String holder;\n        int left;\n        Lease(String holder, int left) {\n            this.holder = holder;\n            this.left = left;\n        }\n        synchronized String apply(String token, String action, int seconds) {\n            boolean renew = action.equals(\"renew\") && seconds > 0;\n            boolean drop = action.equals(\"drop\") && seconds == 0;\n            if (!renew && !drop) return \"INVALID\";\n            if (holder.equals(\"-\")) return \"ABSENT\";\n            if (!holder.equals(token)) return \"FOREIGN\";\n            if (renew) {\n                left = seconds;\n                return \"RENEWED\";\n            }\n            holder = \"-\";\n            left = 0;\n            return \"RELEASED\";\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Lease lease = new Lease(in.next(), in.nextInt());\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            String token = in.next(), operation = in.next();\n            int seconds = in.nextInt();\n            String status = lease.apply(token, operation, seconds);\n            System.out.println(status + \" \" + lease.left);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "读取当前租约",
+          "text": "资源现由 B 持有，离到期还有 6 秒。",
+          "picture": {
+            "caption": "服务端已有记录",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "标识",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "剩余秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "收到旧命令",
+          "text": "A 请求把过期时间延长到 30 秒。这个请求不能改变 B 的租期。",
+          "picture": {
+            "caption": "旧持有者",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "调用方",
+                "active": true
+              },
+              {
+                "value": "renew",
+                "detail": "动作",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "目标秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "进入服务端执行",
+          "text": "把检查与操作放在同一个同步方法里，模型不允许外部请求插到两步之间。",
+          "picture": {
+            "caption": "单次原子操作",
+            "cards": [
+              {
+                "value": "校验",
+                "detail": "第一步",
+                "active": true
+              },
+              {
+                "value": "更新",
+                "detail": "匹配后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "拒绝旧持有者",
+          "text": "A 与 B 不同，直接返回 FOREIGN。既不删除，也不替别人延长时间。",
+          "picture": {
+            "caption": "状态不变",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "请求",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "实际",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先验证租期",
+          "text": "第二个请求属于 B，但给了非正租期，返回 INVALID，避免无效续期破坏现有锁。",
+          "picture": {
+            "caption": "非法请求",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "请求秒",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "原剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "合法续期",
+          "text": "第三个请求携带正确的 B 和 20 秒，更新剩余时间。",
+          "picture": {
+            "caption": "原子刷新",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "校验通过",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "新剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "拦截旧的删除",
+          "text": "第四个请求想用 A 删除资源。相同的归属检查保护了另一个动作。",
+          "picture": {
+            "caption": "拒绝删除",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "错误标识",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "正常释放",
+          "text": "第五个请求来自 B 且要求释放，清除记录并把剩余时间设为零。",
+          "picture": {
+            "caption": "释放生效",
+            "cards": [
+              {
+                "value": "-",
+                "detail": "已清除",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "识别重复请求",
+          "text": "再次收到 B 的释放请求时，资源已为空，返回 ABSENT。",
+          "picture": {
+            "caption": "重试未改变状态",
+            "cards": [
+              {
+                "value": "ABSENT",
+                "detail": "不存在",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "区分所有结果",
+          "text": "调用方看到的是这一次操作的结果。重复释放不会使之后的新持有者失去自己的锁。",
+          "picture": {
+            "caption": "最后一条响应",
+            "cards": [
+              {
+                "value": "ABSENT",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余秒",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "B 6 6 A renew 30 B renew 0 B renew 20 A drop 0 B drop 0 B drop 0\n",
+          "output": "FOREIGN 6\nINVALID 6\nRENEWED 20\nFOREIGN 20\nRELEASED 0\nABSENT 0\n"
+        },
+        {
+          "input": "- 0 2 X renew 5 X drop 0\n",
+          "output": "ABSENT 0\nABSENT 0\n"
+        },
+        {
+          "input": "K 2 3 K renew 5 K renew 7 K drop 0\n",
+          "output": "RENEWED 5\nRENEWED 7\nRELEASED 0\n"
+        },
+        {
+          "input": "K 4 2 K unknown 2 K renew -1\n",
+          "output": "INVALID 4\nINVALID 4\n"
+        },
+        {
+          "input": "B 10 1 A drop 0\n",
+          "output": "FOREIGN 10\n"
+        }
+      ]
+    }
+  ]
+}

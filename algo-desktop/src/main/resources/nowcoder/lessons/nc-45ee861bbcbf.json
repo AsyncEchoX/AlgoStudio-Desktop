@@ -1,0 +1,224 @@
+{
+  "prompt": "线程甲先排队，乙后排队。主线程释放 ReentrantLock 后，公平模式与非公平模式各有什么保证？新来的线程直接调用无参数 tryLock 又会怎样？",
+  "idea": "公平锁在竞争时优先照顾等待最久的线程，普通获取会考虑已有等待者。非公平模式允许新到的线程在锁可用时抢先尝试，因此不承诺严格先来先得。无参数 tryLock 即使在公平锁上也可以直接抢占空闲锁。",
+  "proof": "主线程先持锁，确认 A 已入队才启动 B，再确认 B 已入队后释放。公平组按普通 lock 路径得到 AB。非公平组只检查两项都执行了一次，它也可能恰好按 AB 执行。",
+  "complexity": "公平策略可减少长时间等待和等待时长的波动，但可能增加调度交接开销。非公平策略让正在运行的线程有机会直接取得锁，吞吐量可能更高，也可能使部分请求等待更久。",
+  "boundary": "公平获取不承诺操作系统调度公平，也不按调用 start 的时间排序。hasQueuedThread 仅用于这个受控实验，此时主线程持锁且等待者不会取消。生产业务不应先查等待队列再决定同步是否必要。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.locks.*;\nimport java.time.Duration;\n\npublic class Main {\n    static Thread enqueue(ReentrantLock lock, StringBuilder log, char name)\n            throws TimeoutException {\n        Thread t = Thread.ofVirtual().start(() -> {\n            lock.lock();\n            try {\n                log.append(name);\n            } finally {\n                lock.unlock();\n            }\n        });\n        long start = System.nanoTime();\n        while (!lock.hasQueuedThread(t)) {\n            if (System.nanoTime() - start > TimeUnit.SECONDS.toNanos(3))\n                throw new TimeoutException();\n            LockSupport.parkNanos(100_000);\n        }\n        return t;\n    }\n\n    static String runPair(ReentrantLock lock) throws Exception {\n        StringBuilder log = new StringBuilder();\n        Thread a, b;\n        lock.lock();\n        try {\n            a = enqueue(lock, log, 'A');\n            b = enqueue(lock, log, 'B');\n        } finally {\n            lock.unlock();\n        }\n        if (!a.join(Duration.ofSeconds(3)) || !b.join(Duration.ofSeconds(3)))\n            throw new TimeoutException();\n        return log.toString();\n    }\n\n    public static void main(String[] args) throws Exception {\n        var fair = new ReentrantLock(true);\n        String first = runPair(fair);\n        System.out.println(first);\n\n        var normal = new ReentrantLock();\n        String second = runPair(normal);\n        System.out.println(normal.isFair());\n        System.out.println(second.equals(\"AB\") || second.equals(\"BA\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 41,
+          "title": "创建公平锁",
+          "text": "构造时指定 true。本轮参与者都通过普通 lock 获取，没人调用可插队的无参数 tryLock。",
+          "picture": {
+            "caption": "第一轮策略",
+            "cards": [
+              {
+                "value": "公平",
+                "detail": "普通获取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "启动第一轮",
+          "text": "准备一个只在持锁期间追加结果的缓冲区。",
+          "picture": {
+            "caption": "最初记录",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "执行顺序",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "主线程占住入口",
+          "text": "先取得锁，再启动其他线程，确保它们需要排队。",
+          "picture": {
+            "caption": "暂不放行",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "等到甲真正入队",
+          "text": "启动 A 后确认它已在这把锁的等待队列中，避免根据启动先后猜测排队顺序。",
+          "picture": {
+            "caption": "队列首位",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "先等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "再确认乙也在等待",
+          "text": "B 此时排到 A 后面，主线程仍没有释放锁。",
+          "picture": {
+            "caption": "两位等待者",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "先等待",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "后等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "释放入口",
+          "text": "主线程完成实验准备。普通公平获取会照顾已经排在前面的 A。",
+          "picture": {
+            "caption": "等待者开始获取",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "先有资格",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "后续",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "两次独占追加",
+          "text": "A 和 B 分别在锁内向缓冲区追加一次，先后写出 A 与 B。",
+          "picture": {
+            "caption": "公平组记录",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "首项",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "次项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "读取两项结果",
+          "text": "主线程等待两线程终止，再读取缓冲区，打印 AB。",
+          "picture": {
+            "caption": "第一行输出",
+            "cards": [
+              {
+                "value": "AB",
+                "detail": "公平组",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "改用默认构造方法",
+          "text": "默认 ReentrantLock 的公平参数为 false。",
+          "picture": {
+            "caption": "第二轮策略",
+            "cards": [
+              {
+                "value": "非公平",
+                "detail": "普通获取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "重复受控排队",
+          "text": "仍让 A 先排队。非公平模式没有承诺固定顺序，也不等于必定逆序。",
+          "picture": {
+            "caption": "不把运行巧合当保证",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "等待者",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "等待者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "核对公平属性",
+          "text": "isFair 返回 false，说明第二轮没有开启公平策略。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "是否公平",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "只验证有保证的结果",
+          "text": "无论非公平组实际顺序如何，两个任务都已独占执行一次，最终判断为真。",
+          "picture": {
+            "caption": "不依赖抢占时机",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "两项齐全",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "AB\nfalse\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

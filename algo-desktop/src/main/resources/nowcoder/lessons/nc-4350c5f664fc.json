@@ -1,0 +1,324 @@
+{
+  "prompt": "服务 A 把四次访问统计交给服务 B。方案一用 A 的线程池逐一发同步 RPC。方案二先由独立消息服务确认接收，再由 B 消费。调用者都能提前返回。如果 A 突然退出，剩下的任务由谁保管？",
+  "idea": "先问成功回执的含义。线程池接受任务只说明本进程安排了执行，调用 B 的工作线程还要占用资源等待应答。对于已路由到可靠队列、满足持久化与复制策略且取得发布确认的消息，消息服务承担保管责任，B 可以在 A 退出后继续处理。",
+  "proof": "用 11 到 14 表示四条事件。在两条路径里都让 B 先完成相同数量，再在两次调用之间终止 A。已确认完成的事件对两条路径都保留。本地队列随 A 消失，消息服务中还没交付的事件不受此次故障影响。B 恢复后只从后者再取一批。",
+  "complexity": "可丢弃或易于重建的工作适合有界线程池，需限制并发、配置超时和拒绝策略。需要跨进程恢复、缓冲突发或独立扩缩容时可用消息队列。若本地任务先写持久化任务表并配有扫描补偿，进程退出也能恢复，同时要承担领取和去重的成本。",
+  "boundary": "输入 A 退出前 B 已完成并确认的条数 0 到 4、恢复后 B 最多再处理的条数 0 到 4。第一行列本地方案的完成项和丢失项，第二行列消息方案的完成项和仍待处理项。离线模型刻意避开调用中的不确定结果，真实超时要查状态或按业务号去重。发布确认也不代表消费完成。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/reliability",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int before = in.nextInt(), budget = in.nextInt();\n        if (before < 0 || before > 4 || budget < 0 || budget > 4)\n            throw new IllegalArgumentException();\n        List<Integer> events = List.of(11, 12, 13, 14);\n        Deque<Integer> local = new ArrayDeque<>(events);\n        Deque<Integer> broker = new ArrayDeque<>(events);\n        List<Integer> rpcDone = new ArrayList<>();\n        List<Integer> mqDone = new ArrayList<>();\n        for (int i = 0; i < before; i++) {\n            rpcDone.add(local.removeFirst());\n            mqDone.add(broker.removeFirst());\n        }\n        List<Integer> lost = List.copyOf(local);\n        local.clear();\n        for (int i = 0; i < budget && !broker.isEmpty(); i++) {\n            mqDone.add(broker.removeFirst());\n        }\n        System.out.println(rpcDone + \" \" + lost);\n        System.out.println(mqDone + \" \" + broker);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "设定故障点",
+          "text": "B 先完成两条，A 退出。随后给 B 一条额外处理额度。",
+          "picture": {
+            "caption": "两种方案的进度相同",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "故障前",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "恢复后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "固定业务事件",
+          "text": "每个编号对应一次独立统计，两种实现接收相同的输入。",
+          "picture": {
+            "caption": "四条访问记录",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "第一条",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "第二条",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "第三条",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "第四条",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "观察本地待办",
+          "text": "假设四个任务都已被接受，仍由 A 的存活进程负责发出每次调用。",
+          "picture": {
+            "caption": "第一组任务保存在 A",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "本地待办",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "观察独立队列",
+          "text": "同一批事件在第二个实验里已得到消息服务的可靠发布确认。",
+          "picture": {
+            "caption": "第二组任务由队列保管",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "本地待办",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "队列待办",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "首次调用成功",
+          "text": "A 的工作线程等到 B 返回成功，再把 11 记为已完成。",
+          "picture": {
+            "caption": "客户端得到业务结果",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "完成",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "本地待办",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "对齐两种路径",
+          "text": "B 处理并确认 11，第二轮两边继续处理 12。到故障点时，每边都还剩 13 与 14。",
+          "picture": {
+            "caption": "B 已做完相同工作",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "已完成",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "已完成",
+                "active": true
+              },
+              {
+                "value": "13",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "留一份观察记录",
+          "text": "这里是为教学记录丢失清单，生产服务没有把它保存到可重启的任务表。",
+          "picture": {
+            "caption": "等待发起的两次调用",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "尚未调用",
+                "active": true
+              },
+              {
+                "value": "14",
+                "detail": "尚未调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "A 突然退出",
+          "text": "已落到 B 的结果仍在。A 的内存待办清空，独立队列还保留两条。",
+          "picture": {
+            "caption": "故障影响范围",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "本地剩余",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "队列剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "恢复消费",
+          "text": "B 能访问队列，给定额度允许再完成一条，发消息的 A 无需先恢复。",
+          "picture": {
+            "caption": "余量为一",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可处理",
+                "active": true
+              },
+              {
+                "value": "13",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "随后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "处理并确认 13",
+          "text": "B 给 13 落账后确认，队列头部变成 14。",
+          "picture": {
+            "caption": "落账后移出",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "新完成",
+                "active": true
+              },
+              {
+                "value": "14",
+                "detail": "待处理",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "达到本轮额度",
+          "text": "14 还在队列中，下次可以继续。积压与永久丢失需要分别计数。",
+          "picture": {
+            "caption": "余项有据可查",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "可处理",
+                "active": true
+              },
+              {
+                "value": "14",
+                "detail": "待处理",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对本地结果",
+          "text": "四条中两条已完成，另两条没有后续执行者。",
+          "picture": {
+            "caption": "本地路径",
+            "cards": [
+              {
+                "value": "11,12",
+                "detail": "已完成",
+                "active": true
+              },
+              {
+                "value": "13,14",
+                "detail": "丢失",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "核对消息结果",
+          "text": "四条中三条已完成，剩余一条是可继续领取的待办。",
+          "picture": {
+            "caption": "消息路径",
+            "cards": [
+              {
+                "value": "11,12,13",
+                "detail": "已完成",
+                "active": true
+              },
+              {
+                "value": "14",
+                "detail": "队列中",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 1\n",
+          "output": "[11, 12] [13, 14]\n[11, 12, 13] [14]\n"
+        },
+        {
+          "input": "4 4\n",
+          "output": "[11, 12, 13, 14] []\n[11, 12, 13, 14] []\n"
+        },
+        {
+          "input": "0 4\n",
+          "output": "[] [11, 12, 13, 14]\n[11, 12, 13, 14] []\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "[] [11, 12, 13, 14]\n[] [11, 12, 13, 14]\n"
+        },
+        {
+          "input": "1 0\n",
+          "output": "[11] [12, 13, 14]\n[11] [12, 13, 14]\n"
+        },
+        {
+          "input": "3 4\n",
+          "output": "[11, 12, 13] [14]\n[11, 12, 13, 14] []\n"
+        }
+      ]
+    }
+  ]
+}

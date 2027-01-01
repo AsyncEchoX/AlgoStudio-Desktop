@@ -1,0 +1,171 @@
+{
+  "prompt": "输入正等待时间 w 和一串非递减的毫秒时间戳。第一行列出尾沿防抖的执行时刻，第二行列出仅首沿节流的执行时刻。时间取 0 到十亿，至少一个事件。",
+  "idea": "防抖把工作安排到最后一次输入后的 w 毫秒。新输入到达且原计划还没有执行，就重置计划。节流第一次立即执行，距离上一次真正执行满 w 毫秒才再放行。",
+  "proof": "防抖看的是上次输入，节流看的是上次执行。连续打字通常希望停下后查一次，适合尾沿防抖。长时间滚动若需要持续更新进度，适合节流；若希望保留最终位置，还应补尾沿。",
+  "complexity": "第一次点击需要立即响应时可用首沿策略。提交订单等操作还要有提交状态和服务端幂等约束，界面限频不能保证业务只执行一次。两个策略各用常数个时间变量，遍历一次，输出另计。",
+  "boundary": "Java 按逻辑时间推演，同时刻先处理已经到期的回调。真实 JavaScript 计时器还受事件循环负载影响。若持续没有停顿，纯尾沿防抖可能一直不执行。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Glossary/Debounce",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long w = in.nextLong();\n        long due = -1, next = 0;\n        var quiet = new ArrayList<Long>();\n        var limited = new ArrayList<Long>();\n        while (in.hasNextLong()) {\n            long now = in.nextLong();\n            if (due >= 0 && due <= now) quiet.add(due);\n            due = now + w;\n            if (now >= next) {\n                limited.add(now);\n                next = now + w;\n            }\n        }\n        quiet.add(due);\n        System.out.println(quiet);\n        System.out.println(limited);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "两条时间线",
+          "text": "输入 5 0 2 4 6 12。等待 5 毫秒。",
+          "picture": {
+            "caption": "两条时间线",
+            "cards": [
+              {
+                "value": "防抖",
+                "detail": "无计划",
+                "active": true
+              },
+              {
+                "value": "节流",
+                "detail": "可执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "首次交互",
+          "text": "时间 0，防抖预约 5，节流立即执行。",
+          "picture": {
+            "caption": "首次交互",
+            "cards": [
+              {
+                "value": "防抖",
+                "detail": "5",
+                "active": false
+              },
+              {
+                "value": "节流",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "持续输入",
+          "text": "时间 2 和 4 让预约从 5 推到 7 再到 9。",
+          "picture": {
+            "caption": "持续输入",
+            "cards": [
+              {
+                "value": "待执行",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查间距",
+          "text": "节流没有因被拦下的输入而延长限制。到 6 已能再次放行。",
+          "picture": {
+            "caption": "检查间距",
+            "cards": [
+              {
+                "value": "上次执行",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "间隔",
+                "detail": "6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "重新计时",
+          "text": "6 时执行后下次允许在 11，防抖也刚好预约到 11。",
+          "picture": {
+            "caption": "重新计时",
+            "cards": [
+              {
+                "value": "最早执行",
+                "detail": "11",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "发现停顿",
+          "text": "时间 12 到来前，已有一次防抖在 11 到期。",
+          "picture": {
+            "caption": "发现停顿",
+            "cards": [
+              {
+                "value": "已执行",
+                "detail": "11",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "输入结束",
+          "text": "最后一次输入的预约在 17 补齐。",
+          "picture": {
+            "caption": "输入结束",
+            "cards": [
+              {
+                "value": "防抖",
+                "detail": "11 17",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "观察响应",
+          "text": "节流输出 0、6、12。它在长串输入中途也有反馈。",
+          "picture": {
+            "caption": "观察响应",
+            "cards": [
+              {
+                "value": "节流",
+                "detail": "0 6 12",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 0 2 4 6 12\n",
+          "output": "[11, 17]\n[0, 6, 12]\n"
+        },
+        {
+          "input": "3 0 3\n",
+          "output": "[3, 6]\n[0, 3]\n"
+        },
+        {
+          "input": "1 7 7 7\n",
+          "output": "[8]\n[7]\n"
+        },
+        {
+          "input": "10 2\n",
+          "output": "[12]\n[2]\n"
+        }
+      ]
+    }
+  ]
+}

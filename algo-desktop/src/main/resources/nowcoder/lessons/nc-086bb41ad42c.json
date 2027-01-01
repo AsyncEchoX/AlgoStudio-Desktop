@@ -1,0 +1,200 @@
+{
+  "prompt": "拿到一份由外向内排列的活动调用记录。输入可用字节数，随后是函数名和该次调用的栈帧估算字节数。若总量未超限，输出 OK 和总量。若发生超限，输出首次超限层数、截至该层累计开销最大的函数名、它的出现次数和累计字节数。并列取首次出现较早者。",
+  "idea": "先保留出错线程的调用栈、带符号的构建信息和复现输入。确认异常确实涉及栈空间耗尽，再查看反复出现的函数链和单帧占用，结合编译器报告、调试器回溯及实际线程栈设置交叉确认。",
+  "proof": "演示只处理已经整理好的帧记录。累计字节总量第一次超过预算就停止，将同名函数的帧数和字节数分别累加。按首次出现顺序枚举函数，只在总占用严格更大时替换候选，因而并列时顺序可复现。",
+  "complexity": "若重复帧很多，检查递归是否收敛、是否存在环、能否改成迭代。若少数大帧占主导，检查局部缓冲区与值传递的副本，按生命周期考虑复用或转移存储。修复后在相同输入和小栈配置下复测。",
+  "boundary": "Java 根据给定记录计算，不实际制造崩溃。占用最高只是调查线索。真实 C++ 项目要区分重载函数，并考虑优化和内联造成的回溯变化。输入至多一万帧，每帧 1 到十亿字节。期望时间 O(n)，空间 O(不同函数数)。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/debugging-a-stack-overflow",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long budget = in.nextLong(), used = 0;\n        Map<String, Long> bytes = new LinkedHashMap<>();\n        Map<String, Integer> calls = new HashMap<>();\n        int depth = 0;\n        while (in.hasNext()) {\n            String name = in.next();\n            long size = in.nextLong();\n            depth++;\n            used += size;\n            bytes.merge(name, size, Long::sum);\n            calls.merge(name, 1, Integer::sum);\n            if (used > budget) break;\n        }\n        if (used <= budget) {\n            System.out.println(\"OK \" + used);\n            return;\n        }\n        String suspect = \"\";\n        long maximum = -1;\n        for (var e : bytes.entrySet()) {\n            if (e.getValue() > maximum) {\n                suspect = e.getKey();\n                maximum = e.getValue();\n            }\n        }\n        System.out.println(depth + \" \" + suspect + \" \" + calls.get(suspect) + \" \" + maximum);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "读取线程预算",
+          "text": "还有 500 字节可用，按调用关系从外向内查看。",
+          "picture": {
+            "caption": "读取线程预算",
+            "cards": [
+              {
+                "value": "预算",
+                "detail": "500",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "纳入入口帧",
+          "text": "main 占 100 字节，累计 100。",
+          "picture": {
+            "caption": "纳入入口帧",
+            "cards": [
+              {
+                "value": "main",
+                "detail": "100",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "合计两个搜索帧",
+          "text": "两次 dfs 各占 180 字节，累计归到 dfs 的开销为 360。",
+          "picture": {
+            "caption": "合计两个搜索帧",
+            "cards": [
+              {
+                "value": "main",
+                "detail": "100",
+                "active": false
+              },
+              {
+                "value": "dfs",
+                "detail": "360",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "同时保留帧数",
+          "text": "两次 dfs 仍未返回，不能只看一次调用的开销。",
+          "picture": {
+            "caption": "同时保留帧数",
+            "cards": [
+              {
+                "value": "dfs",
+                "detail": "2 帧",
+                "active": true
+              },
+              {
+                "value": "累计",
+                "detail": "460",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "找到第一处超限",
+          "text": "第四层 check 又需要 80 字节，累计达到 540。",
+          "picture": {
+            "caption": "找到第一处超限",
+            "cards": [
+              {
+                "value": "层数",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "累计",
+                "detail": "540",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "依首次出现顺序检查",
+          "text": "候选顺序为 main、dfs、check。",
+          "picture": {
+            "caption": "依首次出现顺序检查",
+            "cards": [
+              {
+                "value": "main",
+                "detail": "100",
+                "active": false
+              },
+              {
+                "value": "dfs",
+                "detail": "360",
+                "active": true
+              },
+              {
+                "value": "check",
+                "detail": "80",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "定位累计开销最大的函数",
+          "text": "dfs 大于 main 的 100，也大于 check 的 80。",
+          "picture": {
+            "caption": "定位累计开销最大的函数",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "dfs",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "保留排查线索",
+          "text": "在第 4 层超限，dfs 有两帧合计 360 字节，优先检查搜索深度。",
+          "picture": {
+            "caption": "保留排查线索",
+            "cards": [
+              {
+                "value": "层数",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "函数",
+                "detail": "dfs",
+                "active": false
+              },
+              {
+                "value": "帧数",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "开销",
+                "detail": "360",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "500 main 100 dfs 180 dfs 180 check 80\n",
+          "output": "4 dfs 2 360\n"
+        },
+        {
+          "input": "32 big 33\n",
+          "output": "1 big 1 33\n"
+        },
+        {
+          "input": "100 f 50 g 50\n",
+          "output": "OK 100\n"
+        },
+        {
+          "input": "99 f 50 g 50 h 1000\n",
+          "output": "2 f 1 50\n"
+        },
+        {
+          "input": "8\n",
+          "output": "OK 0\n"
+        }
+      ]
+    }
+  ]
+}

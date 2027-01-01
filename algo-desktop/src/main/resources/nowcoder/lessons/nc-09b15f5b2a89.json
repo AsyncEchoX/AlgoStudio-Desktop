@@ -1,0 +1,209 @@
+{
+  "prompt": "缓存正在被主线程维护。后台刷新只有短暂的等待预算，忙时应该跳过，空闲时应完成更新。synchronized 和 ReentrantLock 都能做到吗？",
+  "idea": "两者都能提供互斥、可重入和相应的可见性保证。synchronized 自动释放，适合临界区边界明确的普通互斥。ReentrantLock 支持限时尝试、可中断获取、可选公平策略和多个条件队列，适合需要控制等待行为的场景。",
+  "proof": "主线程先持有显式锁，提交刷新后一直等到任务报告超时才解锁。第二次刷新时没有持有者，任务获得锁，完成更新后在 finally 里释放。两轮都不靠猜测线程启动时间。",
+  "complexity": "等待预算限制的是这次获取锁的等待，不能替代业务整体超时。普通同步块无需额外维护释放路径，但没有直接带时限的监视器进入语法。",
+  "boundary": "只有成功获取锁的线程才应调用 unlock。若主线程持锁并等待的子任务改用无限期的 lock，就会形成循环等待。此处专门通过有限时限避免阻塞，业务代码应尽量在锁外等任务结果。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.locks.ReentrantLock;\n\npublic class Main {\n    static final ReentrantLock lock = new ReentrantLock();\n    static int version = 1;\n\n    static String refresh() throws InterruptedException {\n        if (!lock.tryLock(10, TimeUnit.MILLISECONDS)) return \"busy\";\n        try {\n            version++;\n            return \"updated\";\n        } finally {\n            lock.unlock();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            lock.lock();\n            try {\n                var first = pool.submit(Main::refresh);\n                System.out.println(first.get(3, TimeUnit.SECONDS));\n                System.out.println(version);\n            } finally {\n                lock.unlock();\n            }\n            var second = pool.submit(Main::refresh);\n            System.out.println(second.get(3, TimeUnit.SECONDS));\n            System.out.println(version);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "维护方先拿锁",
+          "text": "主线程持有缓存锁，旧版本为 1。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持有锁",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "提交第一次刷新",
+          "text": "后台任务与主线程是不同持有者，不能重入主线程已经获得的锁。",
+          "picture": {
+            "caption": "锁正在使用",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持有",
+                "active": false
+              },
+              {
+                "value": "后台",
+                "detail": "申请",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "限时尝试",
+          "text": "主线程会等这项任务报告结果，锁在等待期内不会释放。tryLock 到时返回 false，后台跳过更新。",
+          "picture": {
+            "caption": "第一次获取",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "成功获取",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "毫秒预算",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "主线程收到跳过结果",
+          "text": "未获得锁的分支直接返回，没有调用 unlock。",
+          "picture": {
+            "caption": "第一次结果",
+            "cards": [
+              {
+                "value": "busy",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查版本",
+          "text": "本轮无人执行更新，版本仍为 1。",
+          "picture": {
+            "caption": "缓存未改动",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "维护结束",
+          "text": "主线程执行自己的 finally，释放它持有的锁。",
+          "picture": {
+            "caption": "锁的状态",
+            "cards": [
+              {
+                "value": "空闲",
+                "detail": "缓存锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "提交第二次刷新",
+          "text": "此时没有竞争者，后台可以取得锁。",
+          "picture": {
+            "caption": "第二次获取",
+            "cards": [
+              {
+                "value": "后台",
+                "detail": "获得锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "在临界区更新",
+          "text": "版本号从 1 加到 2，返回前先确定本次刷新成功。",
+          "picture": {
+            "caption": "提交新版本",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "后台主动释放",
+          "text": "进入成功分支后，无论正常返回还是发生异常都由 finally 解锁。",
+          "picture": {
+            "caption": "获取与释放配对",
+            "cards": [
+              {
+                "value": "空闲",
+                "detail": "缓存锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "收到成功结果",
+          "text": "主线程拿到 updated。Future 完成后，任务内对版本的修改对主线程可见。",
+          "picture": {
+            "caption": "第二次结果",
+            "cards": [
+              {
+                "value": "updated",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "复查版本号",
+          "text": "没有后续任务并发写入，最终版本为 2。",
+          "picture": {
+            "caption": "两次刷新一次成功",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧版本",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新版本",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "busy\n1\nupdated\n2\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "prompt": "按出现顺序输入若干动作。sync 代表普通同步语句，executor 表示 new Promise 的执行器。then 是已兑现 Promise 的反应，queue 是 queueMicrotask，mutation 是一次待通知的 DOM 变动。timeout、interval、click 分别代表到期的定时任务、一次周期回调和真实用户点击任务，frame 代表 requestAnimationFrame。输出四类动作列表。",
+  "idea": "浏览器里常说的宏任务对应一般任务，例如定时器回调和用户交互任务。同步执行的函数调用并不会另起一个任务。Promise 构造函数的执行器通常在创建时同步运行，已就绪的 then 回调则会异步运行。",
+  "proof": "queueMicrotask、Promise 的反应以及 MutationObserver 的变动通知都涉及微任务。合适的检查点会持续处理微任务，连同期间追加的微任务也要处理。若不停追加，普通任务和界面更新都可能被推迟。",
+  "complexity": "requestAnimationFrame 是安排在更新渲染过程中的回调，不能简单视作 Promise 微任务或等同于普通定时器。手动调用 dispatchEvent 派发事件时，监听器也可能在当前调用栈中同步运行，和这里的用户输入不同。",
+  "boundary": "Java 按来源把标签分组，每组内只保留输入顺序。输入各 mutation 代表已独立安排的通知，实际 DOM 多次变动可能合并。不同任务源的选择、渲染频率与执行先后不由这张分类表决定。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var sync = new ArrayList<String>();\n        var tasks = new ArrayList<String>();\n        var micro = new ArrayList<String>();\n        var frames = new ArrayList<String>();\n        while (in.hasNext()) {\n            String token = in.next();\n            switch (token) {\n                case \"sync\", \"executor\" -> sync.add(token);\n                case \"timeout\", \"interval\", \"click\" -> tasks.add(token);\n                case \"queue\", \"then\", \"mutation\" -> micro.add(token);\n                case \"frame\" -> frames.add(token);\n                default -> throw new IllegalArgumentException(token);\n            }\n        }\n        System.out.println(sync);\n        System.out.println(tasks);\n        System.out.println(micro);\n        System.out.println(frames);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "观察动作",
+          "text": "先遇到 timeout，表示回调已经具备被安排的条件。",
+          "picture": {
+            "caption": "观察动作",
+            "cards": [
+              {
+                "value": "动作",
+                "detail": "timeout",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "归入任务",
+          "text": "timeout 与后面的真实点击 click 都属于一般任务。",
+          "picture": {
+            "caption": "归入任务",
+            "cards": [
+              {
+                "value": "任务",
+                "detail": "timeout click",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "区分执行器",
+          "text": "executor 同步运行，本身不是 then 回调。",
+          "picture": {
+            "caption": "区分执行器",
+            "cards": [
+              {
+                "value": "同步",
+                "detail": "executor",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "收集微任务",
+          "text": "then、queue 和 mutation 依次归入此列。",
+          "picture": {
+            "caption": "收集微任务",
+            "cards": [
+              {
+                "value": "微任务",
+                "detail": "3 项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "单列渲染回调",
+          "text": "frame 要等浏览器进行渲染更新时处理。",
+          "picture": {
+            "caption": "单列渲染回调",
+            "cards": [
+              {
+                "value": "渲染",
+                "detail": "frame",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "复核分类",
+          "text": "四组数量依次是 1、2、3、1。输出列表本身没有排定跨组执行顺序。",
+          "picture": {
+            "caption": "复核分类",
+            "cards": [
+              {
+                "value": "组大小",
+                "detail": "1 2 3 1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "timeout executor then queue click mutation frame\n",
+          "output": "[executor]\n[timeout, click]\n[then, queue, mutation]\n[frame]\n"
+        },
+        {
+          "input": "sync executor\n",
+          "output": "[sync, executor]\n[]\n[]\n[]\n"
+        },
+        {
+          "input": "interval timeout\n",
+          "output": "[]\n[interval, timeout]\n[]\n[]\n"
+        },
+        {
+          "input": "frame queue then\n",
+          "output": "[]\n[]\n[queue, then]\n[frame]\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+{
+  "prompt": "输入一次时间片的预算和 A、B、C、D 四个节点各自的工作耗时，单位毫秒。A 的孩子是 B、D，B 的孩子是 C。每行输出本片处理的节点、用时，以及让出执行权后下次从哪里开始，或最后一次提交的内容。",
+  "idea": "用 Fiber 记录正在处理的节点及其父子关系。进入子节点走 child，完成子树找 sibling，没有就沿 return 回到父节点继续找。这样保留指向下一单元的引用就能暂停遍历。并发渲染可以按优先级让出主线程，让新的交互有机会先处理。",
+  "proof": "例如预算 4，依次耗时 1、2、3、1。A 和 B 完成后只用了 3 毫秒，允许开始 C。C 完成时已经用到 6 毫秒，留下 D 供下次继续。调度器只在单元间检查时间，一段长计算仍可能阻塞交互。",
+  "complexity": "渲染先准备一棵工作中的树。React 可以放弃过时的工作或重新开始，只有准备好要提交的结果才修改 DOM。协作式让出发生在渲染阶段，不能把提交到一半的界面交给用户。示例走过每条树边常数次，遍历共 O(n)。",
+  "boundary": "Java 用累加的整数模拟时钟，所有输入为 1 至 1000。真实代码可在处理单元之间用 performance.now() 检查截止时间，再把后续工作安排到另一个任务。4 毫秒是题设预算，React 没有承诺固定时间片或每次更新都可中断。这里省略优先级、重启和真实 DOM。",
+  "form": "解答要点",
+  "reference": "https://react.dev/blog/2022/03/29/react-v18",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Fiber {\n        final char name;\n        final int ms;\n        Fiber child, sibling, parent;\n        Fiber(char name, int ms) {\n            this.name = name;\n            this.ms = ms;\n        }\n    }\n\n    static Fiber successor(Fiber node) {\n        if (node.child != null) return node.child;\n        while (node != null && node.sibling == null) node = node.parent;\n        return node == null ? null : node.sibling;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int budget = in.nextInt();\n        Fiber a = new Fiber('A', in.nextInt());\n        Fiber b = new Fiber('B', in.nextInt());\n        Fiber c = new Fiber('C', in.nextInt());\n        Fiber d = new Fiber('D', in.nextInt());\n        a.child = b; b.parent = a; b.sibling = d; d.parent = a;\n        b.child = c; c.parent = b;\n        Fiber next = a;\n        var draft = new StringBuilder();\n        while (next != null) {\n            int used = 0, start = draft.length();\n            while (next != null && used < budget) {\n                used += next.ms;\n                draft.append(next.name);\n                next = successor(next);\n            }\n            String status = next == null ? \"commit=\" + draft : \"next=\" + next.name;\n            System.out.println(draft.substring(start) + \" \" + used + \" \" + status);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "设定预算",
+          "text": "每片开始时重新给 4 毫秒。",
+          "picture": {
+            "caption": "设定预算",
+            "cards": [
+              {
+                "value": "预算",
+                "detail": "4 ms",
+                "active": true
+              },
+              {
+                "value": "耗时",
+                "detail": "1 2 3 1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "连接节点",
+          "text": "A 先到 B，B 下方有 C，B 旁边还有 D。",
+          "picture": {
+            "caption": "连接节点",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "根",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "首子",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "孙节点",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "后继",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "处理前两项",
+          "text": "A 用 1，B 再用 2，累积用时还没到 4。",
+          "picture": {
+            "caption": "处理前两项",
+            "cards": [
+              {
+                "value": "草稿",
+                "detail": "AB",
+                "active": true
+              },
+              {
+                "value": "耗时",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "判断能否开始",
+          "text": "检查时是 3，所以 C 可以开始。完成后总计 6。",
+          "picture": {
+            "caption": "判断能否开始",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "加 3",
+                "active": true
+              },
+              {
+                "value": "本片",
+                "detail": "6",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "回到上层",
+          "text": "C 没有兄弟，回到 B。B 的兄弟 D 是下一单元。",
+          "picture": {
+            "caption": "回到上层",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "完成",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "回退",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "下一项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "保存进度",
+          "text": "本轮输出 ABC 6 next=D。ABC 只在草稿中。",
+          "picture": {
+            "caption": "保存进度",
+            "cards": [
+              {
+                "value": "保留",
+                "detail": "D",
+                "active": true
+              },
+              {
+                "value": "提交",
+                "detail": "未发生",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "继续处理",
+          "text": "保留已有草稿，新一片只需处理 D，耗时 1。",
+          "picture": {
+            "caption": "继续处理",
+            "cards": [
+              {
+                "value": "本片",
+                "detail": "D",
+                "active": false
+              },
+              {
+                "value": "合计",
+                "detail": "ABCD",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "最后提交",
+          "text": "从 D 回到 A 后再无待处理项，打印 D 1 commit=ABCD。",
+          "picture": {
+            "caption": "最后提交",
+            "cards": [
+              {
+                "value": "提交",
+                "detail": "ABCD",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 1 2 3 1\n",
+          "output": "ABC 6 next=D\nD 1 commit=ABCD\n"
+        },
+        {
+          "input": "4 1 1 1 1\n",
+          "output": "ABCD 4 commit=ABCD\n"
+        },
+        {
+          "input": "2 2 1 1 3\n",
+          "output": "A 2 next=B\nBC 2 next=D\nD 3 commit=ABCD\n"
+        },
+        {
+          "input": "1 2 3 4 5\n",
+          "output": "A 2 next=B\nB 3 next=C\nC 4 next=D\nD 5 commit=ABCD\n"
+        }
+      ]
+    }
+  ]
+}

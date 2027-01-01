@@ -1,0 +1,258 @@
+{
+  "prompt": "如何把一个整数键映射到桶？同一个桶里有两个键时，为什么还要比较原始键？输入命令数 q，不超过 10 万。PUT k v 插入或更新，DEL k 删除，GET k 输出 int 值或 NONE。最后输出表内条目数和桶数。初始有 4 个桶，加入新键后若占用率超过 3/4 就将桶数加倍。",
+  "idea": "容量始终为 2 的幂，所以低位掩码可把一个非负或负的整数都映射到合法下标。本例把键本身作为哈希值。桶内挂单链表，用键相等判断是否命中。新键头插，旧键只更新值。扩容时保留下一个节点，再按新掩码把当前节点移入新桶。删除时分别处理头节点和内部节点。",
+  "proof": "对每个仍然存在的键，当前掩码确定唯一的桶，链中也只能出现它一次。覆盖不改变节点数，扩容只重新连接原节点。删除时让前驱跳过目标即可，链中其他键仍可访问。即使两个键被分到同一个桶，也不会互相覆盖。",
+  "complexity": "若键散列均匀，访问和删除期望 O(1)，插入均摊期望 O(1)。单次扩容为 O(n)，连续加倍的总迁移量与插入数同阶。若大量键集中到一条链，单次查找最坏 O(n)。空间 O(桶数 + 当前条目数)。",
+  "boundary": "这是一种教学实现。生产环境还要考虑哈希值的混合、对象键的相等性约定、并发访问以及极长链的处理。负键不能直接用可能产生负余数的取模求下标。删除不存在的键保持原状，本例删除后不缩容。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Node {\n        final int key;\n        int value;\n        Node next;\n        Node(int k, int v, Node next) {\n            key = k;\n            value = v;\n            this.next = next;\n        }\n    }\n\n    static final class Table {\n        Node[] buckets = new Node[4];\n        int size;\n\n        int index(int k) { return k & (buckets.length - 1); }\n\n        Integer get(int k) {\n            for (Node x = buckets[index(k)]; x != null; x = x.next)\n                if (x.key == k) return x.value;\n            return null;\n        }\n\n        void put(int k, int v) {\n            int i = index(k);\n            for (Node x = buckets[i]; x != null; x = x.next) {\n                if (x.key == k) {\n                    x.value = v;\n                    return;\n                }\n            }\n            buckets[i] = new Node(k, v, buckets[i]);\n            size++;\n            if (4 * size > 3 * buckets.length) grow();\n        }\n\n        void grow() {\n            Node[] old = buckets;\n            buckets = new Node[old.length * 2];\n            for (Node x : old) {\n                while (x != null) {\n                    Node next = x.next;\n                    int i = index(x.key);\n                    x.next = buckets[i];\n                    buckets[i] = x;\n                    x = next;\n                }\n            }\n        }\n\n        void remove(int k) {\n            int i = index(k);\n            Node prev = null;\n            for (Node x = buckets[i]; x != null; x = x.next) {\n                if (x.key == k) {\n                    if (prev == null) buckets[i] = x.next;\n                    else prev.next = x.next;\n                    size--;\n                    return;\n                }\n                prev = x;\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int q = in.nextInt();\n        Table table = new Table();\n        for (int i = 0; i < q; i++) {\n            String op = in.next();\n            int k = in.nextInt();\n            switch (op) {\n                case \"GET\" -> System.out.println(Objects.toString(table.get(k), \"NONE\"));\n                case \"PUT\" -> table.put(k, in.nextInt());\n                case \"DEL\" -> table.remove(k);\n                default -> throw new IllegalArgumentException();\n            }\n        }\n        System.out.println(table.size + \" \" + table.buckets.length);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 72,
+          "title": "建四个桶",
+          "text": "初始掩码是 3，保留最低两位。",
+          "picture": {
+            "caption": "建四个桶",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "桶数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "键数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "插入键 1",
+          "text": "1 与 3 按位与得到 1，桶 1 的首项为 1。",
+          "picture": {
+            "caption": "插入键 1",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "桶号",
+                "active": true
+              },
+              {
+                "value": "1→10",
+                "detail": "键值对",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "键 5 也在桶 1",
+          "text": "新节点指向原来的头，两个值都有位置。",
+          "picture": {
+            "caption": "键 5 也在桶 1",
+            "cards": [
+              {
+                "value": "5→50",
+                "detail": "头节点",
+                "active": true
+              },
+              {
+                "value": "1→10",
+                "detail": "后继",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "覆盖链尾的键",
+          "text": "找到键 1，只改值，条目数仍为 2。",
+          "picture": {
+            "caption": "覆盖链尾的键",
+            "cards": [
+              {
+                "value": "5→50",
+                "detail": "头节点",
+                "active": false
+              },
+              {
+                "value": "1→11",
+                "detail": "已更新",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "键数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "插入 2 再插入 3",
+          "text": "此时有 4 个不同的键，越过了 3 个条目的阈值。",
+          "picture": {
+            "caption": "插入 2 再插入 3",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "新桶",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "新桶",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "键数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "把桶数翻倍",
+          "text": "新掩码是 7，键 5 和键 1 的第 3 位不同。",
+          "picture": {
+            "caption": "把桶数翻倍",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "原容量",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "新容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "重新挂接节点",
+          "text": "5 分到桶 5，1 仍留在桶 1，迁移时先保存原链的后继。",
+          "picture": {
+            "caption": "重新挂接节点",
+            "cards": [
+              {
+                "value": "1→11",
+                "detail": "桶 1",
+                "active": true
+              },
+              {
+                "value": "5→50",
+                "detail": "桶 5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 59,
+          "title": "删除键 5",
+          "text": "它是桶 5 的首项，将桶首移到其后继。",
+          "picture": {
+            "caption": "删除键 5",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "桶 5",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "键数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 77,
+          "title": "读回键 1",
+          "text": "另一个桶里的节点保留了更新后的值。",
+          "picture": {
+            "caption": "读回键 1",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "键",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "读到的值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 83,
+          "title": "核对表规模",
+          "text": "删除不会令桶数减半。",
+          "picture": {
+            "caption": "核对表规模",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "键数",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "桶数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\nPUT 1 10\nPUT 5 50\nPUT 1 11\nPUT 2 20\nPUT 3 30\nDEL 5\nGET 1\n",
+          "output": "11\n3 8\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 4\n"
+        },
+        {
+          "input": "5\nPUT -1 -3\nPUT 3 0\nDEL -1\nGET -1\nGET 3\n",
+          "output": "NONE\n0\n1 4\n"
+        },
+        {
+          "input": "5\nDEL 7\nGET 0\nPUT -2147483648 2147483647\nGET -2147483648\nDEL 0\n",
+          "output": "NONE\n2147483647\n1 4\n"
+        },
+        {
+          "input": "7\nPUT 0 1\nPUT 4 2\nPUT 8 3\nDEL 4\nGET 0\nGET 8\nGET 4\n",
+          "output": "1\n3\nNONE\n2 4\n"
+        },
+        {
+          "input": "4\nPUT 0 5\nPUT 1 1\nPUT 2 3\nPUT 2 7\n",
+          "output": "3 4\n"
+        },
+        {
+          "input": "16\nPUT 0 0\nPUT 64 -1\nPUT 128 -2\nPUT 192 -3\nPUT 256 -4\nPUT 320 -5\nPUT 384 -6\nPUT 448 -7\nGET 0\nGET 64\nGET 128\nGET 192\nGET 256\nGET 320\nGET 384\nGET 448\n",
+          "output": "0\n-1\n-2\n-3\n-4\n-5\n-6\n-7\n8 16\n"
+        }
+      ]
+    }
+  ]
+}

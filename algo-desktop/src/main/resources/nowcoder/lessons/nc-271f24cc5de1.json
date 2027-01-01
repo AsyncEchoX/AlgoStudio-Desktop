@@ -1,0 +1,131 @@
+{
+  "prompt": "输入容器内宽 W、卡片数 n、固定卡片宽 w、高 h、相邻间隔 g。最后给出布局 block、flex、grid 或 badge。block 为纵向普通流，flex 为不换行不伸缩的横排，grid 每行最多放能容纳的固定宽卡片，badge 将最后一项绝对定位到容器右上角，前面的卡片按普通流排列。逐项输出左上角。",
+  "idea": "普通流适合连续阅读内容。Flex 面向一条主轴，工具栏常用，实际页面可选换行、伸缩或滚动。Grid 把内容放在行列轨道里，适合对齐多个重复卡片。先确定是按顺序衔接，还是需要多行共享列线。",
+  "proof": "本例每列宽 w，两列之间有 g，能放下的最大列数满足 列数乘 w 加间隙总量不超过 W。确定列数后，用索引除法与取余分别得到行号和列号。普通流和不换行的 Flex 可以看成两种特例。",
+  "complexity": "角标或悬浮标记通常要相对容器独立定位。用定位容器和 absolute 可以让它脱离常规布局，其他卡片不为它让位。这也可能遮挡内容。浮动则更适合文字环绕图片，不宜把所有布局都交给定位和浮动。",
+  "boundary": "Java 按题设整数几何计算。W 不小于 w，n 取 1 到 40，所有尺寸不超过一百万。gap 在普通流中表示手动设置的相邻间隔，flex 允许水平溢出。忽略边框、文字方向与宽度取整。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Relationship_of_grid_layout_with_other_layout_methods",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int width = in.nextInt(), n = in.nextInt();\n        int w = in.nextInt(), h = in.nextInt(), gap = in.nextInt();\n        String mode = in.next();\n        int columns = switch (mode) {\n            case \"grid\" -> (width + gap) / (w + gap);\n            case \"flex\" -> n;\n            default -> 1;\n        };\n        for (int i = 0; i < n; i++) {\n            int x = i % columns * (w + gap);\n            int y = i / columns * (h + gap);\n            if (mode.equals(\"badge\") && i == n - 1) { x = width - w; y = 0; }\n            System.out.println(x + \" \" + y);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "列出约束",
+          "text": "容器宽 250，卡片宽 100、高 40，间隔 10，共有三项。",
+          "picture": {
+            "caption": "列出约束",
+            "cards": [
+              {
+                "value": "容器",
+                "detail": "250",
+                "active": true
+              },
+              {
+                "value": "卡片",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "选择 Grid",
+          "text": "此处要求卡片按行列排列，最后一项可以换到下一行。",
+          "picture": {
+            "caption": "选择 Grid",
+            "cards": [
+              {
+                "value": "模式",
+                "detail": "grid",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "求最大列数",
+          "text": "260 除以 110 向下取整得到 2。",
+          "picture": {
+            "caption": "求最大列数",
+            "cards": [
+              {
+                "value": "列数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "确定水平位置",
+          "text": "前两张位于 0 和 110，第三张从列 0 开始。",
+          "picture": {
+            "caption": "确定水平位置",
+            "cards": [
+              {
+                "value": "横坐标",
+                "detail": "0 110 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "确定垂直位置",
+          "text": "第三项换到第二行，从 40 加 10 的高度开始。",
+          "picture": {
+            "caption": "确定垂直位置",
+            "cards": [
+              {
+                "value": "纵坐标",
+                "detail": "0 0 50",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "对比模式",
+          "text": "grid 最后得到 0 50。换成 flex 则是 220 0，容器放不下也不会换行。",
+          "picture": {
+            "caption": "对比模式",
+            "cards": [
+              {
+                "value": "末项",
+                "detail": "0 50",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "250 3 100 40 10 grid\n",
+          "output": "0 0\n110 0\n0 50\n"
+        },
+        {
+          "input": "250 3 100 40 10 flex\n",
+          "output": "0 0\n110 0\n220 0\n"
+        },
+        {
+          "input": "250 3 100 40 10 block\n",
+          "output": "0 0\n0 50\n0 100\n"
+        },
+        {
+          "input": "250 3 100 40 10 badge\n",
+          "output": "0 0\n0 50\n150 0\n"
+        }
+      ]
+    }
+  ]
+}

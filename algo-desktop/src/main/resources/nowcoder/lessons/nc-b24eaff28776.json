@@ -1,0 +1,306 @@
+{
+  "prompt": "读到文件模式 755 时，哪些人能写、哪些人能读和执行？为什么 6 是读写组合？把一个八进制权限值转换成九个符号，说明文件和目录的同一权限位各有什么含义。",
+  "idea": "chmod 改变文件或目录的模式位。普通权限从高到低依次属于所有者、所属组和其他人，每组用三位二进制表示。4 表示读 r，2 表示写 w，1 表示执行 x，值可相加。755 中所有者有 4、2、1 三位，后两组都有 4 和 1，普通权限显示为 rwxr-xr-x。",
+  "proof": "对普通文件，读、写、执行分别涉及读取内容、修改内容和尝试作为程序运行。对目录，读用于列出名称，执行位表示搜索或通过目录，增删目录项通常还需写和搜索权限。真实访问结果还受路径上各级目录、访问控制列表及挂载选项等影响。只看某文件的写位无法判断能否移除它。",
+  "complexity": "输入一个由 1 至 4 个八进制数字组成的字符串，不足四位时在高位补零。输出九个权限字符，不带文件类型或附加标志。非法输入输出 INVALID。特殊位所在的最高一位中，4、2、1 分别对应 setuid、setgid 和 sticky。叠加时用 s、s、t 替换相应的 x，若对应的 x 未设置则用大写。合法输入长度固定在四位以内，转换时间与空间均为 O(1)。",
+  "boundary": "本题把数字当作已有模式位的快照，只做离线解码，不调用 chmod、不访问文件，也不预测对现有文件应用命令后的实际模式。部分系统会限制特殊位的变更，目录还有保留既有特殊位的规则。输出中的短横线表示相应普通权限位未设置，特殊位的大写标记也意味着对应执行位未设置。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/chmod.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "把八进制文件模式还原成九个权限字符",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        String raw = in.hasNext() ? in.next() : \"\";\n        if (!raw.matches(\"[0-7]{1,4}\")) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        int mode = Integer.parseInt(raw, 8);\n        int special = mode >>> 9;\n        StringBuilder out = new StringBuilder(9);\n        for (int i = 0; i < 3; i++) {\n            int shift = 3 * (2 - i);\n            int bits = (mode >>> shift) & 7;\n            out.append((bits & 4) != 0 ? 'r' : '-');\n            out.append((bits & 2) != 0 ? 'w' : '-');\n            boolean x = (bits & 1) != 0;\n            boolean extra = (special & (4 >>> i)) != 0;\n            char marker = i == 2 ? 't' : 's';\n            if (extra) out.append(x ? marker : Character.toUpperCase(marker));\n            else out.append(x ? 'x' : '-');\n        }\n        System.out.println(out);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "保留输入原貌",
+          "text": "字符串 755 表示八进制的模式位。直接把它当作十进制整数再读位会得到错误结果。",
+          "picture": {
+            "caption": "保留输入原貌",
+            "cards": [
+              {
+                "value": "755",
+                "detail": "输入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "先检查进制与长度",
+          "text": "三个字符都在 0 到 7 之间，长度也在允许的范围内。含有 8、9 或其他字符的输入会被拒绝。",
+          "picture": {
+            "caption": "先检查进制与长度",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "位数",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "最大合法数字",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "按八进制解释",
+          "text": "三位分别乘 64、8 和 1，内部整数为 493。这和二进制 111、101、101 的位模式一致。",
+          "picture": {
+            "caption": "按八进制解释",
+            "cards": [
+              {
+                "value": "448",
+                "detail": "7 乘 64",
+                "active": false
+              },
+              {
+                "value": "40",
+                "detail": "5 乘 8",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "个位",
+                "active": false
+              },
+              {
+                "value": "493",
+                "detail": "内部整数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "提出特殊位",
+          "text": "右移九位后是 0，本次没有特殊标志，后续只显示普通权限。",
+          "picture": {
+            "caption": "提出特殊位",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "特殊位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "定位所有者",
+          "text": "第一组需要越过右侧两组三位，因此右移 6 位，随后只保留低三位。",
+          "picture": {
+            "caption": "定位所有者",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "移动位数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "取出第一组",
+          "text": "右移后与 7 按位与，取到 7，即三个普通权限位都设置。",
+          "picture": {
+            "caption": "取出第一组",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "所有者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查读位",
+          "text": "7 与 4 按位与得到 4，于是输出 r。",
+          "picture": {
+            "caption": "检查读位",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "读位掩码",
+                "active": false
+              },
+              {
+                "value": "r",
+                "detail": "可读",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检查写位",
+          "text": "7 与 2 按位与得到 2，于是输出 w。后面两组的 5 与 2 按位与均为零。",
+          "picture": {
+            "caption": "检查写位",
+            "cards": [
+              {
+                "value": "w",
+                "detail": "所有者",
+                "active": true
+              },
+              {
+                "value": "−",
+                "detail": "组",
+                "active": false
+              },
+              {
+                "value": "−",
+                "detail": "其他",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "检查执行位",
+          "text": "7 的最低位为 1。结合特殊标志为 0，第一组第三个字符应为 x。",
+          "picture": {
+            "caption": "检查执行位",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "执行位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "得到第一组",
+          "text": "所有者的三个字符为 rwx。继续右移 3 位读取所属组的 5，最后读取其他人的 5。",
+          "picture": {
+            "caption": "得到第一组",
+            "cards": [
+              {
+                "value": "rwx",
+                "detail": "已完成",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "所属组",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "其他人",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "解释后两组",
+          "text": "对两个 5 都能取出读位和执行位，写位为空。三组都没有特殊标记，各自的第三位保留 x。",
+          "picture": {
+            "caption": "解释后两组",
+            "cards": [
+              {
+                "value": "r-x",
+                "detail": "所属组",
+                "active": true
+              },
+              {
+                "value": "r-x",
+                "detail": "其他人",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "拼接为九个字符",
+          "text": "在这九位里只有所有者对应的三位中出现 w。显示没有附加文件类型，也没有对系统中的任何文件作改动。",
+          "picture": {
+            "caption": "拼接为九个字符",
+            "cards": [
+              {
+                "value": "rwxr-xr-x",
+                "detail": "权限字段",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "755\n",
+          "output": "rwxr-xr-x\n"
+        },
+        {
+          "input": "640\n",
+          "output": "rw-r-----\n"
+        },
+        {
+          "input": "006\n",
+          "output": "------rw-\n"
+        },
+        {
+          "input": "0\n",
+          "output": "---------\n"
+        },
+        {
+          "input": "644\n",
+          "output": "rw-r--r--\n"
+        },
+        {
+          "input": "1755\n",
+          "output": "rwxr-xr-t\n"
+        },
+        {
+          "input": "1640\n",
+          "output": "rw-r----T\n"
+        },
+        {
+          "input": "2640\n",
+          "output": "rw-r-S---\n"
+        },
+        {
+          "input": "4000\n",
+          "output": "--S------\n"
+        },
+        {
+          "input": "2750\n",
+          "output": "rwxr-s---\n"
+        },
+        {
+          "input": "208\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "00000\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "rwx\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

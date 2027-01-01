@@ -1,0 +1,233 @@
+{
+  "prompt": "库存记录包括总量和已用量。初始为 10、3，更新后为 20、12。读取时要算剩余量，应该先取得读锁还是先读取再验证？输入 1 表示在两字段之间插入一次更新，0 表示没有更新。",
+  "idea": "悲观策略在读取前取得读锁，阻止遵守同一协议的写入者进入。乐观策略用 StampedLock 先取乐观读戳，把字段暂存到局部变量，再验证这段时间有没有人取得写锁。验证失败就丢弃暂存结果，改在读锁下重读。",
+  "proof": "例子用一次显式调用安排写入时点，避免依赖线程调度。插入更新时暂存数据为 10、12，来自不同版本。验证失败后重读整对数据，得到 20 减 12 等于 8。无更新时直接采用 10 减 3。",
+  "complexity": "短小只读路径、冲突罕见时，乐观读有机会节省读锁竞争。若写入频繁、重复计算昂贵或读取过程无法容忍暂时不一致，直接使用读锁通常更合适。",
+  "boundary": "乐观读戳不阻塞写入，取到零戳也要按失败处理。验证通过前不要依据暂存的字段执行外部操作。所有写入必须遵守同一把锁的协议，StampedLock 本身不可重入。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/StampedLock.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.locks.StampedLock;\n\npublic class Main {\n    static final StampedLock lock = new StampedLock();\n    static int capacity = 10;\n    static int used = 3;\n\n    static void update() {\n        long write = lock.writeLock();\n        try {\n            capacity = 20;\n            used = 12;\n        } finally {\n            lock.unlockWrite(write);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        boolean change = new Scanner(System.in).nextInt() == 1;\n        long stamp = lock.tryOptimisticRead();\n        int total = capacity;\n        if (change) update();\n        int occupied = used;\n        boolean valid = lock.validate(stamp);\n        System.out.println(valid);\n        if (!valid) {\n            long read = lock.readLock();\n            try {\n                total = capacity;\n                occupied = used;\n            } finally {\n                lock.unlockRead(read);\n            }\n        }\n        System.out.println(total - occupied);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "取得乐观读戳",
+          "text": "当前没有写锁持有者，获得一个非零戳。此操作没有阻止后面的写入。",
+          "picture": {
+            "caption": "读取起点",
+            "cards": [
+              {
+                "value": "有效",
+                "detail": "起始戳",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "总量",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "暂存第一个字段",
+          "text": "total 保存旧总量 10。此时还不应据此作业务决定。",
+          "picture": {
+            "caption": "局部变量",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "暂存总量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "安排一次中途更新",
+          "text": "输入 1，在第二次读取前插入完整的写操作。",
+          "picture": {
+            "caption": "预定的新版本",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "总量",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "写入者取得独占锁",
+          "text": "写锁保护两个字段的成组更新。取得写锁会让早先的乐观读戳失效。",
+          "picture": {
+            "caption": "写入开始",
+            "cards": [
+              {
+                "value": "失效",
+                "detail": "早先的戳",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "完成写入并解锁",
+          "text": "更新后真实记录为 20 和 12，暂存的旧总量仍为 10。",
+          "picture": {
+            "caption": "最新记录",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "总量",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "已用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "暂存第二个字段",
+          "text": "occupied 读到 12。若直接计算会得到负数，这组局部值不能直接使用。",
+          "picture": {
+            "caption": "来自两版的字段",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "旧总量",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "新已用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "验证原来的戳",
+          "text": "写入已经发生，validate 返回 false。程序放弃这次乐观读取。",
+          "picture": {
+            "caption": "第一行输出",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "验证结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "改用悲观读取",
+          "text": "重新取得读锁，接下来读两个字段时，遵守协议的写入者无法进入。",
+          "picture": {
+            "caption": "保护重读过程",
+            "cards": [
+              {
+                "value": "读锁",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "整组重读",
+          "text": "先前两个临时值都用新读取的值覆盖，不能只补读一个字段。",
+          "picture": {
+            "caption": "同一版本",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "总量",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "已用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "释放读锁",
+          "text": "两个所需值已经保存在局部变量里，后面的减法不用延长持锁时间。",
+          "picture": {
+            "caption": "读取完成",
+            "cards": [
+              {
+                "value": "释放",
+                "detail": "读锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "计算可用量",
+          "text": "20 减 12 得 8。若输入为 0，验证会成功，直接输出 7。",
+          "picture": {
+            "caption": "更新后的可用库存",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "总量",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "已用",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "剩余",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1\n",
+          "output": "false\n8\n"
+        },
+        {
+          "input": "0\n",
+          "output": "true\n7\n"
+        }
+      ]
+    }
+  ]
+}

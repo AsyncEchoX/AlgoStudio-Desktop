@@ -1,0 +1,214 @@
+{
+  "prompt": "把核心线程数设为 2，最大线程数设为 4。连续提交三个只返回当前线程的任务，每次都等前一个返回。池在构造时有几个线程？第二项会用第一项的线程吗？第三项会创建第三个线程吗？",
+  "idea": "核心数决定常规按需创建线程的门槛，最大数限制可扩展的工作线程总数。标准 ThreadPoolExecutor 在工作线程数还低于核心数时优先新建线程，即使现有线程已空闲。达到核心数后会优先尝试入队。",
+  "proof": "新池默认有零个线程。首项让线程数增至 1，第二项仍在核心门槛以下，因此会用另一条线程。第三项提交时已经有两个线程，无界链表队列可以接收它，最后会由前两条线程中的一条处理。",
+  "complexity": "对启动延迟敏感时可调用 prestartAllCoreThreads 预先启动核心线程。需要限制积压并使用额外线程时，可改用有界队列，同时评估下游并发额度。将两个数设成一样可以限制池的规模，但仍要决定等待队列的容量。",
+  "boundary": "核心数和最大数都包含在同一个线程总数里，不能相加。判断是否达到门槛看工作线程数，不能用正在忙的线程数替代。第三项由哪条旧线程处理取决于调度，示例只验证它来自已有集合。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var pool = new ThreadPoolExecutor(2, 4, 30, TimeUnit.SECONDS,\n                new LinkedBlockingQueue<>())) {\n            System.out.println(pool.getPoolSize());\n            Callable<Thread> identify = Thread::currentThread;\n            Thread first = pool.submit(identify).get();\n            Thread second = pool.submit(identify).get();\n            System.out.println(first == second);\n            Thread third = pool.submit(identify).get();\n            System.out.println(third == first || third == second);\n            System.out.println(pool.getPoolSize() + \" \" + pool.getMaximumPoolSize());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "给池留下扩容空间",
+          "text": "核心数为 2，最大数为 4，链表队列没有设置较小的容量限制。",
+          "picture": {
+            "caption": "配置中的两个边界",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "核心门槛",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "线程上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "读取刚创建的池",
+          "text": "没有预启动，也没有提交工作，实际线程数为 0。",
+          "picture": {
+            "caption": "默认按需创建",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已有线程",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "核心门槛",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "让任务报告身份",
+          "text": "传递方法引用，等工作线程执行任务时再取当前线程对象。",
+          "picture": {
+            "caption": "方法引用在任务中执行",
+            "cards": [
+              {
+                "value": "任务",
+                "detail": "返回线程对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "取回第一条线程",
+          "text": "0 小于 2，池启动首个工作线程。主线程等这次任务返回再继续。",
+          "picture": {
+            "caption": "线程甲开始服务",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "任务一",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "线程数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "为第二项新建线程",
+          "text": "首项已经返回，但线程总数仍只有 1，低于核心门槛。第二项交给新建的乙。",
+          "picture": {
+            "caption": "第二项仍在核心门槛内",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "已用过",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "任务二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "比较引用",
+          "text": "返回的两个 Thread 对象不同，身份比较输出 false。",
+          "picture": {
+            "caption": "不同的线程对象",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "第一项",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "第二项",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "同一线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第三项尝试入队",
+          "text": "两条线程已达到核心门槛。队列能接收第三项，不触发额外扩容。",
+          "picture": {
+            "caption": "无需新增线程",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "已有",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "已有",
+                "active": false
+              },
+              {
+                "value": "任务三",
+                "detail": "队列可接收",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "验证复用范围",
+          "text": "第三项会由甲或乙执行，至少一项身份比较成立。",
+          "picture": {
+            "caption": "实际执行者的候选范围",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "候选",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "候选",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "复用旧线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "区分现状与上限",
+          "text": "当前有 2 条工作线程，允许的最大数量为 4。剩余的扩容额度还没有使用。",
+          "picture": {
+            "caption": "扩容额度尚未用完",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "当前线程",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "线程上限",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "0\nfalse\ntrue\n2 4\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,304 @@
+{
+  "prompt": "读热点内容时，每个服务实例都保留本地副本。写入后发布一次变更，实例 A 收到了，实例 B 在断线期间错过。怎样让所有持有副本的进程最终更新？把几个实例放进同一个竞争消费组是否足够？",
+  "idea": "变更提交后把带键和版本号的失效通知送到每个可能持有副本的实例。若同组内一条消息只由一个成员处理，其他本地副本不会跟着失效。可按实例订阅广播、跟踪读过该键的客户端，或使用可追赶进度的变更日志。每个实例只清理早于通知版本的副本。",
+  "proof": "消息可能重复、乱序或丢失。收到旧通知时，当前值如果已经足够新就不动它。断线后先停止信任旧值，清空再重新订阅，或校验变更位点并补齐缺口后再开放本地读取。无法感知漏投时，每次读取检查固定截止时间，到期强制回源，避免热点一直续命。",
+  "complexity": "对每个实例单次访问 O(1)，一个键广播给 m 台机器需要 O(m) 份投递。仅靠有效期仍有陈旧窗口。这个窗口的上界还依赖于回源能否读到最新数据和旧查询能否迟到回填。敏感操作应绕开可能过时的副本或验证版本。",
+  "boundary": "输入正有效时长，随后 R1、R2 读取，W 把源版本加一，I1、I2 后跟通知版本，T 后跟经过的非负时间。两台实例初始为空，源版本为 1。输出各次读取的来源和版本。示例用单调逻辑时间且回源立即取得权威值，假设输入总时间与有效时长之和不会超过 long 上限。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/reference/client-side-caching/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long ttl = in.nextLong(), now = 0;\n        int source = 1;\n        int[] version = new int[2];\n        long[] expires = new long[2];\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"W\")) {\n                source++;\n                continue;\n            }\n            if (op.equals(\"T\")) {\n                now += in.nextLong();\n                continue;\n            }\n            int i = op.charAt(1) - '1';\n            if (op.charAt(0) == 'I') {\n                int changed = in.nextInt();\n                if (version[i] < changed) version[i] = 0;\n                continue;\n            }\n            boolean hit = version[i] != 0 && now < expires[i];\n            if (!hit) {\n                version[i] = source;\n                expires[i] = now + ttl;\n            }\n            System.out.println(op + (hit ? \" LOCAL \" : \" SOURCE \") + version[i]);\n        }\n        System.out.println(\"LATEST \" + source);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "给副本设固定期限",
+          "text": "时刻零，两台实例都没有缓存。每次回源取得的值最多保留三秒。",
+          "picture": {
+            "caption": "给副本设固定期限",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "有效时长",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "当前时间",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "第一台回源",
+          "text": "实例 1 读到版本 1，另一个进程的内存并没有随之变化。",
+          "picture": {
+            "caption": "第一台回源",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "实例1",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "实例2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "第二台独立装载",
+          "text": "实例 2 也读到版本 1，两份副本的截止时刻都是 3。",
+          "picture": {
+            "caption": "第二台独立装载",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "实例1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "实例2",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "更新权威数据",
+          "text": "源版本增加到 2，两个实例此刻各有一份旧副本。",
+          "picture": {
+            "caption": "更新权威数据",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "源版本",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "实例1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "实例2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "只有第一台收到广播",
+          "text": "实例 1 删除早于版本 2 的副本，实例 2 错过了事件。",
+          "picture": {
+            "caption": "只有第一台收到广播",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "实例1",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "实例2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "第一台立即回源",
+          "text": "清空的副本不能命中，第一台看到新版 2。",
+          "picture": {
+            "caption": "第一台立即回源",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "实例1",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "实例2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "第二台仍可读到旧值",
+          "text": "还未到截止时刻，实例 2 直接返回 1，这次读取不会续期。",
+          "picture": {
+            "caption": "第二台仍可读到旧值",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "实例1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "实例2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "时间推进到截止点",
+          "text": "恰好过去三秒，下一次读取要重新检查有效期。",
+          "picture": {
+            "caption": "时间推进到截止点",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "当前时间",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "原截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "截止点本身已经过期",
+          "text": "要命中必须严格早于截止点。实例 2 虽然仍有值，也要回源。",
+          "picture": {
+            "caption": "截止点本身已经过期",
+            "cards": [
+              {
+                "value": "失效",
+                "detail": "实例2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "第二台取得新值",
+          "text": "回源结果为版本 2，新的截止时刻是 6。",
+          "picture": {
+            "caption": "第二台取得新值",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "实例2",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "迟到的通知终于抵达",
+          "text": "版本 2 已经在本地，按严格小于比较可以避免重复删除新值。",
+          "picture": {
+            "caption": "迟到的通知终于抵达",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "通知",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "保留版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "再读无需网络",
+          "text": "实例 2 直接返回本地的新版本，完成恢复。",
+          "picture": {
+            "caption": "再读无需网络",
+            "cards": [
+              {
+                "value": "LOCAL",
+                "detail": "实例2",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "对照权威版本",
+          "text": "两台各自最近一次读到的都是版本 2。仅有本地读取无法得知别的实例是否也已更新。",
+          "picture": {
+            "caption": "对照权威版本",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "源版本",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 R1 R2 W I1 2 R1 R2 T 3 R2 I2 2 R2\n",
+          "output": "R1 SOURCE 1\nR2 SOURCE 1\nR1 SOURCE 2\nR2 LOCAL 1\nR2 SOURCE 2\nR2 LOCAL 2\nLATEST 2\n"
+        },
+        {
+          "input": "1 R1 T 1 R1\n",
+          "output": "R1 SOURCE 1\nR1 SOURCE 1\nLATEST 1\n"
+        },
+        {
+          "input": "5 R1 T 4 R1 T 1 R1\n",
+          "output": "R1 SOURCE 1\nR1 LOCAL 1\nR1 SOURCE 1\nLATEST 1\n"
+        },
+        {
+          "input": "3 W W R2 I2 2 R2\n",
+          "output": "R2 SOURCE 3\nR2 LOCAL 3\nLATEST 3\n"
+        },
+        {
+          "input": "6 R1 W I1 2 I1 2 R1 I1 2 R1\n",
+          "output": "R1 SOURCE 1\nR1 SOURCE 2\nR1 LOCAL 2\nLATEST 2\n"
+        },
+        {
+          "input": "5 W W\n",
+          "output": "LATEST 3\n"
+        }
+      ]
+    }
+  ]
+}

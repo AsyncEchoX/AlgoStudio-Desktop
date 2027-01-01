@@ -1,0 +1,429 @@
+{
+  "prompt": "用普通互斥锁和等待通知机制实现读锁、写锁及其释放操作。多个读者能并行访问，写者独占。若有写者排队，新到的读者要让它先行。如何用可重复的测试证明读共享和写排他？",
+  "idea": "用内部互斥锁保护读者数、等写人数和正在写标记。读者只在无人写且无人等写时进入。写者先登记等待，直到无人读写，再把状态改为写入。条件等待暂时放开内部锁，醒来后重新检查。示例中的观察方法只为验证时序而设。",
+  "proof": "计数和标记都在同一把锁内检查并修改，已有读者或写者时另一写者无法进入。读者在写入标记置位或等写人数为正时无法进入。最后一个读者和完成的写者都会通知等待者重新检查，所以测试中的丙先于丁访问共享值。",
+  "complexity": "普通读写操作只需常数次状态检查和计数更新，等待时间取决于其他持锁者。唤醒所有等待线程可能产生额外竞争。写者优先能防止新读者一直插队，但连续写请求也可能让读者长期等待。",
+  "boundary": "假设调用者按获取顺序正确配对释放，不支持重入、升级或跨线程解锁。若题目只给 lock 和 unlock，可在条件不满足时先解锁、让出处理器再重试，代价是空转。切勿持有内部锁忙等。实际代码要用作用域守卫或 finally 确保释放权限。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReadWriteLock.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    static final class RW {\n        private int readers, waiting;\n        private boolean writing;\n\n        synchronized int rLock() throws InterruptedException {\n            while (writing || waiting > 0) wait();\n            return ++readers;\n        }\n\n        synchronized void rUnlock() {\n            if (--readers == 0) notifyAll();\n        }\n\n        synchronized void wLock() throws InterruptedException {\n            waiting++;\n            notifyAll(); // 通知实验观察者\n            try {\n                while (writing || readers > 0) wait();\n                writing = true;\n            } finally {\n                waiting--;\n                notifyAll(); // 等待被中断时也要让读者重新判断\n            }\n        }\n\n        synchronized void wUnlock() {\n            writing = false;\n            notifyAll();\n        }\n\n        // 只用于实验，等到写者确实登记，再读当前读者数。\n        synchronized int observe() throws InterruptedException, TimeoutException {\n            long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);\n            while (waiting == 0) {\n                long left = end - System.nanoTime();\n                if (left <= 0) throw new TimeoutException();\n                TimeUnit.NANOSECONDS.timedWait(this, left);\n            }\n            return readers;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var rw = new RW();\n        int[] cell = {0};\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            Future<Integer> later;\n            Future<?> update;\n            System.out.println(rw.rLock());\n            try {\n                var other = pool.submit(() -> {\n                    int n = rw.rLock();\n                    try {\n                        return n;\n                    } finally {\n                        rw.rUnlock();\n                    }\n                });\n                System.out.println(other.get(3, TimeUnit.SECONDS));\n                update = pool.submit(() -> {\n                    rw.wLock();\n                    try {\n                        cell[0] = 42;\n                    } finally {\n                        rw.wUnlock();\n                    }\n                    return null;\n                });\n                System.out.println(rw.observe());\n                later = pool.submit(() -> {\n                    rw.rLock();\n                    try {\n                        return cell[0];\n                    } finally {\n                        rw.rUnlock();\n                    }\n                });\n            } finally {\n                rw.rUnlock();\n            }\n            update.get(3, TimeUnit.SECONDS);\n            System.out.println(later.get(3, TimeUnit.SECONDS));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 47,
+          "title": "建立锁的三项状态",
+          "text": "读者数、排队写者数和写入标记都由同一把普通互斥锁保护。共享值初始为 0。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "读者",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "等写",
+                "active": false
+              },
+              {
+                "value": "否",
+                "detail": "正在写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "甲先读",
+          "text": "主线程充当读者甲，持有读锁直到后面明确放行。",
+          "picture": {
+            "caption": "首次申请",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "申请读锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "检查有没有写者",
+          "text": "目前没有写者在写，也没有写者排队。读者可以进入。",
+          "picture": {
+            "caption": "读锁准入条件",
+            "cards": [
+              {
+                "value": "否",
+                "detail": "正在写",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "等待写者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "登记甲并交还内部互斥锁",
+          "text": "读者数变成 1。内部锁随方法返回而释放，外层读权限仍由计数记录。",
+          "picture": {
+            "caption": "第一行输出",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "读者数",
+                "active": true
+              },
+              {
+                "value": "可用",
+                "detail": "内部锁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 55,
+          "title": "乙同时读",
+          "text": "乙到达时甲还没有释放读锁，但没有写者，所以计数可以增至 2。",
+          "picture": {
+            "caption": "两个读者同时持锁",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "读者",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "读者",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 59,
+          "title": "乙先退出",
+          "text": "乙记下读者数 2，释放自己的读权限。甲仍然持有读锁。",
+          "picture": {
+            "caption": "剩下一个读者",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "乙",
+                "detail": "退出",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 62,
+          "title": "核对并发读",
+          "text": "主线程拿到乙进入时记录的快照 2，证明两个读者可以同时持锁。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "进入时人数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "当前人数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 63,
+          "title": "写者丙到达",
+          "text": "把更新共享值的工作交给独立任务，甲暂时不放行。",
+          "picture": {
+            "caption": "申请独占",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "持有读锁",
+                "active": false
+              },
+              {
+                "value": "丙",
+                "detail": "请求写锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "先登记等待",
+          "text": "在内部锁保护下把等写人数加一，并通知负责观察状态的主线程。",
+          "picture": {
+            "caption": "新读者将暂停进入",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "正在读",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "等待写入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "等到无人读写",
+          "text": "读者数仍为 1，丙在条件上等待并交还内部互斥锁，甲才能进入解锁方法。",
+          "picture": {
+            "caption": "写锁尚不可用",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "仍在读",
+                "active": true
+              },
+              {
+                "value": "丙",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 72,
+          "title": "确认丙已登记",
+          "text": "观察方法在同一把互斥锁内检查等写人数，发现已有写者排队才读取读者数。",
+          "picture": {
+            "caption": "第三行输出",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "正在读",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "等待写入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 73,
+          "title": "新读者丁发起请求",
+          "text": "丁若先到，必须等写者清空。即使丁被延迟调度，也只能在丙写完后读到数据。",
+          "picture": {
+            "caption": "写者优先",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "读者",
+                "active": false
+              },
+              {
+                "value": "丙",
+                "detail": "先排队",
+                "active": false
+              },
+              {
+                "value": "丁",
+                "detail": "新读者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 82,
+          "title": "甲离开读区",
+          "text": "主线程释放自己持有的那份读权限。",
+          "picture": {
+            "caption": "最后一份读权限",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "释放",
+                "active": true
+              },
+              {
+                "value": "丙",
+                "detail": "等待进入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "通知等待者重查条件",
+          "text": "读者数降至零并唤醒等待者。丁即便先拿到内部互斥锁，也会看到仍有写者在排队。",
+          "picture": {
+            "caption": "只有写者能通过",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "读者",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "等写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "丙获得独占权限",
+          "text": "在同一临界区内设置写入标记并撤销等写登记。没有让其他线程看到无保护的空隙。",
+          "picture": {
+            "caption": "只允许一个写者",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "读者",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "等写",
+                "active": false
+              },
+              {
+                "value": "是",
+                "detail": "正在写",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 66,
+          "title": "修改受保护的值",
+          "text": "写入期间其他读写者均无法通过准入检查。",
+          "picture": {
+            "caption": "独占修改",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "原值",
+                "active": false
+              },
+              {
+                "value": "42",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "退出写区",
+          "text": "清除写入标记并通知等待者。丁重新检查条件后可以登记读权限。",
+          "picture": {
+            "caption": "写锁已释放",
+            "cards": [
+              {
+                "value": "否",
+                "detail": "正在写",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "等写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 76,
+          "title": "丁读取更新",
+          "text": "丁取得读锁才读取共享值，随后及时释放读锁。",
+          "picture": {
+            "caption": "观察写入效果",
+            "cards": [
+              {
+                "value": "丁",
+                "detail": "新读者",
+                "active": false
+              },
+              {
+                "value": "42",
+                "detail": "读取值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 85,
+          "title": "验证完整结果",
+          "text": "前三个数是首读、并发读和写者排队时的读者数量，最后一个数是丁读到的值。",
+          "picture": {
+            "caption": "四次观察",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首读",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "共享读",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "等待写",
+                "active": false
+              },
+              {
+                "value": "42",
+                "detail": "最后读",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "1\n2\n1\n42\n"
+        }
+      ]
+    }
+  ]
+}

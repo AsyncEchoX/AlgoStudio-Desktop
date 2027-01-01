@@ -1,0 +1,285 @@
+{
+  "prompt": "原题要求两个 goroutine 分别打印奇数和偶数，合起来严格按 1 到 n 的顺序输出。用两个 Java 工作线程和零容量同步队列演示。输入 n，范围是 0 到 100000。数字间空格分隔，0 输出 EMPTY，越界输出 INVALID。",
+  "idea": "两个方向各用一个 SynchronousQueue。奇数方只在 odd 上接收，偶数方只在 even 上接收。先启动双方，再由主线程向 odd 送出第一个信号。每个工作线程仅在尚有下一个数时交接。",
+  "proof": "在打印第一个数前，偶数方不可能拿到信号。打印 i 后，只有负责 i + 1 的一方能接收下一轮信号。最后打印 n 的一方直接返回，另一方的循环也已结束，因而没有无人接收的发送。主线程在 join 后输出换行。",
+  "complexity": "共 n 次发送和 n 次接收，忽略数字格式化与调度延迟时用 O(n) 次操作，额外同步空间 O(1)。两个线程的创建成本固定。",
+  "boundary": "Go 的无缓冲 channel 可以关闭，接收方可区分关闭和收到值。这里按已知轮数停止，无须依赖关闭信号。Java 的同步队列没有 close，put 和 take 可以被中断，线程用 join 等待。这里由主线程在结束时统一中断仍在等待的线程，不模拟运行时单独取消一个工作者。虚拟线程和 goroutine 的调度机制也不等同。",
+  "form": "解法",
+  "reference": "https://go.dev/ref/spec#Channel_types",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.SynchronousQueue;\n\npublic class Main {\n    static void count(int start, int n, SynchronousQueue<Boolean> from,\n                      SynchronousQueue<Boolean> to) {\n        try {\n            for (int i = start; i <= n; i += 2) {\n                from.take();\n                if (i > 1) System.out.print(\" \");\n                System.out.print(i);\n                if (i < n) to.put(true);\n            }\n        } catch (InterruptedException ex) {\n            Thread.currentThread().interrupt();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.hasNextInt() ? in.nextInt() : -1;\n        if (n < 0 || n > 100000) { System.out.println(\"INVALID\"); return; }\n        if (n == 0) { System.out.println(\"EMPTY\"); return; }\n        var odd = new SynchronousQueue<Boolean>();\n        var even = new SynchronousQueue<Boolean>();\n        Thread a = Thread.startVirtualThread(() -> count(1, n, odd, even));\n        Thread b = Thread.startVirtualThread(() -> count(2, n, even, odd));\n        try {\n            odd.put(true);\n            a.join();\n            b.join();\n            System.out.println();\n        } finally {\n            a.interrupt();\n            b.interrupt();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "确认轮数",
+          "text": "输入 5。输入 0 则无需启动工作线程，直接输出 EMPTY。",
+          "picture": {
+            "caption": "确认轮数",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "目标",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已打印",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "建立两个交接点",
+          "text": "队列没有容量，发送必须遇到接收。奇数方和偶数方各自有一个固定的入口。",
+          "picture": {
+            "caption": "建立两个交接点",
+            "cards": [
+              {
+                "value": "odd",
+                "detail": "奇数入口",
+                "active": true
+              },
+              {
+                "value": "even",
+                "detail": "偶数入口",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "启动奇数线程",
+          "text": "它只准备打印 1、3、5。即使率先开始运行，也要等待信号。",
+          "picture": {
+            "caption": "启动奇数线程",
+            "cards": [
+              {
+                "value": "1 3 5",
+                "detail": "奇数方",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "启动偶数线程",
+          "text": "它只准备打印 2、4。哪一方先被调度都不会改变结果。",
+          "picture": {
+            "caption": "启动偶数线程",
+            "cards": [
+              {
+                "value": "1 3 5",
+                "detail": "奇数方",
+                "active": false
+              },
+              {
+                "value": "2 4",
+                "detail": "偶数方",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "发出第一轮信号",
+          "text": "主线程选择 odd，只有奇数方能接收。若在启动线程之前执行，这次发送会一直等待。",
+          "picture": {
+            "caption": "发出第一轮信号",
+            "cards": [
+              {
+                "value": "odd",
+                "detail": "首轮信号",
+                "active": true
+              },
+              {
+                "value": "even",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "交接成功",
+          "text": "奇数线程收到信号，从自己的序列中取出 1。",
+          "picture": {
+            "caption": "交接成功",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "待交接",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "先写再交出",
+          "text": "第一轮没有前导空格。必须先输出才能允许对方继续。",
+          "picture": {
+            "caption": "先写再交出",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已打印",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "换到偶数方",
+          "text": "1 小于 5，因此向 even 交接。同时下一次奇数迭代只能等在 odd。",
+          "picture": {
+            "caption": "换到偶数方",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "完成",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "将打印",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "继续交替",
+          "text": "偶数方输出 2，再把信号交还。两边依次完成 3 和 4。",
+          "picture": {
+            "caption": "继续交替",
+            "cards": [
+              {
+                "value": "1 2",
+                "detail": "前两轮",
+                "active": false
+              },
+              {
+                "value": "3 4",
+                "detail": "再两轮",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "最后一次不发送",
+          "text": "奇数方已经写完 5，条件为假。如果仍向 even 发送，就再也没有接收者。",
+          "picture": {
+            "caption": "最后一次不发送",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "最后一个",
+                "active": true
+              },
+              {
+                "value": "停止",
+                "detail": "无需交回",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "等两个线程退出",
+          "text": "主线程在第一次交接后就在等待。两个工作者都已结束，等待可以完成。",
+          "picture": {
+            "caption": "等两个线程退出",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已结束",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "等待中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "验证输出",
+          "text": "换行就在所有数字之后。n 为 1 时偶数线程不会进入循环，结论仍成立。",
+          "picture": {
+            "caption": "验证输出",
+            "cards": [
+              {
+                "value": "1 2 3 4 5",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\n",
+          "output": "1 2 3 4 5\n"
+        },
+        {
+          "input": "0\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1\n"
+        },
+        {
+          "input": "2\n",
+          "output": "1 2\n"
+        },
+        {
+          "input": "6\n",
+          "output": "1 2 3 4 5 6\n"
+        },
+        {
+          "input": "99\n",
+          "output": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99\n"
+        },
+        {
+          "input": "100\n",
+          "output": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100\n"
+        },
+        {
+          "input": "-1\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "100001\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "abc\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

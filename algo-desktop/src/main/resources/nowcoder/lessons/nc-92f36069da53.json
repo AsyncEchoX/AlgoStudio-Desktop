@@ -1,0 +1,229 @@
+{
+  "prompt": "面试官追问对象头里哪个区域保存了 synchronized 的锁信息。看到低两位是 00，能不能直接说它保存了持有者的线程号？如果对象已经关联了监视器，低位又表示什么？",
+  "idea": "以 OpenJDK 21 的 HotSpot 为例，普通对象头中有 Mark Word 和类型信息，锁状态标志位在 Mark Word 的最低两位。普通未锁定头的标志为 01，锁定形式为 00，关联膨胀监视器为 10，11 为标记用途。不同锁实现会改变其余位的含义，不能把整个字段当成固定的线程编号。",
+  "proof": "对任意字长的样本，与二进制 11 做按位与即可清除更高位。以传统栈锁模式为例，非零且低两位为 00 时可能指向栈上的锁记录，全零值还可表示膨胀中的中间态。监视器关联与某一时刻是否有线程持有监视器也是两个问题，所有者和等待队列不能靠这两位推断。",
+  "complexity": "每条记录的位运算是 O(1)。这些布局属于虚拟机实现细节，Java 语言保证的是同步和可见性语义，其他 JVM、版本和参数可能不同。回答时先说明版本和锁模式，再解释状态标志，不能把旧版本偏向锁的图直接当作所有版本的规范。",
+  "boundary": "输入若干十进制无符号 64 位样本，按 JDK 21 传统栈锁模式的标志解释，输出两位二进制和类别。数字仅用于练习位掩码，高位未必对应真实地址。本程序不访问 JVM 内存，也不尝试读取实际运行对象的头部。",
+  "form": "解答要点",
+  "reference": "https://github.com/openjdk/jdk/blob/jdk-21%2B35/src/hotspot/share/oops/markWord.hpp",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String[] bits = {\"00\", \"01\", \"10\", \"11\"};\n        while (in.hasNext()) {\n            long header = Long.parseUnsignedLong(in.next());\n            int tag = (int) (header & 0b11L);\n            String kind = switch (tag) {\n                case 0 -> header == 0 ? \"INFLATING\" : \"LOCKED\";\n                case 1 -> \"UNLOCKED\";\n                case 2 -> \"MONITOR\";\n                default -> \"MARKED\";\n            };\n            System.out.println(bits[tag] + \" \" + kind);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "准备四种低位组合",
+          "text": "只看最低两位，能区分 00、01、10、11 四种组合。其余位的含义要结合具体状态。",
+          "picture": {
+            "caption": "准备四种低位组合",
+            "cards": [
+              {
+                "value": "00",
+                "detail": "锁定相关",
+                "active": true
+              },
+              {
+                "value": "01",
+                "detail": "未锁定",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "监视器",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "标记",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "读第一个示意值",
+          "text": "十进制的 5 写成二进制是 101。只取最后两位，不需要猜高位的含义。",
+          "picture": {
+            "caption": "读第一个示意值",
+            "cards": [
+              {
+                "value": "101",
+                "detail": "样本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "消去高位",
+          "text": "二进制 101 与 011 做按位与，留下 001，最低两位是 01。",
+          "picture": {
+            "caption": "消去高位",
+            "cards": [
+              {
+                "value": "101",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "011",
+                "detail": "掩码",
+                "active": false
+              },
+              {
+                "value": "01",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "识别普通未锁定头",
+          "text": "这个标志对应普通未锁定形式。在该状态下，高位还可承载其他对象元数据。",
+          "picture": {
+            "caption": "识别普通未锁定头",
+            "cards": [
+              {
+                "value": "01",
+                "detail": "未锁定",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "换成非零样本 4",
+          "text": "4 的二进制是 100。低两位 00，整个值又不为零，按示例规则归入锁定形式。",
+          "picture": {
+            "caption": "换成非零样本 4",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "00",
+                "detail": "锁定相关",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "读到样本 6",
+          "text": "二进制 110 的末两位为 10。这是一种监视器关联形式，不能只看它就断定当前持有者。",
+          "picture": {
+            "caption": "读到样本 6",
+            "cards": [
+              {
+                "value": "110",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "监视器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "读到样本 7",
+          "text": "二进制 111 的末两位为 11，保留作标记用途，不代表更高级别的锁。",
+          "picture": {
+            "caption": "读到样本 7",
+            "cards": [
+              {
+                "value": "111",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "标记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "单独处理全零",
+          "text": "样本 0 的末两位也为 00，整个值却全为零。在指定的栈锁模式下要单独识别膨胀中状态。",
+          "picture": {
+            "caption": "单独处理全零",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "完整样本",
+                "active": true
+              },
+              {
+                "value": "00",
+                "detail": "低两位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "解释为什么还看完整值",
+          "text": "4 和 0 有相同的低两位，但属于不同情形。这也是不能凭两个标志位还原线程号的原因。",
+          "picture": {
+            "caption": "解释为什么还看完整值",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "锁定形式",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "膨胀中",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 4 6 7 0\n",
+          "output": "01 UNLOCKED\n00 LOCKED\n10 MONITOR\n11 MARKED\n00 INFLATING\n"
+        },
+        {
+          "input": "1\n",
+          "output": "01 UNLOCKED\n"
+        },
+        {
+          "input": "2 3\n",
+          "output": "10 MONITOR\n11 MARKED\n"
+        },
+        {
+          "input": "0 8\n",
+          "output": "00 INFLATING\n00 LOCKED\n"
+        },
+        {
+          "input": "18446744073709551615 18446744073709551612\n",
+          "output": "11 MARKED\n00 LOCKED\n"
+        },
+        {
+          "input": "9223372036854775809\n",
+          "output": "01 UNLOCKED\n"
+        }
+      ]
+    }
+  ]
+}

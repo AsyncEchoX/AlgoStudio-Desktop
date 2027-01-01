@@ -1,0 +1,263 @@
+{
+  "prompt": "一个限额配置含可用数与已用数。甲要消耗一份，乙可能先增加可用量。怎样用 CAS 或 synchronized 保证两个数字总是成对改变，又不会覆盖先到的更新？",
+  "idea": "互斥方案让依据旧值作决定和写回新值的整段操作受同一监视器保护。CAS 在提交时原子比较当前引用与预期引用，匹配才换成新对象。把相关字段封在一个不可变对象里，才能用一次引用交换发布整组变化。",
+  "proof": "示例用固定顺序模拟交错。甲先读状态，乙若补充限额就会产生新对象。甲持旧引用提交失败后重读并计算。加锁方案则让乙先退出临界区，甲进入时已看到新值。两条路径应得到相同的最终余额。",
+  "complexity": "CAS 适合计算便宜、冲突较少且状态可一次提交的更新。冲突频繁时反复重算和缓存争用的代价可能很高。互斥锁便于组合复杂不变量，但有等待、锁顺序和长临界区风险。锁的内部也可以用 CAS 实现，两者所处层次不同。",
+  "boundary": "示例限定乙至多更新一次，实际多写者需要循环验证或限定重试。AtomicReference 比较引用身份。重试计算里不能执行不可重复的外部操作，单次 CAS 也不能把两个独立对象的写入合成一个事务。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicReference.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.atomic.AtomicReference;\n\npublic class Main {\n    record Quota(int free, int used) {\n        Quota refill() { return new Quota(free + 1, used); }\n        Quota consume() {\n            if (free <= 0) throw new IllegalStateException();\n            return new Quota(free - 1, used + 1);\n        }\n    }\n\n    static class Guarded {\n        private Quota value;\n        Guarded(Quota initial) { value = initial; }\n        synchronized void add() { value = value.refill(); }\n        synchronized Quota take() { return value = value.consume(); }\n    }\n\n    public static void main(String[] args) throws Exception {\n        boolean refill = new Scanner(System.in).nextBoolean();\n        var initial = new Quota(2, 0);\n        var ref = new AtomicReference<>(initial);\n        var observed = ref.get();\n        if (refill) ref.set(observed.refill());\n        boolean first = ref.compareAndSet(observed, observed.consume());\n        if (!first) {\n            var fresh = ref.get();\n            if (!ref.compareAndSet(fresh, fresh.consume())) throw new AssertionError();\n        }\n        var locked = new Guarded(initial);\n        if (refill) locked.add();\n        Quota result = locked.take();\n        System.out.println(first + \" \" + ref.get().equals(result));\n        System.out.println(result.free() + \" \" + result.used());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "选择是否插入一次更新",
+          "text": "输入 true 表示甲计算期间乙先补充一份。",
+          "picture": {
+            "caption": "本轮交错",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "乙补充",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "封装同一份状态",
+          "text": "两个字段组成一个不可变值。原子引用负责一次更换整份状态。",
+          "picture": {
+            "caption": "初始额度",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "甲取得旧引用",
+          "text": "甲计划从可用数中减一，已用数加一，候选状态为 1、1。",
+          "picture": {
+            "caption": "尚未提交",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "候选可用",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "候选已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "乙先增加额度",
+          "text": "当前引用已经换成新对象，状态为 3、0。甲仍拿着旧对象。",
+          "picture": {
+            "caption": "最新状态",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "旧预期提交失败",
+          "text": "引用已变，CAS 返回 false，不能覆盖乙补充的份额。",
+          "picture": {
+            "caption": "第一次提交",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "匹配",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "仍可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "甲重新读取",
+          "text": "改用新对象 3、0 推导候选值，原来的 1、1 不再有效。",
+          "picture": {
+            "caption": "新候选值",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "重新计算后提交",
+          "text": "约定本轮不再有别的更新，第二次比较成功，两个字段同时对读者可见。",
+          "picture": {
+            "caption": "原子替换",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "从相同初值重放加锁方案",
+          "text": "独立对象的同步方法都使用同一个实例监视器。",
+          "picture": {
+            "caption": "第二条路径",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "先让乙完成补充",
+          "text": "乙持锁读取并增加额度，在退出同步方法时释放锁。",
+          "picture": {
+            "caption": "乙完成",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "甲进入临界区后计算",
+          "text": "甲在同一把锁内读取 3、0 并更新为 2、1，无须提交旧的候选值。",
+          "picture": {
+            "caption": "甲完成",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "比较整份状态",
+          "text": "第一项为首次 CAS 是否成功，第二项为两条路径所得状态是否相等。",
+          "picture": {
+            "caption": "核对",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "首次成功",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "结果一致",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "检查最终额度",
+          "text": "主例输出 2、1。若乙不补充，首次 CAS 直接成功，最后是 1、1。",
+          "picture": {
+            "caption": "最终余额",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true\n",
+          "output": "false true\n2 1\n"
+        },
+        {
+          "input": "false\n",
+          "output": "true true\n1 1\n"
+        }
+      ]
+    }
+  ]
+}

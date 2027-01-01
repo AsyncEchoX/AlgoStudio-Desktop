@@ -1,0 +1,248 @@
+{
+  "prompt": "两个工作线程都把请求标签存在 ThreadLocal 里，并在结束时调用 remove。第一个任务添加的内部标签为什么可能出现在第二个任务中？清理当前线程还不够吗？",
+  "idea": "ThreadLocal 给每个线程分开保存的是绑定关系。如果初始化函数每次都把同一个可变对象交给不同线程，这些绑定仍指向同一个对象。第一个任务修改对象后，清理自身绑定不会撤销修改，后续拿到该对象的调用者仍能看到旧内容。",
+  "proof": "先区分常见风险。绑定没有清理时，复用线程可能保留上个请求的身份和对象。切到新线程执行时，普通绑定不会自动跟过去。不同线程即使各自绑定，也可能因共享了同一个引用而互相影响。后者还可能演变成真正的并发读写冲突。",
+  "complexity": "优先把必要参数显式传给工作函数，尤其是调用链跨多种执行器时。确实要用线程局部状态时，限定作用域、异常时恢复原绑定或清理，初始化应创建独立可变对象或使用不可变数据。浅复制列表只隔离容器，元素可变时还要检查更深的引用。",
+  "boundary": "Java 让两条不同的线程先后运行，每条都在清理块中删除绑定。输入 false 时初始化器复用列表，true 时复制列表。列表元素是不可变字符串，允许直接浅复制。用完成等待固定顺序，避免同时写普通列表，因此出现的污染完全来自共享引用。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ThreadLocal.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        boolean copy = new Scanner(System.in).nextBoolean();\n        List<String> base = new ArrayList<>(List.of(\"public\"));\n        var tags = ThreadLocal.withInitial(() -> copy\n            ? new ArrayList<>(base) : base);\n        for (String tag : List.of(\"A\", \"B\")) {\n            var job = new FutureTask<String>(() -> {\n                try {\n                    List<String> own = tags.get();\n                    own.add(tag);\n                    return own.toString();\n                } finally {\n                    tags.remove();\n                }\n            });\n            Thread.startVirtualThread(job);\n            System.out.println(job.get(4, TimeUnit.SECONDS));\n        }\n        System.out.println(base);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "选择复用初始化对象",
+          "text": "输入 false。两个线程会分别执行初始化函数，却获得同一个列表。",
+          "picture": {
+            "caption": "策略",
+            "cards": [
+              {
+                "value": "复用",
+                "detail": "列表对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "用公共标签构造模板",
+          "text": "初始列表只含 public，业务希望每个任务只添加自己的内部标签。",
+          "picture": {
+            "caption": "原始模板",
+            "cards": [
+              {
+                "value": "public",
+                "detail": "公共标签",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "查看初始化函数的返回值",
+          "text": "false 路径直接返回 base，没有创建新的列表容器。",
+          "picture": {
+            "caption": "引用来源",
+            "cards": [
+              {
+                "value": "base",
+                "detail": "同一对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "线程 A 建立绑定",
+          "text": "第一次 get 会执行初始化函数，A 的绑定指向公共列表。",
+          "picture": {
+            "caption": "第一条绑定",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "base",
+                "detail": "列表",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "追加自己的内部标签",
+          "text": "A 修改了公共对象，列表变为 [public, A]。",
+          "picture": {
+            "caption": "第一轮写入",
+            "cards": [
+              {
+                "value": "public",
+                "detail": "原有",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "即使调用了 remove",
+          "text": "清理块只解除 A 所在线程的绑定，公共列表里已经写进去的 A 不会消失。",
+          "picture": {
+            "caption": "解除关联",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "线程绑定",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "仍在模板",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "确认第一轮已经结束写入",
+          "text": "先取得结果 [public, A] 再启动下一项，下面没有同时读写引发的时序不确定性。",
+          "picture": {
+            "caption": "已完成",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "第一项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "B 也会执行初始化",
+          "text": "B 在一条新线程上首次 get，返回的却是已经含有 A 的公共对象。",
+          "picture": {
+            "caption": "第二条绑定",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "base",
+                "detail": "同一列表",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "再追加 B",
+          "text": "现在列表同时含有两个内部标签。",
+          "picture": {
+            "caption": "污染结果",
+            "cards": [
+              {
+                "value": "public",
+                "detail": "公共",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "前次",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "本次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "第二次清理仍不撤销修改",
+          "text": "B 同样移除了自己的绑定，外部保留的 base 仍可访问两个标签。",
+          "picture": {
+            "caption": "清理后",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "线程绑定",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "多余标签",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "看到跨请求的内容",
+          "text": "第二行是 [public, A, B]，出现了不属于 B 的内部标签。",
+          "picture": {
+            "caption": "第二项结果",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "意外出现",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "本次标签",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "检查公共模板",
+          "text": "最后一行仍含 A 和 B。输入 true 后第二行只含 public 与 B，末行恢复为 [public]。",
+          "picture": {
+            "caption": "模板完整性",
+            "cards": [
+              {
+                "value": "已改变",
+                "detail": "复用模式",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "false\n",
+          "output": "[public, A]\n[public, A, B]\n[public, A, B]\n"
+        },
+        {
+          "input": "true\n",
+          "output": "[public, A]\n[public, B]\n[public]\n"
+        }
+      ]
+    }
+  ]
+}

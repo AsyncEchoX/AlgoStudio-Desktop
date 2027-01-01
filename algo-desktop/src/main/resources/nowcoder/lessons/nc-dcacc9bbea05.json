@@ -1,0 +1,371 @@
+{
+  "prompt": "有 N 个线程，每人负责一段固定文字。要求每轮按输入顺序拼接这 N 段，完整重复 R 轮。输入 A、B、C 和十轮时就要得到十组 ABC。线程启动顺序不可控，怎样仍然严格按顺序输出？",
+  "idea": "用同一把锁保护轮到的下标和输出缓冲区。每个角色有自己专用的条件变量，初始下标为 0。线程拿到锁先看下标，不合就等待。轮到自己时追加负责的文字，把下标加一后对 N 取余，然后只通知下一个角色。",
+  "proof": "每次追加和交接都在锁内完成，所以追加 k 段后，轮到的下标一定是 k 对 N 取余。等待会原子释放锁，返回前重新获取。用 while 复查条件，防止意外唤醒。若下一个角色尚未等待，通知即使没有接收者也不会卡住，因为轮到的下标仍然保留。",
+  "complexity": "每人恰好执行 R 次，总共追加 N 乘 R 段，控制状态占 O(N)，缓冲空间取决于输出长度。公平锁只决定竞争次序，不能代替显式的轮次状态。如果所有人共用一个条件变量，单次唤醒可能唤错角色，通常需要唤醒所有人重新判断。",
+  "boundary": "Java 输入线程数 N（1 到 16）、轮数 R（0 到 100），随后输入 N 个非空且不含空格的标记。标记可以重复，每个下标仍有自己的线程。输出不插入分隔符，零轮输出短横线。程序为演示设置超时，异常时会中断其他任务。若题目要求持续循环，可用停止标志取代轮数，停止时通知所有等待者。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Condition.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.locks.*;\n\npublic class Main {\n    static class Printer {\n        final ReentrantLock lock = new ReentrantLock();\n        final Condition[] ready;\n        final StringBuilder text = new StringBuilder();\n        int turn;\n        Printer(int n) {\n            ready = new Condition[n];\n            for (int i = 0; i < n; i++) ready[i] = lock.newCondition();\n        }\n        void append(int id, String token) throws InterruptedException, TimeoutException {\n            lock.lockInterruptibly();\n            try {\n                long left = TimeUnit.SECONDS.toNanos(3);\n                while (turn != id) {\n                    if (left <= 0) throw new TimeoutException(\"turn\");\n                    left = ready[id].awaitNanos(left);\n                }\n                text.append(token);\n                turn = (turn + 1) % ready.length;\n                ready[turn].signal();\n            } finally {\n                lock.unlock();\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), rounds = in.nextInt();\n        if (n < 1 || n > 16 || rounds < 0 || rounds > 100)\n            throw new IllegalArgumentException();\n        String[] tokens = new String[n];\n        for (int i = 0; i < n; i++) tokens[i] = in.next();\n        Printer printer = new Printer(n);\n        List<Future<Void>> jobs = new ArrayList<>();\n        try (ExecutorService pool = Executors.newFixedThreadPool(n)) {\n            try {\n                for (int i = 0; i < n; i++) {\n                    int id = i;\n                    jobs.add(pool.submit(() -> {\n                        for (int r = 0; r < rounds; r++)\n                            printer.append(id, tokens[id]);\n                        return null;\n                    }));\n                }\n                for (Future<Void> job : jobs) job.get(5, TimeUnit.SECONDS);\n            } finally {\n                pool.shutdownNow();\n            }\n        }\n        System.out.println(rounds == 0 ? \"-\" : printer.text);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 34,
+          "title": "确认轮数",
+          "text": "这次有四个角色，完整打印两轮。每人恰好追加两段。",
+          "picture": {
+            "caption": "目标八段",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "角色",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "轮数",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "总段数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "绑定文字",
+          "text": "角色 0 负责 A，角色 1 负责双字符 xy，角色 2 也负责 A，角色 3 负责句点。",
+          "picture": {
+            "caption": "角色按位置区分",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "下标0",
+                "active": true
+              },
+              {
+                "value": "xy",
+                "detail": "下标1",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "下标2",
+                "active": false
+              },
+              {
+                "value": ".",
+                "detail": "下标3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "建立条件队列",
+          "text": "四个条件变量都属于同一把锁。初始只有 0 号满足打印条件。",
+          "picture": {
+            "caption": "初始轮次",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "轮到",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "等待队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "启动独立角色",
+          "text": "每个任务只负责自己的文字，启动次序不必与输出次序一致。",
+          "picture": {
+            "caption": "每轮各一次",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "xy",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": ".",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "先检查轮次",
+          "text": "任何角色都要持锁查看 turn。即使 2 号的文字也是 A，它也不能替 0 号执行。",
+          "picture": {
+            "caption": "比较下标",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "同字不同人",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "未轮到就释放锁",
+          "text": "若 2 号先运行，它会在自己的条件上等待，暂时释放锁，让 0 号能够进入。",
+          "picture": {
+            "caption": "一种可能的调度",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "可写",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "保存第一段",
+          "text": "0 号检查通过，先追加 A。此时还持有锁，其他角色不能同时修改缓冲区。",
+          "picture": {
+            "caption": "缓冲区",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "首段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "推进下标",
+          "text": "当前下标从 0 改到 1。判断先于写入，写入先于交接。",
+          "picture": {
+            "caption": "轮到第二个角色",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "旧值",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "通知指定角色",
+          "text": "只通知 1 号。若它尚未开始等待，随后读到下标 1 仍会直接通过。",
+          "picture": {
+            "caption": "通知不是唯一依据",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "下个角色",
+                "active": true
+              },
+              {
+                "value": "xy",
+                "detail": "应写内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "释放共享锁",
+          "text": "被唤醒的线程也需要重新获得同一把锁，才能继续检查。",
+          "picture": {
+            "caption": "允许后继进入",
+            "cards": [
+              {
+                "value": "释放",
+                "detail": "互斥锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "完成中间两段",
+          "text": "1 号追加 xy，随后 2 号追加第二个 A。相同文字仍对应不同的角色。",
+          "picture": {
+            "caption": "第一轮前三段",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "角色0",
+                "active": false
+              },
+              {
+                "value": "xy",
+                "detail": "角色1",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "角色2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "环回第一个角色",
+          "text": "3 号追加句点后，下标从 3 加一再对 4 取余，回到 0。",
+          "picture": {
+            "caption": "第一轮结束",
+            "cards": [
+              {
+                "value": "AxyA.",
+                "detail": "当前输出",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "下个角色",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "重复固定文字",
+          "text": "第二轮仍然按这四个下标执行，追加相同四段，不需要根据全局计数生成新数字。",
+          "picture": {
+            "caption": "两轮拼接",
+            "cards": [
+              {
+                "value": "AxyA.",
+                "detail": "第一轮",
+                "active": false
+              },
+              {
+                "value": "AxyA.",
+                "detail": "第二轮",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "等待任务收尾",
+          "text": "每个角色已完成两次追加，主线程逐项检查任务结果，关闭线程池。",
+          "picture": {
+            "caption": "不多等一轮",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "完成任务",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余轮次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 56,
+          "title": "检查最终文本",
+          "text": "输出两组相同的 AxyA.。修改文字或轮数即可验证其他循环打印题。",
+          "picture": {
+            "caption": "最终缓冲区",
+            "cards": [
+              {
+                "value": "AxyA.AxyA.",
+                "detail": "两轮结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 2 A xy A .\n",
+          "output": "AxyA.AxyA.\n"
+        },
+        {
+          "input": "3 10 A B C\n",
+          "output": "ABCABCABCABCABCABCABCABCABCABC\n"
+        },
+        {
+          "input": "2 3 foo bar\n",
+          "output": "foobarfoobarfoobar\n"
+        },
+        {
+          "input": "1 4 Q\n",
+          "output": "QQQQ\n"
+        },
+        {
+          "input": "3 0 A B C\n",
+          "output": "-\n"
+        },
+        {
+          "input": "3 2 1 2 3\n",
+          "output": "123123\n"
+        },
+        {
+          "input": "3 2 收 到 了\n",
+          "output": "收到了收到了\n"
+        },
+        {
+          "input": "2 10 z z\n",
+          "output": "zzzzzzzzzzzzzzzzzzzz\n"
+        },
+        {
+          "input": "4 1 one two three four\n",
+          "output": "onetwothreefour\n"
+        }
+      ]
+    }
+  ]
+}

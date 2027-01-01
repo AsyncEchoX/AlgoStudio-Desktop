@@ -1,0 +1,271 @@
+{
+  "prompt": "订单报价需要统一的调用记录和缓存。调用者只认识报价接口，怎样让日志和缓存包住一次业务调用？输入空格分隔的商品编号，每个编号是 0 至 100 的整数，负数代表无效编号。",
+  "idea": "Spring 的切点选中连接点，通知描述在何时做什么。普通 Spring AOP 的连接点是方法执行。启用代理支持后，符合条件的 Bean 可以通过代理暴露，调用先进入与该方法匹配的拦截器链，再到目标。",
+  "proof": "这里规定外层记录进入、退出，内层查缓存。缓存未命中就调用下一层，成功后存结果。命中时直接返回，因此日志仍会出现，真实报价只算一次。环绕通知中的 proceed() 可以继续执行剩余链，也可根据场景选择短路。",
+  "complexity": "把日志放到缓存内侧会改变观察口径。统计接口调用量要覆盖命中，统计业务计算次数则关注缓存之后的调用。异常会往外传播，finally 仍可做清理，成功返回通知则不应把失败记为成功。",
+  "boundary": "用两个实现同一接口的 Java 包装对象模拟环绕通知，手工指定嵌套顺序，未启动 Spring。真实环境可能使用 JDK 接口代理或 CGLIB 子类代理，切点、顺序和返回值都应测试。缓存仅用于单次单线程演示。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/aop/ataspectj/advice.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    interface Quote { int price(int id); }\n\n    static Quote trace(Quote next) {\n        return id -> {\n            System.out.print(\"in \");\n            try {\n                return next.price(id);\n            } finally {\n                System.out.print(\"out \");\n            }\n        };\n    }\n\n    static Quote cached(Quote next) {\n        Map<Integer, Integer> prices = new HashMap<>();\n        return id -> {\n            if (prices.containsKey(id)) {\n                System.out.print(\"hit \");\n                return prices.get(id);\n            }\n            int result = next.price(id);\n            prices.put(id, result);\n            return result;\n        };\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Quote business = id -> {\n            System.out.print(\"compute \");\n            if (id < 0) throw new IllegalArgumentException();\n            return 10 * id;\n        };\n        Quote entry = trace(cached(business));\n        while (in.hasNextInt()) {\n            int id = in.nextInt();\n            try {\n                int result = entry.price(id);\n                System.out.println(result);\n            } catch (IllegalArgumentException e) {\n                System.out.println(\"error\");\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 37,
+          "title": "固定通知顺序",
+          "text": "输入 3 3 -1。先用缓存包装目标，再在外层加日志。",
+          "picture": {
+            "caption": "从外向内",
+            "cards": [
+              {
+                "value": "trace",
+                "detail": "每次都经过",
+                "active": true
+              },
+              {
+                "value": "cached",
+                "detail": "按键判断",
+                "active": false
+              },
+              {
+                "value": "business",
+                "detail": "算实际价格",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "第一笔查询",
+          "text": "遇到编号 3，缓存为空。",
+          "picture": {
+            "caption": "待执行",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "首次请求",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "重复请求",
+                "active": false
+              },
+              {
+                "value": "-1",
+                "detail": "错误输入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "只调用公共入口",
+          "text": "调用者持有 Quote 接口，执行 entry.price(3) 进入最外层。",
+          "picture": {
+            "caption": "入口",
+            "cards": [
+              {
+                "value": "price",
+                "detail": "被增强的方法",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "写入开始标记",
+          "text": "输出 in 后调用内层。这里的 next.price 对应本例的一次继续执行。",
+          "picture": {
+            "caption": "日志进入",
+            "cards": [
+              {
+                "value": "in",
+                "detail": "进入",
+                "active": true
+              },
+              {
+                "value": "cached",
+                "detail": "下一层",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查是否已有报价",
+          "text": "看不到 3 对应的数据，跳过命中分支。",
+          "picture": {
+            "caption": "缓存为空",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "查找键",
+                "active": true
+              },
+              {
+                "value": "未命中",
+                "detail": "继续执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "到达实际业务",
+          "text": "输出 compute，编号合法，计算 3 × 10 得 30。",
+          "picture": {
+            "caption": "真实计算",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "报价",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "成功后写入",
+          "text": "将 3 对应到 30，返回给外层。",
+          "picture": {
+            "caption": "缓存内容",
+            "cards": [
+              {
+                "value": "3 → 30",
+                "detail": "后续可复用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "执行外层清理",
+          "text": "finally 输出 out，再把返回值交给调用者。",
+          "picture": {
+            "caption": "日志退出",
+            "cards": [
+              {
+                "value": "in",
+                "detail": "已记录",
+                "active": false
+              },
+              {
+                "value": "compute",
+                "detail": "已计算",
+                "active": false
+              },
+              {
+                "value": "out",
+                "detail": "已记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "验证首笔结果",
+          "text": "完整首行是 in compute out 30。",
+          "picture": {
+            "caption": "外部收到的值",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "第一次结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "让内层短路",
+          "text": "再输入 3 得到 in hit out 30。没有执行 compute，外层日志却仍完整。",
+          "picture": {
+            "caption": "第二次路径",
+            "cards": [
+              {
+                "value": "in",
+                "detail": "入口",
+                "active": false
+              },
+              {
+                "value": "hit",
+                "detail": "直接拿到 30",
+                "active": true
+              },
+              {
+                "value": "out",
+                "detail": "退出",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "处理失败路径",
+          "text": "-1 没有缓存，进入业务后抛异常。内层的写入语句被跳过，外层的 finally 仍运行。",
+          "picture": {
+            "caption": "失败未缓存",
+            "cards": [
+              {
+                "value": "-1",
+                "detail": "目标拒绝",
+                "active": true
+              },
+              {
+                "value": "3 → 30",
+                "detail": "仍保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "读最后一行",
+          "text": "输出 in compute out error。再次输入 -1 仍然会计算。",
+          "picture": {
+            "caption": "观察通知边界",
+            "cards": [
+              {
+                "value": "error",
+                "detail": "调用失败",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 3 -1\n",
+          "output": "in compute out 30\nin hit out 30\nin compute out error\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "in compute out 0\nin hit out 0\n"
+        },
+        {
+          "input": "-1 -1\n",
+          "output": "in compute out error\nin compute out error\n"
+        },
+        {
+          "input": "2 4 2\n",
+          "output": "in compute out 20\nin compute out 40\nin hit out 20\n"
+        }
+      ]
+    }
+  ]
+}

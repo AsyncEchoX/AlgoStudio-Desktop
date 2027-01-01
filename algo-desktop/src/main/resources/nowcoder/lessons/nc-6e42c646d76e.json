@@ -1,0 +1,251 @@
+{
+  "prompt": "把 99 插到六个整数的下标 i 处，i 可以是 0 到 6。两种 List 得到相同结果，花在定位和插入上的工作却不同。链表在中间插入就一定快吗？",
+  "idea": "ArrayList 用数组保存元素引用，下标访问为 O(1)。容量够用时，在 i 前插入要把后面 6 − i 个引用右移。LinkedList 用双向链表，定位已有节点可以从较近的一端出发，找到位置后再接好前后链接。",
+  "proof": "令游标指向插入位置，调用 ListIterator.add。插到末尾直接使用尾节点，其他位置从两端到目标分别要走 i 和 5 − i 条边。程序输出一次插入的移动数或走边数，然后输出两个实际列表及内容是否相同。",
+  "complexity": "反复随机访问通常选数组列表。若已经拿到合适的链表迭代器，在当前位置增删才有常数时间的优势。队首队尾操作密集时可以比较 ArrayDeque。时间模型没有计入节点分配、缓存命中和固定的链接修改。",
+  "boundary": "用下标循环读取 LinkedList 可能累计到 O(n²)。例子提前给数组留了一个空位，并且不计初始化成本。程序中的两个操作数是依据结构推算的工作量，不能当成纳秒耗时直接比较。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedList.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        int i = new Scanner(System.in).nextInt();\n        var seed = List.of(10, 20, 30, 40, 50, 60);\n        var array = new ArrayList<Integer>(7);\n        array.addAll(seed);\n        var links = new LinkedList<>(seed);\n        int n = seed.size();\n        int moves = n - i;\n        int hops = i == n ? 0 : Math.min(i, n - 1 - i);\n        System.out.println(\"moves \" + moves + \" hops \" + hops);\n        array.add(i, 99);\n        var cursor = links.listIterator(i);\n        cursor.add(99);\n        System.out.println(array);\n        System.out.println(links);\n        System.out.println(array.equals(links));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "决定插入位置",
+          "text": "样例输入 4。下标从 0 起，99 应插在原来下标 4 的 50 前面。",
+          "picture": {
+            "caption": "目标位置附近",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "下标 3",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "下标 4",
+                "active": true
+              },
+              {
+                "value": "60",
+                "detail": "下标 5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "给数组留一个位置",
+          "text": "复制六个元素到容量为 7 的数组列表。这次插入不会额外扩容。",
+          "picture": {
+            "caption": "数组尾部",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "下标 4",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "下标 5",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "下标 6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "建立双向链表",
+          "text": "同一组值各占一个节点，链表能直接访问头尾两端。",
+          "picture": {
+            "caption": "从尾部开始的反向路径",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "前驱",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "目标",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "尾节点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "数右移的引用",
+          "text": "50 和 60 都需要给新元素腾位置，共移动 6 − 4 = 2 个引用。",
+          "picture": {
+            "caption": "数组操作量",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "右移次数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "新增位置",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "数要走的边",
+          "text": "从头到 50 要走 4 次，从尾只要走 1 次。",
+          "picture": {
+            "caption": "链表定位代价",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "从头向后",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "从尾向前",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "数组完成插入",
+          "text": "右移后写入 99。原来在下标 4 的 50 现在位于下标 5。",
+          "picture": {
+            "caption": "变化后的数组尾部",
+            "cards": [
+              {
+                "value": "99",
+                "detail": "下标 4",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "下标 5",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "下标 6",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "游标停在 50 前",
+          "text": "定位迭代器的开销应计入整个操作。",
+          "picture": {
+            "caption": "准备改动链接",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "前驱",
+                "active": false
+              },
+              {
+                "value": "游标",
+                "detail": "插入位置",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "后继",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "接入新节点",
+          "text": "在 40 与 50 之间接入 99 节点，无须整体移动后缀。",
+          "picture": {
+            "caption": "局部链接变化",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "前驱",
+                "active": false
+              },
+              {
+                "value": "99",
+                "detail": "新节点",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "后继",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "比较内容",
+          "text": "List.equals 按位置比较元素。底层结构不同，两个列表仍然相等。",
+          "picture": {
+            "caption": "两种结构保存相同顺序",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "数组长度",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "链表长度",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "内容相同",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\n",
+          "output": "moves 2 hops 1\n[10, 20, 30, 40, 99, 50, 60]\n[10, 20, 30, 40, 99, 50, 60]\ntrue\n"
+        },
+        {
+          "input": "0\n",
+          "output": "moves 6 hops 0\n[99, 10, 20, 30, 40, 50, 60]\n[99, 10, 20, 30, 40, 50, 60]\ntrue\n"
+        },
+        {
+          "input": "6\n",
+          "output": "moves 0 hops 0\n[10, 20, 30, 40, 50, 60, 99]\n[10, 20, 30, 40, 50, 60, 99]\ntrue\n"
+        },
+        {
+          "input": "2\n",
+          "output": "moves 4 hops 2\n[10, 20, 99, 30, 40, 50, 60]\n[10, 20, 99, 30, 40, 50, 60]\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

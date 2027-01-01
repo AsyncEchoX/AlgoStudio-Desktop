@@ -1,0 +1,260 @@
+{
+  "prompt": "top 中显示有僵尸进程。怎样列出这些进程，找出哪个父进程最值得先检查？若状态列显示 Z+，是否也算？查到之后应怎样处理？",
+  "idea": "Linux 上可先看 top 的任务汇总，再用 ps -e -o pid,ppid,stat,comm 核对明细。STAT 首字符 Z 说明子进程已退出，退出状态仍待回收。后面的 + 等标志不改变主状态。按 PPID 分组可以找到积压在哪些父进程下。",
+  "proof": "父进程应及时使用 wait 或 waitpid 回收子进程。收到子进程状态变化通知时，可能已有多个子进程退出，要循环回收所有已结束者并处理错误。父进程退出后，相关子进程由子收割器或 init 接管。现场先核实父进程身份、积压趋势和可用进程名额。普通旁观进程不能代替无关父进程调用 wait。若积压危及服务，交由维护者评估分流和按预案平滑重启父服务，观察是否完成回收，随后修复漏掉回收的程序路径。",
+  "complexity": "Java 示例读取离线快照，每行依次为子 PID、父 PID、STAT 和程序名，不含表头。列出每个僵尸及其父 PID，再输出僵尸最多的父 PID，并列选较小编号。n 行和 p 个相关父进程下，哈希计数期望 O(n) 时间、O(p) 空间。",
+  "boundary": "僵尸已经结束执行，不能再靠向它发信号回收。D 表示不可中断睡眠，进程名含 Z 也不足以判定。短暂出现可能只是尚未回收，要多次观察数量和父进程身份。示例不会读取或控制本机进程。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man2/wait.2.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Map<Integer, Integer> totals = new HashMap<>();\n        int parent = -1, peak = 0, zombies = 0;\n        while (in.hasNextLine()) {\n            String line = in.nextLine().trim();\n            if (line.isEmpty()) continue;\n            String[] fields = line.split(\"\\\\s+\", 4);\n            if (!fields[2].startsWith(\"Z\")) continue;\n            int ppid = Integer.parseInt(fields[1]);\n            System.out.println(\"Z \" + fields[0] + \" parent \" + ppid);\n            zombies++;\n            int n = totals.merge(ppid, 1, Integer::sum);\n            if (n > peak || (n == peak && ppid < parent)) {\n                peak = n;\n                parent = ppid;\n            }\n        }\n        System.out.println(\"zombies \" + zombies);\n        if (peak > 0) System.out.println(\"check \" + parent + \" count \" + peak);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "准备按父进程计数",
+          "text": "同一个父进程可能有多个子进程。只在发现僵尸时才为它建立计数。",
+          "picture": {
+            "caption": "准备按父进程计数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前父进程数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "僵尸数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "把状态列与名称分开",
+          "text": "前三个字段依次是 PID、父 PID、状态。命令名中即使带空格，也留在第四段。",
+          "picture": {
+            "caption": "把状态列与名称分开",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "进程",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "父进程",
+                "active": false
+              },
+              {
+                "value": "S",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "Z tool",
+                "detail": "名称",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "排除名称误匹配",
+          "text": "第一行名称以 Z 开头，实际状态是 S。过滤只检查第三列，跳过这一行。",
+          "picture": {
+            "caption": "排除名称误匹配",
+            "cards": [
+              {
+                "value": "S",
+                "detail": "一般睡眠",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "僵尸总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "追溯父进程",
+          "text": "第二行状态 Z，PID 为 21，父 PID 是 90。父编号是确定回收责任的线索。",
+          "picture": {
+            "caption": "追溯父进程",
+            "cards": [
+              {
+                "value": "21",
+                "detail": "已退出",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "父编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "留下明细",
+          "text": "每个命中项先输出子编号和父编号，之后才更新统计。",
+          "picture": {
+            "caption": "留下明细",
+            "cards": [
+              {
+                "value": "21",
+                "detail": "首个僵尸",
+                "active": true
+              },
+              {
+                "value": "90",
+                "detail": "父编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "辨认带修饰符的状态",
+          "text": "下一行 PID 22 状态为 Z+，首字符仍为 Z。父进程 80 的计数变成一。",
+          "picture": {
+            "caption": "辨认带修饰符的状态",
+            "cards": [
+              {
+                "value": "Z+",
+                "detail": "同样计入",
+                "active": true
+              },
+              {
+                "value": "80",
+                "detail": "父编号",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "处理并列",
+          "text": "父编号 80 和 90 各有一条。按编号从小到大选 80。第四行状态 D，直接跳过。",
+          "picture": {
+            "caption": "处理并列",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "一条",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "一条",
+                "active": true
+              },
+              {
+                "value": "D",
+                "detail": "不计",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "根据新记录更新重点",
+          "text": "最后一行 PID 24 的父编号是 90。该父进程累计两条，超过 80 的一条。",
+          "picture": {
+            "caption": "根据新记录更新重点",
+            "cards": [
+              {
+                "value": "80",
+                "detail": "一条",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "两条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对样本",
+          "text": "五条记录里三条已退出且未回收。所有父编号的计数之和也应为三。",
+          "picture": {
+            "caption": "核对样本",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "僵尸",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "其他进程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "选择检查对象",
+          "text": "先核对父进程 90 是否正常处理子进程退出，再观察后续快照中该组是否持续增加。",
+          "picture": {
+            "caption": "选择检查对象",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "待核对父进程",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "待回收数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 1 S Z tool\n21 90 Z job\n22 80 Z+ job\n23 80 D io\n24 90 Z job\n",
+          "output": "Z 21 parent 90\nZ 22 parent 80\nZ 24 parent 90\nzombies 3\ncheck 90 count 2\n"
+        },
+        {
+          "input": "1 0 S init\n10 1 R Zulu\n20 1 D data\n",
+          "output": "zombies 0\n"
+        },
+        {
+          "input": "17 99 Z one\n20 30 Zs two\n",
+          "output": "Z 17 parent 99\nZ 20 parent 30\nzombies 2\ncheck 30 count 1\n"
+        },
+        {
+          "input": "",
+          "output": "zombies 0\n"
+        },
+        {
+          "input": "21   1   Z+   done task\n",
+          "output": "Z 21 parent 1\nzombies 1\ncheck 1 count 1\n"
+        }
+      ]
+    }
+  ]
+}

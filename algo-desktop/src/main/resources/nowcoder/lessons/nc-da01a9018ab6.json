@@ -1,0 +1,313 @@
+{
+  "prompt": "两个 SqlSession 先后查询同一条映射语句且参数相同。第一次查询的结果能否供第二个会话直接使用？如果更新语句也落在同一命名空间，更新后再次查询会不会读到共享的旧结果？",
+  "idea": "一级缓存绑定在 SqlSession 上，默认 SESSION 范围内相同查询可复用结果。执行更新、提交、回滚或关闭会清理本地缓存。设为 STATEMENT 可将本地复用限制在一次语句执行中。二级缓存要给相应命名空间配置缓存并允许该查询使用，命中可跨会话复用结果。",
+  "proof": "一级和二级说的是作用范围。启用时 CachingExecutor 对可缓存查询先尝试二级，未命中再委托底层执行器检查本地缓存和数据库。二级新结果先进入事务缓冲，提交后才可共享。同命名空间的默认更新语句安排清空二级，当前事务也不会再命中待清理的旧值。",
+  "complexity": "模型固定一条查询和一行数据，时间 O(n)，额外空间 O(1)。实际缓存键还取决于映射语句、SQL、参数、分页等。不同命名空间更新同一表或外部直接写库时，另一个缓存不一定失效。一级命中可能返回同一对象引用，不要随意修改结果对象。",
+  "boundary": "先输入 true 或 false 表示该映射启用二级缓存与否，随后 Q 查询，U 在当前事务中把值加一，C 提交并换新会话。初值为 1。输出查询来源与值，最后给出数据库查询次数。示例只演示依次提交，不模拟回滚、并发会话、外部事务或序列化。全部使用 JDK 实现，不需要连接数据库。",
+  "form": "解答要点",
+  "reference": "https://mybatis.org/mybatis-3/sqlmap-xml.html#cache",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean enabled = in.nextBoolean();\n        int committed = 1, working = 1, dbReads = 0;\n        Integer shared = null, local = null, staged = null;\n        boolean clearOnCommit = false;\n        while (in.hasNext()) {\n            switch (in.next()) {\n                case \"Q\" -> {\n                    if (enabled && !clearOnCommit && shared != null) {\n                        System.out.println(\"L2 \" + shared);\n                    } else {\n                        if (local == null) {\n                            dbReads++;\n                            local = working;\n                            System.out.println(\"DB \" + local);\n                        } else {\n                            System.out.println(\"L1 \" + local);\n                        }\n                        if (enabled) staged = local;\n                    }\n                }\n                case \"U\" -> {\n                    working++;\n                    local = staged = null;\n                    clearOnCommit = enabled;\n                }\n                case \"C\" -> {\n                    committed = working;\n                    if (clearOnCommit) shared = null;\n                    if (staged != null) shared = staged;\n                    local = staged = null;\n                    clearOnCommit = false;\n                    working = committed;\n                }\n            }\n        }\n        System.out.println(\"QUERIES \" + dbReads);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "打开二级缓存",
+          "text": "同一映射器下只有一条查询，数据库目前保存 1。",
+          "picture": {
+            "caption": "打开二级缓存",
+            "cards": [
+              {
+                "value": "开启",
+                "detail": "二级",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "数据库",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "首次查询看不到共享值",
+          "text": "进入缓存执行器时，二级还没有可读记录。本地同样为空。",
+          "picture": {
+            "caption": "首次查询看不到共享值",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "二级",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "一级",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "读取数据库",
+          "text": "把结果 1 放到本次会话的本地缓存，计入一次查询。",
+          "picture": {
+            "caption": "读取数据库",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "一级",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "查库次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "等待提交后才能共享",
+          "text": "暂存的 1 尚未进入共享区。同一会话的下一次查询也不能从这里当作二级命中返回。",
+          "picture": {
+            "caption": "等待提交后才能共享",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "事务暂存",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "二级",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "相同查询命中一级",
+          "text": "二级还空着，底层执行器从自己的本地缓存取回 1。",
+          "picture": {
+            "caption": "相同查询命中一级",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "一级命中",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "查库次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "提交暂存结果",
+          "text": "第一段事务结束后，1 成为二级缓存可读取的内容。",
+          "picture": {
+            "caption": "提交暂存结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "二级",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "换一条会话",
+          "text": "新 SqlSession 不继承旧会话的本地缓存。",
+          "picture": {
+            "caption": "换一条会话",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "一级",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "二级",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "新会话直接复用",
+          "text": "同一条查询命中共享的 1，不需要访问数据库或底层本地缓存。",
+          "picture": {
+            "caption": "新会话直接复用",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "二级命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "在新事务内修改",
+          "text": "当前事务能看到自己的写入，工作值加到 2。",
+          "picture": {
+            "caption": "在新事务内修改",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "本事务",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已提交",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "清理本地并安排失效",
+          "text": "清空本地与暂存结果，随后设置提交时清理标志，查询不会再采用共享旧值。",
+          "picture": {
+            "caption": "清理本地并安排失效",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "一级",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "旧二级",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "更新后的查询读到 2",
+          "text": "跳过待清理的二级，查库读本次事务内的新值。随后再查会命中一级的 2。",
+          "picture": {
+            "caption": "更新后的查询读到 2",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "本地新值",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "查库次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "提交时清掉共享旧值",
+          "text": "先处理清理标记，再发布更新后查询暂存的 2。若更新后没查过，共享区就保持为空。",
+          "picture": {
+            "caption": "提交时清掉共享旧值",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "清理后",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "待发布",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "下一会话命中新值",
+          "text": "第三个会话的相同查询直接得到已发布的 2。",
+          "picture": {
+            "caption": "下一会话命中新值",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "二级命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "核对真正执行的查询",
+          "text": "六次查询只有两次访问数据库，更新语句单独计算。",
+          "picture": {
+            "caption": "核对真正执行的查询",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "总查询",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "查库次数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true Q Q C Q U Q Q C Q\n",
+          "output": "DB 1\nL1 1\nL2 1\nDB 2\nL1 2\nL2 2\nQUERIES 2\n"
+        },
+        {
+          "input": "false Q Q C Q\n",
+          "output": "DB 1\nL1 1\nDB 1\nQUERIES 2\n"
+        },
+        {
+          "input": "true Q C U C Q\n",
+          "output": "DB 1\nDB 2\nQUERIES 2\n"
+        },
+        {
+          "input": "true U U Q C Q\n",
+          "output": "DB 3\nL2 3\nQUERIES 1\n"
+        },
+        {
+          "input": "true Q U C Q Q\n",
+          "output": "DB 1\nDB 2\nL1 2\nQUERIES 2\n"
+        },
+        {
+          "input": "true C C\n",
+          "output": "QUERIES 0\n"
+        },
+        {
+          "input": "true Q C Q C Q\n",
+          "output": "DB 1\nL2 1\nL2 1\nQUERIES 1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,330 @@
+{
+  "prompt": "一条 WebSocket 文本消息由两个片段组成。首段末尾只有半个字符，接下来还插入了一个 Ping。接收端应等待文本结束再处理 Ping 吗？能把每次收到的字节直接当成一条完整消息吗？",
+  "idea": "连接建立后按帧解释字节流。一次底层读取可能只包含半帧，也可能包含多帧。解析器先识别帧头、载荷长度、掩码等字段，拿齐本帧数据再处理。客户端发往服务端的帧必须使用掩码，服务端发往客户端的帧不使用掩码。掩码不能替代传输加密。",
+  "proof": "首字节的 FIN 位标记是否为最后片段，低四位表示操作码。文本起始帧可以不结束消息，后续用延续帧追加。没有协商特殊扩展时，另一条数据消息不能插进未完成的消息。控制帧允许穿插，不能分片，载荷最多 125 字节。正常开放状态下收到 Ping 要用相同载荷回应 Pong。",
+  "complexity": "文本必须按完整消息验证 UTF-8，字符可横跨片段。真实系统可使用增量解码，保留上一次未完成的字节。要同时限制帧大小、累计消息长度和处理队列，防止无限缓存。浏览器应用一般拿到协议栈已重组的消息，无须自行读这些帧头。",
+  "boundary": "Java 接收已经拆帧的服务端数据，不处理网络。输入帧数 1 到 16，每帧给两位十六进制首字节和不超过 125 字节的十六进制载荷，空载荷用短横线。仅演示无扩展的文本、延续与 Ping。输出控制回应、完整文本或错误类别。输入结束但分片还未齐时标为 WAIT，其他合法帧类型用 OTHER 表示超出演示范围。",
+  "form": "解答要点",
+  "reference": "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.4",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.io.ByteArrayOutputStream;\nimport java.nio.ByteBuffer;\nimport java.nio.charset.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        if (n < 1 || n > 16) throw new IllegalArgumentException();\n        var bytes = new ByteArrayOutputStream();\n        boolean partial = false;\n        for (int i = 0; i < n; i++) {\n            int head = Integer.parseInt(in.next(), 16);\n            String hex = in.next();\n            byte[] data = hex.equals(\"-\") ? new byte[0] : HexFormat.of().parseHex(hex);\n            boolean fin = (head & 0x80) != 0;\n            int op = head & 15;\n            if (head < 0 || head > 255 || (head & 0x70) != 0\n                    || data.length > 125 || (op >= 8 && !fin)\n                    || (op >= 3 && op <= 7) || op > 10) {\n                System.out.println(\"INVALID\");\n                return;\n            }\n            if (op == 9) {\n                System.out.println(\"PONG \" + hex);\n                continue;\n            }\n            if (op != 0 && op != 1) {\n                System.out.println(\"OTHER\");\n                return;\n            }\n            if ((op == 0) != partial) {\n                System.out.println(\"INVALID\");\n                return;\n            }\n            bytes.writeBytes(data);\n            partial = !fin;\n            if (partial) continue;\n            try {\n                String text = StandardCharsets.UTF_8.newDecoder()\n                        .decode(ByteBuffer.wrap(bytes.toByteArray())).toString();\n                System.out.println(\"TEXT \" + text);\n            } catch (CharacterCodingException e) {\n                System.out.println(\"UTF8_ERROR\");\n                return;\n            }\n            bytes.reset();\n        }\n        if (partial) System.out.println(\"WAIT\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "准备接收三帧",
+          "text": "第一组输入依次为 01 e4bd、89 78、80 a0。首字节和载荷都按十六进制给出。",
+          "picture": {
+            "caption": "三个首字节",
+            "cards": [
+              {
+                "value": "01",
+                "detail": "第一帧",
+                "active": true
+              },
+              {
+                "value": "89",
+                "detail": "第二帧",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "第三帧",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "从没有半条消息开始",
+          "text": "partial 为假，文本缓冲区为空。控制帧与文本使用各自的处理路径。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "分片中",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已有字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "拆开首字节 01",
+          "text": "最高位是 0，低四位是 1，表示一条尚未结束的文本消息从此处开始。",
+          "picture": {
+            "caption": "文本开始",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "结束位",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "文本操作码",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "核对是否允许新消息",
+          "text": "当前没有进行中的消息，所以允许接收文本首帧。若这里无缘无故收到延续帧，就要报错。",
+          "picture": {
+            "caption": "状态允许",
+            "cards": [
+              {
+                "value": "01",
+                "detail": "文本开始",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "保留两个字节",
+          "text": "e4 和 bd 只是一个三字节字符的前两部分，直接解码会把合法分片误判为无效文本。",
+          "picture": {
+            "caption": "暂存原始字节",
+            "cards": [
+              {
+                "value": "e4",
+                "detail": "第一字节",
+                "active": false
+              },
+              {
+                "value": "bd",
+                "detail": "第二字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "暂不交付文本",
+          "text": "FIN 为零，partial 变为真。等待的是延续帧，期间仍能处理控制消息。",
+          "picture": {
+            "caption": "正在重组",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "分片中",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已有字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "识别穿插的 Ping",
+          "text": "89 表示 FIN 为 1、操作码为 9。这是独立的控制帧，载荷只有一个字节 78。",
+          "picture": {
+            "caption": "控制帧到达",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "操作码",
+                "active": true
+              },
+              {
+                "value": "78",
+                "detail": "载荷",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "先响应控制帧",
+          "text": "输出 PONG 78，原样带回 Ping 的载荷。继续下一轮，文本缓冲没有混入 78。",
+          "picture": {
+            "caption": "不改文本状态",
+            "cards": [
+              {
+                "value": "78",
+                "detail": "回应载荷",
+                "active": true
+              },
+              {
+                "value": "e4bd",
+                "detail": "文本缓冲",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检查最后一帧",
+          "text": "80 表示 FIN 为 1、操作码为 0。当前存在未完成的文本，允许用这帧收尾。",
+          "picture": {
+            "caption": "合法延续",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "结束位",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "延续操作码",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "拼齐最后一个字节",
+          "text": "追加 a0 后得到 e4 bd a0，FIN 使 partial 变为假，可以解码。",
+          "picture": {
+            "caption": "完整文本字节",
+            "cards": [
+              {
+                "value": "e4",
+                "detail": "第一",
+                "active": false
+              },
+              {
+                "value": "bd",
+                "detail": "第二",
+                "active": false
+              },
+              {
+                "value": "a0",
+                "detail": "第三",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "按完整消息校验 UTF-8",
+          "text": "三个字节组成汉字“你”。如果最后一个字节不合法，严格解码器将报告错误。",
+          "picture": {
+            "caption": "解码结果",
+            "cards": [
+              {
+                "value": "你",
+                "detail": "一个汉字",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "只交付一次文本",
+          "text": "第二行输出 TEXT 你。业务层收到一条文本消息，中间的 Ping 不影响文本内容。",
+          "picture": {
+            "caption": "输出先后",
+            "cards": [
+              {
+                "value": "PONG",
+                "detail": "先响应",
+                "active": false
+              },
+              {
+                "value": "TEXT",
+                "detail": "再交付",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "清空消息缓冲",
+          "text": "处理完当前文本后重置缓冲区，下一条消息有自己的边界。",
+          "picture": {
+            "caption": "准备下一条",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "确认没有未完成消息",
+          "text": "partial 为假，不输出 WAIT。若只读到第一帧，输入暂时结束时会输出 WAIT。",
+          "picture": {
+            "caption": "本次结束",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "还在分片",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n01 e4bd\n89 78\n80 a0\n",
+          "output": "PONG 78\nTEXT 你\n"
+        },
+        {
+          "input": "1\n81 6869\n",
+          "output": "TEXT hi\n"
+        },
+        {
+          "input": "1\n01 e4bd\n",
+          "output": "WAIT\n"
+        },
+        {
+          "input": "1\n80 a0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1\n09 78\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "2\n01 e4bd\n80 ff\n",
+          "output": "UTF8_ERROR\n"
+        },
+        {
+          "input": "2\n01 61\n81 62\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1\n82 61\n",
+          "output": "OTHER\n"
+        },
+        {
+          "input": "1\n8b 61\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "2\n81 61\n81 62\n",
+          "output": "TEXT a\nTEXT b\n"
+        }
+      ]
+    }
+  ]
+}

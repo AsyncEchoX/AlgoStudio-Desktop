@@ -1,0 +1,175 @@
+{
+  "prompt": "两个插件 A 和 B 都携带一份同名 API 类，都可以请求同一个父加载器。输入三个开关 0 或 1，分别表示父加载器是否提供该类、A 和 B 是否优先委派。输出两个插件最终使用的定义者以及类型是否相同。",
+  "idea": "常见加载流程先检查自身是否已加载，随后让父加载器尝试，父方找不到时才由当前加载器查找并定义。例子只模拟首次请求，并把上级加载链合并为 P。双亲委派描述一次次向上请求的过程，每个加载器通常只有一条直接父链。",
+  "proof": "普通类的运行时身份由二进制名称与定义加载器共同确定。父方能提供公共类时，两个插件通过委派共享该定义，可减少重复加载和跨插件的类型冲突。名称相同、字节内容相同也不能消除定义加载器不同带来的差异。",
+  "complexity": "部分插件框架为隔离私有依赖会对特定包使用本地优先策略，而公开 API 仍宜委派给公共加载器。本例中的开关仅针对这个普通应用接口，不涉及加载受保护的系统类。",
+  "boundary": "程序用字符串表示定义者，未加载真实插件。P 表示父方提供的同一个定义，A 和 B 各表示自己的定义。即使父方拥有该类，只要有一方选择本地优先，也可能出现类型不兼容。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-5.html#jvms-5.3",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String resolve(String local, boolean parentFirst, boolean available) {\n        if (parentFirst && available) return \"P\";\n        return local;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean parentHas = in.nextInt() == 1;\n        boolean firstA = in.nextInt() == 1, firstB = in.nextInt() == 1;\n        String a = resolve(\"A\", firstA, parentHas);\n        String b = resolve(\"B\", firstB, parentHas);\n        boolean same = a.equals(b);\n        System.out.println(a + \" \" + b + \" \" + same);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "查看公共定义",
+          "text": "P 已经提供接口。",
+          "picture": {
+            "caption": "查看公共定义",
+            "cards": [
+              {
+                "value": "父方",
+                "detail": "有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "选择加载路径",
+          "text": "A 使用父优先，B 使用本地优先。",
+          "picture": {
+            "caption": "选择加载路径",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "父优先",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "本地",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "解析 A",
+          "text": "先请求公共父方。",
+          "picture": {
+            "caption": "解析 A",
+            "cards": [
+              {
+                "value": "插件",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "共享父定义",
+          "text": "父方命中，A 使用 P 的接口。",
+          "picture": {
+            "caption": "共享父定义",
+            "cards": [
+              {
+                "value": "定义者",
+                "detail": "P",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "解析 B",
+          "text": "B 保留插件私有定义。",
+          "picture": {
+            "caption": "解析 B",
+            "cards": [
+              {
+                "value": "插件",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "使用本地副本",
+          "text": "B 不需要进入父方分支。",
+          "picture": {
+            "caption": "使用本地副本",
+            "cards": [
+              {
+                "value": "定义者",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "比较类型",
+          "text": "名称相同，定义加载器却不同。",
+          "picture": {
+            "caption": "比较类型",
+            "cards": [
+              {
+                "value": "身份相同",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "输出结果",
+          "text": "两边无法直接把这一类型当成同一接口使用。",
+          "picture": {
+            "caption": "输出结果",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "P",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "结果",
+                "detail": "false",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 1 0\n",
+          "output": "P B false\n"
+        },
+        {
+          "input": "1 1 1\n",
+          "output": "P P true\n"
+        },
+        {
+          "input": "0 1 1\n",
+          "output": "A B false\n"
+        },
+        {
+          "input": "1 0 0\n",
+          "output": "A B false\n"
+        },
+        {
+          "input": "1 0 1\n",
+          "output": "A P false\n"
+        }
+      ]
+    }
+  ]
+}

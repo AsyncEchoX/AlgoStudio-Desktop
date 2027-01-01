@@ -1,0 +1,204 @@
+{
+  "prompt": "想象有一个等宽的 int 数组，首个元素的模型地址为 base，每个元素占 4 字节。输入首元素的地址、要访问的下标和全部元素，空格分隔。输出目标的相对字节偏移、模型地址及值。下标非法输出 OUT。要求 0≤base≤10¹⁵，元素和下标为 int。",
+  "idea": "在支持随机访问的模型中，每个槽位宽度固定，第 i 个元素前有 i 个槽位，所以偏移量是 4i。用一次乘法和加法即可定位，无需读取中间的元素。Java 表达式 a[i] 先求出数组引用和下标，再进行空引用与范围检查，最后读取元素。",
+  "proof": "从第 0 个元素到第 i 个元素，每向前一个位置，模型地址固定增加 4。归纳得到 base+4i。检查 0≤i<长度 后可以唯一确定槽位。访问数组最后一个元素所需的算术步骤和访问第一个元素相同。",
+  "complexity": "在字长固定且可直接寻址的内存模型下，已知下标的读取用时 O(1)，额外空间 O(1)。示例读入数组需要 O(n) 时间和空间。若只知道某个值，要求返回它在无序数组中的位置，线性扫描最坏用时 O(n)。",
+  "boundary": "模型地址用来说明原理，Java 代码不能这样获取真实对象地址。对象数组的槽位保存引用，引用指向的对象并不要求相邻。Java 的多维数组是数组的数组，每行长度可以不同。O(1) 不保证每次访问的实测延迟相同。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.10.4",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        long base = in.nextLong();\n        int i = in.nextInt();\n        var values = new ArrayList<Integer>();\n        while (in.hasNextInt()) values.add(in.nextInt());\n        int[] a = values.stream().mapToInt(Integer::intValue).toArray();\n        if (i < 0 || i >= a.length) {\n            System.out.println(\"OUT\");\n            return;\n        }\n        long offset = (long) i * Integer.BYTES;\n        long address = base + offset;\n        int result = a[i];\n        System.out.println(offset + \" \" + address + \" \" + result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "把数据放入四个等宽的槽位",
+          "text": "模型起点为 1000，第一个元素的下标是 0。",
+          "picture": {
+            "caption": "把数据放入四个等宽的槽位",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "下标 0",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "下标 1",
+                "active": false
+              },
+              {
+                "value": "−9",
+                "detail": "下标 2",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "下标 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查下标",
+          "text": "2 在合法范围 0 到 3 之内。",
+          "picture": {
+            "caption": "检查下标",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "下界",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "目标下标",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "跨过两个槽位",
+          "text": "每个元素占 4 字节，跳过 2 个就是 8 字节。",
+          "picture": {
+            "caption": "跨过两个槽位",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "下标",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "字节宽度",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "偏移",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "计算模型地址",
+          "text": "1000 加 8 得到 1008。",
+          "picture": {
+            "caption": "计算模型地址",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "偏移",
+                "active": false
+              },
+              {
+                "value": "1008",
+                "detail": "目标地址",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "直接读取",
+          "text": "Java 的 a[2] 就能读到 −9，无需按顺序检查 17 和 6。",
+          "picture": {
+            "caption": "直接读取",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "1000",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "1004",
+                "active": false
+              },
+              {
+                "value": "−9",
+                "detail": "1008",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "1012",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "输出偏移、地址和值",
+          "text": "这个例子中数字 2 是下标，−9 是读到的值。",
+          "picture": {
+            "caption": "输出偏移、地址和值",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "偏移",
+                "active": false
+              },
+              {
+                "value": "1008",
+                "detail": "地址",
+                "active": false
+              },
+              {
+                "value": "−9",
+                "detail": "值",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1000 2 17 6 -9 50\n",
+          "output": "8 1008 -9\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "OUT\n"
+        },
+        {
+          "input": "0 -1 4\n",
+          "output": "OUT\n"
+        },
+        {
+          "input": "1000 1 9\n",
+          "output": "OUT\n"
+        },
+        {
+          "input": "1000 0 8\n",
+          "output": "0 1000 8\n"
+        },
+        {
+          "input": "1000000000000000 2 -3 0 -2\n",
+          "output": "8 1000000000000008 -2\n"
+        }
+      ]
+    }
+  ]
+}

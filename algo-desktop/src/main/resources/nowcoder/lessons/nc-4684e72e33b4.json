@@ -1,0 +1,257 @@
+{
+  "prompt": "将接受四个整数的函数转换为可以逐次接收参数的形式。示例的原函数按顺序拼接四个数，用空格连接，便于核对实参顺序。每一行提供一批参数，例如第一行 1 2、第二行 3、第三行 4。参数恰好凑够时才执行。整行为空、本次传入过多、调用完成后追加都输出 INVALID，提前结束输出 MISSING。",
+  "idea": "经典柯里化把多参函数改为一串单参函数。这里扩展为可一次传多个参数的分批应用。Java 中用不可变的待调用对象保存函数、参数个数和反向链表。每轮接收新参数时创建链节点，共享之前的链。收满后逆序填入定长列表，还原实际调用顺序。",
+  "proof": "从最新参数出发沿链向前，恰好依次看到当前输入的逆序，计数 size 等于链长。创建新对象时不修改旧链，所以从同一个前缀分出多条调用链也是安全的。最后一次接收后从数组末尾往前填，就能使每个参数落到原位置。",
+  "complexity": "推广到 n 个参数时，每次追加一个参数 O(1)，全部接收和还原用时 O(n)，新节点和最终列表用 O(n) 空间，不含原函数本身。不在每次追加时复制完整前缀。",
+  "boundary": "JavaScript 常用闭包保留参数，直接向共享数组追加会让多次调用互相影响。调用普通函数时还要按约定保留 this。带默认参数和剩余参数时，函数的 length 可能与业务要求不同，宜显式传入参数个数。本练习不支持占位符，泛型接口可替换为其他同类型参数函数。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/function/Function.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.Function;\n\npublic class Main {\n    record Link(String arg, Link previous) {}\n    record Pending(int arity, int size, Link head, Function<List<String>, String> body) {\n        boolean complete() { return size == arity; }\n        Pending add(String... batch) {\n            if (batch.length == 0 || batch.length > arity - size) {\n                throw new IllegalArgumentException();\n            }\n            Link chain = head;\n            for (String s : batch) chain = new Link(s, chain);\n            return new Pending(arity, size + batch.length, chain, body);\n        }\n        String apply() {\n            if (!complete()) throw new IllegalStateException();\n            String[] args = new String[arity];\n            int i = arity;\n            for (Link p = head; p != null; p = p.previous()) {\n                args[--i] = p.arg();\n            }\n            return body.apply(List.of(args));\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var f = new Pending(4, 0, null, values -> String.join(\" \", values));\n        try {\n            while (in.hasNextLine()) {\n                String line = in.nextLine().trim();\n                if (line.isEmpty()) throw new IllegalArgumentException();\n                var group = line.split(\"\\\\s+\");\n                for (String v : group) Integer.parseInt(v);\n                f = f.add(group);\n            }\n            System.out.println(f.complete() ? f.apply() : \"MISSING\");\n        } catch (IllegalArgumentException e) {\n            System.out.println(\"INVALID\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "先包装原函数",
+          "text": "需要四个参数才会调用原函数，最初参数个数为零。",
+          "picture": {
+            "caption": "先包装原函数",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "需要",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已收到",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "接收第一组",
+          "text": "第一行给 1 和 2，这次暂不执行。",
+          "picture": {
+            "caption": "接收第一组",
+            "cards": [
+              {
+                "value": "1 2",
+                "detail": "本轮",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "剩余个数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "检查数量",
+          "text": "已有 0 个，加入 2 个，没有超出上限。",
+          "picture": {
+            "caption": "检查数量",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "旧长度",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新参数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "把新参数压到链首",
+          "text": "插入 1 再插入 2，头节点变成 2。",
+          "picture": {
+            "caption": "把新参数压到链首",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "最新",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "前一个",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "返回新的部分应用",
+          "text": "保存 size 为 2 的新对象，原来那个空对象仍然可复用。",
+          "picture": {
+            "caption": "返回新的部分应用",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "链长",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "还缺",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "接收第三个参数",
+          "text": "第二行是 3。它只增加一个节点，原来的链不用复制。",
+          "picture": {
+            "caption": "接收第三个参数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "最新",
+                "active": true
+              },
+              {
+                "value": "2 1",
+                "detail": "旧链",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "接收第四个参数",
+          "text": "第三行是 4，终于凑齐了。",
+          "picture": {
+            "caption": "接收第四个参数",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "最新",
+                "active": true
+              },
+              {
+                "value": "3 2 1",
+                "detail": "其余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "检查是否已经凑齐",
+          "text": "至此没有多余参数，调用一次 apply。",
+          "picture": {
+            "caption": "检查是否已经凑齐",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "已有",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "需要",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "还原传参顺序",
+          "text": "从右往左把 4、3、2、1 放回去，得到 [1, 2, 3, 4]。",
+          "picture": {
+            "caption": "还原传参顺序",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "位置 0",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "位置 1",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "位置 2",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "位置 3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "调用传入的函数",
+          "text": "原函数按参数顺序连接，最终打印 1 2 3 4。",
+          "picture": {
+            "caption": "调用传入的函数",
+            "cards": [
+              {
+                "value": "1 2 3 4",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 2\n3\n4\n",
+          "output": "1 2 3 4\n"
+        },
+        {
+          "input": "1\n2\n3\n4\n",
+          "output": "1 2 3 4\n"
+        },
+        {
+          "input": "-3 2 9 -6\n",
+          "output": "-3 2 9 -6\n"
+        },
+        {
+          "input": "1\n2\n",
+          "output": "MISSING\n"
+        },
+        {
+          "input": "",
+          "output": "MISSING\n"
+        },
+        {
+          "input": "1 2 3 4 5\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1 2\n\n3 4\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1\n2 3 4\n5\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

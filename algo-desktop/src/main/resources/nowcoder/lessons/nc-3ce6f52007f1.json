@@ -1,0 +1,162 @@
+{
+  "prompt": "C++ 中用 unique_ptr<Base> 的默认删除器管理 Derived 对象，基类析构函数应如何声明？输入一个资源编号，在 Java 中用显式 close 演示派生类、成员和基类的清理顺序。",
+  "idea": "若允许通过基类指针用普通单对象 delete 销毁派生对象，通常应提供公开的虚析构函数。这样销毁从实际派生类型开始。示例用默认删除器的 unique_ptr<Base> 执行这条路径。",
+  "proof": "执行派生析构函数体后，非静态数据成员按构造的逆序销毁，再进入基类析构。示例用一个拥有编号的成员打印释放时机，避免仅凭代码声明猜测。",
+  "complexity": "若设计上禁止通过基类指针删除，可以采用受保护的非虚析构函数限制外部删除。并非所有类都要支持多态销毁。先明确对象由谁拥有、经什么静态类型释放。",
+  "boundary": "Java 的 close 由程序显式调用，置空引用也不会立即回收对象。这里模拟 C++ 通过基类指针执行普通单对象 delete 的判断，排除特殊的 destroying delete。若实际对象是派生类而基类析构非虚，这条删除路径的行为未定义，不能只说少调一次析构。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/expr.delete",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    // 仅模拟普通单对象 delete，忽略自定义删除器等特殊情形。\n    static boolean allows(Base p, boolean virtualDestructor) {\n        return p.getClass() == Base.class || virtualDestructor;\n    }\n    static class Base implements AutoCloseable {\n        @Override public void close() {\n            System.out.println(\"base\");\n        }\n    }\n    record Part(int id) implements AutoCloseable {\n        @Override public void close() {\n            System.out.println(\"part \" + id);\n        }\n    }\n    static final class Derived extends Base {\n        private final Part part;\n        Derived(int n) { this.part = new Part(n); }\n        @Override public void close() {\n            System.out.println(\"derived\");\n            part.close();\n            super.close();\n        }\n    }\n\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        Base resource = new Derived(n);\n        System.out.println(allows(resource, false) + \" \" + allows(resource, true));\n        Base p = resource;\n        if (allows(p, true)) {\n            p.close();\n            p = null;\n        }\n        System.out.println(\"empty \" + (p == null));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 31,
+          "title": "检查两种析构策略",
+          "text": "输入 7。对同一个派生对象，分别假设基类使用非虚、虚析构。普通删除策略检查得到 false true。",
+          "picture": {
+            "caption": "比较普通删除的条件",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "非虚析构",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "虚析构",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "通过基类引用访问",
+          "text": "Java 的 p 声明为 Base，实际引用带资源 7 的 Derived，模拟 C++ 基类指针持有派生对象。",
+          "picture": {
+            "caption": "基类视角与实际类型",
+            "cards": [
+              {
+                "value": "Base",
+                "detail": "删除时视角",
+                "active": false
+              },
+              {
+                "value": "Derived",
+                "detail": "实际对象",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "成员编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "显式发起清理",
+          "text": "C++ 中 reset 通过默认删除器触发虚析构。这里用 p.close() 显式演示相同顺序。",
+          "picture": {
+            "caption": "找到虚析构入口",
+            "cards": [
+              {
+                "value": "close",
+                "detail": "模拟清理",
+                "active": true
+              },
+              {
+                "value": "Derived",
+                "detail": "从派生类开始",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "执行派生析构函数体",
+          "text": "第一条析构日志是 derived。此刻成员 part 仍然存活。",
+          "picture": {
+            "caption": "销毁顺序第一步",
+            "cards": [
+              {
+                "value": "derived",
+                "detail": "函数体",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "成员仍在",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "销毁成员",
+          "text": "派生析构函数体结束，接着释放资源成员，打印 part 7。",
+          "picture": {
+            "caption": "销毁顺序第二步",
+            "cards": [
+              {
+                "value": "part 7",
+                "detail": "成员对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "清理基类部分",
+          "text": "派生成员都已销毁，进入 Base 析构函数体，打印 base。",
+          "picture": {
+            "caption": "销毁顺序第三步",
+            "cards": [
+              {
+                "value": "base",
+                "detail": "基类部分",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "核对拥有者状态",
+          "text": "清理后把 p 置空，输出 empty true。此处只核对变量状态，不根据它判断 Java 对象是否已回收。",
+          "picture": {
+            "caption": "最后一次检查",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "引用为空",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\n",
+          "output": "false true\nderived\npart 7\nbase\nempty true\n"
+        },
+        {
+          "input": "0\n",
+          "output": "false true\nderived\npart 0\nbase\nempty true\n"
+        },
+        {
+          "input": "12\n",
+          "output": "false true\nderived\npart 12\nbase\nempty true\n"
+        }
+      ]
+    }
+  ]
+}

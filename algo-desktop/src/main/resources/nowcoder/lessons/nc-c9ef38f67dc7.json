@@ -1,0 +1,244 @@
+{
+  "prompt": "单个工作线程完成任务后，为什么池仍然保留着它？如何允许核心线程在空闲后退出，并证明下一项任务还能启动新线程？给出无需猜测休眠时长的实验。",
+  "idea": "默认只有线程总数超过核心数时，多出来的空闲线程才会因 keepAliveTime 到期而退出。允许核心线程超时要先设置正的空闲时长，再调用 allowCoreThreadTimeOut(true)。当所有线程都空闲，池可以缩至零。",
+  "proof": "初始核心数与最大数均为 1，空闲时长是零。直接开启核心超时会抛出参数异常。随后把时长设成 40 毫秒并开启超时。主线程对原工作线程做有时限的 join，确认它确实退出后再查池大小。",
+  "complexity": "长时间没有请求的服务可以释放空闲线程，代价是下一次请求可能承担创建线程的开销。对持续有流量、响应时间敏感的服务，可保留少量已启动的核心线程。示例保留线程引用仅用于观察退出事件。",
+  "boundary": "空闲计时针对等待新工作，无法打断正在执行的耗时任务。40 毫秒也不保证精确的调度时刻。这里用 3 秒作为实验等待上限，超时会明确报错。线程数归零时，池仍可处于接收任务的状态。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.time.Duration;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var pool = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,\n                new LinkedBlockingQueue<>())) {\n            Thread old = pool.submit(Thread::currentThread).get();\n            System.out.println(pool.allowsCoreThreadTimeOut());\n            try {\n                pool.allowCoreThreadTimeOut(true);\n            } catch (IllegalArgumentException e) {\n                System.out.println(\"ZERO\");\n            }\n            pool.setKeepAliveTime(40, TimeUnit.MILLISECONDS);\n            pool.allowCoreThreadTimeOut(true);\n            if (!old.join(Duration.ofSeconds(3))) {\n                throw new TimeoutException(\"worker did not exit\");\n            }\n            System.out.println(pool.getPoolSize());\n            Thread next = pool.submit(Thread::currentThread).get();\n            System.out.println(next != old);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "设定初始边界",
+          "text": "核心数和最大数都是 1，先把空闲时长设为零。",
+          "picture": {
+            "caption": "单线程实验的初值",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "核心数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "最大数",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "空闲毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "保存工作线程引用",
+          "text": "第一项任务返回执行它的线程对象。任务结束，线程还可继续等待。",
+          "picture": {
+            "caption": "首个任务已经返回",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "原工作线程",
+                "active": true
+              },
+              {
+                "value": "完成",
+                "detail": "首个任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "读取默认策略",
+          "text": "核心线程超时默认关闭，所以输出 false。只有一条线程时，它会被保留。",
+          "picture": {
+            "caption": "默认保留核心线程",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "核心超时",
+                "active": true
+              },
+              {
+                "value": "甲",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "试着直接开启超时",
+          "text": "当前空闲时间仍为零。此时不能开启核心线程超时。",
+          "picture": {
+            "caption": "不满足开启条件",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空闲毫秒",
+                "active": true
+              },
+              {
+                "value": "开启",
+                "detail": "尝试操作",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "捕获参数错误",
+          "text": "输出 ZERO，之前的超时策略保持不变。",
+          "picture": {
+            "caption": "策略没有改变",
+            "cards": [
+              {
+                "value": "ZERO",
+                "detail": "捕获异常",
+                "active": true
+              },
+              {
+                "value": "关闭",
+                "detail": "核心超时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "先设置正时长",
+          "text": "改为 40 毫秒。此时还没有给核心线程启用这项规则。",
+          "picture": {
+            "caption": "保留时间已经生效",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "空闲毫秒",
+                "active": true
+              },
+              {
+                "value": "关闭",
+                "detail": "核心超时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "再允许核心超时",
+          "text": "后续没有请求，唯一的线程现在也可以因空闲超时而退出。",
+          "picture": {
+            "caption": "空闲回收范围扩大",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "空闲毫秒",
+                "active": false
+              },
+              {
+                "value": "开启",
+                "detail": "核心超时",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "等待真实退出事件",
+          "text": "join 观察线程甲是否已终止。线程一旦退出就可以继续，无需固定等待 3 秒。",
+          "picture": {
+            "caption": "等待终止信号",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "等待退出",
+                "active": false
+              },
+              {
+                "value": "3 秒",
+                "detail": "等待上限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "确认线程数归零",
+          "text": "上一步确认甲已经退出，池中没有排队任务，读取到 0 个线程。",
+          "picture": {
+            "caption": "没有线程的运行中池",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "线程数",
+                "active": true
+              },
+              {
+                "value": "运行中",
+                "detail": "池状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "重新提交工作",
+          "text": "池尚未关闭，创建线程乙处理新任务。",
+          "picture": {
+            "caption": "新任务触发创建",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "已退出",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "执行新任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "比对新旧身份",
+          "text": "线程不能在退出后再次启动。乙和甲是不同的对象，输出 true。",
+          "picture": {
+            "caption": "同一个池中的两代线程",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "对象不同",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "false\nZERO\n0\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

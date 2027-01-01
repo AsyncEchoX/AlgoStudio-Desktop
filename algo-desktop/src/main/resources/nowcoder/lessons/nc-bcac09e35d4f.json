@@ -1,0 +1,157 @@
+{
+  "prompt": "把 C++ 类型声明的 struct 换成 class，没有补写权限说明。外部还能直接读成员、把派生类指针隐式转换成基类指针吗？输入一个整数，用 Java 模拟这两个独立的访问判断。",
+  "idea": "两个关键字都可以定义类。区别体现在两处默认权限。struct 的成员和基类继承默认是 public，class 的两处默认值都是 private。显式写出访问权限后，可以得到相同的接口。",
+  "proof": "模型分别保存成员权限和继承权限。只对未指定的那一项应用关键字的默认值。显式 public 可以把 class 的某一项改为公开，不必同时改另一项。",
+  "complexity": "前三行依次对照默认 struct、默认 class、显式公开两处权限的 class。最后的 Vault 用私有字段和公开读取函数说明，禁止直接访问字段并不妨碍通过成员函数读取。",
+  "boundary": "Java 没有 C++ 的 struct 声明和私有继承。这里的枚举在运行时复现 C++ 的两条默认规则，实际 C++ 编译器在编译期判断可访问性。题设限于无歧义单继承和普通外部调用者，两种关键字都能定义带虚函数的类。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.access.base",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    enum Kind { STRUCT, CLASS }\n    enum Access { DEFAULT, PUBLIC, PRIVATE }\n\n    // 只考虑外部调用者、单一非歧义基类，不考虑友元。\n    record Declaration(Kind kind, Access field, Access base) {\n        boolean visible(Access access) {\n            if (access == Access.DEFAULT) return kind == Kind.STRUCT;\n            return access == Access.PUBLIC;\n        }\n        void report() {\n            boolean canRead = visible(field);\n            boolean canUpcast = visible(base);\n            System.out.println(canRead + \" \" + canUpcast);\n        }\n    }\n    static final class Vault {\n        private final int value;\n        Vault(int value) { this.value = value; }\n        public int read() {\n            return value;\n        }\n    }\n\n    public static void main(String[] args) {\n        int value = new Scanner(System.in).nextInt();\n        new Declaration(Kind.STRUCT, Access.DEFAULT, Access.DEFAULT).report();\n        new Declaration(Kind.CLASS, Access.DEFAULT, Access.DEFAULT).report();\n        new Declaration(Kind.CLASS, Access.PUBLIC, Access.PUBLIC).report();\n        Vault stored = new Vault(value);\n        System.out.println(stored.read());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "看默认的 struct",
+          "text": "输入 8。第一份声明相当于没有写权限说明的 struct Parcel，外部可以读 value，也可以公开向上转换。",
+          "picture": {
+            "caption": "第一行检测",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "能读字段",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "能转基类",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查表达式是否成立",
+          "text": "模型检查 field，默认 struct 成员公开。C++ 实际会在编译时判断外部读字段是否合法。",
+          "picture": {
+            "caption": "成员可访问性",
+            "cards": [
+              {
+                "value": "value",
+                "detail": "待检字段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查外部指针转换",
+          "text": "模型另外检查 base，判断普通外部调用者能否将派生指针隐式转换为 Base*。",
+          "picture": {
+            "caption": "继承可访问性",
+            "cards": [
+              {
+                "value": "T 指针",
+                "detail": "源类型",
+                "active": true
+              },
+              {
+                "value": "Base 指针",
+                "detail": "目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "看默认的 class",
+          "text": "第二份声明换成 class，字段与继承都没有显式权限，两项结果均为 false。",
+          "picture": {
+            "caption": "第二行检测",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "不能直接读",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "不能公开转换",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "把两处权限都写出来",
+          "text": "第三份声明使用 class，但显式公开成员与继承，所以两个结果都回到 true。",
+          "picture": {
+            "caption": "第三行检测",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "能读字段",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "能转基类",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "通过成员函数读私有字段",
+          "text": "Vault 构造时保存 8。自己的成员函数可以访问 value。",
+          "picture": {
+            "caption": "数据由公开接口提供",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "私有字段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "从外部调用公开方法",
+          "text": "最后一行输出 8。这里由 Vault.read 负责访问自己的字段，外部只使用公开读取方法。",
+          "picture": {
+            "caption": "最终结果",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "read 返回值",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8\n",
+          "output": "true true\nfalse false\ntrue true\n8\n"
+        },
+        {
+          "input": "-7\n",
+          "output": "true true\nfalse false\ntrue true\n-7\n"
+        },
+        {
+          "input": "0\n",
+          "output": "true true\nfalse false\ntrue true\n0\n"
+        }
+      ]
+    }
+  ]
+}

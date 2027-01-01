@@ -1,0 +1,313 @@
+{
+  "prompt": "即时通讯服务计划把 ID 保存在一个 Java long 中。时间使用自定义起点以来的毫秒数，预留 41 位，符号位保持为零。在剩余 22 位中给机器号 10 位，一台机器一毫秒最多能发多少条？机器数翻倍要付出什么代价？换机器重试时，ID 能代替消息去重键吗？",
+  "idea": "示例从高位到低位依次放入时间、机器号和机器内序号。机器号分配 b 位就有 2 的 b 次方种取值，余下的位数决定每台机器每毫秒的发号上限。10 位机器号可表示 1024 台，每台每毫秒 4096 个序号。改用 11 位后两项均是 2048。",
+  "proof": "三个字段没有重叠，移位和掩码能唯一还原每个字段。要使组合不重复，仍需同一时刻独占机器号，并在单机内串行分配序号。重启、机器号复用及时钟回拨都要检查已使用的时间范围。序号耗尽应等到下一毫秒或拒绝，不能在同一毫秒绕回零。",
+  "complexity": "单次装配和拆解的时间与额外空间均为 O(1)。时间位带来大致的时间顺序，不能保证不同机器按请求先后全局递增。一次业务发送可能得到多个合法的新 ID，客户端重试要复用单独的消息请求号，服务端按发送者和请求号去重。",
+  "boundary": "输入机器位数、相对毫秒、机器号、序号。机器位数为 1 至 21，后三者从零开始。输入均为可用相应 Java 类型表示的十进制整数，越界输出 INVALID。合法时先输出机器容量与每机序号容量，再输出组合 ID 和三个还原值。时间字段耗尽后需要新方案，不能简单截断高位。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.19",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int nodeBits = in.nextInt();\n        long millis = in.nextLong(), node = in.nextLong(), seq = in.nextLong();\n        if (nodeBits < 1 || nodeBits > 21) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        int seqBits = 22 - nodeBits;\n        long nodes = 1L << nodeBits, slots = 1L << seqBits;\n        if (millis < 0 || millis >= (1L << 41)\n                || node < 0 || node >= nodes || seq < 0 || seq >= slots) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        long high = (millis << 22) | (node << seqBits);\n        long id = high | seq;\n        long timePart = id >>> 22;\n        long nodePart = (id >>> seqBits) & (nodes - 1);\n        long seqPart = id & (slots - 1);\n        System.out.println(nodes + \" \" + slots);\n        System.out.println(id + \" \" + timePart + \" \" + nodePart + \" \" + seqPart);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "决定机器号的宽度",
+          "text": "在固定的 22 个低位中先划出 10 位给机器号。最高一位留空，保证 ID 非负。",
+          "picture": {
+            "caption": "决定机器号的宽度",
+            "cards": [
+              {
+                "value": "41",
+                "detail": "时间位",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "机器位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "选中一条消息",
+          "text": "它在相对时间第 2 毫秒发出，由 5 号机器处理，序号为 9。",
+          "picture": {
+            "caption": "选中一条消息",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "相对毫秒",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "机器号",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "序号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "先检查位数",
+          "text": "Java 会屏蔽移位距离的部分高位，不能指望非法移位自动报错。先确认两段都有位置。",
+          "picture": {
+            "caption": "先检查位数",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "允许范围内",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "算剩余位数",
+          "text": "22 减去 10 等于 12。机器位每多一位，每毫秒可用的序号数量就减半。",
+          "picture": {
+            "caption": "算剩余位数",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "机器位",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "序号位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "从位数求容量",
+          "text": "用 long 类型的 1 移位。机器号最大值为 1023，序号最大值为 4095。",
+          "picture": {
+            "caption": "从位数求容量",
+            "cards": [
+              {
+                "value": "1024",
+                "detail": "机器数量",
+                "active": true
+              },
+              {
+                "value": "4096",
+                "detail": "序号数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "拦截会越界的字段",
+          "text": "若把 4096 当成序号，它会占用机器号的最低位。拒绝越界比事后掩掉冲突位更安全。",
+          "picture": {
+            "caption": "拦截会越界的字段",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "毫秒",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "机器号",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "合法序号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "放好时间和机器号",
+          "text": "2 左移 22 位得到 8388608。5 左移 12 位得到 20480。两段做按位或，低 12 位仍是零。",
+          "picture": {
+            "caption": "放好时间和机器号",
+            "cards": [
+              {
+                "value": "8409088",
+                "detail": "高位组合",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "写入最低一段",
+          "text": "序号为 9，把它并入低位，整条消息得到一个非负 long 值。",
+          "picture": {
+            "caption": "写入最低一段",
+            "cards": [
+              {
+                "value": "8409088",
+                "detail": "高位",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "序号",
+                "active": false
+              },
+              {
+                "value": "8409097",
+                "detail": "组合值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "移除低 22 位",
+          "text": "向右无符号移位，所有机器号和序号位都被移出。",
+          "picture": {
+            "caption": "移除低 22 位",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "还原毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "只取中间 10 位",
+          "text": "先移掉 12 个序号位，再与 1023 做按位与，去掉高处的时间字段。",
+          "picture": {
+            "caption": "只取中间 10 位",
+            "cards": [
+              {
+                "value": "1023",
+                "detail": "掩码",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "还原机器号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "只取低 12 位",
+          "text": "4095 的低 12 位均为一，恰好留下本机序号。",
+          "picture": {
+            "caption": "只取低 12 位",
+            "cards": [
+              {
+                "value": "4095",
+                "detail": "掩码",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "还原序号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "验证可逆性",
+          "text": "原始三元组完整恢复。若重试换到 6 号机器，结果会改变，仍得靠业务请求号识别重复发送。",
+          "picture": {
+            "caption": "验证可逆性",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "毫秒",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "机器号",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "序号",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 2 5 9\n",
+          "output": "1024 4096\n8409097 2 5 9\n"
+        },
+        {
+          "input": "11 0 0 0\n",
+          "output": "2048 2048\n0 0 0 0\n"
+        },
+        {
+          "input": "1 0 1 2097151\n",
+          "output": "2 2097152\n4194303 0 1 2097151\n"
+        },
+        {
+          "input": "21 2199023255551 2097151 1\n",
+          "output": "2097152 2\n9223372036854775807 2199023255551 2097151 1\n"
+        },
+        {
+          "input": "22 0 1 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "0 0 0 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "10 2199023255552 0 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "10 -1 0 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "10 1 1024 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "10 1 0 4096\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "10 0 -1 1\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "10 0 0 -1\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

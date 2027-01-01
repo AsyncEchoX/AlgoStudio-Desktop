@@ -1,0 +1,170 @@
+{
+  "prompt": "先给正等待时间，再输入时间戳和单个单词，cancel 表示撤销当前预约。时间非递减，范围 0 到十亿毫秒。打印真正触发时的时间和参数，没有触发则输出空列表。",
+  "idea": "返回的包装函数需要持有同一份定时器状态。每次调用先取消尚未执行的旧计划，再用本次参数预约新任务。JavaScript 中可用闭包保存定时器句柄，保留调用者 this 和最新参数，组件卸载时清除句柄。",
+  "proof": "每一时刻至多一个待办任务。先处理当前时刻已到期的任务，再读新请求，因此边界时刻的调用不抹掉已经执行的结果。回调前清空旧状态，可避免回调重入时误清新的预约。",
+  "complexity": "每次接收事件只做常数次操作，除输出和参数外仅保留一个待办。若要求连续输入时也定期执行，应另加最长等待限制或选节流。",
+  "boundary": "Java 以 advance 推进逻辑时钟，用 Consumer 表示回调。末尾推进到未来让剩余计划执行。真实定时器可能晚于预约时刻运行，取消定时器也不会撤销已经发出的异步请求。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Glossary/Debounce",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.Consumer;\n\npublic class Main {\n    static class Debounce {\n        final long wait;\n        final Consumer<String> callback;\n        long due;\n        String pending;\n        Debounce(long wait, Consumer<String> callback) {\n            this.wait = wait;\n            this.callback = callback;\n        }\n        void call(long now, String text) {\n            due = now + wait;\n            pending = text;\n        }\n        void cancel() { pending = null; }\n        void advance(long now) {\n            if (pending == null || due > now) return;\n            String text = pending;\n            cancel();\n            callback.accept(due + \":\" + text);\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var log = new ArrayList<String>();\n        var fn = new Debounce(in.nextLong(), log::add);\n        while (in.hasNextLong()) {\n            long now = in.nextLong();\n            String word = in.next();\n            fn.advance(now);\n            if (word.equals(\"cancel\")) fn.cancel();\n            else fn.call(now, word);\n        }\n        fn.advance(Long.MAX_VALUE);\n        System.out.println(log);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 30,
+          "title": "建立包装函数",
+          "text": "输入 4 0 a 2 ab 7 x 8 cancel 9 y。所有事件使用同一个实例。",
+          "picture": {
+            "caption": "建立包装函数",
+            "cards": [
+              {
+                "value": "等待",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "收到 a",
+          "text": "时间 0 的输入预约在 4 发出。",
+          "picture": {
+            "caption": "收到 a",
+            "cards": [
+              {
+                "value": "待办",
+                "detail": "4:a",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "替换参数",
+          "text": "2 时收到 ab，旧任务被覆盖，现在只剩 6 时的 ab。",
+          "picture": {
+            "caption": "替换参数",
+            "cards": [
+              {
+                "value": "待办",
+                "detail": "6:ab",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "走到 7",
+          "text": "处理新的 x 前先检查旧预约。6 已经到期。",
+          "picture": {
+            "caption": "走到 7",
+            "cards": [
+              {
+                "value": "到期",
+                "detail": "6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "调用并清空",
+          "text": "先清掉 ab 的引用，再把 6:ab 写入日志。随后 x 预约在 11。",
+          "picture": {
+            "caption": "调用并清空",
+            "cards": [
+              {
+                "value": "日志",
+                "detail": "6:ab",
+                "active": true
+              },
+              {
+                "value": "待办",
+                "detail": "11:x",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "取消 x",
+          "text": "8 时收到 cancel，删除还没执行的 x。",
+          "picture": {
+            "caption": "取消 x",
+            "cards": [
+              {
+                "value": "待办",
+                "detail": "无",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "处理尾部",
+          "text": "9 时收到 y，最后推进时钟，13 时执行。",
+          "picture": {
+            "caption": "处理尾部",
+            "cards": [
+              {
+                "value": "待办",
+                "detail": "13:y",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "对照结果",
+          "text": "只有 ab 和 y 执行，分别代表覆盖和取消后的保留项。",
+          "picture": {
+            "caption": "对照结果",
+            "cards": [
+              {
+                "value": "首次",
+                "detail": "6:ab",
+                "active": true
+              },
+              {
+                "value": "末次",
+                "detail": "13:y",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 0 a 2 ab 7 x 8 cancel 9 y\n",
+          "output": "[6:ab, 13:y]\n"
+        },
+        {
+          "input": "5 2 a 7 b\n",
+          "output": "[7:a, 12:b]\n"
+        },
+        {
+          "input": "5 0 a 1 cancel\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "3 0 x 0 y 0 z\n",
+          "output": "[3:z]\n"
+        },
+        {
+          "input": "1\n",
+          "output": "[]\n"
+        }
+      ]
+    }
+  ]
+}

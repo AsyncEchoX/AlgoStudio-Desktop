@@ -1,0 +1,222 @@
+{
+  "prompt": "向带缓冲的整数通道发送 0 和 5，随后关闭。前三次接收分别得到什么？如果再接收一次、尝试发送或再次关闭，结果会怎样？",
+  "idea": "Go 的关闭动作声明没有后续发送，不会清空已有缓冲。接收方先取完已发送的值，双返回值中的成功标志仍为真。关闭且排空后，接收立即返回元素类型的零值，成功标志为假。后续接收也会得到相同的结束结果。",
+  "proof": "零是合法整数，不能单凭内容区分用户发来的零与结束。遍历通道会在关闭并排空后结束。若在选择循环中持续监听一个已经关闭并排空的通道，该接收分支会一直可执行，通常应退出或停用该分支。",
+  "complexity": "向已关闭通道发送、再次关闭它、关闭未初始化的空通道都会触发 Go 的运行时 panic。未初始化的空通道直接收发会一直阻塞。已初始化但暂时无数据的开放通道和已关闭空通道有不同的等待行为。",
+  "boundary": "Java 例子在一个线程里实现整数通道的状态模型。空且开放时返回等待标志来代替阻塞，异常代替 panic。真实 Java 阻塞队列没有 Go 这套关闭协议。程序只模拟给定输入序列，不提供并发安全的通道实现。",
+  "form": "解答要点",
+  "reference": "https://go.dev/ref/spec#Close",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Model {\n        final Deque<Integer> items = new ArrayDeque<>();\n        boolean closed;\n        void send(int value) {\n            if (closed) throw new IllegalStateException();\n            items.addLast(value);\n        }\n        void close() {\n            if (closed) throw new IllegalStateException();\n            closed = true;\n        }\n        String receive() {\n            if (!items.isEmpty()) return items.removeFirst() + \" true\";\n            return closed ? \"0 false\" : \"wait\";\n        }\n    }\n    static boolean fails(Runnable action) {\n        try {\n            action.run();\n            return false;\n        } catch (IllegalStateException e) {\n            return true;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        int n = new Scanner(System.in).nextInt();\n        if (n < 0 || n > 2) throw new IllegalArgumentException();\n        var c = new Model();\n        System.out.println(c.receive());\n        if (n >= 1) c.send(0);\n        if (n >= 2) c.send(5);\n        c.close();\n        for (int i = 0; i < n + 2; i++) {\n            System.out.println(c.receive());\n        }\n        System.out.println(fails(() -> c.send(8)) + \" \" + fails(c::close));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 30,
+          "title": "指定先发送的数量",
+          "text": "输入 2，表示依次发送真实数据 0 和 5。",
+          "picture": {
+            "caption": "预设输入",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "第二项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "开放而暂时为空",
+          "text": "模型返回 wait，表示普通 Go 接收需要等后续事件。它还没有观察到流结束。",
+          "picture": {
+            "caption": "暂时无数据",
+            "cards": [
+              {
+                "value": "wait",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "发出合法零值",
+          "text": "整数 0 进入缓冲。即使它等于元素类型的零值，也仍是一条有效消息。",
+          "picture": {
+            "caption": "缓冲首项",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "有效消息",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "再放入 5",
+          "text": "两项都在关闭前成功发送，接收方之后仍能读到。",
+          "picture": {
+            "caption": "待取数据",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "首项",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "次项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "记录发送结束",
+          "text": "关闭只改变状态，已有的两项继续保留。",
+          "picture": {
+            "caption": "关闭后",
+            "cards": [
+              {
+                "value": "关闭",
+                "detail": "发送端",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "未读数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "先收到整数零",
+          "text": "第一次读取缓存中的 0，标志为 true，意味着它来自一次真实发送。",
+          "picture": {
+            "caption": "第一对结果",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "值",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "有效",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "收到最后一项",
+          "text": "第二次取到 5，标志仍为 true。此时才真正把已关闭通道排空。",
+          "picture": {
+            "caption": "第二对结果",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "值",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "有效",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "下一次接收返回结束",
+          "text": "缓冲为空且已关闭，返回 0 和 false。内容与第一次相同，但成功标志不同。",
+          "picture": {
+            "caption": "第三对结果",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "零值",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "重复接收依然立即返回",
+          "text": "再接收一次也不会等新数据，会再次得到 0 和 false。",
+          "picture": {
+            "caption": "第四对结果",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "零值",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "仍已结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "检查两种非法操作",
+          "text": "再发 8 和第二次关闭都触发模型异常，最后输出 true true。输入零时只有两次结束读取。",
+          "picture": {
+            "caption": "错误已检测",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "关闭后发送",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "重复关闭",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n",
+          "output": "wait\n0 true\n5 true\n0 false\n0 false\ntrue true\n"
+        },
+        {
+          "input": "1\n",
+          "output": "wait\n0 true\n0 false\n0 false\ntrue true\n"
+        },
+        {
+          "input": "0\n",
+          "output": "wait\n0 false\n0 false\ntrue true\n"
+        }
+      ]
+    }
+  ]
+}

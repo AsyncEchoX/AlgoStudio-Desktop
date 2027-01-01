@@ -1,0 +1,285 @@
+{
+  "prompt": "某接口在同一用户下按整数请求键创建订单，初始数据库为空。金额不为正时返回 400，首次有效提交返回 201，相同键同金额重放返回 200 和原订单号，相同键改金额返回 409。错误响应的订单号为 0。为方便复测，首次成功依次分配从 1 开始的订单号。读入 n 条串行执行记录，每条给出请求键、金额、实际状态码、实际订单号、执行后库中总订单数。输出与契约不符的记录序号，从 1 开始，多项用空格分隔，全正确输出 PASS。",
+  "idea": "先核对接口文档中的身份范围、参数类型、成功条件、错误约定和写入副作用，再准备隔离的测试环境与可清理数据。每条记录都从独立的业务规则推导期望值。用请求键映射到首次成功的金额与订单号，验证响应和数据层结果。检查命中旧键时不能重复写入新订单。",
+  "proof": "在处理第一条请求之前，期望订单表与题目的初始条件一致。每次只在有效新键出现时创建订单，失败和重复请求都不改变表。归纳可知该表始终描述按契约执行后应有的状态。真实返回值仅用来比较，因此错误响应不会反过来改写后续的期望。",
+  "complexity": "按散列表操作期望 O(1) 估算，n 条记录共需 O(n) 时间。保存 u 个已创建订单使用 O(u) 空间，报告最多包含 n 个序号。",
+  "boundary": "真实系统常由服务端生成不连续的订单号，应检查首次创建的身份和后续重放是否一致。除串行示例外，补测鉴权、类型错误、超限金额、同键并发、断网重试、跨用户隔离和最终一致性的等待上限。状态码正确也可能存在数据问题，应该核对明细、消息和资金变化。失败报告附脱敏请求与证据，处理后执行清理与回归。",
+  "form": "解答要点",
+  "reference": "https://learning.postman.com/docs/tests-and-scripts/write-scripts/test-scripts/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "核对状态码、业务结果和数据库副作用",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Order(int id, int amount) {}\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        Map<Integer, Order> expected = new HashMap<>();\n        StringJoiner bad = new StringJoiner(\" \");\n        for (int i = 1; i <= n; i++) {\n            int key = in.nextInt(), amount = in.nextInt();\n            int status = in.nextInt(), id = in.nextInt(), rows = in.nextInt();\n            Order saved = expected.get(key);\n            int code, number = 0;\n            if (amount <= 0) {\n                code = 400;\n            } else if (saved == null) {\n                code = 201;\n                number = expected.size() + 1;\n                expected.put(key, new Order(number, amount));\n            } else if (amount == saved.amount()) {\n                code = 200;\n                number = saved.id();\n            } else {\n                code = 409;\n            }\n            if (status != code || id != number || rows != expected.size()) {\n                bad.add(Integer.toString(i));\n            }\n        }\n        System.out.println(bad.length() == 0 ? \"PASS\" : bad);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "准备独立的期望表",
+          "text": "本次测试数据库为空，所有调用按顺序执行。先把期望行为写清楚，再读取服务结果。",
+          "picture": {
+            "caption": "准备独立的期望表",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "初始记录",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "请求数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "首次提交订单",
+          "text": "第一条请求的键为 8，金额为 50。服务记录了状态 201 和订单号 1。",
+          "picture": {
+            "caption": "首次提交订单",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "请求键",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "金额",
+                "active": false
+              },
+              {
+                "value": "201",
+                "detail": "实际状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "根据契约分配编号",
+          "text": "金额有效且键 8 从未出现。期望表原本为空，首个编号应为 1。",
+          "picture": {
+            "caption": "根据契约分配编号",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已有订单",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "更新期望状态",
+          "text": "记住键 8 对应金额 50 和编号 1。此时库中应该仅有一行。",
+          "picture": {
+            "caption": "更新期望状态",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "请求键",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "金额",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "重放相同请求",
+          "text": "第二次请求仍用键 8、金额 50，应返回已有结果，状态为 200。",
+          "picture": {
+            "caption": "重放相同请求",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "重放状态",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "预期行数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "发现业务结果有问题",
+          "text": "第二次返回的状态和编号都正确，实际库中却有 2 行。只判断状态码会漏掉这次重复写。",
+          "picture": {
+            "caption": "发现业务结果有问题",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "状态正确",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "编号正确",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "行数异常",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "留下失败序号",
+          "text": "保存第 2 条的序号。后续判断继续使用契约推导的状态。",
+          "picture": {
+            "caption": "留下失败序号",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "首个失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "原键被用于另一金额",
+          "text": "第三次把键 8 的金额改为 70，期望 409 和编号 0，不能修改原记录。",
+          "picture": {
+            "caption": "原键被用于另一金额",
+            "cards": [
+              {
+                "value": "409",
+                "detail": "冲突",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "返回编号",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "保留行数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "拒绝零金额",
+          "text": "第四次请求的金额为 0。实际返回 201 和编号 2，违反 400 与无新记录的约定。",
+          "picture": {
+            "caption": "拒绝零金额",
+            "cards": [
+              {
+                "value": "400",
+                "detail": "期望状态",
+                "active": false
+              },
+              {
+                "value": "201",
+                "detail": "实际状态",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "失败序号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "用合法金额重新提交",
+          "text": "先前零金额没有占用键 9，第五次提交的金额有效，应创建编号 2 的第二条订单。",
+          "picture": {
+            "caption": "用合法金额重新提交",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "请求键",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "有效金额",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "交付校验结果",
+          "text": "失败记录为 2 与 4。一个暴露了数据副作用，另一个暴露了输入校验问题。",
+          "picture": {
+            "caption": "交付校验结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "行数不符",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "校验不符",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\n8 50 201 1 1\n8 50 200 1 2\n8 70 409 0 1\n9 0 201 2 2\n9 20 201 2 2\n",
+          "output": "2 4\n"
+        },
+        {
+          "input": "4\n1 0 400 0 0\n1 50 201 1 1\n1 50 200 1 1\n1 51 409 0 1\n",
+          "output": "PASS\n"
+        },
+        {
+          "input": "3\n1 1 201 5 1\n1 1 200 1 1\n1 0 409 0 1\n",
+          "output": "1 3\n"
+        },
+        {
+          "input": "0\n",
+          "output": "PASS\n"
+        },
+        {
+          "input": "3\n1 9 201 1 1\n9 9 201 2 2\n9 9 200 1 2\n",
+          "output": "3\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+{
+  "prompt": "假设一行配置的每个位置互相独立。依次输入共同祖先、新基点和原功能分支的若干次提交快照，每份为等长的英文字母或数字串。将每次改动按顺序重放到新基点，输出步骤号、APPLY 或 SKIP 以及结果。若同一位置在两边发生不同改动，输出冲突步骤号和位置并停止。最终输出新快照。",
+  "idea": "先找功能分支相对共同祖先的独有提交。以新的上游为起点，依次比较每一份旧快照和自己的旧父快照，取出本次改动，再投到新父快照上。没动的位置保留上游值，已经包含的改动可以跳过，其余重叠差异需要解决后才能继续。",
+  "proof": "为每次重放维护两个参照。old 始终指向原分支上一次的快照，base 指向上游加此前已成功应用的补丁。只有整份补丁没有冲突才更新 base。若把旧快照直接覆盖 base，会把上游独立的修改一起冲掉。新提交的父节点改变，所以标识通常也改变。",
+  "complexity": "n 份快照，每份 m 个位置，比较用 O(nm) 时间，工作缓冲区 O(m)。真实 Git 处理文件补丁、上下文、重命名等，开销由具体变更决定。",
+  "boundary": "遇到冲突先在工作区核对双方意图，解决并暂存后继续，决定退出再使用对应的 abort。跳过补丁会舍弃该提交的修改，不能为了继续而盲目跳过。教学模型只模拟线性历史的独立设置项，不模拟 Git 的重命名检测和空提交保留选项。多人共用分支先遵守协作约定。",
+  "form": "解答要点",
+  "reference": "https://git-scm.com/docs/git-rebase",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static boolean valid(String a, String b) {\n        return a.length() == b.length() && a.matches(\"[A-Za-z0-9]+\") && b.matches(\"[A-Za-z0-9]+\");\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in, java.nio.charset.StandardCharsets.UTF_8);\n        String old = in.next(), base = in.next();\n        if (!valid(old, base)) { System.out.println(\"INVALID\"); return; }\n        int step = 0;\n        while (in.hasNext()) {\n            String local = in.next();\n            if (!valid(old, local)) { System.out.println(\"INVALID\"); return; }\n            step++;\n            char[] next = base.toCharArray();\n            for (int i = 0; i < old.length(); i++) {\n                char before = old.charAt(i), after = local.charAt(i);\n                if (before == after) continue;\n                if (next[i] != before && next[i] != after) {\n                    System.out.println(\"CONFLICT \" + step + \" \" + (i + 1));\n                    return;\n                }\n                next[i] = after;\n            }\n            String moved = new String(next);\n            String state = base.equals(moved) ? \"SKIP\" : \"APPLY\";\n            System.out.println(step + \" \" + state + \" \" + moved);\n            old = local;\n            base = moved;\n        }\n        System.out.println(\"RESULT \" + base);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "两条分支",
+          "text": "输入 000 100 010 110 112。共同祖先为 000，上游先把第一项改成了 1。",
+          "picture": {
+            "caption": "两条分支",
+            "cards": [
+              {
+                "value": "000",
+                "detail": "原始父版本",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "新起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "读取第一个补丁",
+          "text": "本地从 000 改为 010，只修改了第二项。",
+          "picture": {
+            "caption": "读取第一个补丁",
+            "cards": [
+              {
+                "value": "000",
+                "detail": "旧父",
+                "active": false
+              },
+              {
+                "value": "010",
+                "detail": "旧提交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "先复制新的父版本",
+          "text": "暂存到候选结果里。如果中途遇到冲突可以丢弃候选，原来的新基点仍然完整。",
+          "picture": {
+            "caption": "先复制新的父版本",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "上游",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保留上游的独立改动",
+          "text": "本地第一项仍为 0，没有改动意图，因此保留上游第一项的 1。",
+          "picture": {
+            "caption": "保留上游的独立改动",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "第二项",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "第三项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "写入本地改动",
+          "text": "第二项原来是 0，上游也仍为 0，可以改成 1，得到 110。",
+          "picture": {
+            "caption": "写入本地改动",
+            "cards": [
+              {
+                "value": "110",
+                "detail": "重放后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "旧父版本前进",
+          "text": "下一次提取补丁需要以原来的 010 为对照。",
+          "picture": {
+            "caption": "旧父版本前进",
+            "cards": [
+              {
+                "value": "010",
+                "detail": "旧父",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "新基点前进",
+          "text": "今后要把补丁放在已取得的 110 上面。",
+          "picture": {
+            "caption": "新基点前进",
+            "cards": [
+              {
+                "value": "010",
+                "detail": "旧父",
+                "active": false
+              },
+              {
+                "value": "110",
+                "detail": "新父",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "上游已经做过的事",
+          "text": "第二份补丁从 010 到 110。第一项在上游已经为 1，重放后没有变化，输出 SKIP。",
+          "picture": {
+            "caption": "上游已经做过的事",
+            "cards": [
+              {
+                "value": "110",
+                "detail": "重放前",
+                "active": false
+              },
+              {
+                "value": "110",
+                "detail": "重放后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查最后一项",
+          "text": "第三份补丁希望第三项从 0 变 2，候选值仍是 0，无冲突。若上游已经改成 3 则必须暂停。",
+          "picture": {
+            "caption": "检查最后一项",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "父值",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "对照最终内容",
+          "text": "第三步输出 APPLY，最终状态是 112。整个模型只处理输入，不读写仓库。",
+          "picture": {
+            "caption": "对照最终内容",
+            "cards": [
+              {
+                "value": "112",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "000 100 010 110 112\n",
+          "output": "1 APPLY 110\n2 SKIP 110\n3 APPLY 112\nRESULT 112\n"
+        },
+        {
+          "input": "000 100 010 210\n",
+          "output": "1 APPLY 110\nCONFLICT 2 1\n"
+        },
+        {
+          "input": "AA AX BB\n",
+          "output": "CONFLICT 1 2\n"
+        },
+        {
+          "input": "A B B\n",
+          "output": "1 SKIP B\nRESULT B\n"
+        },
+        {
+          "input": "A X\n",
+          "output": "RESULT X\n"
+        },
+        {
+          "input": "00 00 000\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

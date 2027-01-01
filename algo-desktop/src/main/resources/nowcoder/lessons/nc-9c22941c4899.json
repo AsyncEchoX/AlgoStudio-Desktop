@@ -1,0 +1,249 @@
+{
+  "prompt": "OpenJDK 7 与 OpenJDK 8 以后的 ConcurrentHashMap 怎样缩小更新锁的范围？假定有 4 个段或 8 个桶，对已经混合好的三个示例哈希值 1、2、9，哪些更新可能落到一起？",
+  "idea": "OpenJDK 7 用高位选 Segment，段内有自己的表，常规写入需要取得相应段的锁。OpenJDK 8 改为以桶为单位协调普通更新。往空桶放入首节点可尝试 CAS，更新非空链表桶通常同步桶首并重新检查。",
+  "proof": "这里从同一组示例位模式提取最高两位和最低三位。三个数最高两位都是 0，但最低三位依次为 1、2、1，所以键 2 的更新在分桶模型下可以与另两项分开。",
+  "complexity": "粒度变细能减少无关更新之间的冲突。哈希分布差、热点键和扩容仍影响并发度。新实现的 concurrencyLevel 是初始容量估算的提示，不能用来指定锁的数量。",
+  "boundary": "这是两种索引规则的对照模型。真实版本的哈希扰动和容量选择各有细节，不能拿输入值当作同一业务键在各版本中的实际哈希。分到同一桶只说明有竞争可能，程序没有测量真实锁等待。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Arrays;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        int[] hashes = {1, 2, 9};\n        int[] segments = new int[4];\n        int[] bins = new int[8];\n        for (int h : hashes) {\n            int s = h >>> 30;\n            int b = h & (bins.length - 1);\n            segments[s]++;\n            bins[b]++;\n            System.out.println(s + \" \" + b);\n        }\n        System.out.println(Arrays.stream(segments).max().orElseThrow());\n        System.out.println(Arrays.stream(bins).max().orElseThrow());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "固定比较用的位模式",
+          "text": "取 1、2、9 作为已经过扰动的示意值，排除不同版本哈希函数差异。",
+          "picture": {
+            "caption": "三个示意值",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "甲",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "乙",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "丙",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "旧模型选段",
+          "text": "4 个段需要两位索引。对 32 位整数做无符号右移 30 位即可取最高两位。",
+          "picture": {
+            "caption": "段选择规则",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "段数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "索引位数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "新模型选桶",
+          "text": "8 是二的幂，把哈希值和 7 做按位与即可保留最低三位。",
+          "picture": {
+            "caption": "桶选择规则",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "桶数",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "掩码",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "甲落入段 0",
+          "text": "1 的最高两位为零。实际分段表还会在段内找桶，这里只比较写锁可能共享的范围。",
+          "picture": {
+            "caption": "甲的段",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "段号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "甲定位到桶 1",
+          "text": "二进制末三位是 001，对应下标 1。",
+          "picture": {
+            "caption": "甲的桶",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "段",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "桶",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "分别累计一次",
+          "text": "两组计数器独立记录来访次数。第一行打印 0 和 1。",
+          "picture": {
+            "caption": "已记录甲",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "段零次数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "桶一次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "乙也落入段 0",
+          "text": "哈希 2 的高两位同样为零，写入不同段内位置时仍可能争用同一段锁。",
+          "picture": {
+            "caption": "乙的段",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "段号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "乙定位到桶 2",
+          "text": "末三位为 010，乙与甲不再共享这两个示例更新涉及的桶。",
+          "picture": {
+            "caption": "已记录乙的索引",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "段",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "桶",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "丙仍落入段 0",
+          "text": "9 的最高两位仍是零。旧模型中三项全在同一段。",
+          "picture": {
+            "caption": "丙的段",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "段号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "丙与甲落入同桶",
+          "text": "9 的末三位为 001，和 1 一样。若更新同一个非空链表桶，仍可能相互等待。",
+          "picture": {
+            "caption": "两项共用桶一",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "段",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "桶",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "统计最集中的段",
+          "text": "段零共接收 3 次，其他段均为 0。",
+          "picture": {
+            "caption": "最多的段内更新",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "段零",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "统计最集中的桶",
+          "text": "桶一收到 2 次，桶二收到 1 次。最多落在一起的更新从 3 降到 2。",
+          "picture": {
+            "caption": "示例中的集中程度",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "按段",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "按桶",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "0 1\n0 2\n0 1\n3\n2\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "prompt": "把使用成功、失败两个回调的 API 包装成返回异步结果的函数。为了复现时序，输入有两段，分隔符用单独的 |，前段在注册时发生，后段在返回后发生。OK:x 是返回字符串，ERR:x 是回调失败，THROW:x 只允许出现在前段，表示注册抛错并停止前段。取第一次完成的结果，无消息输出 PENDING。禁止靠睡眠等待。",
+  "idea": "先创建结果容器，再注册回调。成功时完成它，失败时让它以异常结束，注册本身抛错也进入异常路径。Java 中使用 CompletableFuture。JavaScript 中可在 Promise 的执行器里调用原方法，让成功分支调用 resolve，错误分支调用 reject。对依赖 this 的 bridge 要保留接收者，转发原始参数，并按该 API 的错误约定拆开结果。",
+  "proof": "两个出口都指向同一个结果，首次成功完成或异常完成后，后续回调无法覆盖已经保存的值。先完成再抛异常也保持原结果。示例只包装字符串，避免把正常结果和另一个异步结果混为一谈。回调可以发生在注册返回之前，也可以晚于它。",
+  "complexity": "单次注册占 O(1) 额外状态，每次通知处理本身 O(1)，不含字符串、业务回调和异常堆栈开销。演示用事件序列重放，长度为 n 时额外占 O(n) 存储。",
+  "boundary": "Promise 执行器同步运行，后续 then 进入微任务，Java 的普通后续操作可能在完成线程上直接执行。返回的 thenable 需要按 Promise 的采纳规则等待。注册阶段的保护捕获不到晚到回调内部抛出的异常，应在对应回调中处理。XHR 还要处理 HTTP 错误状态、网络失败、取消、超时以及移除监听。",
+  "form": "解法",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.function.Consumer;\n\npublic class Main {\n    interface Register {\n        void start(Consumer<String> ok, Consumer<Exception> fail) throws Exception;\n    }\n    static CompletableFuture<String> adapt(Register register) {\n        var future = new CompletableFuture<String>();\n        try {\n            register.start(future::complete, future::completeExceptionally);\n        } catch (Exception ex) {\n            future.completeExceptionally(ex);\n        }\n        return future;\n    }\n    static final class Channel {\n        Consumer<String> ok;\n        Consumer<Exception> fail;\n\n        void send(String event) {\n            String[] parts = event.split(\":\", 2);\n            String x = parts[1];\n            switch (parts[0]) {\n                case \"OK\" -> ok.accept(x);\n                case \"ERR\" -> fail.accept(new Exception(x));\n                case \"THROW\" -> throw new IllegalStateException(x);\n                default -> throw new IllegalArgumentException(event);\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        List<String> before = new ArrayList<>();\n        List<String> after = new ArrayList<>();\n        List<String> events = before;\n        while (in.hasNext()) {\n            String item = in.next();\n            if (item.equals(\"|\")) events = after;\n            else events.add(item);\n        }\n        var channel = new Channel();\n        var result = adapt((ok, fail) -> {\n            channel.ok = ok;\n            channel.fail = fail;\n            before.forEach(channel::send);\n        });\n        after.forEach(channel::send);\n        if (!result.isDone()) {\n            System.out.println(\"PENDING\");\n            return;\n        }\n        String answer = result.handle((value, failure) ->\n            failure == null ? \"OK:\" + value : \"ERR:\" + failure.getMessage()\n        ).join();\n        System.out.println(answer);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 45,
+          "title": "提交一个注册动作",
+          "text": "这次先注册，等返回后才有两个通知。",
+          "picture": {
+            "caption": "提交一个注册动作",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "同步通知",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "延后通知",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "准备结果",
+          "text": "此时既没有成功值，也没有失败原因。",
+          "picture": {
+            "caption": "准备结果",
+            "cards": [
+              {
+                "value": "PENDING",
+                "detail": "状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "连接两个出口",
+          "text": "成功与失败都操作同一个 future，迟到的通知只能尝试完成。",
+          "picture": {
+            "caption": "连接两个出口",
+            "cards": [
+              {
+                "value": "ok",
+                "detail": "成功",
+                "active": true
+              },
+              {
+                "value": "fail",
+                "detail": "失败",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "检查同步阶段",
+          "text": "分隔符前没有事件，这次在注册期间不调用回调。",
+          "picture": {
+            "caption": "检查同步阶段",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "立即返回",
+          "text": "先交出可观察的结果，业务并未完成。",
+          "picture": {
+            "caption": "立即返回",
+            "cards": [
+              {
+                "value": "PENDING",
+                "detail": "状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "开始发送延迟通知",
+          "text": "第一个事件是 OK:42，第二个是 ERR:late。这里按指定顺序重放。",
+          "picture": {
+            "caption": "开始发送延迟通知",
+            "cards": [
+              {
+                "value": "OK:42",
+                "detail": "先到",
+                "active": true
+              },
+              {
+                "value": "ERR:late",
+                "detail": "晚到",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "先收到成功回调",
+          "text": "结果首次完成，值为字符串 42。",
+          "picture": {
+            "caption": "先收到成功回调",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "成功值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "又收到一次失败",
+          "text": "此时异常完成尝试返回 false，成功值仍在。",
+          "picture": {
+            "caption": "又收到一次失败",
+            "cards": [
+              {
+                "value": "late",
+                "detail": "拒绝写入",
+                "active": false
+              },
+              {
+                "value": "42",
+                "detail": "保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "确认已经结束",
+          "text": "可以立即读取。若没有任何通知则输出 PENDING，不让程序一直等待。",
+          "picture": {
+            "caption": "确认已经结束",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "isDone",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 55,
+          "title": "选择成功分支",
+          "text": "handle 把成功或错误转换成可比较的字符串。",
+          "picture": {
+            "caption": "选择成功分支",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "值",
+                "active": false
+              },
+              {
+                "value": "null",
+                "detail": "异常",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 58,
+          "title": "打印唯一结果",
+          "text": "即使注册方通知两次，对调用者也只有一个结果。",
+          "picture": {
+            "caption": "打印唯一结果",
+            "cards": [
+              {
+                "value": "OK:42",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "| OK:42 ERR:late\n",
+          "output": "OK:42\n"
+        },
+        {
+          "input": "OK:ready | ERR:late\n",
+          "output": "OK:ready\n"
+        },
+        {
+          "input": "ERR:denied | OK:data\n",
+          "output": "ERR:denied\n"
+        },
+        {
+          "input": "THROW:register OK:ignored |\n",
+          "output": "ERR:register\n"
+        },
+        {
+          "input": "OK:first THROW:late | OK:last\n",
+          "output": "OK:first\n"
+        },
+        {
+          "input": "|\n",
+          "output": "PENDING\n"
+        },
+        {
+          "input": "| ERR:timeout OK:retry\n",
+          "output": "ERR:timeout\n"
+        },
+        {
+          "input": "OK: |\n",
+          "output": "OK:\n"
+        },
+        {
+          "input": "THROW:no | OK:later\n",
+          "output": "ERR:no\n"
+        },
+        {
+          "input": "| OK:a:b\n",
+          "output": "OK:a:b\n"
+        }
+      ]
+    }
+  ]
+}

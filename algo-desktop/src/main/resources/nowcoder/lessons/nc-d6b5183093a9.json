@@ -1,0 +1,266 @@
+{
+  "prompt": "即时通讯系统既要按消息类型把提醒交给不同处理组，又想让后上线的统计服务重新分析保留期内的事件。Kafka 和 RabbitMQ 的典型模型分别适合哪一部分？",
+  "idea": "RabbitMQ 的主题交换机按路由键与绑定规则把消息交给匹配队列。两个独立队列可各得一份，同队列多个工作者通常竞争处理。普通队列的消息确认完成后会移除，临时增加一个新绑定不会自动补投此前的发布。适合明确的任务分派、灵活路由和逐条确认。",
+  "proof": "Kafka 普通主题把事件追加到分区日志，消费组各自记录进度，消费确认不会立即删除原始记录。新组若从最早可用位点开始，能处理仍在保留范围内的历史。分区内有序、批处理与可回放对事件分析有利。跨分区排序、热点分区与保留成本需要单独设计。",
+  "complexity": "不能把产品能力绝对化。RabbitMQ Streams 也提供基于日志的回放，Kafka 也可在消费者或流处理层做内容路由。按相同可靠性配置压测吞吐、尾延迟、消息大小、路由扇出、重放成本和故障恢复。若只用一种产品就能满足要求，优先控制维护复杂度。",
+  "boundary": "Java 模拟先发送 chat.notice、chat.alert、ops.notice。两个普通队列分别绑定 chat.* 与 *.notice，输入第一个队列已确认的条数、Kafka 仍保留的起始偏移量，第二个队列暂未消费。输出两队列剩余数、后绑定队列能拿到的旧消息数、新消费组从可用开头能读到的记录数。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/exchanges",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int ack = in.nextInt(), beginning = in.nextInt();\n        List<String> log = List.of(\"chat.notice\", \"chat.alert\", \"ops.notice\");\n        if (ack < 0 || ack > 2 || beginning < 0 || beginning > log.size())\n            throw new IllegalArgumentException();\n        Deque<String> chat = new ArrayDeque<>(), notices = new ArrayDeque<>();\n        for (String route : log) {\n            String[] words = route.split(\"[.]\");\n            if (words.length == 2 && words[0].equals(\"chat\")) chat.addLast(route);\n            if (words.length == 2 && words[1].equals(\"notice\")) notices.addLast(route);\n        }\n        for (int i = 0; i < ack; i++) chat.removeFirst();\n        Deque<String> late = new ArrayDeque<>();\n        List<String> replay = log.subList(beginning, log.size());\n        System.out.println(chat.size() + \" \" + notices.size() + \" \"\n            + late.size() + \" \" + replay.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "让第一个队列全部处理完",
+          "text": "输入 2 1，聊天队列已经确认两条，Kafka 已不再保留偏移 0 的记录。",
+          "picture": {
+            "caption": "两项独立进度",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "队列已确认",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "最早位点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "固定同一份事件流",
+          "text": "三次发布依次来自聊天提醒、聊天告警、运维提醒。Kafka 示例使用一个分区。",
+          "picture": {
+            "caption": "发布顺序",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "聊天提醒",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "聊天告警",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "运维提醒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "建立两个不同的路由目标",
+          "text": "一个队列关心 chat 开头的两段路由键，另一个关心 notice 结尾的两段路由键。",
+          "picture": {
+            "caption": "绑定规则",
+            "cards": [
+              {
+                "value": "按 chat.*",
+                "detail": "聊天",
+                "active": true
+              },
+              {
+                "value": "按 *.notice",
+                "detail": "提醒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第一条进入聊天队列",
+          "text": "chat.notice 的第一段是 chat，命中第一个绑定。",
+          "picture": {
+            "caption": "第一个副本",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "聊天队列",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "同一条也进入提醒队列",
+          "text": "第二段是 notice，因此另一目标也得到它。两边独立确认。",
+          "picture": {
+            "caption": "一次发布匹配两处",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "聊天队列",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "提醒队列",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "聊天告警只进入第一个队列",
+          "text": "chat.alert 的第二段不匹配提醒规则。",
+          "picture": {
+            "caption": "第二次发布",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "聊天队列",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "提醒队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "运维提醒只进入第二个队列",
+          "text": "ops.notice 能匹配提醒规则，但第一段不是 chat。",
+          "picture": {
+            "caption": "第三次发布",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "聊天队列",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "提醒队列",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "第一个队列确认两条",
+          "text": "从聊天队列移除两条，提醒队列仍保留自己的两份任务。",
+          "picture": {
+            "caption": "相互独立",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "聊天剩余",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "提醒剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "新绑定不能获得此前的发布",
+          "text": "三条发布都结束后才建立的普通队列，目前没有新的匹配消息到来。",
+          "picture": {
+            "caption": "后加入的队列",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "旧消息",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "新消费组从最早可用处回放",
+          "text": "单分区历史还保留偏移 1 和 2。旧消费组的进度不妨碍新组重新读这两条。",
+          "picture": {
+            "caption": "历史范围",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已清理",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "可回放",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可回放",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "根据需求选模型",
+          "text": "输出 0 2 0 2。若保留起点变成 3，末项也为 0，回放能力仍受保留范围约束。",
+          "picture": {
+            "caption": "两种晚加入的结果",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "聊天",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "提醒",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "后绑定",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "回放",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 1\n",
+          "output": "0 2 0 2\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "2 2 0 3\n"
+        },
+        {
+          "input": "1 2\n",
+          "output": "1 2 0 1\n"
+        },
+        {
+          "input": "2 3\n",
+          "output": "0 2 0 0\n"
+        }
+      ]
+    }
+  ]
+}

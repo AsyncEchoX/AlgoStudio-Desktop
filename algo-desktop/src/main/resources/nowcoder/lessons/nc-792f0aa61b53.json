@@ -1,0 +1,302 @@
+{
+  "prompt": "已知一个进程的 PID，怎样列出这个进程各线程最近一段时间的 CPU 使用率并找出最忙的线程？给定两次采样配对后的线程记录，输出各线程的区间占用率并报告最大值，排除新建、退出或编号被复用的记录。",
+  "idea": "可用 top -H -p 后接进程号，开启线程视图并按 CPU 使用率排序，观察连续几个刷新周期。也可以用 pidstat 的 -t 配合 -p 和采样间隔查看线程统计，分清进程汇总行和 TID 线程行。ps 常见的 %CPU 反映累计 CPU 时间与存活时间之比，容易掩盖最近一次短暂升高。找到线程后还要结合同时段的调用栈和工作量判断是否异常。",
+  "proof": "在 Linux 的 /proc/PID/task/TID/stat 中，utime 和 stime 分别统计线程的用户态和内核态 CPU 时间。增加量相加，再除以同一窗口的实际经过时间，时间单位统一为时钟滴答。这里单个逻辑 CPU 持续忙碌记作 100%。即使 TID 相同，启动时刻改变也说明两次记录不能相减。最大值按未舍入的增量比较，避免显示相同的两项被误判为并列。",
+  "complexity": "输入记录数 N 和本次经过的时钟滴答数 W。随后每行是唯一的正整数 TID、旧启动时刻、旧用户态累计、旧内核态累计、新启动时刻、新用户态累计、新内核态累计。缺失的一端用三个 -1 表示。N 为零至十万，W 为一至十亿，其他时间为零至一万亿的整数。时间 O(N + 1)，读入的两次快照已配对，额外空间 O(1)。",
+  "boundary": "按输入顺序输出 TID 和四舍五入到两位的百分数。缺任一端、启动时刻不同或某个累计计数回退则输出 TID 和 SKIP。最后输出 TOP 和最忙的 TID，增量相同取较小编号，没有有效记录则输出 NONE。Java 只处理合成记录，不访问进程。假设有效区间内各计数增量之和不超过 W，启动时刻足以区分复用，未加入采样时差和计数粒度带来的误差。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/top.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按线程两次采样的 CPU 增量定位最忙线程",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        long window = in.nextLong();\n        long top = -1, best = -1;\n        for (int i = 0; i < n; i++) {\n            long tid = in.nextLong();\n            long start0 = in.nextLong(), user0 = in.nextLong(), sys0 = in.nextLong();\n            long start1 = in.nextLong(), user1 = in.nextLong(), sys1 = in.nextLong();\n            if (start0 < 0 || start1 < 0 || start0 != start1\n                    || user1 < user0 || sys1 < sys0) {\n                System.out.println(tid + \" SKIP\");\n                continue;\n            }\n            long busy = (user1 - user0) + (sys1 - sys0);\n            long points = (busy * 10000 + window / 2) / window;\n            System.out.printf(Locale.ROOT, \"%d %d.%02d%%%n\",\n                    tid, points / 100, points % 100);\n            if (busy > best || (busy == best && tid < top)) {\n                best = busy;\n                top = tid;\n            }\n        }\n        System.out.println(best < 0 ? \"NONE\" : \"TOP \" + top);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "统一经过时间",
+          "text": "两次快照相隔 200 个滴答。所有线程都使用相同分母，才可以直接按 CPU 增量比较。",
+          "picture": {
+            "caption": "统一经过时间",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "经过滴答",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "线程记录",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "让零占用也能参与排序",
+          "text": "最大增量初始为负数。若所有有效线程都没有耗费 CPU，仍然应选出一个编号。",
+          "picture": {
+            "caption": "让零占用也能参与排序",
+            "cards": [
+              {
+                "value": "−1",
+                "detail": "初始最大值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "读取线程 34 的两次记录",
+          "text": "启动时刻都是 9。用户态从 100 增至 160，内核态从 30 增至 50。",
+          "picture": {
+            "caption": "读取线程 34 的两次记录",
+            "cards": [
+              {
+                "value": "34",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "100→160",
+                "detail": "用户态",
+                "active": false
+              },
+              {
+                "value": "30→50",
+                "detail": "内核态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "只计算采样间的增量",
+          "text": "用户态新增 60，内核态新增 20，相加得到 80。累计总数 210 还包含采样前的历史。",
+          "picture": {
+            "caption": "只计算采样间的增量",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "用户态",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "内核态",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "新增滴答",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "把增量转为百分数",
+          "text": "80 除以 200 为 0.4，换成百分之一百分点得到 4000，显示 40.00%。",
+          "picture": {
+            "caption": "把增量转为百分数",
+            "cards": [
+              {
+                "value": "4000",
+                "detail": "百分之一百分点",
+                "active": true
+              },
+              {
+                "value": "40.00%",
+                "detail": "显示",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "比较下一个线程",
+          "text": "线程 25 的用户态增量为 120，内核态增量为 40。总增量 160 超过 80，暂居首位。",
+          "picture": {
+            "caption": "比较下一个线程",
+            "cards": [
+              {
+                "value": "25",
+                "detail": "最忙线程",
+                "active": true
+              },
+              {
+                "value": "160",
+                "detail": "新增滴答",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "排除编号复用",
+          "text": "线程 7 两端的启动时刻从 8 变到 13。即使累计计数增加，也不能视为同一线程连续运行。",
+          "picture": {
+            "caption": "排除编号复用",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "旧启动时刻",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "新启动时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "避免把新线程当成跑满窗口",
+          "text": "线程 8 在第一份快照中不存在，无法按题设计算配对增量。输出 8 SKIP。",
+          "picture": {
+            "caption": "避免把新线程当成跑满窗口",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "新线程",
+                "active": true
+              },
+              {
+                "value": "SKIP",
+                "detail": "不入排名",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对线程 11 的使用率",
+          "text": "用户态增加 130，内核态增加 30，总计 160，显示 80.00%。",
+          "picture": {
+            "caption": "核对线程 11 的使用率",
+            "cards": [
+              {
+                "value": "130",
+                "detail": "用户态",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "内核态",
+                "active": false
+              },
+              {
+                "value": "80.00%",
+                "detail": "显示",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "处理真实并列",
+          "text": "线程 11 和线程 25 都增加了 160 个滴答，11 编号更小，替换当前结果。",
+          "picture": {
+            "caption": "处理真实并列",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "25",
+                "detail": "原候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "发现单项计数回退",
+          "text": "最后一个线程 3 的用户态从 50 降至 49。内核态虽然增加，记录仍然无效。",
+          "picture": {
+            "caption": "发现单项计数回退",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "旧用户态",
+                "active": false
+              },
+              {
+                "value": "49",
+                "detail": "新用户态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "给出本轮调查对象",
+          "text": "最终输出 TOP 11。两个并列线程都值得继续观察，一次采样无法说明哪些代码长期消耗 CPU。",
+          "picture": {
+            "caption": "给出本轮调查对象",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "本轮结果",
+                "active": true
+              },
+              {
+                "value": "160",
+                "detail": "最大增量",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 200\n34 9 100 30 9 160 50\n25 2 5 10 2 125 50\n7 8 0 0 13 190 0\n8 -1 -1 -1 30 180 0\n11 6 10 40 6 140 70\n3 5 50 10 5 49 150\n",
+          "output": "34 40.00%\n25 80.00%\n7 SKIP\n8 SKIP\n11 80.00%\n3 SKIP\nTOP 11\n"
+        },
+        {
+          "input": "0 100\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "2 300\n2 3 10 0 -1 -1 -1\n4 2 1 50 2 100 49\n",
+          "output": "2 SKIP\n4 SKIP\nNONE\n"
+        },
+        {
+          "input": "2 10\n9 0 31 12 0 31 12\n1 2 44 2 2 44 2\n",
+          "output": "9 0.00%\n1 0.00%\nTOP 1\n"
+        },
+        {
+          "input": "2 100000\n1 9 2 2 9 50002 2\n4 4 1 0 4 50002 0\n",
+          "output": "1 50.00%\n4 50.00%\nTOP 4\n"
+        },
+        {
+          "input": "3 3\n7 1 0 1 1 1 1\n3 2 2 2 2 3 3\n17 3 4 4 3 7 4\n",
+          "output": "7 33.33%\n3 66.67%\n17 100.00%\nTOP 17\n"
+        },
+        {
+          "input": "1 32\n8 1 0 1 1 1 1\n",
+          "output": "8 3.13%\nTOP 8\n"
+        },
+        {
+          "input": "1 1000000000\n6 7 999000000000 1 7 1000000000000 1\n",
+          "output": "6 100.00%\nTOP 6\n"
+        }
+      ]
+    }
+  ]
+}

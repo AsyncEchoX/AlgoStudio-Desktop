@@ -1,0 +1,265 @@
+{
+  "prompt": "一条待发事件已经随业务事务提交。第一次网络超时没有收到确认，第二次服务暂不可用。是否应回滚已经成功的业务？还能再发几次？如何知道是否产生重复？",
+  "idea": "发送端保留原事件标识和待发记录，确认接收才标记成功。网络超时可能发生在消息已入队之后，不能当成确定失败。明确的临时错误可按预算重试，权限、格式、路由配置等长期错误应先核查修复。已提交业务的逆向操作要走明确的业务补偿流程。",
+  "proof": "给每条记录维护尝试次数、下一次可发时间与最后错误，按退避间隔重发并增加随机抖动，防止所有实例同时重试。限制总时长、总次数和全局并发。达到上限后仍保留记录，触发告警、核对与人工补发，不能直接删除。",
+  "complexity": "客户端自身可能已经重试，例如 Kafka 生产端还有交付超时和重试配置。多层重试相乘会放大拥塞。应把各层限制纳入同一总预算，确认不明时允许重复到达，并让消费端按稳定业务键处理。不能只靠不断换新消息号重发。",
+  "boundary": "Java 输入三个模拟结果和允许启动最后一次尝试的最晚时刻。U 代表已接收但确认丢失，T 代表临时拒绝，X 代表配置错误，Y 代表已确认。程序为教学统计真实接收份数，生产者无法直接看到它。固定间隔两拍和四拍，不等待真实时钟。",
+  "form": "解答要点",
+  "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/retry-backoff.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        String outcomes = in.next();\n        int deadline = in.nextInt();\n        if (!outcomes.matches(\"[UTXY]{3}\") || deadline < 0 || deadline > 20)\n            throw new IllegalArgumentException();\n        var times = new ArrayList<Integer>();\n        int now = 0, accepted = 0;\n        String state = \"REVIEW\";\n        for (int i = 0; i < outcomes.length(); i++) {\n            if (now > deadline) break;\n            times.add(now);\n            char reply = outcomes.charAt(i);\n            if (reply == 'U' || reply == 'Y') accepted++;\n            if (reply == 'Y') { state = \"CONFIRMED\"; break; }\n            if (reply == 'X') { state = \"FIX\"; break; }\n            now += 2 << i;\n        }\n        System.out.println(times);\n        System.out.println(state + \" \" + accepted);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "读入三次可能的结果",
+          "text": "UTY 表示确认丢失、临时拒绝、明确成功，最晚允许在时刻 6 发起一次尝试。",
+          "picture": {
+            "caption": "模拟故障",
+            "cards": [
+              {
+                "value": "UTY",
+                "detail": "返回序列",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "时限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "保留补偿入口",
+          "text": "初始状态 REVIEW 代表尚未确认。只要没有成功证据，耗尽预算后仍要保留待核查记录。",
+          "picture": {
+            "caption": "未决状态",
+            "cards": [
+              {
+                "value": "REVIEW",
+                "detail": "待核查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查第一次发送是否在预算内",
+          "text": "从时刻 0 开始，允许发送。每轮都会先检查同一个截止时刻。",
+          "picture": {
+            "caption": "时间预算",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "最晚",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "登记第一次尝试",
+          "text": "发送列表先加入时刻 0，三次机会用去一次。",
+          "picture": {
+            "caption": "已尝试",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "确认不明也可能已经入队",
+          "text": "U 表示实际有一份消息，但发送端未获得成功证据，不能安全地更新为已发。",
+          "picture": {
+            "caption": "两端观察",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已入队",
+                "active": true
+              },
+              {
+                "value": "未知",
+                "detail": "发送端",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "延后两拍",
+          "text": "退避两拍后，下一次允许发送的时刻为 2。",
+          "picture": {
+            "caption": "首次退避",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "下次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "处理临时拒绝",
+          "text": "第二次在时刻 2 启动，T 没有增加已入队的份数。",
+          "picture": {
+            "caption": "第二次尝试",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "时刻",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "累计入队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "增大间隔",
+          "text": "第二个退避间隔为四拍，2 加 4 得 6，恰好仍在总时限内。",
+          "picture": {
+            "caption": "下一次计划",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "间隔",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "复用原事件标识",
+          "text": "第三次仍发送同一个业务事件，时间列表成为 0、2、6。",
+          "picture": {
+            "caption": "最后一次机会",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一次",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "第二次",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "第三次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "观察真实接收份数",
+          "text": "Y 又让队列接收一份，连同第一次确认丢失的那份共有两份。",
+          "picture": {
+            "caption": "重复到达",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "消息份数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "以明确回执结束",
+          "text": "发送状态变为 CONFIRMED，停止调度。恢复时应持久化这一结果。",
+          "picture": {
+            "caption": "发送端结论",
+            "cards": [
+              {
+                "value": "CONFIRMED",
+                "detail": "已确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对预算边界",
+          "text": "末行是 CONFIRMED 2。若最晚时刻改成 5，第三次不会发出，输出 REVIEW 1。",
+          "picture": {
+            "caption": "最终证据",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "尝试次数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "实际入队",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "UTY 6\n",
+          "output": "[0, 2, 6]\nCONFIRMED 2\n"
+        },
+        {
+          "input": "UTY 5\n",
+          "output": "[0, 2]\nREVIEW 1\n"
+        },
+        {
+          "input": "TTT 10\n",
+          "output": "[0, 2, 6]\nREVIEW 0\n"
+        },
+        {
+          "input": "XYY 9\n",
+          "output": "[0]\nFIX 0\n"
+        },
+        {
+          "input": "YTT 0\n",
+          "output": "[0]\nCONFIRMED 1\n"
+        }
+      ]
+    }
+  ]
+}

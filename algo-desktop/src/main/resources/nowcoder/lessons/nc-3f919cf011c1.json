@@ -1,0 +1,141 @@
+{
+  "prompt": "固定类 Ops 有两个同名 twice 方法。输入参数类型 int、Integer 或 String 和一个单词。按类型精确查找公开方法，输出结果、找不到签名或目标抛出的异常名。int 与 Integer 模式的单词是整数。",
+  "idea": "反射允许程序运行时读取类、方法、字段和注解等元数据，并按找到的成员执行操作。常见用法是框架读取注解并调用事先登记的方法。本例只允许一个类和一个方法名。",
+  "proof": "查找时参数类型数组描述声明的确切签名，不会因 Integer 能拆箱而自动找到 int 版本。找到 int 方法后，invoke 的可变参数中装箱的整数却能在调用时拆箱。查询与调用遵循不同规则。",
+  "complexity": "查找失败抛 NoSuchMethodException。目标内部抛出的异常被包装成 InvocationTargetException，应检查原因。固定调用通常直接写方法更易维护，高频反射可按所需签名缓存 Method。",
+  "boundary": "示例不修改访问权限，不按外部字符串加载类。int 在不溢出的范围内，字符串 bad 故意触发异常。真实项目需要处理模块导出和访问控制。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Method.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.lang.reflect.*;\n\npublic class Main {\n    public static class Ops {\n        public int twice(int x) { return 2 * x; }\n        public String twice(String s) {\n            if (s.equals(\"bad\")) throw new IllegalArgumentException();\n            return s + s;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Ops target = new Ops();\n        while (in.hasNext()) {\n            String type = in.next(), token = in.next();\n            Class<?> arg = switch (type) {\n                case \"int\" -> int.class;\n                case \"Integer\" -> Integer.class;\n                default -> String.class;\n            };\n            try {\n                Method m = target.getClass().getMethod(\"twice\", arg);\n                Object value = arg == String.class ? token : Integer.valueOf(token);\n                Object answer = m.invoke(target, value);\n                System.out.println(answer);\n            } catch (NoSuchMethodException e) {\n                System.out.println(\"missing\");\n            } catch (InvocationTargetException e) {\n                System.out.println(e.getCause().getClass().getSimpleName());\n            } catch (IllegalAccessException e) {\n                System.out.println(\"denied\");\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "明确请求",
+          "text": "第一组 int 4，查找基本类型参数。",
+          "picture": {
+            "caption": "明确请求",
+            "cards": [
+              {
+                "value": "参数",
+                "detail": "int",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "查找签名",
+          "text": "Ops 有公开的 twice(int)。",
+          "picture": {
+            "caption": "查找签名",
+            "cards": [
+              {
+                "value": "方法",
+                "detail": "命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "准备值",
+          "text": "4 被包装成对象，供反射调用使用。",
+          "picture": {
+            "caption": "准备值",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "Integer",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "进入目标",
+          "text": "调用时拆箱后计算，返回值再装箱为 8。",
+          "picture": {
+            "caption": "进入目标",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "重载查找失败",
+          "text": "Integer 4 寻找的是另一个签名，打印 missing。",
+          "picture": {
+            "caption": "重载查找失败",
+            "cards": [
+              {
+                "value": "Integer",
+                "detail": "无此声明",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "匹配文字",
+          "text": "String hi 进入字符串实现，输出 hihi。",
+          "picture": {
+            "caption": "匹配文字",
+            "cards": [
+              {
+                "value": "字符串",
+                "detail": "hihi",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "查看真实异常",
+          "text": "String bad 在目标内部触发异常，取原因得到 IllegalArgumentException。",
+          "picture": {
+            "caption": "查看真实异常",
+            "cards": [
+              {
+                "value": "来源",
+                "detail": "目标方法",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "int 4 Integer 4 String hi String bad\n",
+          "output": "8\nmissing\nhihi\nIllegalArgumentException\n"
+        },
+        {
+          "input": "int -3\n",
+          "output": "-6\n"
+        },
+        {
+          "input": "String 1\n",
+          "output": "11\n"
+        },
+        {
+          "input": "Integer 5 int 0\n",
+          "output": "missing\n0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "prompt": "一个文档服务只有 read 方法。输入允许读取的文档编号和至少一个待查询编号。每次打印相应内容或 denied，最后输出实际进入目标服务的读取次数。编号不含空白。",
+  "idea": "代理和实际服务都实现相同接口，调用方只持有代理。代理适合集中处理权限检查、远程调用、计时或缓存。这里在调用目标前检查编号，拒绝时直接返回，不让真实读取发生。",
+  "proof": "JDK 动态代理在运行时生成实现指定接口的代理类，把调用交给 InvocationHandler。示例读取参数，对允许的编号调用真实服务，其余请求不会增加服务计数。实际服务并不依赖代理本身。",
+  "complexity": "直接持有目标对象的其他代码仍可能绕过代理，因此真实系统需要在可信服务边界统一做身份与资源授权。本例只演示控制流，允许编号取自输入，不构成实际权限体系。",
+  "boundary": "这个教学代理只处理 read 入口，其他方法明确拒绝。通用代理还应妥善处理 Object 方法、异常传播和返回类型。每个请求只进行一次条件判断，耗时取决于字符串比较成本。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Proxy.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.lang.reflect.Proxy;\n\npublic class Main {\n    interface Reader { String read(String id); }\n    static class Store implements Reader {\n        int calls;\n        public String read(String id) {\n            calls++;\n            return \"doc-\" + id;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String allowed = in.next();\n        Store target = new Store();\n        Reader reader = (Reader) Proxy.newProxyInstance(Reader.class.getClassLoader(),\n            new Class<?>[]{Reader.class}, (proxy, method, values) -> {\n                if (!method.getName().equals(\"read\")) throw new UnsupportedOperationException();\n                String id = (String) values[0];\n                if (!allowed.equals(id)) return \"denied\";\n                return target.read(id);\n            });\n        while (in.hasNext()) {\n            String result = reader.read(in.next());\n            System.out.println(result);\n        }\n        System.out.println(target.calls);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "读取规则",
+          "text": "允许读取 A。",
+          "picture": {
+            "caption": "读取规则",
+            "cards": [
+              {
+                "value": "允许",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "准备服务",
+          "text": "真实读取次数从 0 开始。",
+          "picture": {
+            "caption": "准备服务",
+            "cards": [
+              {
+                "value": "次数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "创建接口代理",
+          "text": "随后的 read 请求都先进入处理器。",
+          "picture": {
+            "caption": "创建接口代理",
+            "cards": [
+              {
+                "value": "入口",
+                "detail": "Reader",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "发起请求",
+          "text": "第一个请求要读取 B。",
+          "picture": {
+            "caption": "发起请求",
+            "cards": [
+              {
+                "value": "请求",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "拿到参数",
+          "text": "从参数数组取出编号 B。",
+          "picture": {
+            "caption": "拿到参数",
+            "cards": [
+              {
+                "value": "编号",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "提前拒绝",
+          "text": "B 与允许编号不同，返回 denied。",
+          "picture": {
+            "caption": "提前拒绝",
+            "cards": [
+              {
+                "value": "次数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "输出拒绝结果",
+          "text": "业务对象未被调用。",
+          "picture": {
+            "caption": "输出拒绝结果",
+            "cards": [
+              {
+                "value": "返回",
+                "detail": "denied",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "放行下一次",
+          "text": "第二次查询 A，允许进入真实服务。",
+          "picture": {
+            "caption": "放行下一次",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "输出文档内容",
+          "text": "得到 doc-A。",
+          "picture": {
+            "caption": "输出文档内容",
+            "cards": [
+              {
+                "value": "内容",
+                "detail": "doc-A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "核对调用计数",
+          "text": "两个请求中只有一次真实读取。",
+          "picture": {
+            "caption": "核对调用计数",
+            "cards": [
+              {
+                "value": "次数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A B A\n",
+          "output": "denied\ndoc-A\n1\n"
+        },
+        {
+          "input": "x x x\n",
+          "output": "doc-x\ndoc-x\n2\n"
+        },
+        {
+          "input": "x y z\n",
+          "output": "denied\ndenied\n0\n"
+        },
+        {
+          "input": "x x\n",
+          "output": "doc-x\n1\n"
+        }
+      ]
+    }
+  ]
+}

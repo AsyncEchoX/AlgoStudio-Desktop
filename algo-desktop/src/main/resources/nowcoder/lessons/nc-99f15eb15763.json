@@ -1,0 +1,274 @@
+{
+  "prompt": "实现一个固定容量的工作区池。首个整数是容量（1 到 10000）。+ 名字 文本 借出工作区并追加一段文本，? 名字 查看文本，- 名字 归还。借出输出工作区编号，重名输出 DUP，没有空位输出 BUSY，归还成功输出 OK，名字无效输出 NONE。空指令流输出 EMPTY。",
+  "idea": "启动时预建对象，放入有界的线程安全队列。借出时移出一个，创建一次性租约。租约实现 AutoCloseable，归还前清空可变状态。示例中的名字表由输入线程独占。真实业务宜使用 try-with-resources，让异常路径也会关闭租约。",
+  "proof": "借出和归还只通过队列完成，同一份工作区不可能同时交给两位借用者。租约内的方法互斥。首次关闭取走引用，后续重复关闭无效，旧租约无法透过接口再访问原对象。先重置再入队，下一位不会读到上个借用者的内容。",
+  "complexity": "初始化、常驻对象和队列均为 O(C)，C 是容量。队列入队出队的算法开销是 O(1)，另计锁等待。文本追加、复制和清理成本取决于数据长度。限制对象个数不等于限制每个缓冲区的最大容量。",
+  "boundary": "对象池适合初始化昂贵或数量受限的资源，普通短命对象可能直接创建更快。示例为立即失败模式。生产池还需借用超时、失效淘汰、泄漏检测和关闭流程。若对象持有敏感数据，清空长度不能保证底层内存擦除。最大空闲数量和最大活跃数量也要分别定义。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ArrayBlockingQueue.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.ArrayBlockingQueue;\n\npublic class Main {\n    private record Buffer(int id, StringBuilder body) {}\n    static final class Pool {\n        private final ArrayBlockingQueue<Buffer> free;\n        Pool(int size) {\n            free = new ArrayBlockingQueue<>(size);\n            for (int i = 1; i <= size; i++) free.add(new Buffer(i, new StringBuilder()));\n        }\n        Lease borrow() {\n            Buffer b = free.poll();\n            return b == null ? null : new Lease(this, b);\n        }\n    }\n    static final class Lease implements AutoCloseable {\n        private final Pool owner;\n        private Buffer resource;\n        private Lease(Pool p, Buffer b) { owner = p; resource = b; }\n        private Buffer live() {\n            if (resource == null) throw new IllegalStateException(\"closed\");\n            return resource;\n        }\n        synchronized int write(String s) {\n            live().body().append(s);\n            return live().id();\n        }\n        synchronized String text() { return live().body().toString(); }\n        @Override public synchronized void close() {\n            if (resource == null) return;\n            Buffer b = resource;\n            resource = null;\n            b.body().setLength(0);\n            owner.free.add(b);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var pool = new Pool(in.nextInt());\n        Map<String, Lease> held = new HashMap<>();\n        var out = new StringJoiner(\" \");\n        try {\n            while (in.hasNext()) {\n                String op = in.next(), name = in.next();\n                switch (op) {\n                    case \"+\" -> {\n                        String text = in.next();\n                        if (held.containsKey(name)) { out.add(\"DUP\"); break; }\n                        Lease lease = pool.borrow();\n                        if (lease == null) { out.add(\"BUSY\"); break; }\n                        held.put(name, lease);\n                        out.add(Integer.toString(lease.write(text)));\n                    }\n                    case \"?\" -> out.add(held.containsKey(name) ? held.get(name).text() : \"NONE\");\n                    case \"-\" -> {\n                        Lease lease = held.remove(name);\n                        if (lease == null) { out.add(\"NONE\"); break; }\n                        lease.close();\n                        out.add(\"OK\");\n                    }\n                    default -> throw new IllegalArgumentException();\n                }\n            }\n        } finally {\n            held.values().forEach(Lease::close);\n        }\n        System.out.println(out.length() == 0 ? \"EMPTY\" : out);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 41,
+          "title": "创建容量为 1 的池",
+          "text": "唯一工作区编号 1，初始在队列中。",
+          "picture": {
+            "caption": "创建容量为 1 的池",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "空闲",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "借出",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "收到借用请求",
+          "text": "A 希望写入 old。",
+          "picture": {
+            "caption": "收到借用请求",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "申请者",
+                "active": true
+              },
+              {
+                "value": "old",
+                "detail": "文本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "尝试借出",
+          "text": "不等待队列，取不到就立刻返回。",
+          "picture": {
+            "caption": "尝试借出",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "从空闲队列取走工作区",
+          "text": "唯一的工作区已由 A 占用。",
+          "picture": {
+            "caption": "从空闲队列取走工作区",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空闲",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "借出",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "写入 A 的内容",
+          "text": "通过租约写入 old，输出编号 1。",
+          "picture": {
+            "caption": "写入 A 的内容",
+            "cards": [
+              {
+                "value": "old",
+                "detail": "内容",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "第二个请求到来",
+          "text": "B 先申请写入 wait，没有闲置工作区，立刻返回 BUSY。",
+          "picture": {
+            "caption": "第二个请求到来",
+            "cards": [
+              {
+                "value": "BUSY",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "A持有",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 60,
+          "title": "归还 A",
+          "text": "从名字表移除租约，然后关闭。",
+          "picture": {
+            "caption": "归还 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "归还",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "清空并标记失效",
+          "text": "工作区不再含有 old。",
+          "picture": {
+            "caption": "清空并标记失效",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "放回队列",
+          "text": "此时其他请求才能获得该工作区。",
+          "picture": {
+            "caption": "放回队列",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "空闲",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "B 重试",
+          "text": "B 取得同一个编号 1，用新租约写入 new。",
+          "picture": {
+            "caption": "B 重试",
+            "cards": [
+              {
+                "value": "new",
+                "detail": "内容",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 56,
+          "title": "读取内容",
+          "text": "只能看到本次写入，验证复用后没有残留文本。",
+          "picture": {
+            "caption": "读取内容",
+            "cards": [
+              {
+                "value": "new",
+                "detail": "读到的值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 67,
+          "title": "收尾",
+          "text": "即使 B 没显式归还，finally 也会关闭它。",
+          "picture": {
+            "caption": "收尾",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "空闲",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 69,
+          "title": "查看结果",
+          "text": "输出依次为 1、BUSY、OK、1、new。",
+          "picture": {
+            "caption": "查看结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "最大借出",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "成功借用",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1\n+ A old\n+ B wait\n- A\n+ B new\n? B\n",
+          "output": "1 BUSY OK 1 new\n"
+        },
+        {
+          "input": "2\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "1\n- a\n? a\n",
+          "output": "NONE NONE\n"
+        },
+        {
+          "input": "2\n+ a hi\n+ b here\n- b\n- b\n+ a zz\n? a\n",
+          "output": "1 2 OK NONE DUP hi\n"
+        },
+        {
+          "input": "2\n+ a x\n- a\n+ a y\n? a\n",
+          "output": "1 OK 2 y\n"
+        },
+        {
+          "input": "3\n+ a x\n+ b y\n+ c z\n- c\n- a\n+ d ok\n+ e yes\n? d\n? e\n",
+          "output": "1 2 3 OK OK 3 1 ok yes\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+{
+  "prompt": "订单服务给积分服务发出增加五分的请求。积分服务已经提交事务，回执却没有到达。上游将请求重新投递，用户又点击了一次发奖按钮。只在上游对按钮请求做去重，能否保证下游只加五分？",
+  "idea": "为一次奖励分配稳定的业务操作号。上游在本地事务里同时保存奖励申请和待交付记录，调用失败时重试原操作。下游对调用方、操作类型和业务号设置唯一约束，把已处理记录和积分变更一起提交。重复时返回原回执，同号改金额应拒绝并核查。两边各自处理自己的重试边界。",
+  "proof": "上游记录只能避免重复创建任务，无法证明下游是否已经执行。下游回执记录可以证明已完成的效果，不能自动让上游知道。上游收到可信回执后标记交付完成。直连调用可用相同操作号重试并查状态，消息队列可以重投同一业务事件，传输层编号变化不应改变业务号。",
+  "complexity": "每次事件平均 O(1)，双方各保留 O(n) 条业务凭据。超时不能直接判定失败或换新号再发，应使用有上限的退避并安排对账。异步投递需考虑扣留中的记录、死信和迟到请求。下游若不支持幂等或结果查询，无法单靠上游重试保证外部动作只发生一次。",
+  "boundary": "输入由动作组成。S 后跟业务号和正整数积分表示上游接收，D 后跟业务号表示投递到下游，K 后跟业务号表示收到已经提交的回执。假设一个调用方和一种奖励，总积分不超过 long 上限。输出逐次决定及最后积分、待确认数。示例用两个独立内存记录模拟提交结果，不发送网络请求。",
+  "form": "解答要点",
+  "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Map<String, Integer> orders = new HashMap<>();\n        Set<String> pending = new HashSet<>();\n        Map<String, Integer> applied = new HashMap<>();\n        long points = 0;\n        while (in.hasNext()) {\n            String op = in.next(), id = in.next();\n            String result = \"SKIP\";\n            if (op.equals(\"S\")) {\n                int amount = in.nextInt();\n                Integer old = orders.putIfAbsent(id, amount);\n                if (old == null) {\n                    pending.add(id);\n                    result = \"CREATED\";\n                } else if (old != amount) {\n                    result = \"CONFLICT\";\n                } else {\n                    result = pending.contains(id) ? \"PENDING\" : \"DONE\";\n                }\n            } else if (op.equals(\"D\") && pending.contains(id)) {\n                int amount = orders.get(id);\n                Integer receipt = applied.putIfAbsent(id, amount);\n                if (receipt == null) {\n                    points += amount;\n                    result = \"APPLY\";\n                } else {\n                    result = receipt == amount ? \"REPLAY\" : \"CONFLICT\";\n                }\n            } else if (op.equals(\"K\") && applied.containsKey(id) && pending.remove(id)) {\n                result = \"ACK\";\n            }\n            System.out.println(result);\n        }\n        System.out.println(points + \" \" + pending.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "两个服务分别记账",
+          "text": "上游有申请和待交付记录，下游单独维护积分和已生效记录。",
+          "picture": {
+            "caption": "两个服务分别记账",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待确认",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "积分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "用户申请发五分",
+          "text": "上游收到操作 A。这个操作号将跟随后续所有重试。",
+          "picture": {
+            "caption": "用户申请发五分",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "业务号",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "积分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "建立待交付记录",
+          "text": "本地事务提交后，即使上游进程宕机，也能从持久化记录恢复投递。",
+          "picture": {
+            "caption": "建立待交付记录",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "待确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "下游第一次收到 A",
+          "text": "已生效表中还没有 A，这次可以执行积分变更。",
+          "picture": {
+            "caption": "下游第一次收到 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "首次投递",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "下游提交五分",
+          "text": "业务已成功，假设回执在途中丢失。上游仍把 A 记为待确认。",
+          "picture": {
+            "caption": "下游提交五分",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "已入账",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "待确认",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "用户重复点击",
+          "text": "上游返回 PENDING，不再创建新任务，但已有任务仍可能重新投递。",
+          "picture": {
+            "caption": "用户重复点击",
+            "cards": [
+              {
+                "value": "PENDING",
+                "detail": "上游状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "原投递再次抵达下游",
+          "text": "下游看到相同业务号和积分值，返回旧结果。积分仍然是五分。",
+          "picture": {
+            "caption": "原投递再次抵达下游",
+            "cards": [
+              {
+                "value": "REPLAY",
+                "detail": "原回执",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "已入账",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "上游收到明确回执",
+          "text": "确认 A 已经提交，清除待交付标记。申请历史继续保留。",
+          "picture": {
+            "caption": "上游收到明确回执",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待确认",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "积分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "之后再查同一个请求",
+          "text": "参数相同，上游可直接回答已经完成，无需再发消息。",
+          "picture": {
+            "caption": "之后再查同一个请求",
+            "cards": [
+              {
+                "value": "DONE",
+                "detail": "已完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "同号却改成八分",
+          "text": "业务参数与原记录冲突，不能沿用这个操作号追加积分。",
+          "picture": {
+            "caption": "同号却改成八分",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "原额度",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "冲突额度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "忽略迟到的投递任务",
+          "text": "A 已经不在待确认集合里。一次新的重试调度在上游被跳过。",
+          "picture": {
+            "caption": "忽略迟到的投递任务",
+            "cards": [
+              {
+                "value": "SKIP",
+                "detail": "已确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "对齐两份记录",
+          "text": "下游总共只增加五分，上游也没有未决奖励。",
+          "picture": {
+            "caption": "对齐两份记录",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "实际积分",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "待确认",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "S A 5 D A S A 5 D A K A S A 5 S A 8 D A\n",
+          "output": "CREATED\nAPPLY\nPENDING\nREPLAY\nACK\nDONE\nCONFLICT\nSKIP\n5 0\n"
+        },
+        {
+          "input": "S A 1 K A\n",
+          "output": "CREATED\nSKIP\n0 1\n"
+        },
+        {
+          "input": "S A 1 D A D A\n",
+          "output": "CREATED\nAPPLY\nREPLAY\n1 1\n"
+        },
+        {
+          "input": "S A 5 S B 5 D B K B D A\n",
+          "output": "CREATED\nCREATED\nAPPLY\nACK\nAPPLY\n10 1\n"
+        },
+        {
+          "input": "K X D X\n",
+          "output": "SKIP\nSKIP\n0 0\n"
+        },
+        {
+          "input": "S A 3 S A 4 D A K A K A\n",
+          "output": "CREATED\nCONFLICT\nAPPLY\nACK\nSKIP\n3 0\n"
+        },
+        {
+          "input": "",
+          "output": "0 0\n"
+        }
+      ]
+    }
+  ]
+}

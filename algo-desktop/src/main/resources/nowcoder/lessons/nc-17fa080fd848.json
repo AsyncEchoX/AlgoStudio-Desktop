@@ -1,0 +1,287 @@
+{
+  "prompt": "输入总额 m（分）、人数 k、随机种子 seed，输出按领取顺序排列的金额列表。m 用 int 表示，人数上限为 100,000。每份至少 1 分，总额不变，希望每个位置的期望相同。人数非法或金额不足输出 INVALID。固定种子仅为了复现实验。",
+  "idea": "想象把 m 枚硬币铺成一排，在中间 m−1 个空隙选 k−1 个不同的切点。Floyd 抽样在第 j 轮只从 1 到 j 中抽一次。若抽到已有位置，就取此前没出现过的 j。用有序集合维护切点，首尾补上 0 和 m，相邻做差即可。",
+  "proof": "假设每次抽取独立且均匀。扩到第 j 个间隙前，已从前 j−1 个间隙中等概率选了 r 个。对任一大小为 r+1 的目标集合，若不含 j，可从其中任一元素作为最后一次抽中值，共 r+1 种；若含 j，前集已确定，末次抽中 j 或旧集合中任一值都成功，也有 r+1 种。故每个新集合等概率。切点与所有正整数有序拆分一一对应，位置对称，总和为 m，所以各位置期望均为 m/k。",
+  "complexity": "只作 k−1 次抽取，不受 m 与 k 比值影响。树集合的单次插入为 O(log k)，总时间 O(k log k)，遍历与差分 O(k)，额外空间 O(k)。不需要分配长度 m 的数组。",
+  "boundary": "金额恰好等于人数时每份都是 1 分。按剩余金额随手均匀选一个合法数字通常偏向靠前的领取者。这里相同的是位置期望，单个位置的金额并不一定均匀分布。若还要从更多人中决定谁有资格领取，可对参与者另做不放回抽样。示例使用可复现的伪随机数，仅用于教学。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/java/util/Random.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static List<Integer> split(int m, int k, Random random) {\n        var cuts = new TreeSet<Integer>();\n        for (int j = m - k + 1; j < m; j++) {\n            int candidate = random.nextInt(j) + 1;\n            if (!cuts.add(candidate)) {\n                cuts.add(j);\n            }\n        }\n        var parts = new ArrayList<Integer>(k);\n        int prev = 0;\n        for (int pos : cuts) {\n            parts.add(pos - prev);\n            prev = pos;\n        }\n        parts.add(m - prev);\n        return parts;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int m = in.nextInt(), k = in.nextInt();\n        long seed = in.nextLong();\n        if (k < 1 || k > 100_000 || m < k) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        System.out.println(split(m, k, new Random(seed)));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 25,
+          "title": "复现一次分配",
+          "text": "输入 10、4、2。总额 10 分，分给 4 人，用种子 2 复现抽样。",
+          "picture": {
+            "caption": "复现一次分配",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "总额",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "人数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "种子",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "先检查下限",
+          "text": "四个人最少需要 4 分。当前可以分，切三次就能得到四段。",
+          "picture": {
+            "caption": "先检查下限",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "切点数",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "可选间隙",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "选间隙",
+          "text": "给间隙编号 1 至 9，编号 t 表示在第 t 枚硬币之后切开。",
+          "picture": {
+            "caption": "选间隙",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "左端",
+                "active": false
+              },
+              {
+                "value": "1…9",
+                "detail": "可切",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "右端",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "逐轮扩大范围",
+          "text": "第一轮上界是 10 − 4 + 1 = 7，随后两轮分别增加到 8 和 9。",
+          "picture": {
+            "caption": "逐轮扩大范围",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "本轮上界",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "下一轮",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "最后一轮",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "第一轮",
+          "text": "在 1 到 7 之间抽中 6，放入有序集合。",
+          "picture": {
+            "caption": "第一轮",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "第一个切点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "第二轮",
+          "text": "这次的上界为 8，抽中 3。集合有序，3 排在 6 前。",
+          "picture": {
+            "caption": "第二轮",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "新增",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "已有",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "第三轮遇到重复",
+          "text": "从 1 到 9 里又抽中 3。重复位置会制造零元红包。",
+          "picture": {
+            "caption": "第三轮遇到重复",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "重复",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "已有",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "当前上界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "不用重抽",
+          "text": "改选本轮上界 9，之前的抽取都不可能取到 9。",
+          "picture": {
+            "caption": "不用重抽",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已选",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "已选",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "替补",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "做差",
+          "text": "从 0 开始依次走到 3、6、9，每一段都是 3 分。",
+          "picture": {
+            "caption": "做差",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一份",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "第二份",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "第三份",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "别漏掉末段",
+          "text": "10 − 9 = 1。总和为 10，所有份额都为正，换种子可以观察其他拆法。",
+          "picture": {
+            "caption": "别漏掉末段",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第 1 位",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "第 2 位",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "第 3 位",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "第 4 位",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 4 2\n",
+          "output": "[3, 3, 3, 1]\n"
+        },
+        {
+          "input": "10 4 1\n",
+          "output": "[1, 1, 3, 5]\n"
+        },
+        {
+          "input": "4 4 0\n",
+          "output": "[1, 1, 1, 1]\n"
+        },
+        {
+          "input": "100 6 121\n",
+          "output": "[42, 1, 18, 3, 10, 26]\n"
+        },
+        {
+          "input": "4 5 19\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "5 0 42\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "17 1 -20\n",
+          "output": "[17]\n"
+        },
+        {
+          "input": "2147483647 3 123\n",
+          "output": "[509477451, 1043527332, 594478864]\n"
+        }
+      ]
+    }
+  ]
+}

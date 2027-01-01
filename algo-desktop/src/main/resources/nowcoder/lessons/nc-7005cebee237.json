@@ -1,0 +1,166 @@
+{
+  "prompt": "消息接口 Message 只许可 Text 和 Extension 直接实现，Image 继承允许继续扩展的 Extension。输入 Text、Extension、Image 或 Other。输出该接口是否密封、输入类型是否在直接许可列表内、是否可以赋给 Message。",
+  "idea": "密封类和接口在 Java 15、16 经过预览，Java 17 正式定型。直接实现类要满足封闭规则，可以用 final、sealed 或 non-sealed 声明后续继承约束。本例的 Text 禁止再继承，Extension 重新开放继承，因此 Image 可以间接成为消息类型。",
+  "proof": "对密封接口调用 getPermittedSubclasses 得到直接获准的类型。另用 isAssignableFrom 检查整个继承关系，两种结果可能不同。未命名模块要求直接许可类型在同一个包内，命名模块则要求在同一模块内。",
+  "complexity": "JDK 17 还加强了对 JDK 内部实现的封装。记录类和 instanceof 模式匹配在 Java 16 已正式可用。模式匹配 switch 在 Java 17 仍是预览特性，到 Java 21 才正式定型。虚拟线程也在 Java 21 正式发布。",
+  "boundary": "示例在 JDK 21 上运行，仅使用 Java 17 已正式支持的语法，不依赖预览选项。输入的类型名称限定在题中四项，多种类型都可作为接口的间接实现。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/17/language/sealed-classes-and-interfaces.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    sealed interface Message permits Text, Extension {}\n    static final class Text implements Message {}\n    static non-sealed class Extension implements Message {}\n    static final class Image extends Extension {}\n    static final class Other {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String name = in.next();\n        Class<?> candidate = switch (name) {\n            case \"Text\" -> Text.class;\n            case \"Extension\" -> Extension.class;\n            case \"Image\" -> Image.class;\n            case \"Other\" -> Other.class;\n            default -> throw new IllegalArgumentException();\n        };\n        Class<?> base = Message.class;\n        boolean sealed = base.isSealed();\n        var permits = Arrays.asList(base.getPermittedSubclasses());\n        boolean direct = permits.contains(candidate);\n        boolean compatible = base.isAssignableFrom(candidate);\n        System.out.println(sealed + \" \" + direct + \" \" + compatible);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "选取样例",
+          "text": "输入 Image，准备检查它的两种身份。",
+          "picture": {
+            "caption": "选取样例",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "Image",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "解析名称",
+          "text": "得到 Image 对应的类对象。",
+          "picture": {
+            "caption": "解析名称",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "Image",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "确定接口",
+          "text": "本次从 Message 的角度判断。",
+          "picture": {
+            "caption": "确定接口",
+            "cards": [
+              {
+                "value": "接口",
+                "detail": "Message",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查限定",
+          "text": "Message 带 sealed 标记。",
+          "picture": {
+            "caption": "检查限定",
+            "cards": [
+              {
+                "value": "密封",
+                "detail": "true",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "查看许可项",
+          "text": "直接名单只有 Text 和 Extension。",
+          "picture": {
+            "caption": "查看许可项",
+            "cards": [
+              {
+                "value": "数量",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对直接实现",
+          "text": "名单中找不到 Image。",
+          "picture": {
+            "caption": "核对直接实现",
+            "cards": [
+              {
+                "value": "直接",
+                "detail": "false",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "追踪继承",
+          "text": "Image 继承 Extension，因而兼容 Message。",
+          "picture": {
+            "caption": "追踪继承",
+            "cards": [
+              {
+                "value": "兼容",
+                "detail": "true",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "合并判断",
+          "text": "后两个值不同，说明直接许可与间接继承有区别。",
+          "picture": {
+            "caption": "合并判断",
+            "cards": [
+              {
+                "value": "密封",
+                "detail": "是",
+                "active": false
+              },
+              {
+                "value": "直接",
+                "detail": "否",
+                "active": false
+              },
+              {
+                "value": "兼容",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "Image\n",
+          "output": "true false true\n"
+        },
+        {
+          "input": "Text\n",
+          "output": "true true true\n"
+        },
+        {
+          "input": "Extension\n",
+          "output": "true true true\n"
+        },
+        {
+          "input": "Other\n",
+          "output": "true false false\n"
+        }
+      ]
+    }
+  ]
+}

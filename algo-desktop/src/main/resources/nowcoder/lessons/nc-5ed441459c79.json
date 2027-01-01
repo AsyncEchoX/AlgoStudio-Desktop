@@ -1,0 +1,150 @@
+{
+  "prompt": "输入库默认超时和实例超时，之后每组给出请求级超时、响应状态、业务码及单词数据。超时单位毫秒，库默认值为正，其他位置用 -1 表示不覆盖，用 0 表示不设超时。状态 0、-1、-2 分别模拟无响应、超时和主动取消。业务码 0 表示成功。",
+  "idea": "先约定请求库的责任。用 axios.create 指定服务地址和实例默认值。通用请求函数接收本次配置，具体接口函数负责路径、参数与业务数据类型。本例只合并超时一项，优先级从低到高为库默认、实例、单次请求。",
+  "proof": "对响应先区分是否拿到 HTTP 响应，再看状态码是否符合成功条件。通过之后才校验业务码并取出有效数据。HTTP 200 配上非零业务码仍是业务失败，主动取消则应让界面按约定安静结束。",
+  "complexity": "统一错误类型可保留状态、业务码与诊断标识，由页面决定提示或重试。不能把所有错误都吞成空数据，也不要让请求层和页面重复提示。重试前要明确接口是否支持幂等，以及原操作是否可能已经完成。",
+  "boundary": "Java 以固定协议模拟配置与返回值，不接入 Axios 或远程服务。负数状态是本题的测试编码，不是 HTTP 状态码。假设 2xx 响应都有约定的业务结构，真实 204、文件流及接口特殊返回需要独立处理。",
+  "form": "解答要点",
+  "reference": "https://axios-http.com/docs/handling_errors",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String classify(int http, int code, String data) {\n        if (http == -2) return \"cancelled\";\n        if (http == -1) return \"timeout\";\n        if (http == 0) return \"no-response\";\n        if (http < 200 || http >= 300) return \"http-\" + http;\n        if (code != 0) return \"business-\" + code;\n        return \"data-\" + data;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int library = in.nextInt(), instance = in.nextInt();\n        int base = instance == -1 ? library : instance;\n        while (in.hasNextInt()) {\n            int override = in.nextInt();\n            int timeout = override == -1 ? base : override;\n            int http = in.nextInt(), code = in.nextInt();\n            String data = in.next();\n            String outcome = classify(http, code, data);\n            System.out.println(timeout + \" \" + outcome);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "初始化实例",
+          "text": "库默认 9000，实例覆盖成 3000。",
+          "picture": {
+            "caption": "初始化实例",
+            "cards": [
+              {
+                "value": "实例",
+                "detail": "3000",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "单次覆盖",
+          "text": "第一条请求用 -1，保留实例值 3000。",
+          "picture": {
+            "caption": "单次覆盖",
+            "cards": [
+              {
+                "value": "超时",
+                "detail": "3000",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "收到响应",
+          "text": "请求收到 HTTP 200，业务码却为 8。",
+          "picture": {
+            "caption": "收到响应",
+            "cards": [
+              {
+                "value": "HTTP",
+                "detail": "200",
+                "active": true
+              },
+              {
+                "value": "业务",
+                "detail": "8",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "业务判定",
+          "text": "业务层拒绝本次结果，返回 business-8。",
+          "picture": {
+            "caption": "业务判定",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "business-8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第二条请求",
+          "text": "本次单独设置 500，HTTP 与业务码都通过，取出 ok。",
+          "picture": {
+            "caption": "第二条请求",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "500 data-ok",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "第三条请求",
+          "text": "HTTP 503 先于业务码判定，超时设置 0 也应完整保留。",
+          "picture": {
+            "caption": "第三条请求",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "0 http-503",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "最后一条",
+          "text": "状态 -2 被归入主动取消，超时又回到实例默认值。",
+          "picture": {
+            "caption": "最后一条",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "3000 cancelled",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "9000 3000 -1 200 8 no 500 200 0 ok 0 503 0 no -1 -2 0 na\n",
+          "output": "3000 business-8\n500 data-ok\n0 http-503\n3000 cancelled\n"
+        },
+        {
+          "input": "6000 -1 -1 0 0 na\n",
+          "output": "6000 no-response\n"
+        },
+        {
+          "input": "6000 800 -1 -1 0 na\n",
+          "output": "800 timeout\n"
+        },
+        {
+          "input": "6000 0 -1 200 0 ok\n",
+          "output": "0 data-ok\n"
+        },
+        {
+          "input": "500 200 90 201 0 saved\n",
+          "output": "90 data-saved\n"
+        }
+      ]
+    }
+  ]
+}

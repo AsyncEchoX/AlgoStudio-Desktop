@@ -1,0 +1,229 @@
+{
+  "prompt": "手写单头自注意力。输入序列长度 n、向量宽度 d 和开关 mask，接着是 n×d 的输入 X，以及三个 d×d 的矩阵 Wq、Wk、Wv，均按行给出。n 为 1 到 128，d 为 1 到 32，分量为 −100 至 100 的整数。取 Q=XWq、K=XWk、V=XWv。mask 为 0 时每个位置可以看所有位置，为 1 时只能看自己和之前的位置。按行输出 n×d 结果，每项保留六位小数，绝对值小于 0.0000005 显示为零。",
+  "idea": "每行输入分别映射成找什么、如何被找到、实际传递什么，三组矩阵可以不同。对第 i 行计算与所有可见键的点积，除以 √d 后用稳定的 softmax 得到权重，再让同一组权重作用于 V 的每一列。此处只演示注意力子层的核心计算。",
+  "proof": "对固定 i，循环上界精确限制了可见位置。每项非负权重等于指数项除以同一行指数和，所以各权重之和在数学上为 1。V 的每个输出分量只由这些可见行加权得到。不同输出行的累加器相互独立。",
+  "complexity": "三次线性投影耗时 O(nd²)，打分和加权耗时 O(n²d)。总空间 O(nd+d²+n)，逐行复用 n 个分数，无须保存完整 n×n 矩阵。",
+  "boundary": "自注意力指查询、键和值来自同一序列，不要求三个投影矩阵相等。强制共享会限制模型能学到的映射。编码端常用双向可见，自回归生成时要避免读取未来位置。这里未加入填充、位置编码、残差和偏置。",
+  "form": "解答要点",
+  "reference": "https://arxiv.org/abs/1706.03762",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static double[][] read(Scanner in, int n, int d) {\n        double[][] a = new double[n][d];\n        for (double[] row : a)\n            for (int j = 0; j < d; j++) row[j] = in.nextInt();\n        return a;\n    }\n    static double[][] project(double[][] x, double[][] w) {\n        int n = x.length, d = w.length;\n        double[][] y = new double[n][d];\n        for (int i = 0; i < n; i++)\n            for (int j = 0; j < d; j++)\n                for (int k = 0; k < d; k++)\n                    y[i][j] += x[i][k] * w[k][j];\n        return y;\n    }\n    static void print(double[][] out) {\n        for (var row : out) {\n            for (int j = 0; j < row.length; j++) {\n                if (j > 0) System.out.print(\" \");\n                double v = Math.abs(row[j]) < 0.0000005 ? 0 : row[j];\n                System.out.printf(Locale.ROOT, \"%.6f\", v);\n            }\n            System.out.println();\n        }\n    }\n\n    static double[][] attend(double[][] q, double[][] k, double[][] v, boolean causal) {\n        int n = q.length, d = q[0].length;\n        double[][] out = new double[n][d];\n        double[] scores = new double[n];\n        for (int i = 0; i < n; i++) {\n            int end = causal ? i + 1 : n;\n            double max = Double.NEGATIVE_INFINITY;\n            for (int j = 0; j < end; j++) {\n                double dot = 0;\n                for (int u = 0; u < d; u++) dot += q[i][u] * k[j][u];\n                scores[j] = dot / Math.sqrt(d);\n                max = Math.max(max, scores[j]);\n            }\n            double sum = 0;\n            for (int j = 0; j < end; j++) {\n                scores[j] = Math.exp(scores[j] - max);\n                sum += scores[j];\n            }\n            for (int j = 0; j < end; j++) {\n                double w = scores[j] / sum;\n                for (int u = 0; u < d; u++)\n                    out[i][u] += w * v[j][u];\n            }\n        }\n        return out;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), d = in.nextInt(), mask = in.nextInt();\n        var x = read(in, n, d);\n        var q = project(x, read(in, d, d));\n        var k = project(x, read(in, d, d));\n        var v = project(x, read(in, d, d));\n        print(attend(q, k, v, mask == 1));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 61,
+          "title": "从输入得到查询",
+          "text": "示例中有两个位置，每个只有一个数。输入 1 和 2，查询矩阵系数是 1。",
+          "picture": {
+            "caption": "从输入得到查询",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "查询 1",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "查询 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 62,
+          "title": "计算可被匹配的键",
+          "text": "键矩阵系数也是 1，所以键依旧为 1 和 2。",
+          "picture": {
+            "caption": "计算可被匹配的键",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "键 1",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "键 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 63,
+          "title": "生成待汇总的值",
+          "text": "值矩阵系数是 2，两个实际传递的数变为 2 和 4。",
+          "picture": {
+            "caption": "生成待汇总的值",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "值 1",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "值 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "只看当前及更早位置",
+          "text": "开启因果限制。第一个位置只能看自己，权重为 1。",
+          "picture": {
+            "caption": "只看当前及更早位置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可见数量",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "被遮挡位置",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "写入第一行",
+          "text": "唯一可见的值为 2，因此第一行输出为 2。",
+          "picture": {
+            "caption": "写入第一行",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第 1 行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "再处理第二个位置",
+          "text": "它可以同时看到键 1 和键 2。",
+          "picture": {
+            "caption": "再处理第二个位置",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可见数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "计算第二行的分数",
+          "text": "查询 2 与两个键相乘，分数分别为 2 和 4。",
+          "picture": {
+            "caption": "计算第二行的分数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "自身之前",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "自身",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "按第二行归一化",
+          "text": "减去 4 后指数项为 exp(−2) 和 1，权重约为 0.1192 和 0.8808。",
+          "picture": {
+            "caption": "按第二行归一化",
+            "cards": [
+              {
+                "value": "0.1192",
+                "detail": "第 1 项",
+                "active": false
+              },
+              {
+                "value": "0.8808",
+                "detail": "第 2 项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "汇总可见值",
+          "text": "计算 2×0.1192 加 4×0.8808。用未舍入的权重得到约 3.761594。",
+          "picture": {
+            "caption": "汇总可见值",
+            "cards": [
+              {
+                "value": "3.761594",
+                "detail": "第 2 行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 64,
+          "title": "依序返回",
+          "text": "第一行不受第二个输入影响。关掉因果限制再跑一次可观察差异。",
+          "picture": {
+            "caption": "依序返回",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第 1 行",
+                "active": true
+              },
+              {
+                "value": "3.761594",
+                "detail": "第 2 行",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 1 1\n1\n2\n1\n1\n2\n",
+          "output": "2.000000\n3.761594\n"
+        },
+        {
+          "input": "2 1 0\n1 2\n1 1 2\n",
+          "output": "3.462117\n3.761594\n"
+        },
+        {
+          "input": "1 2 1\n1 2\n1 0 0 1\n1 0 0 1\n0 1 1 0\n",
+          "output": "2.000000 1.000000\n"
+        },
+        {
+          "input": "3 1 0\n1 2 3\n0 1 -1\n",
+          "output": "-2.000000\n-2.000000\n-2.000000\n"
+        },
+        {
+          "input": "2 1 1\n100 -100\n100 100 -100\n",
+          "output": "-10000.000000\n10000.000000\n"
+        },
+        {
+          "input": "2 2 0\n1 2 3 4\n0 0 0 0\n1 1 1 1\n1 0 0 1\n",
+          "output": "2.000000 3.000000\n2.000000 3.000000\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,327 @@
+{
+  "prompt": "页面打开得快，用户却说按钮总在移动。如何选择性能指标和分析工具？如果一页发生多次布局偏移，怎样找到对体验影响最大的那一段？",
+  "idea": "按现象选指标。首字节时间 TTFB 可辅助检查请求等待，首次内容绘制 FCP 和最大内容绘制 LCP 反映加载体验，交互到下一次绘制 INP 关注响应，累积布局偏移 CLS 衡量视觉稳定性。先从真实访问按设备和页面查看分布，再用相同条件复现，避免用一次本地跑分代表所有用户。",
+  "proof": "用浏览器网络面板检查资源瀑布，用性能面板录制实际操作，沿时间线对照主线程任务、布局偏移和截图。Lighthouse 适合可重复的实验室诊断，其中总阻塞时间 TBT 可提示主线程忙碌程度，不能直接代替真实用户的 INP。布局跳动时优先找未预留尺寸的图片、异步插入内容等原因，移动的按钮可能只是受影响者。",
+  "complexity": "CLS 案例中，浏览器提供单次偏移分数，依据受影响区域比例与移动距离比例的乘积计算。观察 layout-shift 条目，排除 hadRecentInput 为真的记录。只把相邻有效间隔小于 1 秒且距本窗起点小于 5 秒的偏移放进同一窗。每窗求和，取最高窗分，跨窗口不相加。",
+  "boundary": "Java 输入按时刻升序排列的条目数及每条的毫秒时刻、非负分数、是否有近期离散输入。输出 CLS 和得分最高的窗口起点，平分时取最早，若没有正分则用 -1。分数无单位，最终四舍五入保留三位。示例假设已完整采集一次访问，浏览器不支持时应标记缺失，不要当成零偏移。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/cls",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.math.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        long first = -1, last = -1, peakStart = -1;\n        BigDecimal window = BigDecimal.ZERO, peak = BigDecimal.ZERO;\n        for (int i = 0; i < n; i++) {\n            long at = in.nextLong();\n            BigDecimal value = new BigDecimal(in.next());\n            boolean recent = in.nextBoolean();\n            if (recent) continue;\n            if (first < 0 || at - last >= 1000 || at - first >= 5000) {\n                first = at;\n                window = BigDecimal.ZERO;\n            }\n            last = at;\n            window = window.add(value);\n            if (window.compareTo(peak) > 0) {\n                peak = window;\n                peakStart = first;\n            }\n        }\n        System.out.println(peak.setScale(3, RoundingMode.HALF_UP) + \" \" + peakStart);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "开始记录",
+          "text": "六条记录按时间先后排列。还没有有效窗口，最高分初始化为零。",
+          "picture": {
+            "caption": "访问开始",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "记录数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "最高分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "创建第一窗",
+          "text": "100 毫秒处出现首个需要统计的偏移，把这一刻登记为窗口起点。",
+          "picture": {
+            "caption": "第一窗",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "计入首项",
+          "text": "第一次偏移的分数是 0.04，当前它也是最高窗分。",
+          "picture": {
+            "caption": "初始分数",
+            "cards": [
+              {
+                "value": "0.04",
+                "detail": "当前窗",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查相邻时间",
+          "text": "第二项在 750 毫秒处，距上一项 650 毫秒，距起点也小于五秒。",
+          "picture": {
+            "caption": "可以合并",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "上一项",
+                "active": false
+              },
+              {
+                "value": "750",
+                "detail": "本项",
+                "active": false
+              },
+              {
+                "value": "650",
+                "detail": "间隔",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "累加第二项",
+          "text": "0.04 加 0.08 得 0.12，第一窗暂时领先。",
+          "picture": {
+            "caption": "同一窗口",
+            "cards": [
+              {
+                "value": "0.04",
+                "detail": "原分",
+                "active": false
+              },
+              {
+                "value": "0.08",
+                "detail": "新增",
+                "active": false
+              },
+              {
+                "value": "0.12",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "排除近期输入",
+          "text": "1190 毫秒这项被浏览器标为有近期输入。跳过 0.40，也不更新上一有效时刻。",
+          "picture": {
+            "caption": "仍以上一有效项为准",
+            "cards": [
+              {
+                "value": "0.40",
+                "detail": "跳过",
+                "active": true
+              },
+              {
+                "value": "750",
+                "detail": "上次有效",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "识别精确边界",
+          "text": "从 750 到 1750 正好相差一秒，已经不满足小于一秒的合并条件。",
+          "picture": {
+            "caption": "需要分窗",
+            "cards": [
+              {
+                "value": "750",
+                "detail": "上次",
+                "active": false
+              },
+              {
+                "value": "1750",
+                "detail": "本次",
+                "active": false
+              },
+              {
+                "value": "1000",
+                "detail": "间隔",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "开第二窗",
+          "text": "把起点移到 1750，当前窗从零重新累计，保留前窗的 0.12 作为历史最高。",
+          "picture": {
+            "caption": "重置当前分",
+            "cards": [
+              {
+                "value": "1750",
+                "detail": "新起点",
+                "active": true
+              },
+              {
+                "value": "0.12",
+                "detail": "历史最高",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第二窗超过前窗",
+          "text": "1750 和 2200 的两次偏移分别是 0.08、0.06，合计 0.14。",
+          "picture": {
+            "caption": "新窗合计",
+            "cards": [
+              {
+                "value": "0.08",
+                "detail": "第一项",
+                "active": false
+              },
+              {
+                "value": "0.06",
+                "detail": "第二项",
+                "active": false
+              },
+              {
+                "value": "0.14",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "记录领先时段",
+          "text": "新的最高分归属 1750 起始的窗口，便于回到性能录制里定位原因。",
+          "picture": {
+            "caption": "保存起点",
+            "cards": [
+              {
+                "value": "1750",
+                "detail": "窗口开始",
+                "active": true
+              },
+              {
+                "value": "0.14",
+                "detail": "最高分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "另起第三窗",
+          "text": "最后一项距上次有效偏移有 1300 毫秒，单独成为一窗。",
+          "picture": {
+            "caption": "不跨窗累加",
+            "cards": [
+              {
+                "value": "2200",
+                "detail": "上次",
+                "active": false
+              },
+              {
+                "value": "3500",
+                "detail": "新起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "对比三窗",
+          "text": "末窗只有 0.12，没有超过第二窗。页面分数取最大值。",
+          "picture": {
+            "caption": "选择最高窗口",
+            "cards": [
+              {
+                "value": "0.12",
+                "detail": "第一窗",
+                "active": false
+              },
+              {
+                "value": "0.14",
+                "detail": "第二窗",
+                "active": true
+              },
+              {
+                "value": "0.12",
+                "detail": "第三窗",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "回到录制排查",
+          "text": "最终 CLS 为 0.140，从 1750 毫秒附近查看截图和受影响元素。",
+          "picture": {
+            "caption": "输出分数与起点",
+            "cards": [
+              {
+                "value": "0.140",
+                "detail": "CLS",
+                "active": true
+              },
+              {
+                "value": "1750",
+                "detail": "起点毫秒",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 100 0.04 false 750 0.08 false 1190 0.40 true 1750 0.08 false 2200 0.06 false 3500 0.12 false\n",
+          "output": "0.140 1750\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0.000 -1\n"
+        },
+        {
+          "input": "1 360 0.43 true\n",
+          "output": "0.000 -1\n"
+        },
+        {
+          "input": "2 0 0.02 false 999 0.04 false\n",
+          "output": "0.060 0\n"
+        },
+        {
+          "input": "2 0 0.02 false 1000 0.04 false\n",
+          "output": "0.040 1000\n"
+        },
+        {
+          "input": "7 0 0.02 false 900 0.02 false 1800 0.02 false 2700 0.02 false 3600 0.02 false 4300 0.02 false 5000 0.03 false\n",
+          "output": "0.120 0\n"
+        },
+        {
+          "input": "4 5 0.1 false 200 0.2 false 2040 0.3 false 3000 0.02 true\n",
+          "output": "0.300 5\n"
+        },
+        {
+          "input": "1 12 0.0645 false\n",
+          "output": "0.065 12\n"
+        }
+      ]
+    }
+  ]
+}

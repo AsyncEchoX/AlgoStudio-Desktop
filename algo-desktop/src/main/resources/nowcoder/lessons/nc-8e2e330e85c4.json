@@ -1,0 +1,161 @@
+{
+  "prompt": "输入总行数 n、每次实际挂载的窗口宽度 w，以及若干个窗口开始行号，行号从 0 算起。每次比较全量重建、窗口重建和按稳定键复用三种策略，输出前两种创建的行数、第三种保留的行数及需要新建的行数。n 和 w 为不超过一百万的正整数。",
+  "idea": "先用性能录制判断瓶颈是节点过多、滚动处理过重、图片解码还是昂贵的行内渲染。分页或懒加载能延后取数，但只追加不回收仍会积累大量节点。窗口化只让可见行和少量缓冲保持挂载。",
+  "proof": "连续窗口的交集长度就是本例可复用的行数。起点取两个窗口起点的较大值，终点取较小值，差值小于零时没有交集。滚动量很小时只补进新行。数据会排序或更新时要用稳定业务键，不能把当前数组位置当成永久身份。",
+  "complexity": "这里每次比较区间只需 O(1)，实际更新至少涉及新增、移除和变更的行。可合并滚动回调、缓存昂贵的纯计算、预留媒体尺寸，避免一边写样式一边量几何尺寸。用相同轨迹复测帧耗时和节点峰值。",
+  "boundary": "Java 只统计固定数据、连续窗口下的节点创建与复用，不直接预测真实帧率。w 已包括缓冲，首轮没有旧窗口，窗口位置会裁剪。复用节点也可能需要变更属性，不能把少建节点数直接等同于节省的毫秒。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/virtualize-long-lists-react-window",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), w = Math.min(n, in.nextInt());\n        int previous = 0, lastEnd = 0;\n        while (in.hasNextInt()) {\n            int from = Math.max(0, Math.min(n - w, in.nextInt()));\n            int to = from + w;\n            int lo = Math.max(previous, from);\n            int hi = Math.min(lastEnd, to);\n            int keep = Math.max(0, hi - lo);\n            int create = w - keep;\n            System.out.println(n + \" \" + w + \" \" + keep + \" \" + create);\n            previous = from;\n            lastEnd = to;\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "锁定窗口",
+          "text": "全部有五万行，每次只保留 20 行。",
+          "picture": {
+            "caption": "锁定窗口",
+            "cards": [
+              {
+                "value": "总行数",
+                "detail": "50000",
+                "active": true
+              },
+              {
+                "value": "窗口",
+                "detail": "20",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "首次渲染",
+          "text": "没有可保留的旧节点，窗口化两种方案都需创建 20 行。",
+          "picture": {
+            "caption": "首次渲染",
+            "cards": [
+              {
+                "value": "新建",
+                "detail": "20",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "下滚一行",
+          "text": "第二个窗口从 1 到 21，末端不包含。",
+          "picture": {
+            "caption": "下滚一行",
+            "cards": [
+              {
+                "value": "新区间",
+                "detail": "[1,21)",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "交集起点",
+          "text": "旧起点 0、新起点 1，取 1。",
+          "picture": {
+            "caption": "交集起点",
+            "cards": [
+              {
+                "value": "开始",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "交集终点",
+          "text": "旧终点 20、新终点 21，取 20。",
+          "picture": {
+            "caption": "交集终点",
+            "cards": [
+              {
+                "value": "结束",
+                "detail": "20",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "复用交集",
+          "text": "行号 1 到 19 都不需要重新创建。",
+          "picture": {
+            "caption": "复用交集",
+            "cards": [
+              {
+                "value": "保留",
+                "detail": "19",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "只补一行",
+          "text": "第二轮只新建行号 20。",
+          "picture": {
+            "caption": "只补一行",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "大跨度跳转",
+          "text": "随后跳到起点 80，与刚保存的窗口没有交集，需要新建全部 20 行。",
+          "picture": {
+            "caption": "大跨度跳转",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "20",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "50000 20 0 1 80\n",
+          "output": "50000 20 0 20\n50000 20 19 1\n50000 20 0 20\n"
+        },
+        {
+          "input": "5 10 0 1\n",
+          "output": "5 5 0 5\n5 5 5 0\n"
+        },
+        {
+          "input": "20 4 8 6\n",
+          "output": "20 4 0 4\n20 4 2 2\n"
+        },
+        {
+          "input": "50 5 0 5 50\n",
+          "output": "50 5 0 5\n50 5 0 5\n50 5 0 5\n"
+        }
+      ]
+    }
+  ]
+}

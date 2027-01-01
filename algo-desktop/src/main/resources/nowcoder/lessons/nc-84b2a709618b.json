@@ -1,0 +1,161 @@
+{
+  "prompt": "输入方向 up、down、left 或 right，再输入正整数半底长 b 和高度 h。输出边框宽度的上右下左四个值，下一行输出唯一应该上色的边与三角形面积。单位为 CSS 像素和平方像素，b、h 不超过一百万。",
+  "idea": "让内容宽高均为零，去掉内边距。四条实线边框会在交界处相接。与尖端相反的一侧上色，两个相邻边用透明色撑出底边宽度。朝上时底边上色，左右边各为 b，上边为零。",
+  "proof": "例如 .arrow { width: 0; height: 0; border-style: solid; border-width: 0 8px 12px; border-color: transparent transparent blue; }。三值写法的中间值同时用于左右两侧。这会得到底长 16、高 12 的向上三角形。",
+  "complexity": "可把这段几何放在 ::before 或 ::after 上，记得设置 content。另一条路线是给有尺寸的元素设置背景并用 clip-path: polygon(50% 0, 100% 100%, 0 100%) 裁出向上三角形，适合需要背景图案的情况。",
+  "boundary": "Java 计算四条边框参数和面积，不直接绘制浏览器像素。左右方向的高度 h 沿水平方向，b 表示垂直底边的一半。透明边框仍参与盒子尺寸，实际缩放还可能产生抗锯齿边缘。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/CSS/clip-path",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String direction = in.next();\n        int b = in.nextInt(), h = in.nextInt();\n        var directions = List.of(\"up\", \"right\", \"down\", \"left\");\n        var sides = List.of(\"top\", \"right\", \"bottom\", \"left\");\n        int tip = directions.indexOf(direction);\n        int color = (tip + 2) % 4;\n        int[] widths = {b, b, b, b};\n        widths[tip] = 0;\n        widths[color] = h;\n        long area = (long) b * h;\n        System.out.println(Arrays.toString(widths));\n        System.out.println(sides.get(color) + \" \" + area);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "定几何尺寸",
+          "text": "给定朝上、半底长 8、高 12。",
+          "picture": {
+            "caption": "定几何尺寸",
+            "cards": [
+              {
+                "value": "底",
+                "detail": "16",
+                "active": true
+              },
+              {
+                "value": "高",
+                "detail": "12",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "编号方向",
+          "text": "上、右、下、左依次编号 0 到 3，朝上对应 0。",
+          "picture": {
+            "caption": "编号方向",
+            "cards": [
+              {
+                "value": "尖端",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "找对边",
+          "text": "从 0 前进两步得到下边框，只有它上色。",
+          "picture": {
+            "caption": "找对边",
+            "cards": [
+              {
+                "value": "上色",
+                "detail": "bottom",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "准备支撑",
+          "text": "两侧透明边需要各 8 的宽度。",
+          "picture": {
+            "caption": "准备支撑",
+            "cards": [
+              {
+                "value": "左右",
+                "detail": "8 8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "去掉尖端外侧",
+          "text": "上边框宽度设为零。",
+          "picture": {
+            "caption": "去掉尖端外侧",
+            "cards": [
+              {
+                "value": "上",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "确定高",
+          "text": "底边框宽度设为 12，四边依次是 0、8、12、8。",
+          "picture": {
+            "caption": "确定高",
+            "cards": [
+              {
+                "value": "下",
+                "detail": "12",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "验算面积",
+          "text": "底 16 乘高 12 再除以 2，得到 96。",
+          "picture": {
+            "caption": "验算面积",
+            "cards": [
+              {
+                "value": "面积",
+                "detail": "96",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查输出",
+          "text": "第二行 bottom 96，与向上的目标一致。",
+          "picture": {
+            "caption": "检查输出",
+            "cards": [
+              {
+                "value": "方向",
+                "detail": "up",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "up 8 12\n",
+          "output": "[0, 8, 12, 8]\nbottom 96\n"
+        },
+        {
+          "input": "down 4 7\n",
+          "output": "[7, 4, 0, 4]\ntop 28\n"
+        },
+        {
+          "input": "left 3 5\n",
+          "output": "[3, 5, 3, 0]\nright 15\n"
+        },
+        {
+          "input": "right 6 4\n",
+          "output": "[6, 0, 6, 4]\nleft 24\n"
+        }
+      ]
+    }
+  ]
+}

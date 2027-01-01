@@ -1,0 +1,171 @@
+{
+  "prompt": "跨源读取同一个资源时，为什么能看到正文却读不到 X-Total？输入调用方标记、允许来源、凭据模式、允许凭据、是否暴露 X-Total。标记 A 和 B 代表两个不同的完整源，允许来源还可以用 * 或 -，后三项各用 1 或 0。",
+  "idea": "Access-Control-Allow-Origin 决定可以向哪个来源共享响应，- 代表缺失。凭据模式为 include 时需要明确匹配的来源，Access-Control-Allow-Credentials 还得是 true。允许来源根据请求变化时应安排 Vary: Origin，避免不同来源错误复用响应。",
+  "proof": "能读取正文也不意味着能读取所有响应头。X-Total 不在默认可见的响应头列表里，要通过 Access-Control-Expose-Headers 显式暴露。程序先判断响应是否可共享，再判断这个字段的可见性。",
+  "complexity": "预检响应中的 Access-Control-Allow-Methods 与 Access-Control-Allow-Headers 分别说明允许的方法和请求头，Access-Control-Max-Age 控制预检结果可复用的时间。不要把允许发送请求头误当成允许脚本读取响应头。",
+  "boundary": "Java 演示普通跨源 GET 的成功响应，不带自定义请求头。假定服务端总返回 X-Total。只模拟浏览器的读取规则，不提供任何凭据，也不访问网络。示例 A 和 B 是预定义编号，真实配置须匹配序列化源。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String caller = in.next(), allow = in.next();\n            boolean include = in.nextInt() == 1;\n            boolean credentials = in.nextInt() == 1;\n            boolean expose = in.nextInt() == 1;\n            boolean shared = allow.equals(caller) || (!include && allow.equals(\"*\"));\n            if (!shared) System.out.println(\"blocked origin\");\n            else if (include && !credentials) System.out.println(\"blocked credentials\");\n            else System.out.println(expose ? \"body X-Total\" : \"body\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "匹配完整来源",
+          "text": "首组 A A 1 1 0。页面来自 A，响应明确允许 A。",
+          "picture": {
+            "caption": "来源",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "调用方",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "允许来源",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "读取凭据模式",
+          "text": "第三个值为 1，按 include 模式处理。即便实际上没有 Cookie，也按请求模式判断。",
+          "picture": {
+            "caption": "请求选项",
+            "cards": [
+              {
+                "value": "include",
+                "detail": "需要明确来源",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "对应响应许可",
+          "text": "第四个值 1 表示服务端明确允许带凭据的访问。",
+          "picture": {
+            "caption": "许可",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "已给出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "查看额外响应头",
+          "text": "最后一位 0，表示没有显式暴露 X-Total。",
+          "picture": {
+            "caption": "字段可见性",
+            "cards": [
+              {
+                "value": "X-Total",
+                "detail": "尚未暴露",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "能否共享正文",
+          "text": "允许来源与调用方相同，所以 shared 为 true。",
+          "picture": {
+            "caption": "第一道判断",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "来源匹配",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "输出可见部分",
+          "text": "首组只打印 body。第二组改为 A A 1 1 1，就能看到 body X-Total。",
+          "picture": {
+            "caption": "首组与第二组",
+            "cards": [
+              {
+                "value": "body",
+                "detail": "均可读",
+                "active": true
+              },
+              {
+                "value": "X-Total",
+                "detail": "仅第二组",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "通配符有限制",
+          "text": "A * 1 1 1 使用了 include 模式，通配来源不满足要求。输出 blocked origin。",
+          "picture": {
+            "caption": "第三组",
+            "cards": [
+              {
+                "value": "星号",
+                "detail": "来源不合格",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "仍需凭据许可",
+          "text": "A A 1 0 1 虽然来源匹配，但未明确允许凭据，输出 blocked credentials。",
+          "picture": {
+            "caption": "第四组",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已匹配",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "未允许",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A A 1 1 0\nA A 1 1 1\nA * 1 1 1\nA A 1 0 1\n",
+          "output": "body\nbody X-Total\nblocked origin\nblocked credentials\n"
+        },
+        {
+          "input": "A B 0 0 1\n",
+          "output": "blocked origin\n"
+        },
+        {
+          "input": "B * 0 0 1\n",
+          "output": "body X-Total\n"
+        },
+        {
+          "input": "A - 0 1 1\n",
+          "output": "blocked origin\n"
+        }
+      ]
+    }
+  ]
+}

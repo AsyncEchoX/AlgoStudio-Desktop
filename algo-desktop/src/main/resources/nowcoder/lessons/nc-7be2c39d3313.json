@@ -1,0 +1,146 @@
+{
+  "prompt": "输入对象内联大小、控制块大小和对象销毁后还保留的弱引用数，前两项是正整数，单位字节。两行依次对照 shared_ptr<T>(new T) 和 make_shared<T>()，每行显示分配次数、初始占用、最后一个强引用退出后的占用、最后一个弱引用也退出后的占用。",
+  "idea": "普通 new T 先得到对象，再由 shared_ptr 管理，常见实现为对象和控制块分别分配。make_shared 将构造参数转发给对象构造函数，通常可以把两处存储合成一次分配。两者的强计数规则相同。",
+  "proof": "最后一份强引用离开就析构对象。仍有 weak_ptr 时，控制信息必须保留。分别分配通常已可归还对象存储，合并分配时整块存储要等弱观察者也离开才归还。对象析构释放的外部资源另算。",
+  "complexity": "一般优先用 make_shared 简化构造和管理。对象本体较大且弱引用存活很久时要评估滞留开销。需要自定义删除器时可选择合适的 shared_ptr 构造函数。控制块分配失败时，接收原始指针的标准构造函数也有清理责任。",
+  "boundary": "Java 只对两种常见 C++ 实现记账，没有实际分配示例大小的内存。合并一次是标准建议的优化，具体布局并无统一保证。忽略对齐、分配器额外成本与对象外部存储，输入和不超过 long 上限。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/util.smartptr.shared.create",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long object = in.nextLong(), block = in.nextLong();\n        boolean observed = in.nextLong() > 0;\n        long total = object + block;\n        for (boolean joined : new boolean[]{false, true}) {\n            int allocations = joined ? 1 : 2;\n            long held = joined ? total : block;\n            long afterStrong = observed ? held : 0;\n            long afterWeak = 0;\n            System.out.println(allocations + \" \" + total + \" \" + afterStrong + \" \" + afterWeak);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "给定两部分",
+          "text": "对象 1024 字节，控制块 32 字节。",
+          "picture": {
+            "caption": "给定两部分",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "1024",
+                "active": true
+              },
+              {
+                "value": "控制块",
+                "detail": "32",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "观察者还在",
+          "text": "有两份弱引用，弱引用数量不改变同一个控制块的大小。",
+          "picture": {
+            "caption": "观察者还在",
+            "cards": [
+              {
+                "value": "弱引用",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "算初始值",
+          "text": "两种模型初始占用都为 1056 字节。",
+          "picture": {
+            "caption": "算初始值",
+            "cards": [
+              {
+                "value": "初始",
+                "detail": "1056",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "先看分开申请",
+          "text": "两次分配，可以分开回收。",
+          "picture": {
+            "caption": "先看分开申请",
+            "cards": [
+              {
+                "value": "分配",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "释放对象存储",
+          "text": "强计数降为 0 时对象已经析构，保留控制块 32。",
+          "picture": {
+            "caption": "释放对象存储",
+            "cards": [
+              {
+                "value": "滞留",
+                "detail": "32",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "合并分配",
+          "text": "第二轮只有一次分配。析构时机相同，整块 1056 仍须保留。",
+          "picture": {
+            "caption": "合并分配",
+            "cards": [
+              {
+                "value": "滞留",
+                "detail": "1056",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "所有权结束",
+          "text": "弱观察者也全部退出，两种模型最后一列都是 0。",
+          "picture": {
+            "caption": "所有权结束",
+            "cards": [
+              {
+                "value": "最终",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1024 32 2\n",
+          "output": "2 1056 32 0\n1 1056 1056 0\n"
+        },
+        {
+          "input": "64 24 0\n",
+          "output": "2 88 0 0\n1 88 0 0\n"
+        },
+        {
+          "input": "1 16 1\n",
+          "output": "2 17 16 0\n1 17 17 0\n"
+        },
+        {
+          "input": "4000000000 32 5\n",
+          "output": "2 4000000032 32 0\n1 4000000032 4000000032 0\n"
+        }
+      ]
+    }
+  ]
+}

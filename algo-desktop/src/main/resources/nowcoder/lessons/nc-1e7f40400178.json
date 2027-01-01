@@ -1,0 +1,189 @@
+{
+  "prompt": "消息同步进度初始为 4，两个任务分别确认已处理到 12 和 9。若它们同时更新进度，怎样保证最终只保留最大值？迟到的确认 8 能否令进度回退？",
+  "idea": "用 AtomicInteger.accumulateAndGet 把当前值与本次确认位置一起交给 Math.max。原子类提供不可拆分的读改写语义，常见实现可先算出候选值，再以 CAS 尝试更新，冲突时根据新值重算。",
+  "proof": "只可能先处理 12 再处理 9，或先处理 9 再处理 12，两种生效顺序都留下 12。之后调用 getAndUpdate 读取更新前的值，同时确认较小的 8 也不会使进度回退。",
+  "complexity": "一个整数就能表达进度时，原子类可直接表达更新规则。需要把进度、批次号和确认时间作为整体维护时，可考虑用不可变对象和 AtomicReference 一起替换。",
+  "boundary": "函数可能因为竞争而被重复求值，应保持无副作用。分别调用 get 和 set 并在中间求最大值仍可能覆盖较新结果。最大位置只有在确认代表连续前缀时才等于完整进度。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var position = new AtomicInteger(4);\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var high = pool.submit(() -> position.accumulateAndGet(12, Math::max));\n            var low = pool.submit(() -> position.accumulateAndGet(9, Math::max));\n            high.get();\n            low.get();\n        }\n        System.out.println(position.get());\n        int before = position.getAndUpdate(old -> Math.max(old, 8));\n        System.out.println(before + \" \" + position.get());\n        int after = position.updateAndGet(old -> Math.max(old, 15));\n        System.out.println(after);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "记录已确认的连续位置",
+          "text": "起点为 4，后续确认只能保持或提升进度。",
+          "picture": {
+            "caption": "当前状态",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "已处理到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "第一份确认来自位置 12",
+          "text": "任务把 12 与更新生效时的旧值取最大。先观察它率先生效的情形。",
+          "picture": {
+            "caption": "合并较大确认",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "旧值",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "确认",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "较小确认也参与合并",
+          "text": "若 12 已生效，9 不能让进度下降。若 9 先生效，后来的 12 仍会推进进度。",
+          "picture": {
+            "caption": "两种生效顺序",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "先大后小",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "先小后大",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "等两次更新都结束",
+          "text": "主线程只在两个结果都返回后读取最终值，不假定中间哪一项先完成。",
+          "picture": {
+            "caption": "查询时机",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "核对并发更新",
+          "text": "第一次读取为 12，等于初始值与两次确认位置三者的最大值。",
+          "picture": {
+            "caption": "已确认的最大前缀",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "进度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "再送入更早的确认",
+          "text": "8 小于 12，更新函数保留已有值。getAndUpdate 返回操作生效前的值。",
+          "picture": {
+            "caption": "迟到确认",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "确认",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "旧值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "比较更新前后",
+          "text": "更新前是 12，更新后仍为 12。",
+          "picture": {
+            "caption": "没有回退",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "之前",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "之后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "到达更大的确认",
+          "text": "这次选择 updateAndGet，计算产生新进度 15，调用返回更新后的值。",
+          "picture": {
+            "caption": "再次推进",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "旧进度",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "新进度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "输出新位置",
+          "text": "主线程打印本次操作返回的新值，验证进度继续前进。",
+          "picture": {
+            "caption": "最后一行",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "已处理到",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "12\n12 12\n15\n"
+        }
+      ]
+    }
+  ]
+}

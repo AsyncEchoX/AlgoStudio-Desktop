@@ -1,0 +1,191 @@
+{
+  "prompt": "同一来源下，两张独立打开的标签页能否读到对方写入的数据？输入若干命令。put 后给标签名和文本，表示同时写入一条页面草稿和全站偏好。read 后给标签名，close 后给被关闭的标签名。每次 read 输出该页草稿与共享偏好，缺失显示 -。",
+  "idea": "sessionStorage 按来源和顶层页面会话隔离，一般刷新后仍在，关闭这一会话后结束。localStorage 按来源在同一存储分区内共享，可跨会话保留。两者都以字符串形式同步读写，浏览器不会自动把这些内容附到 HTTP 请求上。",
+  "proof": "Cookie 会在符合域、路径、有效期及其他限制的请求中按规则发送，适合少量需要服务端参与的数据。IndexedDB 异步读写结构化记录，支持事务与索引，可用于较大的离线数据。程序只演示前两种存储的可见范围。",
+  "complexity": "模型在写入时更新两处。关闭某个标签仅删除该标签的会话项。Web Storage 的配额通常远大于单个 Cookie，仍要处理 QuotaExceededError 和用户主动清理，超限时可清理过期项或迁移大数据。",
+  "boundary": "Java 用一个映射和一个共享变量表示同一来源。至少执行一次 read。假定标签独立打开，忽略从 opener 复制初值、浏览器会话恢复、隐私窗口和跨站分区。同一来源的不同登录账号也可能访问同一份本地偏好，应用须自己区分。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Map<String,String> sessions = new HashMap<>();\n        String local = \"-\";\n        while (in.hasNext()) {\n            String op = in.next(), tab = in.next();\n            switch (op) {\n                case \"put\" -> {\n                    String text = in.next();\n                    sessions.put(tab, text);\n                    local = text;\n                }\n                case \"close\" -> sessions.remove(tab);\n                case \"read\" -> {\n                    String draft = sessions.getOrDefault(tab, \"-\");\n                    System.out.println(tab + \" \" + draft + \" \" + local);\n                }\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "一页一份草稿",
+          "text": "输入 put A dark read B put B light read A close A read A read B。先用映射区分页面会话。",
+          "picture": {
+            "caption": "会话存储",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "独立",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "独立",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "一个共享偏好",
+          "text": "假设两个标签都属于同一来源和存储分区。初始的 local 值为空。",
+          "picture": {
+            "caption": "来源存储",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "两页共享",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第一次写入",
+          "text": "A 写入 dark。现在 A 有草稿，B 还没有。",
+          "picture": {
+            "caption": "会话项",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "dark",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "同时更新偏好",
+          "text": "共享变量也变成 dark，两个标签都可见。",
+          "picture": {
+            "caption": "偏好",
+            "cards": [
+              {
+                "value": "dark",
+                "detail": "共享",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "读取另一个标签",
+          "text": "read B 输出 B - dark。B 看不见 A 的草稿，却能拿到共享偏好。",
+          "picture": {
+            "caption": "B 的视角",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "草稿",
+                "active": true
+              },
+              {
+                "value": "dark",
+                "detail": "偏好",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "在 B 改变偏好",
+          "text": "put B light 后执行 read A，输出 A dark light。A 自己的草稿保持原值。",
+          "picture": {
+            "caption": "A 的视角",
+            "cards": [
+              {
+                "value": "dark",
+                "detail": "草稿",
+                "active": false
+              },
+              {
+                "value": "light",
+                "detail": "偏好",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "关闭 A",
+          "text": "移除 A 的会话项。共享偏好和 B 的会话都还在。",
+          "picture": {
+            "caption": "删除范围",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已关闭",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "light",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "再次打开并读取",
+          "text": "read A 和 read B 分别输出 A - light 与 B light light。",
+          "picture": {
+            "caption": "最后两次读取",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "无草稿",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "light",
+                "active": false
+              },
+              {
+                "value": "全站",
+                "detail": "light",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "put A dark read B put B light read A close A read A read B\n",
+          "output": "B - dark\nA dark light\nA - light\nB light light\n"
+        },
+        {
+          "input": "read A\n",
+          "output": "A - -\n"
+        },
+        {
+          "input": "put X blue read X read X\n",
+          "output": "X blue blue\nX blue blue\n"
+        },
+        {
+          "input": "put X blue close X read X\n",
+          "output": "X - blue\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "prompt": "输入一个最多 100 位的非负十进制整数 x，作为连续三条记录的起始编号。第一行输出 x、x+1、x+2 的精确整数值。第二行输出把三个值各自转换为二进制双精度数后还能区分几项，以及精确保存时能区分几项。",
+  "idea": "JavaScript 的 Number 采用双精度浮点格式。安全整数的两端是正负 (2 的 53 次方减 1)。越界后仍有部分整数能被精确表示，但不再保证相邻值总能区分。用 Number.isSafeInteger 检查时机要早于精度丢失。",
+  "proof": "BigInt 可通过带 n 的整数字面量或十进制字符串构造。已有不安全的 Number 再转 BigInt 无法找回先前丢失的位数。只需要保存和传输编号时，也可全程保留原始字符串，避免前导零消失。",
+  "complexity": "BigInt 的算术通常不能直接与 Number 混算，整数除法会向零截断，默认 JSON.stringify 也不能直接序列化 BigInt 值。它适合较大的整数，不解决普通小数的精确计算问题，实际大小还受实现资源约束。",
+  "boundary": "Java 使用 BigInteger 对照 BigInt，以 double 模拟 Number 的整数精度。先生成准确的三项再逐个转换，避免将累积舍入与值表示混在一起。这个例子不比较两种语言的序列化接口。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.math.BigInteger;\n\npublic class Main {\n    public static void main(String[] args) {\n        BigInteger start = new BigInteger(new Scanner(System.in).next());\n        var exact = new LinkedHashSet<BigInteger>();\n        var rounded = new HashSet<Double>();\n        for (int step = 0; step < 3; step++) {\n            BigInteger id = start.add(BigInteger.valueOf(step));\n            exact.add(id);\n            double value = id.doubleValue();\n            rounded.add(value);\n        }\n        System.out.println(exact);\n        System.out.println(rounded.size() + \" \" + exact.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "从字符串起步",
+          "text": "第一个编号是 2 的 53 次方，值为 9007199254740992。",
+          "picture": {
+            "caption": "从字符串起步",
+            "cards": [
+              {
+                "value": "起点",
+                "detail": "2^53",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "保留精确整数",
+          "text": "该值自身还能用双精度数精确表示。",
+          "picture": {
+            "caption": "保留精确整数",
+            "cards": [
+              {
+                "value": "精确项",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "生成下一项",
+          "text": "加一得到末位为 3 的新编号。",
+          "picture": {
+            "caption": "生成下一项",
+            "cards": [
+              {
+                "value": "偏移",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "转换精度",
+          "text": "它恰处于两个可表示值中间，按就近舍入到偶数有效位，落到起点。",
+          "picture": {
+            "caption": "转换精度",
+            "cards": [
+              {
+                "value": "偏移",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "对照集合",
+          "text": "前两个编号在双精度集合里只剩一项。",
+          "picture": {
+            "caption": "对照集合",
+            "cards": [
+              {
+                "value": "近似",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "精确",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "生成第三项",
+          "text": "起点加二可精确表示，两个集合都添一项。",
+          "picture": {
+            "caption": "生成第三项",
+            "cards": [
+              {
+                "value": "偏移",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "计算个数",
+          "text": "浮点集合只有 2 个值，精确集合保留 3 个。",
+          "picture": {
+            "caption": "计算个数",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "2 3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "9007199254740992\n",
+          "output": "[9007199254740992, 9007199254740993, 9007199254740994]\n2 3\n"
+        },
+        {
+          "input": "7\n",
+          "output": "[7, 8, 9]\n3 3\n"
+        },
+        {
+          "input": "9007199254740990\n",
+          "output": "[9007199254740990, 9007199254740991, 9007199254740992]\n3 3\n"
+        },
+        {
+          "input": "100000000000000000000\n",
+          "output": "[100000000000000000000, 100000000000000000001, 100000000000000000002]\n1 3\n"
+        }
+      ]
+    }
+  ]
+}

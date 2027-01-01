@@ -1,0 +1,284 @@
+{
+  "prompt": "同一服务有两秒后和九秒后才能重试的任务。若把它们混入同一分区，消费者看到一条尚未到期的记录就暂停，后面的短任务会怎样？怎样避免把整个消费线程睡住？",
+  "idea": "普通 Kafka 主题按分区日志顺序读取，消息时间戳用于标明时间，具体还可能由代理按追加时间改写。仅把时间戳改到未来不能约定届时才投递。可把业务到期时刻作为独立字段，在应用侧按固定退避时长建立重试主题或分区。",
+  "proof": "在重试通道按顺序检查到期时间。若队首还未到期，保留已经拉取但尚未处理的记录，暂停该分区的新拉取，继续轮询其他分区并维护组成员资格。到期后恢复并处理，成功再推进相应位点。Spring Kafka 的非阻塞重试就使用了带退避时间的重试主题和暂停恢复机制。",
+  "complexity": "分流可以减少同一分区内长任务遮住短任务的问题，却可能让后到业务先完成。要求按订单严格顺序时需按键阻塞后续状态或加版本校验。主通道转发到重试通道还要防止先提交再转发导致丢失，检查保留时长并为多次失败安排隔离。",
+  "boundary": "Java 模拟四条已经写入的记录。L1、L2 在第 0、3 秒进入，等待 9 秒。S1、S2 在第 1、4 秒进入，等待 2 秒。输入当前时间及是否按等待时长分流。程序只检查每个分区连续可处理的前缀，输出本轮可执行的编号、暂停分区数和下一次检查时刻。编号按字典序展示，不表示跨分区实际顺序。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-kafka/reference/retrytopic/how-the-pattern-works.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Retry(String id, int at, int delay) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int now = in.nextInt();\n        boolean split = in.nextBoolean();\n        if (now < 4) throw new IllegalArgumentException();\n        List<Retry> log = List.of(new Retry(\"L1\", 0, 9), new Retry(\"S1\", 1, 2),\n            new Retry(\"L2\", 3, 9), new Retry(\"S2\", 4, 2));\n        var queues = new LinkedHashMap<Integer, Deque<Retry>>();\n        for (Retry item : log) {\n            int lane = split ? item.delay() : 0;\n            queues.computeIfAbsent(lane, key -> new ArrayDeque<>()).addLast(item);\n        }\n        var ready = new TreeSet<String>();\n        int pauses = 0, next = Integer.MAX_VALUE;\n        for (var q : queues.values()) {\n            while (!q.isEmpty()) {\n                Retry head = q.getFirst();\n                int due = head.at() + head.delay();\n                if (due > now) {\n                    pauses++;\n                    next = Math.min(next, due);\n                    break;\n                }\n                ready.add(q.removeFirst().id());\n            }\n        }\n        System.out.println((ready.isEmpty() ? \"-\" : String.join(\",\", ready))\n            + \" \" + pauses + \" \" + (pauses == 0 ? -1 : next));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "第六秒检查分流后的队列",
+          "text": "输入 6 true，短任务和长任务进入不同分区。",
+          "picture": {
+            "caption": "当前时间",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "秒",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "分流",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "还原四条重试请求",
+          "text": "日志依次包含 L1、S1、L2、S2。到达系统的顺序与到期顺序不同。",
+          "picture": {
+            "caption": "原始到期时刻",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "L1",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "S1",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "L2",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "S2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "按固定退避时长分路",
+          "text": "九秒通道有 L1、L2，两秒通道有 S1、S2。各自内部仍保持追加顺序。",
+          "picture": {
+            "caption": "两条通道",
+            "cards": [
+              {
+                "value": "L1,L2",
+                "detail": "九秒",
+                "active": true
+              },
+              {
+                "value": "S1,S2",
+                "detail": "两秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "从长等待通道开始",
+          "text": "每个分区独立检查，暂停一条通道不会停止检查另一条。",
+          "picture": {
+            "caption": "扫描范围",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "分区数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "查看长通道的首条记录",
+          "text": "读出 L1，先查看到期时间，尚不移除。",
+          "picture": {
+            "caption": "长通道",
+            "cards": [
+              {
+                "value": "L1",
+                "detail": "队首",
+                "active": true
+              },
+              {
+                "value": "L2",
+                "detail": "后续",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "累加进入时间和等待时长",
+          "text": "L1 从第 0 秒等待九秒，到第 9 秒才允许重试。",
+          "picture": {
+            "caption": "长任务到期点",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "记录暂停与恢复时间",
+          "text": "9 大于 6，暂停这一个分区，下次到第 9 秒再检查。",
+          "picture": {
+            "caption": "暂停列表",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "暂停分区",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "下次检查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "切换到仍可处理的分区",
+          "text": "仅退出当前分区的内部循环。若不分流，这一步会把排在 L1 后面的短任务也挡住。",
+          "picture": {
+            "caption": "继续扫描",
+            "cards": [
+              {
+                "value": "两秒通道",
+                "detail": "下一分区",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "读取短通道的首项",
+          "text": "S1 在第 1 秒进入，第 3 秒到期，第 6 秒已经可执行。",
+          "picture": {
+            "caption": "短任务",
+            "cards": [
+              {
+                "value": "S1",
+                "detail": "到期 3",
+                "active": true
+              },
+              {
+                "value": "S2",
+                "detail": "到期 6",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "释放第一条短任务",
+          "text": "S1 进入本轮处理集合，继续检查相同分区后面的记录。",
+          "picture": {
+            "caption": "可执行集合",
+            "cards": [
+              {
+                "value": "S1",
+                "detail": "已到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "到期时刻相等也可处理",
+          "text": "S2 到期时刻为 6，恰好等于当前时刻，因此也加入集合。",
+          "picture": {
+            "caption": "短通道排空",
+            "cards": [
+              {
+                "value": "S1",
+                "detail": "就绪",
+                "active": false
+              },
+              {
+                "value": "S2",
+                "detail": "就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "核对暂停影响范围",
+          "text": "输出 S1,S2 1 9。改为 6 false，结果为 - 1 9，两条短任务都被更早写入的长任务挡住。",
+          "picture": {
+            "caption": "本轮结果",
+            "cards": [
+              {
+                "value": "S1,S2",
+                "detail": "可执行",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "暂停数",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "再检查",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 true\n",
+          "output": "S1,S2 1 9\n"
+        },
+        {
+          "input": "6 false\n",
+          "output": "- 1 9\n"
+        },
+        {
+          "input": "4 true\n",
+          "output": "S1 2 6\n"
+        },
+        {
+          "input": "9 false\n",
+          "output": "L1,S1 1 12\n"
+        },
+        {
+          "input": "9 true\n",
+          "output": "L1,S1,S2 1 12\n"
+        },
+        {
+          "input": "12 false\n",
+          "output": "L1,L2,S1,S2 0 -1\n"
+        }
+      ]
+    }
+  ]
+}

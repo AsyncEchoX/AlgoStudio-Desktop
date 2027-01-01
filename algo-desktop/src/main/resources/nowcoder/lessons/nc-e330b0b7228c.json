@@ -1,0 +1,285 @@
+{
+  "prompt": "模型写完功能或经过微调后，怎样判断交付质量和正确率是否提高？以 IM 未读计数为例，一组已按编号严格递增排列的消息中，只有编号大于最后已读编号的消息应计入未读。运行三份候选实现，报告通过样例数和首个失败样例的期望值、实际值。",
+  "idea": "先把需求写成可验收的条件，由独立于候选实现的人或简单算法给出期望值。按常规输入、边界、异常、历史缺陷建立测试集。微调数据和评测题按仓库或同源题簇隔离，避免近重复。对比前后模型时固定提示、可用工具、生成预算、编译环境和判定规则，给两边相同且未参与调参的任务。",
+  "proof": "样例通过率有助于找薄弱点。评估整题时，以每题首次生成的候选为例，只有编译成功且通过该题全部必测用例才算解决。用解决题数除以总题数，把编译失败、超时和错误答案分别记录。相同任务做成对比较，报告改善和退化的题目，再核对接口契约、性能、可维护性和已有功能回归。",
+  "complexity": "示例首行是正整数 T。每组为消息数 n、非负已读编号和 n 个严格递增的正 long 编号。逐个扫描计算基准值，三个候选各用二分定位边界。每组总体耗时 O(n + 1)，存储数组 O(n)。输出每个候选通过几组，失败时给出从 1 开始的首个反例编号。",
+  "boundary": "只执行内置示范方法，没有调用模型或加载外来代码。编号相等时应排除该消息，已读编号为 long 最大值时不能靠加一寻找下界。全部样例通过仍只代表现有覆盖范围。把发现的反例加入回归集，保留新的独立验收集。真实交付还应在隔离环境限制资源，结合人工审查与小范围发布验证。",
+  "form": "解答要点",
+  "reference": "https://arxiv.org/abs/2107.03374",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "独立基准与边界反例",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int atLeast(long[] ids, long mark) {\n        int pos = Arrays.binarySearch(ids, mark);\n        int first = pos >= 0 ? pos : -pos - 1;\n        return ids.length - first;\n    }\n\n    static int upper(long[] ids, long seen) {\n        int lo = 0, hi = ids.length;\n        while (lo < hi) {\n            int mid = lo + (hi - lo) / 2;\n            if (ids[mid] <= seen) lo = mid + 1;\n            else hi = mid;\n        }\n        return ids.length - lo;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int tests = in.nextInt();\n        String[] names = {\"atLeast\", \"nextId\", \"upper\"};\n        int[] passed = new int[3];\n        String[] first = new String[3];\n        for (int c = 1; c <= tests; c++) {\n            int n = in.nextInt();\n            long seen = in.nextLong();\n            long[] ids = new long[n];\n            int expected = 0;\n            for (int i = 0; i < n; i++) {\n                ids[i] = in.nextLong();\n                if (ids[i] > seen) expected++;\n            }\n            int[] results = {\n                atLeast(ids, seen),\n                atLeast(ids, seen + 1),\n                upper(ids, seen)\n            };\n            for (int k = 0; k < names.length; k++) {\n                if (results[k] == expected) passed[k]++;\n                else if (first[k] == null) {\n                    first[k] = \"fail=\" + c + \" expected=\" + expected + \" got=\" + results[k];\n                }\n            }\n        }\n        for (int k = 0; k < names.length; k++) {\n            String result = first[k] == null ? \"ok\" : first[k];\n            System.out.printf(\"%s %d/%d %s%n\", names[k], passed[k], tests, result);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 25,
+          "title": "给候选留独立记录",
+          "text": "三个候选共享同样的测试数据。每个候选各自保存通过数和第一次失败的信息，避免只看最后一次结果。",
+          "picture": {
+            "caption": "给候选留独立记录",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "候选实现",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "样例",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "从需求确定边界",
+          "text": "第一组消息为 1、3、5、7，已读到 4。即使 4 不在数组里，也能确定有两条未读。",
+          "picture": {
+            "caption": "从需求确定边界",
+            "cards": [
+              {
+                "value": "1 与 3",
+                "detail": "已读",
+                "active": false
+              },
+              {
+                "value": "5 与 7",
+                "detail": "未读",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "独立计算期望",
+          "text": "遍历所有消息，只有严格大于已读编号才加一。第二组已读到 3，仍然只有 5 和 7 两条未读。",
+          "picture": {
+            "caption": "独立计算期望",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "刚好读完",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "期望未读数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "检查第一个候选",
+          "text": "atLeast 把等于已读编号的消息也算进去。第一组没有触发问题，第二组就会得到 3。",
+          "picture": {
+            "caption": "检查第一个候选",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "期望",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "错误结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "看清二分查找的含义",
+          "text": "数组里有 3 时，binarySearch 返回下标 1。直接用长度 4 减去 1，得到的是大于等于 3 的条数。",
+          "picture": {
+            "caption": "看清二分查找的含义",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "下标",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "长度",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "错误计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "保留最早的反例",
+          "text": "第二组是第一个候选首个出错的位置。以后再失败也保留这份最早的记录。",
+          "picture": {
+            "caption": "保留最早的反例",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "用例号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "期望",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "实际",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "用极值检查第二个候选",
+          "text": "前四组把门槛加一都可行。第五组已读到 long 最大值，加一回绕成最小值，两个编号都被误判为未读。",
+          "picture": {
+            "caption": "用极值检查第二个候选",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "期望",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "实际",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "用例号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "直接找第一个严格更大的位置",
+          "text": "第三个候选不修改已读编号。空数组会直接得到位置 0，所有消息已读时位置等于数组长度。",
+          "picture": {
+            "caption": "直接找第一个严格更大的位置",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空数组未读数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "全部已读",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "处理等于门槛的元素",
+          "text": "当中点编号小于等于已读编号，排序保证中点及之前全部已读，左边界移动到中点后一格。",
+          "picture": {
+            "caption": "处理等于门槛的元素",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已读编号",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "第一个未读编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "汇总每一组",
+          "text": "两个错误候选也通过了多数样例。仅用普通输入进行演示，无法发现等值误计和加一溢出这两个独立问题。",
+          "picture": {
+            "caption": "汇总每一组",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "候选一",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "候选二",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "候选三",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "区分样例数与任务数",
+          "text": "五组输入都属于同一项功能，不能把这五组当成五道独立任务。只有 upper 在本轮通过了该功能的所有必测样例。",
+          "picture": {
+            "caption": "区分样例数与任务数",
+            "cards": [
+              {
+                "value": "3/5",
+                "detail": "atLeast",
+                "active": false
+              },
+              {
+                "value": "4/5",
+                "detail": "nextId",
+                "active": false
+              },
+              {
+                "value": "5/5",
+                "detail": "upper",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\n4 4 1 3 5 7\n4 3 1 3 5 7\n0 9\n2 10 2 8\n2 9223372036854775807 1 9223372036854775807\n",
+          "output": "atLeast 3/5 fail=2 expected=2 got=3\nnextId 4/5 fail=5 expected=0 got=2\nupper 5/5 ok\n"
+        },
+        {
+          "input": "2\n0 0\n3 0 1 5 40\n",
+          "output": "atLeast 2/2 ok\nnextId 2/2 ok\nupper 2/2 ok\n"
+        },
+        {
+          "input": "1\n1 5 5\n",
+          "output": "atLeast 0/1 fail=1 expected=0 got=1\nnextId 1/1 ok\nupper 1/1 ok\n"
+        },
+        {
+          "input": "1\n2 9223372036854775807 1 8\n",
+          "output": "atLeast 1/1 ok\nnextId 0/1 fail=1 expected=0 got=2\nupper 1/1 ok\n"
+        },
+        {
+          "input": "2\n1 7 7\n1 8 8\n",
+          "output": "atLeast 0/2 fail=1 expected=0 got=1\nnextId 2/2 ok\nupper 2/2 ok\n"
+        }
+      ]
+    }
+  ]
+}

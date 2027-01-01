@@ -1,0 +1,265 @@
+{
+  "prompt": "使用 AI 为整数范围校验功能生成用例。业务规定只有闭区间 [L,R] 内的整数能通过。测试计划至少包含 L−1、L、R、R+1，重合项只记一次。输入 L、R、生成用例数 n，随后 n 行分别是测试值和模型给出的预期结果，1 表示通过，0 表示拒绝。第一行输出预期错误的用例序号，从 1 开始。第二行升序输出尚无正确用例覆盖的必测值。任意一行为空时写 NONE。L 和 R 是 int，且 L 不大于 R，测试值允许使用 long。",
+  "idea": "先把需求、输入类型、等号含义、前置条件与可验证结果交给模型。可以要求它逐条给出规则编号、测试输入、预期结果及选择理由，涵盖两端和紧邻端点的外侧值。把输出视作第一次草稿，再用独立于模型的判定逻辑计算正确结果。模型输出不应反过来改变业务规则。",
+  "proof": "把必测值放入集合。每条候选只有当预期与业务一致时，才能从待补集合消去对应值。正确用例重复出现也只会消去一次。错误用例单独保留序号，即便同一值后来补对了，原来的错误仍需纠正。处理完前 i 项后，集合中恰好剩下尚未被前 i 项正确覆盖的必测值。",
+  "complexity": "本题必测值最多四个，集合增删成本有固定上界。扫描时间 O(n)，除报告外只需 O(1) 空间。错误序号输出按条数计最多 n 项。输入端点先转为 long，再计算相邻值，避免 int 在极值处回绕。",
+  "boundary": "边界组合只能覆盖当前规则。实际业务还需补权限、缺失参数、非整数、并发修改和上下游错误。生成用例前先清理敏感信息，审阅可执行性，逐条关联需求，在隔离环境复测。定期统计需求覆盖、重复比例和实际发现的缺陷，把有效用例纳入回归集。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/certifications/certified-tester-foundation-level/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "独立核验生成用例的边界和预期",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        long left = in.nextInt(), right = in.nextInt();\n        int n = in.nextInt();\n        Set<Long> missing = new TreeSet<>();\n        Collections.addAll(missing, left - 1, left, right, right + 1);\n        StringJoiner errors = new StringJoiner(\" \");\n        for (int i = 1; i <= n; i++) {\n            long x = in.nextLong();\n            int draft = in.nextInt();\n            int expected = left <= x && x <= right ? 1 : 0;\n            if (draft != expected) {\n                errors.add(Integer.toString(i));\n            } else {\n                missing.remove(x);\n            }\n        }\n        StringJoiner gaps = new StringJoiner(\" \");\n        for (long x : missing) gaps.add(Long.toString(x));\n        System.out.println(errors.length() == 0 ? \"NONE\" : errors);\n        System.out.println(gaps.length() == 0 ? \"NONE\" : gaps);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "把业务要求写清楚",
+          "text": "允许区间从 18 到 60，两端都可通过。先明确预期，之后再看模型的回答。",
+          "picture": {
+            "caption": "把业务要求写清楚",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "下限",
+                "active": true
+              },
+              {
+                "value": "60",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "建立必须覆盖的值",
+          "text": "端点内外最容易发生比较符号写错的问题。计划检验 17、18、60、61。",
+          "picture": {
+            "caption": "建立必须覆盖的值",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "下限外",
+                "active": true
+              },
+              {
+                "value": "18",
+                "detail": "下限",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "上限",
+                "active": false
+              },
+              {
+                "value": "61",
+                "detail": "上限外",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "查看第一条草稿",
+          "text": "模型在 17 时给出拒绝，和业务规则一致。",
+          "picture": {
+            "caption": "查看第一条草稿",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "输入",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "模型预期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "确认一项已经覆盖",
+          "text": "从清单中消去 17，仍需检查另外三个边界。",
+          "picture": {
+            "caption": "确认一项已经覆盖",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "待补",
+                "active": true
+              },
+              {
+                "value": "60",
+                "detail": "待补",
+                "active": false
+              },
+              {
+                "value": "61",
+                "detail": "待补",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查下限是否包含",
+          "text": "第二条把 18 判为拒绝。因为下限包含等号，正确预期应是通过。",
+          "picture": {
+            "caption": "检查下限是否包含",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "输入",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "草稿",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "正确",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "记录错误并保留缺口",
+          "text": "记录错误行号 2，等到以后有正确的 18 用例才能消去这个值。",
+          "picture": {
+            "caption": "记录错误并保留缺口",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "错行",
+                "active": true
+              },
+              {
+                "value": "18",
+                "detail": "仍待补",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "复测上限",
+          "text": "第三条和第四条都正确覆盖 60。第二次消去已不存在的值，不会增加覆盖率。",
+          "picture": {
+            "caption": "复测上限",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "已覆盖",
+                "active": true
+              },
+              {
+                "value": "18",
+                "detail": "待补",
+                "active": false
+              },
+              {
+                "value": "61",
+                "detail": "待补",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "区间内部也要检查结果",
+          "text": "第五条是 30，预期通过。它是合法样例，但没有覆盖新的边界。",
+          "picture": {
+            "caption": "区间内部也要检查结果",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "输入",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "正确预期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "整理缺失边界",
+          "text": "仍缺 18 应通过、61 应拒绝。前者是原草稿写错，后者从未生成。",
+          "picture": {
+            "caption": "整理缺失边界",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "纠正",
+                "active": true
+              },
+              {
+                "value": "61",
+                "detail": "新增",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "分两类交付",
+          "text": "第一行输出要检查的草稿编号 2。第二行输出应当补齐的两个输入值。",
+          "picture": {
+            "caption": "分两类交付",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "错误用例",
+                "active": false
+              },
+              {
+                "value": "18 61",
+                "detail": "缺失边界",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "18 60 5\n17 0\n18 0\n60 1\n60 1\n30 1\n",
+          "output": "2\n18 61\n"
+        },
+        {
+          "input": "7 7 3\n7 1\n8 0\n6 0\n",
+          "output": "NONE\nNONE\n"
+        },
+        {
+          "input": "-2147483648 2147483647 0\n",
+          "output": "NONE\n-2147483649 -2147483648 2147483647 2147483648\n"
+        },
+        {
+          "input": "1 2 6\n1 0\n2 0\n1 1\n2 1\n3 0\n0 0\n",
+          "output": "1 2\nNONE\n"
+        },
+        {
+          "input": "0 0 2\n-1 1\n1 1\n",
+          "output": "1 2\n-1 0 1\n"
+        }
+      ]
+    }
+  ]
+}

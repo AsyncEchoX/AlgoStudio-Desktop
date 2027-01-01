@@ -1,0 +1,216 @@
+{
+  "prompt": "可滚动父容器里有一个按钮。手指按住按钮后向上滑，谁接收后面的移动与抬起？输入滑动阈值、按钮是否接受按下（1 或 0），后续整数是每次移动相对按下点向上的距离。程序补上按下和抬起。",
+  "idea": "窗口把事件交给视图树。父容器的 dispatchTouchEvent 先考虑能否拦截。onInterceptTouchEvent 返回 false 只是允许向内分发，命中的子控件仍要接受 DOWN 才会成为后续目标。若无人接受，父容器还有机会在自己的 onTouchEvent 处理。",
+  "proof": "这里父容器放行 DOWN，且自己总能接手。可滚动时，一旦上移超过阈值，父容器拦截，原目标收到 CANCEL，后续事件由父容器处理。取消后按钮要清除按压效果，不能再把 UP 当作点击。",
+  "complexity": "状态只需记住当前目标，每次移动检查一次。阈值过滤掉点击中的轻微抖动。触发拦截的这一次 MOVE 只记录取消交接，之后的 MOVE 和 UP 才列为父容器处理。",
+  "boundary": "Java 只模拟单指向上滑、父容器能滚动且允许拦截的情况。真实控件还会处理 requestDisallowInterceptTouchEvent、多指、触摸监听器和嵌套滚动。按钮收到 UP 后是否点击还取决于按压状态等条件。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/develop/ui/views/touch-and-input/gestures/viewgroup",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int slop = in.nextInt();\n        boolean child = in.nextInt() == 1;\n        System.out.println(child ? \"button DOWN\" : \"panel DOWN\");\n        while (in.hasNextInt()) {\n            int dy = in.nextInt();\n            if (child && dy > slop) {\n                System.out.println(\"button CANCEL\");\n                child = false;\n            } else {\n                System.out.println((child ? \"button\" : \"panel\") + \" MOVE \" + dy);\n            }\n        }\n        System.out.println(child ? \"button UP\" : \"panel UP\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "滑动需要多远",
+          "text": "输入 4 1 2 4 7 9。第一项表示上移超过 4 才准备滚动。",
+          "picture": {
+            "caption": "触发条件",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "阈值",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "首次超过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "子控件是否接收",
+          "text": "第二项 1 表示按钮接受 DOWN。父容器没有拦截按下。",
+          "picture": {
+            "caption": "命中按钮",
+            "cards": [
+              {
+                "value": "panel",
+                "detail": "先检查",
+                "active": false
+              },
+              {
+                "value": "button",
+                "detail": "接受",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "选定初始目标",
+          "text": "输出 button DOWN。另试第二项为 0 的输入，父容器会自己处理 DOWN。",
+          "picture": {
+            "caption": "初始目标",
+            "cards": [
+              {
+                "value": "button",
+                "detail": "持有手势",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "读取第一次位移",
+          "text": "上移 2 没有越界，父容器继续观察。",
+          "picture": {
+            "caption": "抖动范围",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "当前位置",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "阈值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "保持原接收者",
+          "text": "上移 2 和 4 都交给按钮。相等时不满足大于条件。",
+          "picture": {
+            "caption": "连续移动",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "button",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "button",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "父容器决定拦截",
+          "text": "上移 7 超过 4，而且此前由按钮处理。",
+          "picture": {
+            "caption": "转折点",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "边界",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "需要滚动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "通知按钮取消",
+          "text": "输出 button CANCEL。原目标结束此次手势，不会再收到这一轮的抬起。",
+          "picture": {
+            "caption": "结束按压",
+            "cards": [
+              {
+                "value": "CANCEL",
+                "detail": "清除按压",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "切换目标",
+          "text": "child 置为 false。后面即使手指回到阈值内，模型也不再重新分配这一串事件。",
+          "picture": {
+            "caption": "接手",
+            "cards": [
+              {
+                "value": "button",
+                "detail": "已取消",
+                "active": false
+              },
+              {
+                "value": "panel",
+                "detail": "当前目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "处理后续移动",
+          "text": "上移 9 时输出 panel MOVE 9。",
+          "picture": {
+            "caption": "滚动中",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "panel",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "抬起结束",
+          "text": "输出 panel UP。如果输入只有 4 1 2，则最后是 button UP。",
+          "picture": {
+            "caption": "最终接收者",
+            "cards": [
+              {
+                "value": "panel",
+                "detail": "结束滚动",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 1 2 4 7 9\n",
+          "output": "button DOWN\nbutton MOVE 2\nbutton MOVE 4\nbutton CANCEL\npanel MOVE 9\npanel UP\n"
+        },
+        {
+          "input": "4 1 2\n",
+          "output": "button DOWN\nbutton MOVE 2\nbutton UP\n"
+        },
+        {
+          "input": "3 0 1 5\n",
+          "output": "panel DOWN\npanel MOVE 1\npanel MOVE 5\npanel UP\n"
+        },
+        {
+          "input": "4 1 6 2\n",
+          "output": "button DOWN\nbutton CANCEL\npanel MOVE 2\npanel UP\n"
+        }
+      ]
+    }
+  ]
+}

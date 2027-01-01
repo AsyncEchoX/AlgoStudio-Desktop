@@ -1,0 +1,166 @@
+{
+  "prompt": "catch (Exception e) 会接住 AssertionError 吗？给出 io、arg、check 或 ok 四种输入，推演哪个处理分支会执行、finally 何时运行，以及调用方还能不能继续。",
+  "idea": "Exception 和 Error 都继承 Throwable，彼此没有继承关系。IOException 属于受检异常，IllegalArgumentException 属于运行时异常，二者都是 Exception。AssertionError 属于 Error，不会被 catch (Exception) 捕获。",
+  "proof": "抛出后从当前调用路径寻找匹配处理器。check 模式越过内层 catch，先执行内层 finally，再到外层专门的 AssertionError 处理器。io 和 arg 则先被内层接住，然后执行 finally。",
+  "complexity": "受检异常一般要捕获或声明。RuntimeException 及其子类和 Error 及其子类都不要求强制声明。程序只显式构造一个安全的断言错误来演示类型关系，不需要制造内存耗尽等故障。",
+  "boundary": "能捕获某个 Error 不代表程序还具备安全恢复条件。生产中按语义处理能恢复的具体异常，避免笼统吞掉 Throwable。这里的 finally 正常完成，若它自己抛出异常，还可能掩盖原先的失败。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.1.1",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.io.IOException;\n\npublic class Main {\n    static void perform(String mode) throws IOException {\n        switch (mode) {\n            case \"io\" -> throw new IOException();\n            case \"arg\" -> throw new IllegalArgumentException();\n            case \"check\" -> throw new AssertionError();\n            case \"ok\" -> { }\n            default -> throw new IllegalArgumentException();\n        }\n    }\n\n    public static void main(String[] args) {\n        String mode = new Scanner(System.in).next();\n        try {\n            try {\n                perform(mode);\n                System.out.println(\"success\");\n            } catch (Exception e) {\n                System.out.println(\"inner \" + e.getClass().getSimpleName());\n            } finally {\n                System.out.println(\"cleanup\");\n            }\n        } catch (AssertionError e) {\n            System.out.println(\"outer \" + e.getClass().getSimpleName());\n        }\n        System.out.println(\"end\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "选择断言错误",
+          "text": "输入 check，只构造一个 AssertionError。其余输入可用来对照。",
+          "picture": {
+            "caption": "三种失败类型",
+            "cards": [
+              {
+                "value": "io",
+                "detail": "受检异常",
+                "active": false
+              },
+              {
+                "value": "arg",
+                "detail": "运行时异常",
+                "active": false
+              },
+              {
+                "value": "check",
+                "detail": "断言错误",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "进入内层 try",
+          "text": "perform 声明可能抛 IOException，因此调用点要处理或继续声明。这里已用内层 catch 覆盖。",
+          "picture": {
+            "caption": "处理器从内向外查找",
+            "cards": [
+              {
+                "value": "Exception",
+                "detail": "内层",
+                "active": true
+              },
+              {
+                "value": "错误子类",
+                "detail": "外层",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "触发显式抛出",
+          "text": "throw new AssertionError() 总会执行，不依赖是否开启 Java 断言开关。success 这一行被跳过。",
+          "picture": {
+            "caption": "实际抛出的类型",
+            "cards": [
+              {
+                "value": "断言错误",
+                "detail": "属于 Error",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查类型关系",
+          "text": "AssertionError 不是 Exception 的子类，因此内层处理器没有执行。",
+          "picture": {
+            "caption": "Throwable 的两个分支",
+            "cards": [
+              {
+                "value": "Exception",
+                "detail": "未匹配",
+                "active": false
+              },
+              {
+                "value": "Error",
+                "detail": "当前分支",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "离开内层之前清理",
+          "text": "内层 finally 先打印 cleanup。它正常结束后，原来的错误继续向外传播。",
+          "picture": {
+            "caption": "第一行输出",
+            "cards": [
+              {
+                "value": "cleanup",
+                "detail": "清理完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "外层处理断言错误",
+          "text": "这里特意捕获 AssertionError，所以第二行打印 outer AssertionError。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "outer",
+                "detail": "接住错误",
+                "active": true
+              },
+              {
+                "value": "断言错误",
+                "detail": "具体类型",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "继续执行",
+          "text": "本次错误已有匹配处理器，最终可以打印 end。改用 arg 可对照内层捕获与清理的先后。",
+          "picture": {
+            "caption": "第三行输出",
+            "cards": [
+              {
+                "value": "end",
+                "detail": "执行结束",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "check\n",
+          "output": "cleanup\nouter AssertionError\nend\n"
+        },
+        {
+          "input": "io\n",
+          "output": "inner IOException\ncleanup\nend\n"
+        },
+        {
+          "input": "arg\n",
+          "output": "inner IllegalArgumentException\ncleanup\nend\n"
+        },
+        {
+          "input": "ok\n",
+          "output": "success\ncleanup\nend\n"
+        }
+      ]
+    }
+  ]
+}

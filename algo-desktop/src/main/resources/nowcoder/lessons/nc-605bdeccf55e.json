@@ -1,0 +1,161 @@
+{
+  "prompt": "每行输入一种提醒偏好 all、mention 或 mute，跟着总人数和被提及人数。人数均指当前用户之外的有效接收者，同一人只算一次，提及数不超过总数。每条消息先进入统一处理流程，再由策略返回应通知的人数。输出消息序号和通知数，最后统计已保存的消息数。",
+  "idea": "把变化的提醒规则抽成同一个操作，输入是消息上下文，输出是目标人数。全量策略读取总人数，提及策略只读取被点名的人数，静音策略返回零。选择策略的位置与执行消息流程的位置分开。",
+  "proof": "相同消息传给不同策略，结果可以不同，但保存消息这一步保持不变。新的提醒偏好可以注册新的函数，调用方无需在多个流程里重复判断偏好。实际系统常返回去重后的接收者集合，再交给推送模块。",
+  "complexity": "策略模式侧重替换同一职责的算法。模板方法侧重固定处理顺序，把其中某些步骤留给子类实现。两者可以配合，不能靠多写几个类就说明设计必要。若分支极少且长期固定，直接条件判断也足够清晰。",
+  "boundary": "Java 用 ToIntFunction 表示策略契约，用方法引用与 Lambda 实现三种规则。输入已经校验。保存仅以计数表示，程序不访问数据库，不发送任何通知，也没有在遇到未知偏好时默认全量推送。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/function/ToIntFunction.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.ToIntFunction;\n\npublic class Main {\n    record Message(int members, int mentions) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Map<String, ToIntFunction<Message>> rules = Map.of(\n            \"all\", Message::members,\n            \"mention\", Message::mentions,\n            \"mute\", message -> 0);\n        int saved = 0;\n        while (in.hasNext()) {\n            String preference = in.next();\n            Message message = new Message(in.nextInt(), in.nextInt());\n            var rule = rules.get(preference);\n            if (rule == null) throw new IllegalArgumentException(preference);\n            saved++;\n            int recipients = rule.applyAsInt(message);\n            System.out.println(saved + \" \" + recipients);\n        }\n        System.out.println(\"saved \" + saved);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "全量规则",
+          "text": "第一种策略返回所有有效接收者数。",
+          "picture": {
+            "caption": "全量规则",
+            "cards": [
+              {
+                "value": "all",
+                "detail": "全体",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "仅提及规则",
+          "text": "第二种策略只关心被点名的人数。",
+          "picture": {
+            "caption": "仅提及规则",
+            "cards": [
+              {
+                "value": "mention",
+                "detail": "提及",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "静音规则",
+          "text": "第三种策略不触发提醒。",
+          "picture": {
+            "caption": "静音规则",
+            "cards": [
+              {
+                "value": "mute",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "输入第一条",
+          "text": "群里有 12 名有效接收者，其中 2 名被提及。",
+          "picture": {
+            "caption": "输入第一条",
+            "cards": [
+              {
+                "value": "人数",
+                "detail": "12",
+                "active": true
+              },
+              {
+                "value": "提及",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "取出策略",
+          "text": "第一条选择 all，映射到读取总人数的操作。",
+          "picture": {
+            "caption": "取出策略",
+            "cards": [
+              {
+                "value": "策略",
+                "detail": "all",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "执行固定步骤",
+          "text": "保存计数加一，与提醒偏好无关。",
+          "picture": {
+            "caption": "执行固定步骤",
+            "cards": [
+              {
+                "value": "保存",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "使用共同接口",
+          "text": "通过同一入口得到 12，后两轮改用 mention 和 mute 得到 2 和 0。",
+          "picture": {
+            "caption": "使用共同接口",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "12 2 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对副作用",
+          "text": "静音只影响通知，三条消息都留在保存计数里。",
+          "picture": {
+            "caption": "核对副作用",
+            "cards": [
+              {
+                "value": "保存",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "all 12 2 mention 12 2 mute 12 2\n",
+          "output": "1 12\n2 2\n3 0\nsaved 3\n"
+        },
+        {
+          "input": "mute 30 8\n",
+          "output": "1 0\nsaved 1\n"
+        },
+        {
+          "input": "mention 4 0 all 4 0\n",
+          "output": "1 0\n2 4\nsaved 2\n"
+        },
+        {
+          "input": "mention 9 9\n",
+          "output": "1 9\nsaved 1\n"
+        }
+      ]
+    }
+  ]
+}

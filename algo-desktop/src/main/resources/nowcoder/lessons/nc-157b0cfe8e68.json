@@ -1,0 +1,259 @@
+{
+  "prompt": "某个业务流程被几十条自动化用例复用，页面经常改版，有时整页被移除。怎样减少维护量，并让真正影响业务的改动及时暴露？用旧版动作约定核对新版页面清单，找出哪些定位变化可以在页面对象内集中处理，哪些需要重新确认业务流程。",
+  "idea": "用例层表达业务意图和预期，例如提交订单后检查订单状态。把页面导航、稳定的测试属性、定位、等待就绪与输入操作放入页面对象，复用组件再单独封装。用例依赖提交动作，不依赖某层容器的下标。页面整体替换时由流程层选择对应版本的实现。确认功能已经取消后，同步更新需求与测试范围，保留变更记录。",
+  "proof": "在持续集成中先检查关键页面与动作约定。用页面和稳定的动作名联合定位，核对唯一性、控件角色以及是否就绪。位置或动态 ID 改变时可集中更新映射。找不到目标、出现多个候选或控件语义变化时，收集脱敏快照并人工确认。动态加载用有限等待，不能靠忽略异常、放宽断言或点击相似控件来消除失败。",
+  "complexity": "输入当前页数 P、控件数 N、待核动作数 Q，随后是 P 个互异的页面名。每个控件给页面、动作名、角色、当前 ID、就绪标记 0 或 1。每个待核动作给页面、动作名、预期角色和原 ID。页面名和其他字符串都是区分大小写的短词，Q 为正。输出页面、动作名与核对结果。使用散列表期望耗时 O(P + N + Q)，额外空间 O(P + N)。",
+  "boundary": "依次排查 PAGE_GONE 页面不在清单、MISSING 动作缺失、DUPLICATE 动作重名、ROLE 角色不符和 BLOCKED 未就绪。其他情况若 ID 变化输出 MOVED，否则输出 STABLE。离线清单不含真实页面或用户操作。页面缺失也可能是采集不全，ID 改变仅能提示检查映射。即使校验通过，仍需真实环境中的行为和结果断言。",
+  "form": "解答要点",
+  "reference": "https://www.selenium.dev/documentation/test_practices/encouraged/page_object_models/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "改版后按页面对象的动作清单检查变化",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Action(String page, String name) {}\n    record Control(String role, String id, boolean ready) {}\n    static String inspect(boolean present, List<Control> rows, String role, String oldId) {\n        if (!present) return \"PAGE_GONE\";\n        if (rows == null) return \"MISSING\";\n        if (rows.size() != 1) return \"DUPLICATE\";\n        Control c = rows.get(0);\n        if (!c.role().equals(role)) return \"ROLE\";\n        if (!c.ready()) return \"BLOCKED\";\n        return c.id().equals(oldId) ? \"STABLE\" : \"MOVED\";\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int p = in.nextInt(), n = in.nextInt(), q = in.nextInt();\n        Set<String> pages = new HashSet<>();\n        for (int i = 0; i < p; i++) pages.add(in.next());\n        Map<Action, List<Control>> live = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            Action key = new Action(in.next(), in.next());\n            Control row = new Control(in.next(), in.next(), in.nextInt() == 1);\n            live.computeIfAbsent(key, k -> new ArrayList<>()).add(row);\n        }\n        for (int i = 0; i < q; i++) {\n            Action key = new Action(in.next(), in.next());\n            String role = in.next(), oldId = in.next();\n            String state = inspect(pages.contains(key.page()), live.get(key), role, oldId);\n            System.out.println(key.page() + \" \" + key.name() + \" \" + state);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "单独登记新版页面",
+          "text": "新清单只有 cart 和 review。即使某页没有控件，也可以区分该页为空与整页没有被采集。",
+          "picture": {
+            "caption": "单独登记新版页面",
+            "cards": [
+              {
+                "value": "cart",
+                "detail": "购物车",
+                "active": true
+              },
+              {
+                "value": "review",
+                "detail": "核对页",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "给动作限定页面",
+          "text": "cart 和 review 都有 submit 动作。将页面和动作名组成联合键后，两个控件互不干扰。",
+          "picture": {
+            "caption": "给动作限定页面",
+            "cards": [
+              {
+                "value": "cart",
+                "detail": "范围",
+                "active": true
+              },
+              {
+                "value": "submit",
+                "detail": "动作",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "保留重复项",
+          "text": "cart 内有两个 remove。列表保留两个条目，避免简单覆盖时把一对多误判为唯一命中。",
+          "picture": {
+            "caption": "保留重复项",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "同页同动作",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "读取原有约定",
+          "text": "第一条用例依赖 cart 的 submit，期望角色 button，原 ID 为 s1。",
+          "picture": {
+            "caption": "读取原有约定",
+            "cards": [
+              {
+                "value": "cart",
+                "detail": "页面",
+                "active": false
+              },
+              {
+                "value": "submit",
+                "detail": "动作",
+                "active": false
+              },
+              {
+                "value": "s1",
+                "detail": "原 ID",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "只查同页的候选",
+          "text": "取出 cart 的 submit 清单，另一个页面也有 submit，却不会影响当前核对。",
+          "picture": {
+            "caption": "只查同页的候选",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "判断定位变化",
+          "text": "唯一候选仍是可用按钮，当前 ID 从 s1 变成 s9。若页面对象按稳定测试属性查找，业务用例通常无需修改。",
+          "picture": {
+            "caption": "判断定位变化",
+            "cards": [
+              {
+                "value": "s1",
+                "detail": "原 ID",
+                "active": false
+              },
+              {
+                "value": "s9",
+                "detail": "当前 ID",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "暂停歧义操作",
+          "text": "核对 cart 的 remove 时发现两个候选。不能猜一个控件继续执行，应核实是否需要按商品行再分范围。",
+          "picture": {
+            "caption": "暂停歧义操作",
+            "cards": [
+              {
+                "value": "DUPLICATE",
+                "detail": "同页重名",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "核对元素角色",
+          "text": "review 的 submit 当前是 link，原约定为 button。需要检查交互语义是否变化。",
+          "picture": {
+            "caption": "核对元素角色",
+            "cards": [
+              {
+                "value": "button",
+                "detail": "原角色",
+                "active": false
+              },
+              {
+                "value": "link",
+                "detail": "现角色",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "识别整页缺失",
+          "text": "原有 coupon 页面未出现在清单里。先核对页面版本和采集完整性，再确定优惠流程是否调整。",
+          "picture": {
+            "caption": "识别整页缺失",
+            "cards": [
+              {
+                "value": "PAGE_GONE",
+                "detail": "待核查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "识别单个动作缺失",
+          "text": "cart 仍存在，但没有 edit 动作。与整页移除相比，这次可以直接检查组件映射。",
+          "picture": {
+            "caption": "识别单个动作缺失",
+            "cards": [
+              {
+                "value": "cart",
+                "detail": "存在",
+                "active": false
+              },
+              {
+                "value": "edit",
+                "detail": "缺失",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查是否就绪",
+          "text": "cart 内的 clear 按钮仍在，状态为 0。真实测试应核对前置条件并等待到明确期限。",
+          "picture": {
+            "caption": "检查是否就绪",
+            "cards": [
+              {
+                "value": "BLOCKED",
+                "detail": "暂不可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "确认未变项",
+          "text": "review 的 back 通过全部核对且 ID 未变。这里只确认静态约定，返回上一页的实际行为还需业务用例检验。",
+          "picture": {
+            "caption": "确认未变项",
+            "cards": [
+              {
+                "value": "STABLE",
+                "detail": "约定保持",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 6 7\ncart review\ncart submit button s9 1\nreview submit link r2 1\ncart remove button a1 1\ncart remove button a2 1\ncart clear button c1 0\nreview back link b1 1\ncart submit button s1\ncart remove button a1\nreview submit button r2\ncoupon claim button x1\ncart edit input e0\ncart clear button c1\nreview back link b1\n",
+          "output": "cart submit MOVED\ncart remove DUPLICATE\nreview submit ROLE\ncoupon claim PAGE_GONE\ncart edit MISSING\ncart clear BLOCKED\nreview back STABLE\n"
+        },
+        {
+          "input": "1 0 2\nhome\nhome go link a\nold go link a\n",
+          "output": "home go MISSING\nold go PAGE_GONE\n"
+        },
+        {
+          "input": "0 0 1\na b c d\n",
+          "output": "a b PAGE_GONE\n"
+        },
+        {
+          "input": "1 1 2\nform\nform save link new 0\nform save button old\nform save link old\n",
+          "output": "form save ROLE\nform save BLOCKED\n"
+        },
+        {
+          "input": "2 2 2\np q\np next link n 1\nq next button n 1\nq next button n\np next link old\n",
+          "output": "q next STABLE\np next MOVED\n"
+        },
+        {
+          "input": "1 2 1\np\np add button r1 0\np add link r2 1\np add link r2\n",
+          "output": "p add DUPLICATE\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,292 @@
+{
+  "prompt": "从提交代码到交付版本，持续集成与持续交付流水线怎样搭建？为什么回归测试只是其中一步，UI 自动化框架又在什么时候运行？给定一个候选版本和各阶段的模拟回执，判断证据是否足以进入下一阶段，避免把两个版本的结果拼在一起。",
+  "idea": "持续集成在提交或合并请求时验证变更。可把 Jenkinsfile 和代码一起评审，在隔离环境检出确定的提交，固定工具链与依赖，运行静态检查、单元测试并构建可追溯的产物。保存提交、构建号与产物的对应关系，后续各环境使用同一份产物，把环境配置分开管理。流水线要保留日志、报告和执行时间，失败时通知对应维护者。",
+  "proof": "持续交付要让已经验证的版本保持可发布状态。部署到测试环境后先做健康检查和接口验证，再由流水线调用 UI 测试套件，框架负责驱动、定位、断言和截图。准备独立数据，运行后清理。生产推广可按风险设置审批、小范围发布和指标观察。异常时停止扩量，结合兼容性、数据变更和上一稳定版本评估恢复方案。",
+  "complexity": "本题固定八步，依次为 BUILD 构建、UNIT 单元测试、STAGE 部署到测试环境、API 接口检查、UI 页面检查、REVIEW 审批、CANARY 小范围发布、VERIFY 指标复核。输入候选版本和非负记录数 N，随后每行给阶段名、版本、PASS 或 FAIL，字段为短词。每次只接受下一个阶段且版本一致的回执，按顺序、版本、结果依次检查。时间 O(N + 1)，额外空间 O(1)。",
+  "boundary": "逐条输出从 1 起的序号和状态。通过报 OK，顺序不符报 ORDER，版本不符报 VERSION，失败报 FAIL。首次异常后或全部完成后的回执报 IGNORED。最后缺少证据报 WAIT 和下一阶段，全通过报 VERIFIED。异常时若下一待核阶段是 CANARY 或 VERIFY，报 CHECK_RELEASE 并核实实际发布范围，否则报 STOP。Java 只分析合成记录，未执行构建、部署或回滚。",
+  "form": "解答要点",
+  "reference": "https://www.jenkins.io/doc/book/pipeline/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "核对同一版本的构建、测试和交付回执",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        String version = in.next();\n        int n = in.nextInt();\n        String[] steps = {\"BUILD\", \"UNIT\", \"STAGE\", \"API\", \"UI\", \"REVIEW\", \"CANARY\", \"VERIFY\"};\n        int next = 0;\n        boolean blocked = false;\n        for (int i = 0; i < n; i++) {\n            String stage = in.next(), artifact = in.next(), result = in.next();\n            String status;\n            if (blocked || next == steps.length) status = \"IGNORED\";\n            else if (!stage.equals(steps[next])) status = \"ORDER\";\n            else if (!version.equals(artifact)) status = \"VERSION\";\n            else if (!result.equals(\"PASS\")) status = \"FAIL\";\n            else {\n                status = \"OK\";\n                next++;\n            }\n            if (!status.equals(\"OK\") && !status.equals(\"IGNORED\")) blocked = true;\n            System.out.println((i + 1) + \" \" + status);\n        }\n        if (blocked) {\n            boolean exposed = next >= steps.length - 2;\n            System.out.println(exposed ? \"CHECK_RELEASE\" : \"STOP\");\n        } else if (next == steps.length) System.out.println(\"VERIFIED\");\n        else System.out.println(\"WAIT \" + steps[next]);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "固定一个候选版本",
+          "text": "输入要求查看 v2 的交付记录。提交、构建和测试报告在真实流水线里需要能相互追溯。",
+          "picture": {
+            "caption": "固定一个候选版本",
+            "cards": [
+              {
+                "value": "v2",
+                "detail": "目标版本",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "回执",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "拆开八个阶段",
+          "text": "本例把产物构建和单元测试单列，只有前置阶段都通过，才能接着处理下一条有效回执。",
+          "picture": {
+            "caption": "拆开八个阶段",
+            "cards": [
+              {
+                "value": "BUILD",
+                "detail": "第一步",
+                "active": true
+              },
+              {
+                "value": "UNIT",
+                "detail": "第二步",
+                "active": false
+              },
+              {
+                "value": "VERIFY",
+                "detail": "最后一步",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "通过构建与单元测试",
+          "text": "前两条回执都指向 v2，结果为 PASS。下一步从 STAGE 开始核对测试环境。",
+          "picture": {
+            "caption": "通过构建与单元测试",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已通过",
+                "active": false
+              },
+              {
+                "value": "STAGE",
+                "detail": "下一步",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "确认环境已就绪",
+          "text": "第三条回执正是 STAGE。若接口结果先到，本题无法确认它是在目标环境中运行的，应报告顺序异常。",
+          "picture": {
+            "caption": "确认环境已就绪",
+            "cards": [
+              {
+                "value": "STAGE",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "API",
+                "detail": "下一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "核对接口检查的版本",
+          "text": "第四条是 v2 的接口检查，通过后才轮到 UI。若记录属于另一个构建，不能沿用它的成功结果。",
+          "picture": {
+            "caption": "核对接口检查的版本",
+            "cards": [
+              {
+                "value": "v2",
+                "detail": "版本相同",
+                "active": true
+              },
+              {
+                "value": "API",
+                "detail": "已通过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "识别页面回归",
+          "text": "UI 框架运行关键流程并上传报告。流水线收到第五条回执，核实阶段和版本，再检查是否满足通过条件。",
+          "picture": {
+            "caption": "识别页面回归",
+            "cards": [
+              {
+                "value": "UI",
+                "detail": "页面检查",
+                "active": true
+              },
+              {
+                "value": "PASS",
+                "detail": "本轮通过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "批准后只做小范围发布",
+          "text": "第六条审批通过，第七条表明小范围发布已执行。此时还缺一项对运行结果的验证。",
+          "picture": {
+            "caption": "批准后只做小范围发布",
+            "cards": [
+              {
+                "value": "REVIEW",
+                "detail": "审批通过",
+                "active": false
+              },
+              {
+                "value": "CANARY",
+                "detail": "已执行",
+                "active": false
+              },
+              {
+                "value": "VERIFY",
+                "detail": "待核实",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "发现运行指标异常",
+          "text": "第八条回执来自 v2 的 VERIFY，结果为 FAIL。七项成功不能抵消最后的失败。",
+          "picture": {
+            "caption": "发现运行指标异常",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "成功项",
+                "active": false
+              },
+              {
+                "value": "8 FAIL",
+                "detail": "首个异常",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "保留首个失败点",
+          "text": "blocked 置为真，next 仍指向 VERIFY。修复问题后应开始一次明确的新验证，不能静默覆盖历史证据。",
+          "picture": {
+            "caption": "保留首个失败点",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "停止推进",
+                "active": true
+              },
+              {
+                "value": "VERIFY",
+                "detail": "失败阶段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "不用后来的成功掩盖异常",
+          "text": "第九条虽然报告 PASS，也不再推进本轮。保留这条记录和先前的失败，便于核实数据来源。",
+          "picture": {
+            "caption": "不用后来的成功掩盖异常",
+            "cards": [
+              {
+                "value": "9 IGNORED",
+                "detail": "不计入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "判断风险范围",
+          "text": "此时小范围发布已执行，需检查哪些实例或请求已经接触该版本，立即停止扩大范围并评估恢复方案。",
+          "picture": {
+            "caption": "判断风险范围",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "已通过阶段数",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "进入发布前的阶段数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "报告待核实的发布",
+          "text": "CHECK_RELEASE 表示需要确认实际影响，不能凭这份记录认定已恢复。如果异常发生在接口检查阶段，则交付前已停止。",
+          "picture": {
+            "caption": "报告待核实的发布",
+            "cards": [
+              {
+                "value": "CHECK_RELEASE",
+                "detail": "核对发布",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "v2 9\nBUILD v2 PASS\nUNIT v2 PASS\nSTAGE v2 PASS\nAPI v2 PASS\nUI v2 PASS\nREVIEW v2 PASS\nCANARY v2 PASS\nVERIFY v2 FAIL\nVERIFY v2 PASS\n",
+          "output": "1 OK\n2 OK\n3 OK\n4 OK\n5 OK\n6 OK\n7 OK\n8 FAIL\n9 IGNORED\nCHECK_RELEASE\n"
+        },
+        {
+          "input": "v1 0\n",
+          "output": "WAIT BUILD\n"
+        },
+        {
+          "input": "v3 3\nBUILD v3 PASS\nUNIT v2 PASS\nSTAGE v3 PASS\n",
+          "output": "1 OK\n2 VERSION\n3 IGNORED\nSTOP\n"
+        },
+        {
+          "input": "v4 2\nBUILD v4 PASS\nAPI v4 PASS\n",
+          "output": "1 OK\n2 ORDER\nSTOP\n"
+        },
+        {
+          "input": "a 2\nBUILD a PASS\nUNIT a PASS\n",
+          "output": "1 OK\n2 OK\nWAIT STAGE\n"
+        },
+        {
+          "input": "b 8\nBUILD b PASS\nUNIT b PASS\nSTAGE b PASS\nAPI b PASS\nUI b PASS\nREVIEW b PASS\nCANARY b PASS\nVERIFY b PASS\n",
+          "output": "1 OK\n2 OK\n3 OK\n4 OK\n5 OK\n6 OK\n7 OK\n8 OK\nVERIFIED\n"
+        },
+        {
+          "input": "c 7\nBUILD c PASS\nUNIT c PASS\nSTAGE c PASS\nAPI c PASS\nUI c PASS\nREVIEW c PASS\nCANARY c FAIL\n",
+          "output": "1 OK\n2 OK\n3 OK\n4 OK\n5 OK\n6 OK\n7 FAIL\nCHECK_RELEASE\n"
+        },
+        {
+          "input": "d 5\nBUILD d PASS\nUNIT d PASS\nSTAGE d PASS\nAPI d FAIL\nUI d PASS\n",
+          "output": "1 OK\n2 OK\n3 OK\n4 FAIL\n5 IGNORED\nSTOP\n"
+        }
+      ]
+    }
+  ]
+}

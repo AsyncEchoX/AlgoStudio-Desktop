@@ -1,0 +1,261 @@
+{
+  "prompt": "多个请求同时更新分区计数，需要先按分区累计，再输出指定下界起的有序范围。如果还要在一个临界区内遍历老的 HashMap，可以分别选哪些线程安全实现？",
+  "idea": "普通 HashMap 没有并发写入保障。高并发按键访问优先考虑 ConcurrentHashMap，单键累加可用 merge。需要有序键、区间和邻近键时可选 ConcurrentSkipListMap。Hashtable 对许多方法加同步，Collections.synchronizedMap 可包装旧表。",
+  "proof": "示例让两个任务分别合并编号序列。对同一键的一次 merge 是原子操作，多个键的更新并不构成原子批次。等所有写者结束后再构造有序表，此时范围视图呈现稳定结果。同步包装表则在返回的包装对象上加锁再遍历。",
+  "complexity": "散列表通常适合只关心等值定位的工作。跳表查找和更新预期为对数时间，换来排序与范围操作。若持续需要范围查询，可直接维护有序并发表，避免每次都重建索引。低竞争的旧代码可选择统一加锁，简化跨键一致性要求。",
+  "boundary": "并发容器的弱一致遍历不能当作冻结快照，范围视图也会随原表变化。包装表的所有访问都要经过同一包装对象，遍历时锁住它，不能只锁住 values 视图。ConcurrentHashMap、ConcurrentSkipListMap 和 Hashtable 都不接受空键或空值。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static void add(ConcurrentHashMap<Integer, Integer> counts, int... ids) {\n        for (int id : ids) counts.merge(id, 1, Integer::sum);\n    }\n\n    public static void main(String[] args) throws Exception {\n        int floor = new Scanner(System.in).nextInt();\n        var counts = new ConcurrentHashMap<Integer, Integer>();\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var a = pool.submit(() -> add(counts, 4, 2, 2));\n            var b = pool.submit(() -> add(counts, 2, 7));\n            a.get();\n            b.get();\n        }\n        System.out.println(counts.get(2));\n        var sorted = new ConcurrentSkipListMap<>(counts);\n        System.out.println(sorted.tailMap(floor, true));\n        var legacy = Collections.synchronizedMap(new HashMap<>(counts));\n        int total = 0;\n        synchronized (legacy) {\n            for (int value : legacy.values()) total += value;\n        }\n        System.out.println(total);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "设定范围下界",
+          "text": "输入 4，最终只显示分区编号大于或等于 4 的计数。",
+          "picture": {
+            "caption": "范围筛选",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "含下界",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "给并发写入准备散列表",
+          "text": "两个任务会同时写分区 2，不能把读、加一、写回拆成三个独立调用。",
+          "picture": {
+            "caption": "起始状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "键数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "提交第一组编号",
+          "text": "这一组为分区 4 加一次，为分区 2 加两次。",
+          "picture": {
+            "caption": "甲的增量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "分区四",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "分区二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "提交第二组编号",
+          "text": "第二组为分区 2 和 7 各加一次。两个任务的具体交错不影响此处的加法结果。",
+          "picture": {
+            "caption": "乙的增量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "分区二",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "分区七",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "单键原子合并",
+          "text": "归纳每次 merge，键不存在时填 1，否则对旧计数加一。三个编号 2 的贡献都保留下来。",
+          "picture": {
+            "caption": "热键累计",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "甲贡献",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "乙贡献",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "分区二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "先等写入全部结束",
+          "text": "两个 Future 都成功返回后才读取整表，避免把并发变化中的视图当作稳定报表。",
+          "picture": {
+            "caption": "已完成",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "写任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "核对重复键",
+          "text": "分区 2 的总计数是 3。",
+          "picture": {
+            "caption": "热键",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "分区二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "建立有序并发表",
+          "text": "将三个分区按编号排序，范围查询不再依赖散列表的迭代顺序。",
+          "picture": {
+            "caption": "键顺序",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "最小",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "中间",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "最大",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "查询含下界的尾部",
+          "text": "从编号 4 开始，输出 {4=1, 7=1}。若下界为 8，则范围为空。",
+          "picture": {
+            "caption": "范围结果",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "计数一",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "计数一",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "另建同步包装表",
+          "text": "这是单独的旧表兼容方案，不会与前两个映射持续同步更新。",
+          "picture": {
+            "caption": "统一锁对象",
+            "cards": [
+              {
+                "value": "包装表",
+                "detail": "监视器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "在包装表锁内汇总",
+          "text": "锁覆盖完整遍历。只要其他访问也遵循同一同步约定，计数相加期间便不会受那些写入打断。",
+          "picture": {
+            "caption": "汇总全部键",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "分区二",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "分区四",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "分区七",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "比较总量与范围",
+          "text": "整表总量是 5，下界只影响中间一行的范围视图。",
+          "picture": {
+            "caption": "最终核对",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "全部次数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\n",
+          "output": "3\n{4=1, 7=1}\n5\n"
+        },
+        {
+          "input": "8\n",
+          "output": "3\n{}\n5\n"
+        },
+        {
+          "input": "2\n",
+          "output": "3\n{2=3, 4=1, 7=1}\n5\n"
+        },
+        {
+          "input": "5\n",
+          "output": "3\n{7=1}\n5\n"
+        }
+      ]
+    }
+  ]
+}

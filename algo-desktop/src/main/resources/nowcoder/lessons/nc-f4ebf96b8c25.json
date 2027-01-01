@@ -1,0 +1,191 @@
+{
+  "prompt": "给出从 0 开始的下标 i、查询编号 q，以及按到达顺序记录的一串整数编号。分别输出下标 i 的值、所有不重复编号的升序列表、q 的出现次数。下标越界输出 NONE。",
+  "idea": "用 vector 记录到达顺序，普通元素连续存储，按下标访问 O(1)。array 的长度在类型中给定。deque 支持两端操作与随机访问，常见实现会分块。list 通常用双向链表，适合在已定位节点附近增删。",
+  "proof": "用 set 维持有序且唯一的键，map 还为键保存关联值，常见实现用红黑树。用 unordered_map 保存频次，通过哈希函数找到桶，再按相等关系确认键。不要依赖无序容器的遍历顺序。",
+  "complexity": "一次按键更新有序集合为 O(log(n+1))，哈希映射在分布良好时平均 O(1)。整个示例保存 n 项数据和至多 n 个不同键，空间 O(n)。若有严重碰撞，哈希部分可能变慢。",
+  "boundary": "Java 分别用 ArrayList、TreeSet 与 HashMap 表现这三种访问方式，具体对象布局和扩容规则各有差异。输入可以没有订单，次数默认是 0。编号可重复且可以为负，至多一万条记录。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/containers",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int i = in.nextInt(), q = in.nextInt();\n        var arrivals = new ArrayList<Integer>();\n        var keys = new TreeSet<Integer>();\n        var counts = new HashMap<Integer, Integer>();\n        while (in.hasNextInt()) {\n            int x = in.nextInt();\n            arrivals.add(x);\n            keys.add(x);\n            counts.merge(x, 1, Integer::sum);\n        }\n        boolean valid = i >= 0 && i < arrivals.size();\n        System.out.println(valid ? arrivals.get(i).toString() : \"NONE\");\n        System.out.println(keys);\n        System.out.println(counts.getOrDefault(q, 0));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "拆分查询",
+          "text": "想读取第 2 个位置，并统计编号 8 的出现次数。",
+          "picture": {
+            "caption": "拆分查询",
+            "cards": [
+              {
+                "value": "下标",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "查询",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "记录第一项",
+          "text": "连续表按到达先后保存编号。",
+          "picture": {
+            "caption": "记录第一项",
+            "cards": [
+              {
+                "value": "顺序",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "建立有序键集合",
+          "text": "第一次遇到 8，插入一个新键。",
+          "picture": {
+            "caption": "建立有序键集合",
+            "cards": [
+              {
+                "value": "集合",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "累加次数",
+          "text": "当前 8 只出现过一次。",
+          "picture": {
+            "caption": "累加次数",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "1 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "再记录三项",
+          "text": "先到的 8 在最前面，再遇到 8 时仍须追加一项。",
+          "picture": {
+            "caption": "再记录三项",
+            "cards": [
+              {
+                "value": "顺序",
+                "detail": "8 3 8 5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "排序并去重",
+          "text": "集合忽略重复的 8，保留三个不同键。",
+          "picture": {
+            "caption": "排序并去重",
+            "cards": [
+              {
+                "value": "集合",
+                "detail": "3 5 8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查下标",
+          "text": "长度为 4，允许访问下标 0 到 3。",
+          "picture": {
+            "caption": "检查下标",
+            "cards": [
+              {
+                "value": "下标",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "读取原位置",
+          "text": "第二条到达的记录是 3。",
+          "picture": {
+            "caption": "读取原位置",
+            "cards": [
+              {
+                "value": "值",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "遍历有序结构",
+          "text": "读取时得到按值递增的不同编号。",
+          "picture": {
+            "caption": "遍历有序结构",
+            "cards": [
+              {
+                "value": "键",
+                "detail": "3 5 8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "单独读频次",
+          "text": "哈希映射只取键 8 对应的计数。",
+          "picture": {
+            "caption": "单独读频次",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "2 次",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 8 8 3 8 5\n",
+          "output": "3\n[3, 5, 8]\n2\n"
+        },
+        {
+          "input": "0 4\n",
+          "output": "NONE\n[]\n0\n"
+        },
+        {
+          "input": "-1 -2 -2 -2\n",
+          "output": "NONE\n[-2]\n2\n"
+        },
+        {
+          "input": "2 5 8 9 -1\n",
+          "output": "-1\n[-1, 8, 9]\n0\n"
+        }
+      ]
+    }
+  ]
+}

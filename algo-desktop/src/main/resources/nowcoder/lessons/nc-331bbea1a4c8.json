@@ -1,0 +1,155 @@
+{
+  "prompt": "输入查询价格 q，再给出多个整数档位，重复档位只保留一次。分别用 HashMap 与 TreeMap 计算精确命中，并求出不超过 q 的最大档位。每行打印是否命中和候选档位，无候选写 null。",
+  "idea": "HashMap 适合按已知键精确查询，迭代顺序未约定。若没建额外有序索引，为了找到价格下界附近的候选，需要检查全部有效键。",
+  "proof": "TreeMap 使用有序树，floorKey 能直接定位最大的不大于目标的键。ceilingKey 找另一侧，subMap 可做区间查询。自定义比较器应与 equals 保持一致，否则比较为零的不同对象可能被当成同一个键。",
+  "complexity": "散列良好时 HashMap 精确查询平均常数时间，遍历开销还与容量有关。TreeMap 常见增删查为对数时间。读多写少不能单独决定选型，关键看读取是否需要范围、顺序或前驱后继。",
+  "boundary": "使用 Java 原生容器，整数采用自然顺序，允许负数和空表。不比较某一次跑分，也不依赖 HashMap 偶然呈现的顺序。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int q = in.nextInt();\n        var hash = new HashMap<Integer,Boolean>();\n        var sorted = new TreeMap<Integer,Boolean>();\n        while (in.hasNextInt()) {\n            int price = in.nextInt();\n            hash.put(price, true);\n            sorted.put(price, true);\n        }\n        Integer best = null;\n        for (int k : hash.keySet()) {\n            if (k <= q && (best == null || k > best)) best = k;\n        }\n        System.out.println(hash.containsKey(q) + \" \" + best);\n        Integer lower = sorted.floorKey(q);\n        System.out.println(sorted.containsKey(q) + \" \" + lower);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "指明查询",
+          "text": "目标价格 17，允许相等。",
+          "picture": {
+            "caption": "指明查询",
+            "cards": [
+              {
+                "value": "价格",
+                "detail": "17",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "写入档位",
+          "text": "输入 20 5 15 15，最后只有三个键。",
+          "picture": {
+            "caption": "写入档位",
+            "cards": [
+              {
+                "value": "有序",
+                "detail": "5 15 20",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "搜索候选",
+          "text": "HashMap 没有提供按键次序的前驱查询，扫描全部键。",
+          "picture": {
+            "caption": "搜索候选",
+            "cards": [
+              {
+                "value": "扫描",
+                "detail": "3 项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "保留最大合法键",
+          "text": "排除 20，在 5 和 15 中保留 15。",
+          "picture": {
+            "caption": "保留最大合法键",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "可选",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "最佳",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "超出",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "精确查找",
+          "text": "17 不存在，第一行 false 15。",
+          "picture": {
+            "caption": "精确查找",
+            "cards": [
+              {
+                "value": "精确命中",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "有序查询",
+          "text": "TreeMap 的 floorKey 直接返回 15。",
+          "picture": {
+            "caption": "有序查询",
+            "cards": [
+              {
+                "value": "候选",
+                "detail": "15",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "核对结果",
+          "text": "两种结构答案相同，获取前驱的方式不同。",
+          "picture": {
+            "caption": "核对结果",
+            "cards": [
+              {
+                "value": "两边",
+                "detail": "false 15",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "17 20 5 15 15\n",
+          "output": "false 15\nfalse 15\n"
+        },
+        {
+          "input": "10 20 10\n",
+          "output": "true 10\ntrue 10\n"
+        },
+        {
+          "input": "1 2 3\n",
+          "output": "false null\nfalse null\n"
+        },
+        {
+          "input": "-2 -5 0\n",
+          "output": "false -5\nfalse -5\n"
+        },
+        {
+          "input": "9\n",
+          "output": "false null\nfalse null\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,278 @@
+{
+  "prompt": "设计一个只在当前账号内复用已验证文件的秒传接口。输入按时间顺序回放可信的服务端事件，每条含操作、账号、字节数和完整内容摘要代号。READY 表示当前账号已获授权且完整性校验通过，后面另跟对象版本号及授权截止时间。REVOKE 表示撤销，CHECK 表示通过登录校验的请求，后面另跟当前时间。时间为非负整数，截止时刻已过期。每次 CHECK 输出 REUSE 及对象版本号，或输出 UPLOAD。只有 CHECK 来自用户操作，其他事件都来自后端。",
+  "idea": "先核验登录身份，从会话取账号，按账号、长度和内容摘要检索已经完成校验的对象版本。缺失、校验未完成、权限被收回或过期时，统一要求上传。只在仍有权限的命中时为这个账号建立新文件引用。文件名属于引用元数据，不能用来判断内容是否相同。",
+  "proof": "初始索引为空。只有服务端在完整存储、复算内容摘要并确认授权后，才发布 READY。相同键的 READY 替换旧版本，REVOKE 删除可见性。每次命中还要检查截止时间，因此不同账号、长度不符和过期记录都不会被复用。客户端给出的摘要只用于查找候选，无法授予权限。",
+  "complexity": "设文件长 B 字节，读取并校验完整文件耗时 O(B)。固定长度索引字段的内存查询和变更均摊 O(1)，空间 O(m)，m 为仍存的索引记录数。命中已验证版本时免去本次 B 字节的上传流量。示例省略对象存储与网络开销。",
+  "boundary": "摘要代号只是示例标记。实际请求不能决定账号和 READY，未完成的分片不能入索引。并发时在创建逻辑引用的事务中重新检查版本、存活和权限，防止命中后对象被删除或撤权。过期项要定期清扫。跨账号默认走正常上传。断点续传只补齐缺少的分片，和复用一个已完整存在的版本分开处理。",
+  "form": "解答要点",
+  "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record FileKey(String account, long bytes, String digest) {\n        FileKey {\n            if (bytes < 0) throw new IllegalArgumentException();\n        }\n    }\n    record Published(String version, long until) {}\n    static final class Index {\n        private final Map<FileKey, Published> access = new HashMap<>();\n        void ready(FileKey k, String version, long until) {\n            access.put(k, new Published(version, until));\n        }\n        void revoke(FileKey k) {\n            access.remove(k);\n        }\n        String check(FileKey k, long now) {\n            Published p = access.get(k);\n            if (p == null) return \"UPLOAD\";\n            if (now >= p.until()) return \"UPLOAD\";\n            return \"REUSE \" + p.version();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var index = new Index();\n        while (in.hasNext()) {\n            String event = in.next();\n            var key = new FileKey(in.next(), in.nextLong(), in.next());\n            switch (event) {\n                case \"READY\" ->\n                    index.ready(key, in.next(), in.nextLong());\n                case \"REVOKE\" -> index.revoke(key);\n                case \"CHECK\" ->\n                    System.out.println(index.check(key, in.nextLong()));\n                default -> throw new IllegalArgumentException(event);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 28,
+          "title": "只索引可复用版本",
+          "text": "新建索引，尚无验证成功的文件。",
+          "picture": {
+            "caption": "只索引可复用版本",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "先带上账号边界",
+          "text": "A 查询长 12 字节、摘要为 h 的文件。",
+          "picture": {
+            "caption": "先带上账号边界",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "账号",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "长度",
+                "active": false
+              },
+              {
+                "value": "h",
+                "detail": "摘要",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第一次查不到",
+          "text": "尚未收到 READY，正在上传的文件也会走这条分支。",
+          "picture": {
+            "caption": "第一次查不到",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "请求正常上传",
+          "text": "第一次 CHECK 输出 UPLOAD。",
+          "picture": {
+            "caption": "请求正常上传",
+            "cards": [
+              {
+                "value": "UPLOAD",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "上传完成后发布",
+          "text": "后端确认内容，版本 v1 归账号 A 使用，时刻 8 起失效。",
+          "picture": {
+            "caption": "上传完成后发布",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "账号",
+                "active": false
+              },
+              {
+                "value": "v1",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "另一个账号查询",
+          "text": "B 使用相同长度和摘要，但查找键变了。",
+          "picture": {
+            "caption": "另一个账号查询",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "账号",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "长度",
+                "active": false
+              },
+              {
+                "value": "h",
+                "detail": "摘要",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "不透露其他账号的对象",
+          "text": "B 收到 UPLOAD，行为与不存在时相同。",
+          "picture": {
+            "caption": "不透露其他账号的对象",
+            "cards": [
+              {
+                "value": "UPLOAD",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "A 再次查询",
+          "text": "查到 A 原来保存的版本。",
+          "picture": {
+            "caption": "A 再次查询",
+            "cards": [
+              {
+                "value": "v1",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查当前授权",
+          "text": "此刻是 5，小于 8。",
+          "picture": {
+            "caption": "检查当前授权",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "免去数据上传",
+          "text": "输出 REUSE v1。真正建引用时还要在事务里确认这个版本仍然可用。",
+          "picture": {
+            "caption": "免去数据上传",
+            "cards": [
+              {
+                "value": "v1",
+                "detail": "复用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "传输字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "权限提前收回",
+          "text": "在下一次查询前撤销 A 的可见性。",
+          "picture": {
+            "caption": "权限提前收回",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "同一账号也要重新判断",
+          "text": "时刻 6 虽然早于 8，但索引已删除，结果重新变为 UPLOAD。",
+          "picture": {
+            "caption": "同一账号也要重新判断",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "UPLOAD",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "CHECK A 12 h 1\nREADY A 12 h v1 8\nCHECK B 12 h 4\nCHECK A 12 h 5\nREVOKE A 12 h\nCHECK A 12 h 6\n",
+          "output": "UPLOAD\nUPLOAD\nREUSE v1\nUPLOAD\n"
+        },
+        {
+          "input": "READY A 0 e x 2\nCHECK A 0 e 1\nCHECK A 0 e 2\nCHECK A 0 e 3\n",
+          "output": "REUSE x\nUPLOAD\nUPLOAD\n"
+        },
+        {
+          "input": "READY A 10 h y 9\nCHECK A 11 h 2\nCHECK A 10 z 3\n",
+          "output": "UPLOAD\nUPLOAD\n"
+        },
+        {
+          "input": "READY a 1 h v1 9\nREADY a 1 h v2 7\nCHECK a 1 h 4\nCHECK a 1 h 7\n",
+          "output": "REUSE v2\nUPLOAD\n"
+        },
+        {
+          "input": "READY b 1 h x 99\nREADY a 1 h y 99\nREVOKE a 1 h\nCHECK b 1 h 9\nCHECK a 1 h 9\n",
+          "output": "REUSE x\nUPLOAD\n"
+        },
+        {
+          "input": "REVOKE z 0 e\nCHECK z 0 e 0\n",
+          "output": "UPLOAD\n"
+        },
+        {
+          "input": "READY a 4294967296 hx v3 20000000000\nCHECK a 4294967296 hx 19000000000\n",
+          "output": "REUSE v3\n"
+        }
+      ]
+    }
+  ]
+}

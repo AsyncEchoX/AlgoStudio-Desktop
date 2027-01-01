@@ -1,0 +1,276 @@
+{
+  "prompt": "一行两个子控件，父容器还有自己的内容。哪个阶段决定尺寸，哪个阶段确定坐标，谁先绘制？输入父容器的固定宽度、两侧相同的内边距、两个子控件的期望宽度，以及父容器是否自绘内容（1 或 0）。数值非负，两个内边距之和不超过宽度。",
+  "idea": "measure 传递尺寸约束，子控件在 onMeasure 中决定测量尺寸，父容器据此汇总。layout 阶段，父容器通过 onLayout 安排孩子的位置。draw 阶段按绘制规则记录背景、自身内容、子控件及前景等。",
+  "proof": "示范一个自定义横排容器。父宽必须恰好满足给定值。两侧内边距先扣除，左侧控件最多占可用宽度，右侧最多取剩余量。布局用左闭右开的区间表示，前一个控件的右边界就是下一个的左边界。",
+  "complexity": "一次线性扫描即可完成此处的测量和定位。Android 可因布局规则多次测量子控件。几何变化通常需要 requestLayout，只有显示内容变化时可用 invalidate 请求重绘。",
+  "boundary": "Java 仅模拟水平方向的尺寸、坐标和简化绘制顺序。假设无边距、重叠、变换或额外排序，两个子控件都可见。开关只控制父容器自身内容这一项，保留背景和对子树的分发。没有模拟 GPU 提交或屏幕实际刷新。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/guide/topics/ui/how-android-draws",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int width = in.nextInt(), pad = in.nextInt();\n        int[] want = {in.nextInt(), in.nextInt()};\n        boolean own = in.nextInt() == 1;\n        int space = width - 2 * pad;\n        int[] measured = new int[want.length];\n        for (int i = 0; i < want.length; i++) {\n            measured[i] = Math.min(space, want[i]);\n            space -= measured[i];\n        }\n        System.out.println(\"measure \" + Arrays.toString(measured));\n        int x = pad;\n        for (int i = 0; i < measured.length; i++) {\n            int right = x + measured[i];\n            System.out.printf(\"child%d [%d,%d)%n\", i, x, right);\n            x = right;\n        }\n        var order = new StringJoiner(\" > \");\n        order.add(\"background\");\n        if (own) order.add(\"parent\");\n        for (int i = 0; i < measured.length; i++) order.add(\"child\" + i);\n        System.out.println(order);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "收到固定宽度",
+          "text": "输入 120 10 60 70 1。父容器宽 120，左右各留 10。将测量限制与子控件本身的愿望分开。",
+          "picture": {
+            "caption": "横向约束",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "固定宽度",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "单侧内边距",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "留出内边距",
+          "text": "可用内容宽度为 120 减去两个 10，得到 100。",
+          "picture": {
+            "caption": "内容区",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "左侧",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "可分配",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "右侧",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "先量左侧",
+          "text": "第一个控件期望 60，小于可用的 100，因此测量宽度为 60。",
+          "picture": {
+            "caption": "第一项",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "实际宽度",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "收紧下一个上限",
+          "text": "后面只能再用 40，第二个控件的期望值是 70。",
+          "picture": {
+            "caption": "剩余宽度",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "已使用",
+                "active": false
+              },
+              {
+                "value": "40",
+                "detail": "余量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "完成测量",
+          "text": "输出 measure [60, 40]。若父宽改为 160，第二个就能拿满 70。",
+          "picture": {
+            "caption": "测量结果",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "子项零",
+                "active": false
+              },
+              {
+                "value": "40",
+                "detail": "子项一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "开始布局",
+          "text": "从左内边距结束处 10 开始放置。测量值只给出宽度，还需要确定起点。",
+          "picture": {
+            "caption": "内容起点",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "左坐标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "算右边界",
+          "text": "10 加 60 等于 70，这个右边界不属于第一个区间。",
+          "picture": {
+            "caption": "第一个区间",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "左边界",
+                "active": false
+              },
+              {
+                "value": "70",
+                "detail": "右边界",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "交给子控件",
+          "text": "输出 child0 [10,70)。左右两个数均在父容器坐标系中。",
+          "picture": {
+            "caption": "第一项位置",
+            "cards": [
+              {
+                "value": "[10,70)",
+                "detail": "宽度 60",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "顺次定位",
+          "text": "下一项从 70 开始，到 110 为止，恰好留下 10 的右内边距。",
+          "picture": {
+            "caption": "第二项位置",
+            "cards": [
+              {
+                "value": "[10,70)",
+                "detail": "子项零",
+                "active": false
+              },
+              {
+                "value": "[70,110)",
+                "detail": "子项一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "绘制背景",
+          "text": "模型从父容器背景开始记录绘制顺序。",
+          "picture": {
+            "caption": "绘制起点",
+            "cards": [
+              {
+                "value": "background",
+                "detail": "底层",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "父容器也绘制内容",
+          "text": "最后一项为 1，模拟父容器 onDraw。改为 0 可跳过这一步。",
+          "picture": {
+            "caption": "父层",
+            "cards": [
+              {
+                "value": "background",
+                "detail": "背景",
+                "active": false
+              },
+              {
+                "value": "parent",
+                "detail": "自身内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "分发给子控件",
+          "text": "依次记录两个孩子，最后输出完整顺序。",
+          "picture": {
+            "caption": "绘制次序",
+            "cards": [
+              {
+                "value": "background",
+                "detail": "背景",
+                "active": false
+              },
+              {
+                "value": "parent",
+                "detail": "自身",
+                "active": false
+              },
+              {
+                "value": "child0",
+                "detail": "左",
+                "active": true
+              },
+              {
+                "value": "child1",
+                "detail": "右",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "120 10 60 70 1\n",
+          "output": "measure [60, 40]\nchild0 [10,70)\nchild1 [70,110)\nbackground > parent > child0 > child1\n"
+        },
+        {
+          "input": "160 10 60 70 0\n",
+          "output": "measure [60, 70]\nchild0 [10,70)\nchild1 [70,140)\nbackground > child0 > child1\n"
+        },
+        {
+          "input": "90 0 100 12 1\n",
+          "output": "measure [90, 0]\nchild0 [0,90)\nchild1 [90,90)\nbackground > parent > child0 > child1\n"
+        },
+        {
+          "input": "80 10 30 30 1\n",
+          "output": "measure [30, 30]\nchild0 [10,40)\nchild1 [40,70)\nbackground > parent > child0 > child1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,239 @@
+{
+  "prompt": "同一服务有两个任务 A 和 B，各执行两小段。能否只用一条工作线程，先让 A 执行第一段，切到 B 后又从 A 的第二段继续？这与进程和操作系统线程的关系是什么？",
+  "idea": "进程通常提供地址空间与资源隔离。操作系统线程有独立执行上下文，由内核调度。协程把一次可暂停的计算组织成能够保存和恢复进度的执行单元，由语言运行时或库安排在哪条线程上执行。",
+  "proof": "示例用两个 Java 对象分别保存任务名和下一段进度，由一个平台工作线程维护先进先出队列。完成一段就主动交还控制权，未完成的任务回到队尾。进程号与线程身份保持不变，任务却依次取得四次运行机会。",
+  "complexity": "同一线程可并发推进多个任务，但同一时刻只能执行其中一段。多进程有助于隔离故障，多个内核线程可在多核上并行，轻量任务适合大量彼此独立且经常挂起的工作。",
+  "boundary": "这里显式写出的状态机仅模拟协作式暂停与恢复，没有实现语言级协程。协程运行时可以有自己的栈管理、抢占和迁移策略。若某段长时间不让出控制权，这个单线程示例里的其他任务就无法前进。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static final class Job {\n        final String name;\n        int phase;\n\n        Job(String name) {\n            this.name = name;\n        }\n\n        boolean resume(List<String> log) {\n            phase++;\n            log.add(name + phase);\n            return phase == 2;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        long pid = ProcessHandle.current().pid();\n        try (var pool = Executors.newSingleThreadExecutor(Thread.ofPlatform().factory())) {\n            var result = pool.submit(() -> {\n                Thread host = Thread.currentThread();\n                var ready = new ArrayDeque<Job>();\n                ready.addLast(new Job(\"A\"));\n                ready.addLast(new Job(\"B\"));\n                var log = new ArrayList<String>();\n                while (!ready.isEmpty()) {\n                    Job job = ready.removeFirst();\n                    if (!job.resume(log)) ready.addLast(job);\n                }\n                boolean same = Thread.currentThread() == host && ProcessHandle.current().pid() == pid;\n                return String.join(\" \", log) + \" \" + same;\n            });\n            System.out.println(result.get());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "确定工作进程",
+          "text": "主线程记录当前进程号，后续两个可暂停任务都在这个 JVM 中运行。",
+          "picture": {
+            "caption": "进程边界",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "服务进程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "建立唯一的工作路径",
+          "text": "记录执行调度循环的平台线程。操作系统可以独立调度它。",
+          "picture": {
+            "caption": "工作线程",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "进程",
+                "active": false
+              },
+              {
+                "value": "T",
+                "detail": "线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "任务甲拥有独立进度",
+          "text": "A 的进度从零开始，当前只把它加入就绪队列。",
+          "picture": {
+            "caption": "第一项",
+            "cards": [
+              {
+                "value": "A0",
+                "detail": "队首",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "任务乙也准备好",
+          "text": "B 有自己的进度字段，不需要再创建一条工作线程。",
+          "picture": {
+            "caption": "初始队列",
+            "cards": [
+              {
+                "value": "A0",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "B0",
+                "detail": "队尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "先取出 A",
+          "text": "调度循环选择队首任务，只让它执行一段。",
+          "picture": {
+            "caption": "当前执行者",
+            "cards": [
+              {
+                "value": "A0",
+                "detail": "运行",
+                "active": true
+              },
+              {
+                "value": "B0",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "A 完成第一段后交还控制",
+          "text": "记录 A1，任务尚未做完，保存进度后排到 B 后面。",
+          "picture": {
+            "caption": "A 暂停",
+            "cards": [
+              {
+                "value": "B0",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "A1",
+                "detail": "队尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "B 也完成第一段",
+          "text": "B 保存自己的第一段进度。A 已在前面等着恢复。",
+          "picture": {
+            "caption": "B 暂停",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "B1",
+                "detail": "队尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "恢复 A 的第二段",
+          "text": "再次取到 A 时，原有进度还在，所以直接记录 A2。完成的任务不再入队。",
+          "picture": {
+            "caption": "A 已完成",
+            "cards": [
+              {
+                "value": "A2",
+                "detail": "结束",
+                "active": true
+              },
+              {
+                "value": "B1",
+                "detail": "待恢复",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "恢复并完成 B",
+          "text": "B 也从自己的第二段继续，记录 B2。队列清空，调度循环结束。",
+          "picture": {
+            "caption": "B 已完成",
+            "cards": [
+              {
+                "value": "B2",
+                "detail": "结束",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "核对进程和工作线程",
+          "text": "从头到尾都在原工作线程上执行，所属进程也没有改变。",
+          "picture": {
+            "caption": "执行身份",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "两项均相同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "查看执行轨迹",
+          "text": "按人为规定的轮转策略，四段顺序是 A1、B1、A2、B2。任务交替推进没有增加线程数。",
+          "picture": {
+            "caption": "交替执行的四段",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "第一段",
+                "active": true
+              },
+              {
+                "value": "B1",
+                "detail": "第二段",
+                "active": false
+              },
+              {
+                "value": "A2",
+                "detail": "第三段",
+                "active": false
+              },
+              {
+                "value": "B2",
+                "detail": "第四段",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "A1 B1 A2 B2 true\n"
+        }
+      ]
+    }
+  ]
+}

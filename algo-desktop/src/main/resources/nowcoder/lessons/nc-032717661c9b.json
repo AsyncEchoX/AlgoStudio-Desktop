@@ -1,0 +1,198 @@
+{
+  "prompt": "外层 A 开启事务并写入 A，跨代理调用 B 写入 B。输入 B 的传播方式 REQUIRED、REQUIRES_NEW 或 NESTED，以及场景 ok、caught、escape 或 outer。依次表示全部成功、B 抛异常被 A 捕获、B 异常传到 A 外部、B 成功后 A 抛异常。输出 A 和 B 各自写入最后是 commit 还是 rollback。",
+  "idea": "假设异常都是触发默认回滚规则的运行时异常，并且先穿过 B 的事务拦截器。REQUIRED 使 B 参加 A 的物理事务。B 失败时共享事务会被标记为仅可回滚，即使 A 捕获异常，最后仍会回滚，尝试提交时通常收到 UnexpectedRollbackException。",
+  "proof": "REQUIRES_NEW 暂挂 A，B 使用独立事务。若 B 回滚而 A 捕获并正常结束，A 可以提交。反过来，B 已提交后 A 再失败，B 的结果仍会保留。若 B 的异常向外传播导致 A 也失败，两边都会回滚。",
+  "complexity": "NESTED 采用保存点时，B 失败可以回退到保存点，A 捕获后仍可继续。若 A 最后回滚，B 先前成功的写入也会随整个物理事务撤销。示例假定支持保存点，且只有 A、B 两次互不冲突的写入。",
+  "boundary": "Java 只演算结果。若 B 在方法内部自行捕获，或者同一实例直接自调用而未经过代理，就不能照搬这张结果表。真实行为还受异常类型、回滚配置、数据库错误和事务管理器能力影响。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next(), scenario = in.next();\n        boolean failedB = scenario.equals(\"caught\") || scenario.equals(\"escape\");\n        boolean failedA = scenario.equals(\"outer\") || scenario.equals(\"escape\");\n        boolean rollbackOnly = failedB && mode.equals(\"REQUIRED\");\n        boolean undoA = failedA || rollbackOnly;\n        boolean independent = mode.equals(\"REQUIRES_NEW\");\n        boolean undoB = failedB || (!independent && undoA);\n        System.out.println((undoA ? \"rollback\" : \"commit\") + \" \" + (undoB ? \"rollback\" : \"commit\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确定事务边界",
+          "text": "B 采用 REQUIRED，异常在外层 A 中被捕获。",
+          "picture": {
+            "caption": "确定事务边界",
+            "cards": [
+              {
+                "value": "模式",
+                "detail": "REQUIRED",
+                "active": true
+              },
+              {
+                "value": "场景",
+                "detail": "caught",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "内层失败",
+          "text": "异常经过 B 的事务拦截器。",
+          "picture": {
+            "caption": "内层失败",
+            "cards": [
+              {
+                "value": "B失败",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "外层处理异常",
+          "text": "A 已捕获这个异常，没有继续向外抛出。",
+          "picture": {
+            "caption": "外层处理异常",
+            "cards": [
+              {
+                "value": "A抛出",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "检查共享状态",
+          "text": "B 的失败把共享物理事务标记为仅可回滚。",
+          "picture": {
+            "caption": "检查共享状态",
+            "cards": [
+              {
+                "value": "仅回滚",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "决定 A 的写入",
+          "text": "即使 A 正常走到末尾，也无法提交。",
+          "picture": {
+            "caption": "决定 A 的写入",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "rollback",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "判断是否独立",
+          "text": "B 没有开启独立物理事务。",
+          "picture": {
+            "caption": "判断是否独立",
+            "cards": [
+              {
+                "value": "独立",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "决定 B 的写入",
+          "text": "B 的写入也被撤销。",
+          "picture": {
+            "caption": "决定 B 的写入",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "rollback",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "核对最终状态",
+          "text": "两个写入都回滚。",
+          "picture": {
+            "caption": "核对最终状态",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "回滚",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "回滚",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "REQUIRED caught\n",
+          "output": "rollback rollback\n"
+        },
+        {
+          "input": "REQUIRED ok\n",
+          "output": "commit commit\n"
+        },
+        {
+          "input": "REQUIRED escape\n",
+          "output": "rollback rollback\n"
+        },
+        {
+          "input": "REQUIRED outer\n",
+          "output": "rollback rollback\n"
+        },
+        {
+          "input": "REQUIRES_NEW caught\n",
+          "output": "commit rollback\n"
+        },
+        {
+          "input": "REQUIRES_NEW ok\n",
+          "output": "commit commit\n"
+        },
+        {
+          "input": "REQUIRES_NEW escape\n",
+          "output": "rollback rollback\n"
+        },
+        {
+          "input": "REQUIRES_NEW outer\n",
+          "output": "rollback commit\n"
+        },
+        {
+          "input": "NESTED caught\n",
+          "output": "commit rollback\n"
+        },
+        {
+          "input": "NESTED ok\n",
+          "output": "commit commit\n"
+        },
+        {
+          "input": "NESTED escape\n",
+          "output": "rollback rollback\n"
+        },
+        {
+          "input": "NESTED outer\n",
+          "output": "rollback rollback\n"
+        }
+      ]
+    }
+  ]
+}

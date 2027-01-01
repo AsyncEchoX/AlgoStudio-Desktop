@@ -1,0 +1,216 @@
+{
+  "prompt": "给定有向图的点数 n、边数 m，随后输入 m 对起点和终点。点编号从 0 开始，按输入顺序扫描出边。从点 0 出发，输出 DFS 的进入顺序和完成顺序。只访问从起点可达的点。",
+  "idea": "递归 DFS 会暂停调用者的邻接表循环，先处理新发现的邻居，之后从暂停位置继续。显式栈可为每层保存一帧，记录当前顶点以及还未检查的下一条边下标。",
+  "proof": "每次查看栈顶帧。若出边已经处理完，记录完成并弹栈。否则取下一条边，同时让当前帧的下标前进。第一次看到新点时立刻标记并压栈，回边和重复边都不会再次创建调用帧。",
+  "complexity": "一个可达点只压入一次，每条可达出边只检查一次。包括建图在内时间 O(n+m)，图占 O(n+m) 空间，访问标记和活动帧额外占 O(n)。布尔标记用于去重，若要判定有向环还需要区分活动中与已完成。",
+  "boundary": "n 至少为 1，最多一万点、五万边。邻接次序影响 DFS 路径，完成顺序不一定等于进入顺序的逆序。使用显式栈可以避开深递归，但仍需为堆上的帧分配空间。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Frame {\n        final int vertex;\n        int next;\n        Frame(int vertex) { this.vertex = vertex; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt();\n        var graph = new ArrayList<List<Integer>>();\n        for (int v = 0; v < n; v++) graph.add(new ArrayList<>());\n        for (int i = 0; i < m; i++) graph.get(in.nextInt()).add(in.nextInt());\n        var stack = new ArrayDeque<Frame>();\n        var entered = new ArrayList<Integer>();\n        var finished = new ArrayList<Integer>();\n        boolean[] seen = new boolean[n];\n        seen[0] = true;\n        entered.add(0);\n        stack.push(new Frame(0));\n        while (!stack.isEmpty()) {\n            Frame f = stack.peek();\n            var edges = graph.get(f.vertex);\n            if (f.next == edges.size()) {\n                finished.add(stack.pop().vertex);\n                continue;\n            }\n            int w = edges.get(f.next++);\n            if (seen[w]) continue;\n            seen[w] = true;\n            entered.add(w);\n            stack.push(new Frame(w));\n        }\n        System.out.println(entered);\n        System.out.println(finished);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "建立邻接表",
+          "text": "根有两条边，依次通向 1、2，另有 1 到 0 的回边。",
+          "picture": {
+            "caption": "建立邻接表",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "1 2",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "创建根帧",
+          "text": "标记根已访问，下一条待看边的下标为 0。",
+          "picture": {
+            "caption": "创建根帧",
+            "cards": [
+              {
+                "value": "栈",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "下标",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "读取栈顶",
+          "text": "栈顶帧属于 0，它还有两条出边。",
+          "picture": {
+            "caption": "读取栈顶",
+            "cards": [
+              {
+                "value": "节点",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "出边",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "取出第一条边",
+          "text": "读到邻居 1，同时把根帧的进度推进至 1。",
+          "picture": {
+            "caption": "取出第一条边",
+            "cards": [
+              {
+                "value": "邻居",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "根进度",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "进入子节点",
+          "text": "为 1 建立新帧，根还留在下方。",
+          "picture": {
+            "caption": "进入子节点",
+            "cards": [
+              {
+                "value": "栈",
+                "detail": "0 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "避免沿回边重复进入",
+          "text": "节点 1 的邻居 0 已访问，继续检查节点 1 的进度。",
+          "picture": {
+            "caption": "避免沿回边重复进入",
+            "cards": [
+              {
+                "value": "跳过",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "第一次完成",
+          "text": "1 没有剩余出边，弹出这一层。",
+          "picture": {
+            "caption": "第一次完成",
+            "cards": [
+              {
+                "value": "完成",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "栈",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "恢复根的进度",
+          "text": "根帧记得下一条是下标 1，顺利找到节点 2。",
+          "picture": {
+            "caption": "恢复根的进度",
+            "cards": [
+              {
+                "value": "邻居",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "依次弹出",
+          "text": "2 没有出边，完成后又轮到根，根的边也都看完。",
+          "picture": {
+            "caption": "依次弹出",
+            "cards": [
+              {
+                "value": "完成",
+                "detail": "1 2 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "读取两类记录",
+          "text": "进入顺序 0、1、2，完成顺序 1、2、0。",
+          "picture": {
+            "caption": "读取两类记录",
+            "cards": [
+              {
+                "value": "进入",
+                "detail": "0 1 2",
+                "active": false
+              },
+              {
+                "value": "完成",
+                "detail": "1 2 0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 3 0 1 0 2 1 0\n",
+          "output": "[0, 1, 2]\n[1, 2, 0]\n"
+        },
+        {
+          "input": "1 0\n",
+          "output": "[0]\n[0]\n"
+        },
+        {
+          "input": "3 1 1 2\n",
+          "output": "[0]\n[0]\n"
+        },
+        {
+          "input": "3 5 0 0 0 1 0 1 1 2 2 0\n",
+          "output": "[0, 1, 2]\n[2, 1, 0]\n"
+        }
+      ]
+    }
+  ]
+}

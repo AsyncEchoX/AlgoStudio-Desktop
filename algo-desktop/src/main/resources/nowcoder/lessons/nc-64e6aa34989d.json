@@ -1,0 +1,259 @@
+{
+  "prompt": "产品有公开商品详情、登录后看板和依赖浏览器绘图的编辑器。哪些页面值得使用服务端渲染？给每个路由的约束和试验数据，在两种候选架构中选出可行方案。",
+  "idea": "服务端渲染 SSR 在请求期间生成带主要内容的 HTML，浏览器可先显示内容，再由脚本接管交互。客户端渲染 CSR 往往先交付页面骨架，由浏览器运行脚本、获取数据并构造内容。公开页面若需要抓取器、分享预览或未执行脚本的客户端直接读取正文，SSR 更有优势。高度交互、依赖本地设备能力的内部工作台可以优先考虑 CSR。",
+  "proof": "先问首份 HTML 是否必须带正文、服务端是否有必要数据与渲染能力，再用同一页面、设备、网络和样本口径比较主要内容可见时延、可交互时延与服务器成本。个性化 SSR 需要隔离不同用户的输出，不能把私有内容公开缓存。两种完整方案都不合适时，可让服务器生成公开部分，浏览器补齐个性化组件，或预先生成稳定页面并独立刷新动态数据。",
+  "complexity": "输入路由数 N、内容可见时延上限、每次 SSR 的服务端 CPU 时间上限。每条给短路由名、是否要求初始 HTML 带正文、服务端能否生成正文、实测 CSR 和 SSR 的内容可见时延、SSR 每请求的 CPU 时间。两个标志用 1 或 0，时长均为非负 int 毫秒。假设 CSR 能在浏览器内正常运行。按路由逐条判断，时间 O(N)，额外空间 O(1)。",
+  "boundary": "输出路由名和 SSR、CSR 或 REVIEW。只考虑满足约束与预算的完整方案，优先选可见时延更低的，平局按本题规则选 CSR 以节约服务端资源。无可行项则报告 REVIEW，需重新设计。Java 仅执行给定的选型规则，不渲染网页。真实决策还要看交互性能、服务端容量、维护成本和用户分布。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/rendering-on-the-web",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按首份 HTML 要求和时延预算选择路由方案",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), visibleLimit = in.nextInt(), cpuLimit = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            String route = in.next();\n            boolean htmlRequired = in.nextInt() == 1, serverCanRender = in.nextInt() == 1;\n            int csr = in.nextInt(), ssr = in.nextInt(), cpu = in.nextInt();\n            boolean client = !htmlRequired && csr <= visibleLimit;\n            boolean server = serverCanRender && ssr <= visibleLimit && cpu <= cpuLimit;\n            String choice;\n            if (!client && !server) choice = \"REVIEW\";\n            else if (!client) choice = \"SSR\";\n            else if (!server) choice = \"CSR\";\n            else choice = ssr < csr ? \"SSR\" : \"CSR\";\n            System.out.println(route + \" \" + choice);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "固定本次选型预算",
+          "text": "六个路由使用同一规则。主要内容可见时延不超过 800 毫秒，服务器每次渲染消耗不超过 70 毫秒 CPU 时间。",
+          "picture": {
+            "caption": "固定本次选型预算",
+            "cards": [
+              {
+                "value": "800",
+                "detail": "可见预算",
+                "active": true
+              },
+              {
+                "value": "70",
+                "detail": "CPU预算",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "找出商品页的硬要求",
+          "text": "product 需要初始 HTML 就有正文，服务器也能拿到所需数据。",
+          "picture": {
+            "caption": "找出商品页的硬要求",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "要求正文",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可服务端生成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "避免只看最快的数字",
+          "text": "即使 CSR 只需 410 毫秒，首份 HTML 仍没有商品详情，无法满足完整需求。",
+          "picture": {
+            "caption": "避免只看最快的数字",
+            "cards": [
+              {
+                "value": "410",
+                "detail": "CSR",
+                "active": false
+              },
+              {
+                "value": "560",
+                "detail": "SSR",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "核对服务器代价",
+          "text": "SSR 可见时间 560，CPU 时间 50，两个数字都在限制内，两者不能相加作为等待时长。",
+          "picture": {
+            "caption": "核对服务器代价",
+            "cards": [
+              {
+                "value": "560",
+                "detail": "可见",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "CPU",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "选出商品页方案",
+          "text": "只有 SSR 通过所有条件。需要验证源 HTML 确实包含标题与商品信息。",
+          "picture": {
+            "caption": "选出商品页方案",
+            "cards": [
+              {
+                "value": "SSR",
+                "detail": "product",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查依赖本地能力的编辑器",
+          "text": "editor 不要求初始正文，CSR 可见时延为 610。该例的完整编辑器无法在服务端生成。",
+          "picture": {
+            "caption": "检查依赖本地能力的编辑器",
+            "cards": [
+              {
+                "value": "610",
+                "detail": "CSR",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "服务端能力",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查服务器成本超限",
+          "text": "dashboard 即使 SSR 能更早显示，每次仍要花费 100 毫秒 CPU 时间。CSR 的 710 毫秒符合预算。",
+          "picture": {
+            "caption": "检查服务器成本超限",
+            "cards": [
+              {
+                "value": "CSR",
+                "detail": "dashboard",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "CPU时间",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "比较两个可行方案",
+          "text": "help 的两种做法都可行。SSR 实测 430 毫秒，比 CSR 的 650 毫秒更早看到正文。",
+          "picture": {
+            "caption": "比较两个可行方案",
+            "cards": [
+              {
+                "value": "650",
+                "detail": "CSR",
+                "active": false
+              },
+              {
+                "value": "430",
+                "detail": "SSR",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "处理相同的时延",
+          "text": "reports 两种方案都是 800 毫秒，恰好达到可见预算。平局按约定选择 CSR。",
+          "picture": {
+            "caption": "处理相同的时延",
+            "cards": [
+              {
+                "value": "800",
+                "detail": "两者时延",
+                "active": false
+              },
+              {
+                "value": "CSR",
+                "detail": "reports",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "报告无可行的完整方案",
+          "text": "preview 必须首份 HTML 带正文，但服务器无法生成完整内容。需要考虑预置公开摘要或分区域渲染。",
+          "picture": {
+            "caption": "报告无可行的完整方案",
+            "cards": [
+              {
+                "value": "REVIEW",
+                "detail": "preview",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "按路由交付结果",
+          "text": "六个页面共两项选 SSR，三项选 CSR，一项需要重新设计。项目可以同时采用多种渲染方式。",
+          "picture": {
+            "caption": "按路由交付结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "SSR",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "CSR",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "待复核",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 800 70\nproduct 1 1 410 560 50\neditor 0 0 610 290 40\ndashboard 0 1 710 400 100\nhelp 0 1 650 430 60\nreports 0 1 800 800 70\npreview 1 0 400 300 40\n",
+          "output": "product SSR\neditor CSR\ndashboard CSR\nhelp SSR\nreports CSR\npreview REVIEW\n"
+        },
+        {
+          "input": "2 200 20\na 0 1 201 200 20\nb 1 1 100 200 21\n",
+          "output": "a SSR\nb REVIEW\n"
+        },
+        {
+          "input": "1 100 60\nportal 0 1 110 130 50\n",
+          "output": "portal REVIEW\n"
+        },
+        {
+          "input": "2 0 0\nc 1 1 0 0 0\nd 0 1 0 0 0\n",
+          "output": "c SSR\nd CSR\n"
+        },
+        {
+          "input": "2 20 10\nx 0 1 10 20 10\ny 0 0 30 10 5\n",
+          "output": "x CSR\ny REVIEW\n"
+        },
+        {
+          "input": "1 1000 500\nlive 1 1 20 1001 10\n",
+          "output": "live REVIEW\n"
+        }
+      ]
+    }
+  ]
+}

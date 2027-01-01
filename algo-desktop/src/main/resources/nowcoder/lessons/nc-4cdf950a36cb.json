@@ -1,0 +1,228 @@
+{
+  "prompt": "Java 中怎样用工厂方法和构造器分别创建线程池？输入一个工单号，让两个池执行相同的处理逻辑。如何让调用代码了解任务接口，同时把线程命名、队列和关闭职责留给创建方？",
+  "idea": "可以调用 Executors 的静态工厂方法取得预先配置的执行器，也可以直接构造 ThreadPoolExecutor 指定队列、线程工厂与拒绝行为。两者都实现 ExecutorService，任务提交函数可以只依赖这个接口。",
+  "proof": "示例的两个池各用一个平台线程。工厂池使用 batch- 前缀，手工配置的池使用 push- 前缀并限制等待队列为四项。相同的提交函数在任务中读取线程名，再把执行者和工单号一起返回。",
+  "complexity": "创建方通过 try 管理两个池的生命周期。业务方法接收外部传入的执行器，不在方法内部关闭它，便于同一个应用中的多次调用共享执行器。若调用方只需分发任务且不取结果，还可以依赖更小的 Executor 接口。",
+  "boundary": "不要为每个请求反复创建和关闭线程池。ThreadFactory 的职责是创建线程，提交、排队和复用由线程池管理。Executors 的工厂方法可能返回包装对象，不能假定结果总能强制转换为 ThreadPoolExecutor。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Executors.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static Future<String> process(ExecutorService executor, String id) {\n        return executor.submit(() -> Thread.currentThread().getName() + \" \" + id);\n    }\n\n    public static void main(String[] args) throws Exception {\n        String id = new Scanner(System.in).next();\n        var batchNames = Thread.ofPlatform().name(\"batch-\", 1).factory();\n        var pushNames = Thread.ofPlatform().name(\"push-\", 1).factory();\n        try (ExecutorService batch = Executors.newFixedThreadPool(1, batchNames);\n             ExecutorService push = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,\n                     new ArrayBlockingQueue<>(4), pushNames,\n                     new ThreadPoolExecutor.AbortPolicy())) {\n            Future<String> a = process(batch, id);\n            Future<String> b = process(push, id);\n            System.out.println(a.get());\n            System.out.println(b.get());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "读入工单",
+          "text": "样例工单编号为 T42，两个池处理的是同一个编号。",
+          "picture": {
+            "caption": "两个执行器共用的输入",
+            "cards": [
+              {
+                "value": "T42",
+                "detail": "工单",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "给批处理线程命名",
+          "text": "线程工厂为每个新线程分配带 batch- 前缀的名字，从 1 开始计数。",
+          "picture": {
+            "caption": "第一组命名规则",
+            "cards": [
+              {
+                "value": "batch-",
+                "detail": "名称前缀",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "首个序号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "单独配置推送线程",
+          "text": "推送线程工厂使用自己的前缀与计数器，便于区分两组任务。",
+          "picture": {
+            "caption": "两个工厂独立计数",
+            "cards": [
+              {
+                "value": "batch-",
+                "detail": "批处理",
+                "active": false
+              },
+              {
+                "value": "push-",
+                "detail": "推送",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "通过工厂方法创建",
+          "text": "newFixedThreadPool 接收线程数和线程工厂。其余参数采用预设配置。",
+          "picture": {
+            "caption": "采用预设的排队规则",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "线程上限",
+                "active": true
+              },
+              {
+                "value": "默认",
+                "detail": "等待队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "直接调用构造器",
+          "text": "显式指定队列容量和拒绝处理器。两个池都由当前方法负责关闭。",
+          "picture": {
+            "caption": "显式限制积压",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "线程上限",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "等待位",
+                "active": true
+              },
+              {
+                "value": "异常",
+                "detail": "拒绝时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "将批处理池传给业务函数",
+          "text": "第一次调用只传入执行器接口和工单号，无需暴露具体实现。",
+          "picture": {
+            "caption": "第一组调用参数",
+            "cards": [
+              {
+                "value": "批处理池",
+                "detail": "执行器",
+                "active": true
+              },
+              {
+                "value": "T42",
+                "detail": "工单",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "由接口提交任务",
+          "text": "process 返回 Future，让调用方决定何时等待。任务内部取得的是工作线程名。",
+          "picture": {
+            "caption": "结果由调用方读取",
+            "cards": [
+              {
+                "value": "Future",
+                "detail": "结果凭据",
+                "active": true
+              },
+              {
+                "value": "T42",
+                "detail": "任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "用同一函数提交给另一池",
+          "text": "第二次调用更换执行器，任务逻辑保持一致。两个池可以独立工作。",
+          "picture": {
+            "caption": "第二组调用参数",
+            "cards": [
+              {
+                "value": "推送池",
+                "detail": "执行器",
+                "active": true
+              },
+              {
+                "value": "T42",
+                "detail": "工单",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "先读取批处理结果",
+          "text": "第一行是 batch-1 T42。读取顺序由主线程确定。",
+          "picture": {
+            "caption": "第一行来自批处理池",
+            "cards": [
+              {
+                "value": "batch-1",
+                "detail": "执行者",
+                "active": true
+              },
+              {
+                "value": "T42",
+                "detail": "工单",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "再读取推送结果",
+          "text": "第二行是 push-1 T42。两个任务的实际完成顺序不影响输出，离开 try 时两个池都会关闭。",
+          "picture": {
+            "caption": "第二行来自推送池",
+            "cards": [
+              {
+                "value": "push-1",
+                "detail": "执行者",
+                "active": true
+              },
+              {
+                "value": "T42",
+                "detail": "工单",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "T42\n",
+          "output": "batch-1 T42\npush-1 T42\n"
+        },
+        {
+          "input": "IM-7\n",
+          "output": "batch-1 IM-7\npush-1 IM-7\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "prompt": "Python 的 list 与 tuple 怎样选？如果元组第一项是一份列表，能不能往这份列表中追加值？输入 x、y、z，把装有 x 的内层列表放进两种外层序列，分别尝试给外层追加 [z]，再给共享内层追加 y。",
+  "idea": "列表允许替换、删除和追加元素，适合在处理中不断收集数据。元组创建后不能替换槽位、增删元素，适合表示长度和字段含义固定的记录。元组固定的是每个槽位保存的对象，那个对象本身仍可能是可变的。",
+  "proof": "两种外层容器最初保存同一个内层列表。给可变外层添加一个新元素不会改变固定外层的长度。通过固定外层取得内层列表再往里追加时，原有两种容器都能观察到变化。最后替换可变外层的首项，再观察两条路径是否仍然共享。",
+  "complexity": "普通 Python 列表不可哈希。元组的所有成员都可哈希时，才适合作为字典键或集合元素。本例里元组装有列表，因此不能直接作为字典键。需要变更元素或频繁增长时优先使用列表。",
+  "boundary": "这里用 Java 的 ArrayList 与 List.copyOf 创建的不可修改外层做对照。Java 尝试追加会抛 UnsupportedOperationException，Python 元组本身没有 append 方法。Java 两个 List 的值比较与哈希规则也不同于 Python 列表和元组之间的规则。",
+  "form": "解答要点",
+  "reference": "https://docs.python.org/3/library/stdtypes.html#tuples",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int x = in.nextInt(), y = in.nextInt(), z = in.nextInt();\n        List<Integer> inner = new ArrayList<>(List.of(x));\n        List<List<Integer>> open = new ArrayList<>();\n        open.add(inner);\n        List<List<Integer>> fixed = List.copyOf(open);\n        System.out.println(open.get(0) == fixed.get(0));\n        open.add(List.of(z));\n        try {\n            fixed.add(List.of(z));\n        } catch (UnsupportedOperationException ex) {\n            System.out.println(\"blocked \" + open.size() + \" \" + fixed.size());\n        }\n        fixed.get(0).add(y);\n        System.out.println(open + \" \" + fixed);\n        open.set(0, List.of(z));\n        System.out.println(open + \" \" + fixed);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "先建可变的一项",
+          "text": "输入 3 7 9。内层是一个可以继续追加的列表，里面只有整数 3。",
+          "picture": {
+            "caption": "内层列表",
+            "cards": [
+              {
+                "value": "[3]",
+                "detail": "inner",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "将它放进外层列表",
+          "text": "open 现在有一个元素，这个元素本身是一份列表。",
+          "picture": {
+            "caption": "外层和内层分别看",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "外层长度",
+                "active": true
+              },
+              {
+                "value": "[3]",
+                "detail": "首项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "再固定外层结构",
+          "text": "复制外层的元素引用，建立不可修改的序列 fixed。它没有递归复制里面的列表。",
+          "picture": {
+            "caption": "两种外层",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "open 长度",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "fixed 长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "确认共享关系",
+          "text": "首项身份比较为 true。两个外层各自有一个槽位，存放的是同一份 inner。",
+          "picture": {
+            "caption": "先检查身份",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "首项是同一个对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "向可变外层追加",
+          "text": "给 open 添加 [9]。它已经有两个元素，fixed 的长度仍为 1。",
+          "picture": {
+            "caption": "外层可以独立变化",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "open 长度",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "fixed 长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "尝试修改固定外层",
+          "text": "fixed 不支持追加新元素。程序专门捕获这种操作不被允许的异常，以便继续下一项实验。",
+          "picture": {
+            "caption": "不能增加外层槽位",
+            "cards": [
+              {
+                "value": "拒绝",
+                "detail": "追加外层元素",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "核对外层长度",
+          "text": "打印 blocked 2 1。失败的操作没有改变 fixed 的元素数量。",
+          "picture": {
+            "caption": "一次成功，一次拒绝",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "open",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "fixed",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "修改槽位里的对象",
+          "text": "通过 fixed 取出首项，对这个可变列表追加 7。外层槽位仍然指向原对象。",
+          "picture": {
+            "caption": "改变内层内容",
+            "cards": [
+              {
+                "value": "[3, 7]",
+                "detail": "共享内层",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "从两个外层看",
+          "text": "输出 [[3, 7], [9]] [[3, 7]]。两个外层都能看到新增的 7。",
+          "picture": {
+            "caption": "可变对象仍然可变",
+            "cards": [
+              {
+                "value": "[3, 7]",
+                "detail": "open 首项",
+                "active": true
+              },
+              {
+                "value": "[3, 7]",
+                "detail": "fixed 首项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "单独替换可变列表首项",
+          "text": "open 的第一个槽位现在指向另一份 [9]，fixed 的首项仍指向原先的 inner。",
+          "picture": {
+            "caption": "替换槽位与修改对象不同",
+            "cards": [
+              {
+                "value": "[9]",
+                "detail": "open 首项",
+                "active": true
+              },
+              {
+                "value": "[3, 7]",
+                "detail": "fixed 首项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对最终状态",
+          "text": "打印 [[9], [9]] [[3, 7]]。外层固定并不意味着所有可达对象都不可变。",
+          "picture": {
+            "caption": "最终两份外层",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "open 长度",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "fixed 长度",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 7 9\n",
+          "output": "true\nblocked 2 1\n[[3, 7], [9]] [[3, 7]]\n[[9], [9]] [[3, 7]]\n"
+        },
+        {
+          "input": "0 0 1\n",
+          "output": "true\nblocked 2 1\n[[0, 0], [1]] [[0, 0]]\n[[1], [1]] [[0, 0]]\n"
+        },
+        {
+          "input": "-2 1 -4\n",
+          "output": "true\nblocked 2 1\n[[-2, 1], [-4]] [[-2, 1]]\n[[-4], [-4]] [[-2, 1]]\n"
+        }
+      ]
+    }
+  ]
+}

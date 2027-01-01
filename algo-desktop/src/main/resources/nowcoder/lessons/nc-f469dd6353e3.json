@@ -1,0 +1,276 @@
+{
+  "prompt": "当场画出一个项目的架构和一次业务流程，怎样讲清关键组件、确认时机与异常路径？以即时通讯为例，先讲单聊，再回答多人接收时如何扩展。",
+  "idea": "先写目标和边界，静态图只画职责与依赖。发送端 → 消息服务 → 消息库，投递器读取待发事件 → 推送网关 → 在线端，重连端 → 同步服务 → 消息库。再用同一条消息 M1 给动态交互编号，标出事务提交、发送确认、异步推送和离线补拉。",
+  "proof": "消息和待发事件同事务提交后才回复 accepted。这样即使推送暂时失败，消息仍可补拉。每位接收者用自己的消息编号集合合并推送和补拉。模拟器用内存代替数据库，输出带序号的箭头，show 表示首次展示，skip 表示忽略重复。",
+  "complexity": "三行输入依次列收件人、当前在线者、稍后补拉者，空列表写短横线。单聊只有一个收件人。扩成群聊时要明确成员快照与消息可见范围。小群可逐人推送，大群可保存一份会话消息，按游标拉取，权衡写入成本与读取延迟。",
+  "boundary": "别把服务端确认说成已送达或已读。图里区分现状与扩展设想，标出失败后谁重试、谁去重。若改讲智能体，可从多智能体任务依赖图（DAG）出发，标出分层记忆、知识检索（RAG）、工具审批和结果汇总，并画出审批拒绝的分支。",
+  "form": "解答要点",
+  "reference": "https://c4model.com/diagrams/dynamic",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Snapshot(Map<String, List<String>> messages, List<String> events) {}\n    record Delivery(String user, String id) {}\n\n    static List<String> names(String line) {\n        return Arrays.stream(line.strip().split(\"\\\\s+\"))\n                .filter(x -> !x.isEmpty() && !x.equals(\"-\")).distinct().toList();\n    }\n\n    static class Trace {\n        final Set<Delivery> seen = new HashSet<>();\n        final List<String> steps = new ArrayList<>();\n\n        void edge(String source, String target, String action) {\n            steps.add((steps.size() + 1) + \" \" + source + \" -> \" + target + \" \" + action);\n        }\n\n        void deliver(String source, String id, List<String> targets, Set<String> users) {\n            for (String who : targets) {\n                if (!users.contains(who)) continue;\n                String action = seen.add(new Delivery(who, id)) ? \"show\" : \"skip\";\n                edge(source, who, action + \" \" + id);\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        List<String> targets = names(in.nextLine());\n        var online = Set.copyOf(names(in.nextLine()));\n        var reconnect = Set.copyOf(names(in.nextLine()));\n        var trace = new Trace();\n\n        trace.edge(\"A\", \"Chat\", \"send M1\");\n        // 直接构造一次成功提交的状态，让消息与待发事件同时可见。\n        var saved = new Snapshot(Map.of(\"M1\", targets), List.of(\"M1\"));\n        trace.edge(\"Chat\", \"DB\", \"save M1 + event\");\n        trace.edge(\"Chat\", \"A\", \"accepted\");\n        for (String id : saved.events()) {\n            trace.edge(\"Relay\", \"Push\", id);\n            trace.deliver(\"Push\", id, saved.messages().get(id), online);\n        }\n        for (var record : saved.messages().entrySet()) {\n            trace.deliver(\"Sync\", record.getKey(), record.getValue(), reconnect);\n        }\n        trace.steps.forEach(System.out::println);\n        StringJoiner missing = new StringJoiner(\" \").add(\"pending\");\n        for (String user : targets) {\n            if (!trace.seen.contains(new Delivery(user, \"M1\"))) missing.add(user);\n        }\n        System.out.println(missing);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 31,
+          "title": "画出参与者",
+          "text": "A 发给 B、C、D。只有 B 在线，稍后 B 和 C 会补拉。把收件人列表固定为发送时的快照。",
+          "picture": {
+            "caption": "发送者与三位接收者",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "发送端",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "在线",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "稍后重连",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "离线",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "从用户动作开始",
+          "text": "箭头 1 从发送者 A 指向消息服务 Chat，给这次请求一个可追踪的消息编号 M1。",
+          "picture": {
+            "caption": "交互 1 · 发送消息",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "发送端",
+                "active": true
+              },
+              {
+                "value": "M1",
+                "detail": "消息",
+                "active": false
+              },
+              {
+                "value": "Chat",
+                "detail": "消息服务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "标出事务边界",
+          "text": "箭头 2 在 DB 保存消息和待发事件。模拟器直接构造成功状态，真实实现要处理提交失败。",
+          "picture": {
+            "caption": "交互 2 · 一次提交两项记录",
+            "cards": [
+              {
+                "value": "Chat",
+                "detail": "写入方",
+                "active": false
+              },
+              {
+                "value": "M1",
+                "detail": "消息记录",
+                "active": true
+              },
+              {
+                "value": "event",
+                "detail": "待发事件",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "明确成功的含义",
+          "text": "箭头 3 告知 A 已接收。这时还没有任何接收方展示消息。",
+          "picture": {
+            "caption": "交互 3 · 已接收，尚未送达",
+            "cards": [
+              {
+                "value": "accepted",
+                "detail": "发给 A",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已展示人数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "转到异步路径",
+          "text": "箭头 4 由投递器 Relay 读取已提交的事件并交给推送网关 Push。",
+          "picture": {
+            "caption": "交互 4 · 转发投递事件",
+            "cards": [
+              {
+                "value": "Relay",
+                "detail": "投递器",
+                "active": true
+              },
+              {
+                "value": "M1",
+                "detail": "事件关联",
+                "active": false
+              },
+              {
+                "value": "Push",
+                "detail": "推送网关",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "按成员快照分发",
+          "text": "遍历 M1 的收件人，只给在线的 B 推送。C 和 D 留待补拉。",
+          "picture": {
+            "caption": "按在线状态选择推送对象",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "在线",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "离线",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "离线",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "在线端首次看到消息",
+          "text": "箭头 5 把 B 与 M1 组合为去重键，记录一次展示。",
+          "picture": {
+            "caption": "交互 5 · B 收到在线推送",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "接收者",
+                "active": true
+              },
+              {
+                "value": "M1",
+                "detail": "已展示",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "画出重连路径",
+          "text": "同步服务 Sync 从消息记录补发给 B、C。即便先前的推送已经结束，仍可读取这条消息。",
+          "picture": {
+            "caption": "重连后再次读取历史",
+            "cards": [
+              {
+                "value": "Sync",
+                "detail": "同步服务",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "补拉",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "补拉",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "分别判断是否重复",
+          "text": "箭头 6 中 B 已展示过 M1，执行 skip。箭头 7 中 C 的记录尚不存在，执行 show。",
+          "picture": {
+            "caption": "交互 6 与 7 · 按接收者去重",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "跳过重复",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "首次展示",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "检查未覆盖的用户",
+          "text": "最后一行 pending D 表示 D 尚未展示。若 D 也重连，可在第三行加入 D 再次验证。",
+          "picture": {
+            "caption": "三位接收者的最终状态",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "已展示",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "已展示",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "仍待补拉",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "B C D\nB\nB C\n",
+          "output": "1 A -> Chat send M1\n2 Chat -> DB save M1 + event\n3 Chat -> A accepted\n4 Relay -> Push M1\n5 Push -> B show M1\n6 Sync -> B skip M1\n7 Sync -> C show M1\npending D\n"
+        },
+        {
+          "input": "B\nB\n-\n",
+          "output": "1 A -> Chat send M1\n2 Chat -> DB save M1 + event\n3 Chat -> A accepted\n4 Relay -> Push M1\n5 Push -> B show M1\npending\n"
+        },
+        {
+          "input": "B\n-\nB\n",
+          "output": "1 A -> Chat send M1\n2 Chat -> DB save M1 + event\n3 Chat -> A accepted\n4 Relay -> Push M1\n5 Sync -> B show M1\npending\n"
+        },
+        {
+          "input": "B B C\nB E\nC E\n",
+          "output": "1 A -> Chat send M1\n2 Chat -> DB save M1 + event\n3 Chat -> A accepted\n4 Relay -> Push M1\n5 Push -> B show M1\n6 Sync -> C show M1\npending\n"
+        }
+      ]
+    }
+  ]
+}

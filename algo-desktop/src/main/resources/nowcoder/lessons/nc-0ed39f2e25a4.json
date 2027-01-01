@@ -1,0 +1,196 @@
+{
+  "prompt": "一个单页应用必须等脚本、关键样式、首屏数据和主图准备好才能显示主要内容。先优化哪一步？输入首个响应等待时间、关键样式耗时、脚本耗时、数据耗时、主图耗时、渲染耗时，单位均为非负毫秒。",
+  "idea": "先看网络瀑布与主线程记录，定位资源发现晚、下载慢、脚本工作多还是渲染等待。示例假设原来加载脚本后才并行请求数据和主图，样式从首个响应后开始下载。优化后浏览器能更早发现主图，数据也能提前请求。",
+  "proof": "必须都完成的并行工作取最晚结束时间，依赖链上的工作才相加。比较改造前后的关键路径，可以识别没有收益的优化。例如样式已经是最长路径时，只把主图提前并不会让页面更早出现。",
+  "complexity": "实际可按路由分包、延后非关键脚本、把关键图放在初始标记中，按需预加载重要资源，缩小图片与脚本体积。预加载太多反而争抢带宽。上线后在相近网络和设备条件下同时比较性能与交互表现。",
+  "boundary": "Java 对照固定耗时的两张依赖图。假定提前请求数据具备条件，网络可并行且互不抢占。输出是模型中主要内容的最早完成时间。真实的 FCP、LCP 和业务首屏完成是不同口径，需要单独测量。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/optimize-lcp",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long first = in.nextInt(), css = in.nextInt(), js = in.nextInt();\n        long data = in.nextInt(), image = in.nextInt(), paint = in.nextInt();\n        long late = js + Math.max(data, image);\n        long beforeReady = Math.max(css, late);\n        long early = Math.max(js, Math.max(data, image));\n        long afterReady = Math.max(css, early);\n        long before = first + beforeReady + paint;\n        long after = first + afterReady + paint;\n        System.out.println(before + \" \" + after + \" \" + (before - after));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "拆开首屏时间",
+          "text": "输入 100 80 200 120 300 40。100 毫秒后收到页面，样式与脚本同时开始。",
+          "picture": {
+            "caption": "入口",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "等待",
+                "active": true
+              },
+              {
+                "value": "80",
+                "detail": "样式",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "脚本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "找出原有依赖",
+          "text": "数据和图片都要等脚本。两者并行，取更慢的 300，和脚本相加是 500。",
+          "picture": {
+            "caption": "原有链路",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "脚本",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "数据",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "主图",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "等最晚资源",
+          "text": "样式耗时 80，早于 500 完成。原流程在首个响应后仍需等 500。",
+          "picture": {
+            "caption": "原始瓶颈",
+            "cards": [
+              {
+                "value": "80",
+                "detail": "样式",
+                "active": false
+              },
+              {
+                "value": "500",
+                "detail": "脚本后主图",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "提前发现资源",
+          "text": "调整依赖后，脚本、数据、主图同时开始。最长项为 300。",
+          "picture": {
+            "caption": "新的并行段",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "脚本",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "数据",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "主图",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "核对样式",
+          "text": "300 仍然大于 80，所以新等待时间是 300。",
+          "picture": {
+            "caption": "并行结束",
+            "cards": [
+              {
+                "value": "300",
+                "detail": "决定时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "算原总耗时",
+          "text": "100 加 500 再加渲染 40，得到 640 毫秒。",
+          "picture": {
+            "caption": "优化前",
+            "cards": [
+              {
+                "value": "640",
+                "detail": "毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "算新总耗时",
+          "text": "100 加 300 再加 40，得到 440 毫秒。",
+          "picture": {
+            "caption": "优化后",
+            "cards": [
+              {
+                "value": "440",
+                "detail": "毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "验证收益",
+          "text": "输出 640 440 200。若把样式改为 700，前后都要等样式，此次改造收益变为 0。",
+          "picture": {
+            "caption": "两种瓶颈",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "原示例节省",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "样式更慢时",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "100 80 200 120 300 40\n",
+          "output": "640 440 200\n"
+        },
+        {
+          "input": "100 700 200 120 300 40\n",
+          "output": "840 840 0\n"
+        },
+        {
+          "input": "0 0 120 30 50 10\n",
+          "output": "180 130 50\n"
+        },
+        {
+          "input": "50 70 30 60 10 20\n",
+          "output": "160 140 20\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,281 @@
+{
+  "prompt": "一个 Go 函数依次注册 A、B、C 三个 defer。它们在 return 的哪个阶段运行？输入一个绝对值不超过 100 的整数，用 Java 的栈和可变结果格推演三次打印与最终的返回值。",
+  "idea": "把显式返回拆成三个阶段。先计算 return 右侧表达式并写入结果参数，再按注册的逆序调用 defer，最后把结果交给调用方。本例先执行 C，再执行 B，最后执行 A。",
+  "proof": "注册 defer 时就确定函数值和传入的实参。A 保存的是具名结果刚初始化时的零值。B 的闭包在执行时读取外层变量 x 和具名结果 result，可以改写最终结果。C 在 x 自增后保存实参。",
+  "complexity": "输入 n 后，x 加一变为 n + 1，return 先写入 2 × (n + 1)，B 再加上 n + 1。因此调用方拿到 3 × (n + 1)。实际代码常在成功获取资源后立即注册延迟释放，便于覆盖多个返回路径。",
+  "boundary": "Java 没有 Go 的 defer 和具名返回值。示例手动把任务压栈，用 savedA、savedC 保存登记时的实参，用 f.result 保存可改写的结果。这里只模拟正常返回，未编译 Go 程序。Go 在 panic 展开时也会执行当前函数登记的 defer，循环中的 defer 不会在每轮末尾自动执行。",
+  "form": "解答要点",
+  "reference": "https://go.dev/ref/spec#Defer_statements",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    // 用可变字段表示 Go 的局部变量与具名返回值。\n    static class Frame {\n        int x, result;\n        Frame(int x) { this.x = x; }\n    }\n\n    static int adjust(int n) {\n        Frame f = new Frame(n);\n        Deque<Runnable> deferred = new ArrayDeque<>();\n\n        int savedA = f.result;\n        deferred.push(() -> System.out.println(\"A \" + savedA));\n        deferred.push(() -> {\n            f.result += f.x;\n            System.out.println(\"B \" + f.result);\n        });\n        f.x++;\n        int savedC = f.x;\n        deferred.push(() -> System.out.println(\"C \" + savedC));\n\n        f.result = 2 * f.x;\n        while (!deferred.isEmpty()) deferred.pop().run();\n        return f.result;\n    }\n\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        int answer = adjust(n);\n        System.out.println(\"out \" + answer);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 30,
+          "title": "读入一个小整数",
+          "text": "输入 2。调用方将它传给 adjust。",
+          "picture": {
+            "caption": "调用前的输入",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "n",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "初始化结果参数",
+          "text": "进入 adjust 时 x 为 2。具名结果 result 的类型是 int，初始值为 0。",
+          "picture": {
+            "caption": "进入 adjust 时的变量",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "x",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "result",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先注册 A",
+          "text": "此刻求出实参 result 的值，Java 的 savedA 保存数字 0，随后的任务使用这份副本。打印动作稍后才发生。",
+          "picture": {
+            "caption": "A 保存注册时的实参",
+            "cards": [
+              {
+                "value": "A(0)",
+                "detail": "先登记",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已打印行数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "再注册 B",
+          "text": "闭包没有通过参数拷贝 x 或 result。执行函数体时才会通过 f 读取这两个字段。",
+          "picture": {
+            "caption": "B 等待执行时再取值",
+            "cards": [
+              {
+                "value": "A(0)",
+                "detail": "先登记",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "闭包",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "更改局部变量",
+          "text": "x 从 2 变为 3，A 保存的实参仍是 0。",
+          "picture": {
+            "caption": "x 增加，result 仍为零",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "x",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "result",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "最后注册 C",
+          "text": "C 的实参在此刻求值，savedC 保存 3。三个延迟调用都已登记。",
+          "picture": {
+            "caption": "按注册先后排列的三个调用",
+            "cards": [
+              {
+                "value": "A(0)",
+                "detail": "最早",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "中间",
+                "active": false
+              },
+              {
+                "value": "C(3)",
+                "detail": "最晚",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "先赋返回值",
+          "text": "计算 2 × 3，把 6 写入 result。调用方仍在等待。",
+          "picture": {
+            "caption": "返回值已写入，尚未交付",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "result",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "待执行数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "执行最后登记的 C",
+          "text": "按逆序先打印 C 3，使用的是登记时保存的数字。",
+          "picture": {
+            "caption": "输出第 1 行，C 完成",
+            "cards": [
+              {
+                "value": "C 3",
+                "detail": "第 1 行",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "result",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "执行 B 的闭包",
+          "text": "读取当前的 x 和 result，执行 6 + 3，写回具名结果 9。",
+          "picture": {
+            "caption": "闭包改写具名结果",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "原结果",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "x",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "新结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "打印新结果",
+          "text": "B 输出的是已经修改过的 result。还有一个延迟调用待执行。",
+          "picture": {
+            "caption": "输出第 2 行，B 完成",
+            "cards": [
+              {
+                "value": "B 9",
+                "detail": "第 2 行",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "待执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "执行最早登记的 A",
+          "text": "A 打印最早保存的 0，不会重新读取现在的 result。",
+          "picture": {
+            "caption": "输出第 3 行，A 完成",
+            "cards": [
+              {
+                "value": "A 0",
+                "detail": "第 3 行",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "result",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "把结果交还调用方",
+          "text": "三个 defer 全部执行完，answer 才接到最终值 9。",
+          "picture": {
+            "caption": "输出第 4 行，调用结束",
+            "cards": [
+              {
+                "value": "out 9",
+                "detail": "第 4 行",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "待执行数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n",
+          "output": "C 3\nB 9\nA 0\nout 9\n"
+        },
+        {
+          "input": "0\n",
+          "output": "C 1\nB 3\nA 0\nout 3\n"
+        },
+        {
+          "input": "-1\n",
+          "output": "C 0\nB 0\nA 0\nout 0\n"
+        },
+        {
+          "input": "-3\n",
+          "output": "C -2\nB -6\nA 0\nout -6\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "prompt": "一个消息服务对外实现 Sender 接口，类里还公开了 preview 和 final 的 version。用 JDK 接口代理和基于子类的代理调用它，哪些入口可用？哪些会被拦截？输入 send、preview 或 version，再输入一个不含空格的英文单词。",
+  "idea": "JDK 动态代理在运行时生成实现指定接口的对象，接口方法调用交给 InvocationHandler。代理可以当 Sender 使用，但它没有继承本例的 Channel 类。Spring AOP 还支持基于 CGLIB 的类代理，通过运行时生成的子类覆盖可覆盖的方法来拦截调用。",
+  "proof": "子类可以继承具体类上没有写进接口的公开实例方法。要对它们做拦截，还得允许覆盖。final 类不能作为这条路径的基类，final 方法与 private 方法也不能通过重写拦截。若方法已经由接口暴露，JDK 路径不依赖覆盖目标类的实现方法。",
+  "complexity": "先看调用方拿到什么类型，再看调用经过哪个对象。示例中两条代理路径都把业务调用转给单独的目标实例。目标的 send 内部调用自身的 preview，通常不会再次经过外面的 Spring AOP 代理，因此日志只记一次入口。",
+  "boundary": "这里真实创建 JDK 动态代理，另一侧用手写子类模拟转发，未加载 Spring 或 CGLIB。只讨论列出的业务方法，未实现完整的拦截链、异常映射及 Object 方法策略。实际选型还应检查接口、类与方法限制及代理配置，Spring Boot 的默认配置可能不同于框架默认行为。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/aop/proxying.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.lang.reflect.Proxy;\n\npublic class Main {\n    public interface Sender { String send(String word); }\n\n    static class Channel implements Sender {\n        @Override public String send(String word) {\n            return \"sent \" + preview(word);\n        }\n        public String preview(String word) { return \"[\" + word + \"]\"; }\n        public final String version() { return \"v1\"; }\n    }\n\n    static final class Child extends Channel {\n        private final Channel target;\n        Child(Channel target) { this.target = target; }\n\n        @Override public String send(String word) {\n            System.out.println(\"sub advice send\");\n            return target.send(word);\n        }\n\n        @Override public String preview(String word) {\n            System.out.println(\"sub advice preview\");\n            return target.preview(word);\n        }\n    }\n\n    static void test(String name, Sender sender, String op, String word) {\n        System.out.println(name + \" type \" + (sender instanceof Channel));\n        String result = switch (op) {\n            case \"send\" -> sender.send(word);\n            case \"preview\" -> sender instanceof Channel c ? c.preview(word) : \"unavailable\";\n            case \"version\" -> sender instanceof Channel c ? c.version() : \"unavailable\";\n            default -> throw new IllegalArgumentException();\n        };\n        System.out.println(name + \" result \" + result);\n    }\n\n    public static void main(String[] args) {\n        var input = new Scanner(System.in);\n        String op = input.next(), word = input.next();\n        Channel target = new Channel();\n        Sender byInterface = (Sender) Proxy.newProxyInstance(\n                Sender.class.getClassLoader(), new Class<?>[]{Sender.class},\n                (proxy, method, values) -> {\n                    System.out.println(\"jdk advice \" + method.getName());\n                    return method.invoke(target, values);\n                });\n        Sender byClass = new Child(target);\n        test(\"jdk\", byInterface, op, word);\n        test(\"sub\", byClass, op, word);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 44,
+          "title": "设置相同的真实目标",
+          "text": "首组输入 send lake。建立一个负责执行业务的 Channel，后面两种代理都转发给它。",
+          "picture": {
+            "caption": "两条路径共用一个目标",
+            "cards": [
+              {
+                "value": "Channel",
+                "detail": "业务对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "创建真正的接口代理",
+          "text": "JDK 根据给定的 Sender 接口生成代理对象。因为代理没有继承 Channel，不能把它当作 Channel 实例使用。",
+          "picture": {
+            "caption": "对外类型",
+            "cards": [
+              {
+                "value": "Sender",
+                "detail": "可以使用",
+                "active": true
+              },
+              {
+                "value": "Channel",
+                "detail": "没有继承",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "建立子类对照",
+          "text": "Child 继承 Channel 并保存同一个 target。它手写了两个重写方法来展示子类路径。",
+          "picture": {
+            "caption": "同时兼容两种类型",
+            "cards": [
+              {
+                "value": "Sender",
+                "detail": "接口",
+                "active": false
+              },
+              {
+                "value": "Channel",
+                "detail": "父类",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "先测接口路径",
+          "text": "第一行 jdk type false 表示这个对象不能按 Channel 类型使用。send 已在接口里声明，所以可以调用。",
+          "picture": {
+            "caption": "类型检查",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "是 Channel 实例",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "进入调用处理器",
+          "text": "输出 jdk advice send。处理器接收方法和参数，再决定怎样执行实际业务。",
+          "picture": {
+            "caption": "第一次拦截",
+            "cards": [
+              {
+                "value": "send",
+                "detail": "接口入口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "将调用交给目标对象",
+          "text": "处理器在 target 上执行方法。此时实际 send 中的 this 指向目标 Channel。",
+          "picture": {
+            "caption": "方法接收者发生变化",
+            "cards": [
+              {
+                "value": "target",
+                "detail": "业务执行者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "注意内部调用",
+          "text": "send 直接调用当前目标的 preview，得到 [lake]。这个过程没有第二条代理日志。",
+          "picture": {
+            "caption": "目标内部调用",
+            "cards": [
+              {
+                "value": "send",
+                "detail": "入口",
+                "active": false
+              },
+              {
+                "value": "preview",
+                "detail": "内部辅助方法",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "接口路径返回",
+          "text": "打印 jdk result sent [lake]，结果里有预览文本，但没有 jdk advice preview。",
+          "picture": {
+            "caption": "一次外部拦截",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "通知次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "切换到子类路径",
+          "text": "输出 sub type true。子类保留 Channel 的类型，也实现了 Sender。",
+          "picture": {
+            "caption": "运行时类型检查",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "是 Channel 实例",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "执行重写的方法",
+          "text": "输出 sub advice send，然后委托给独立的 target。业务结果仍为 sent [lake]，内部 preview 同样在目标对象上执行。",
+          "picture": {
+            "caption": "两种入口都能处理 send",
+            "cards": [
+              {
+                "value": "send",
+                "detail": "拦截一次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "换成 preview lake",
+          "text": "接口路径输出 jdk result unavailable，因为 Sender 没有这项操作。子类支持该入口，打印 sub advice preview 和 sub result [lake]。",
+          "picture": {
+            "caption": "具体类新增的入口",
+            "cards": [
+              {
+                "value": "不可用",
+                "detail": "JDK 接口",
+                "active": false
+              },
+              {
+                "value": "可拦截",
+                "detail": "子类",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "最后输入 version lake",
+          "text": "version 没有在接口里声明。子类能调用继承来的 final 方法，得到 v1，却不能重写，因此没有 sub advice version。",
+          "picture": {
+            "caption": "能调用不等于能覆盖",
+            "cards": [
+              {
+                "value": "v1",
+                "detail": "实际返回",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新增拦截",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "send lake\n",
+          "output": "jdk type false\njdk advice send\njdk result sent [lake]\nsub type true\nsub advice send\nsub result sent [lake]\n"
+        },
+        {
+          "input": "preview lake\n",
+          "output": "jdk type false\njdk result unavailable\nsub type true\nsub advice preview\nsub result [lake]\n"
+        },
+        {
+          "input": "version lake\n",
+          "output": "jdk type false\njdk result unavailable\nsub type true\nsub result v1\n"
+        },
+        {
+          "input": "send blue\n",
+          "output": "jdk type false\njdk advice send\njdk result sent [blue]\nsub type true\nsub advice send\nsub result sent [blue]\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "prompt": "输入若干个词。s 后接英文字母表示字符串，n 后接整数表示数字，null 表示空值。同一输入走两条路径。any 路径直接尝试调用 toUpperCase，unknown 路径先判断是否为字符串。每行输出两边的行为，异常名用于模拟失败。",
+  "idea": "两种类型都能接收任意输入。any 会让很多属性访问、调用和赋值绕过静态检查，错误可能到运行时才暴露，还可能通过返回值传播。unknown 在使用特定属性或赋给更窄类型前通常要求先证明类型。",
+  "proof": "通过 typeof value === 'string' 可以在分支内把 unknown 收窄成 string，再安全地调用字符串方法。对于嵌套对象还要排除 null，验证字段存在及其类型。仅写 as string 不会在运行时验证。",
+  "complexity": "对接口、解析结果等不确定边界优先使用 unknown 并安排验证。确需接入缺失类型信息的旧库时，限制 any 的传播范围，把验证与转换封在模块边界。any 本身不会直接导致错误，危险来自未经检查的具体操作。",
+  "boundary": "Java 用 instanceof 分支实现示例中的运行时检查。真实 TypeScript 对没有收窄的 unknown 直接调用方法会先产生静态诊断。这里展示已使用守卫的版本，英文转大写按无地区规则处理，不模拟完整结构化类型系统。",
+  "form": "解答要点",
+  "reference": "https://www.typescriptlang.org/docs/handbook/2/functions.html#unknown",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String item = in.next();\n            Object raw;\n            if (item.equals(\"null\")) raw = null;\n            else if (item.startsWith(\"n\")) raw = Integer.valueOf(item.substring(1));\n            else raw = item.substring(1);\n            String direct = raw instanceof String s ? s.toUpperCase(Locale.ROOT) : \"TypeError\";\n            String guarded = \"skip\";\n            if (raw instanceof String valid) {\n                guarded = valid.toUpperCase(Locale.ROOT);\n            }\n            System.out.println(direct + \" \" + guarded);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "解析第一项",
+          "text": "sdesk 表示字符串 desk。",
+          "picture": {
+            "caption": "解析第一项",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "string",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "直接调用",
+          "text": "对字符串执行方法能得到 DESK。",
+          "picture": {
+            "caption": "直接调用",
+            "cards": [
+              {
+                "value": "直接",
+                "detail": "DESK",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "验证后调用",
+          "text": "类型守卫通过，同样得到 DESK。",
+          "picture": {
+            "caption": "验证后调用",
+            "cards": [
+              {
+                "value": "验证",
+                "detail": "DESK",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第二项是编号",
+          "text": "n12 还原成数字 12，不具有该字符串方法。",
+          "picture": {
+            "caption": "第二项是编号",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "number",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "留下默认动作",
+          "text": "对这种输入直接调用会出错，守卫分支默认选择 skip。",
+          "picture": {
+            "caption": "留下默认动作",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "TypeError skip",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "第三项为空",
+          "text": "null 也不能读取字符串方法。",
+          "picture": {
+            "caption": "第三项为空",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "null",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "收窄失败",
+          "text": "没有进入方法调用分支。",
+          "picture": {
+            "caption": "收窄失败",
+            "cards": [
+              {
+                "value": "验证",
+                "detail": "skip",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "最终对照",
+          "text": "字符串两边一致，其他两项都是直接调用出错而守卫跳过。",
+          "picture": {
+            "caption": "最终对照",
+            "cards": [
+              {
+                "value": "成功",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "跳过",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "sdesk n12 null\n",
+          "output": "DESK DESK\nTypeError skip\nTypeError skip\n"
+        },
+        {
+          "input": "n0\n",
+          "output": "TypeError skip\n"
+        },
+        {
+          "input": "sA sb\n",
+          "output": "A A\nB B\n"
+        },
+        {
+          "input": "null sOk\n",
+          "output": "TypeError skip\nOK OK\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "prompt": "依次给出数组下标或标记。null 表示下标 0 但数组引用为空，missing 表示尝试加载一个固定的不存在的类。正常数组只包含 8 和 0。输出用 16 除以目标元素的整数结果，或首先触发的异常类型。",
+  "idea": "先看实际执行到哪里。加载固定缺失类出现 ClassNotFoundException。下标文字不合法时，整数转换就会抛出 NumberFormatException，后面的数组读取根本不会运行。",
+  "proof": "空数组引用引发 NullPointerException。数组存在而下标越界时抛出 ArrayIndexOutOfBoundsException。取到了数字 0，执行整数除法才会触发 ArithmeticException。",
+  "complexity": "类加载失败是这里需要捕获或声明的受检异常，其余属于 RuntimeException。排查从异常类型、消息和首个相关业务栈帧入手，结合输入定位。生产代码应按异常语义选择恢复或上抛，避免统一吞掉。",
+  "boundary": "示例仅加载代码中固定的虚构类名，不从输入构造类或执行外部代码。只演示整数除法，浮点除零有不同规则。每个输入独立处理。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Throwable.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String token = in.next();\n            try {\n                if (token.equals(\"missing\")) Class.forName(\"example.NoSuchLessonClass\");\n                boolean absent = token.equals(\"null\");\n                int[] values = absent ? null : new int[]{8, 0};\n                int index = absent ? 0 : Integer.parseInt(token);\n                int divisor = values[index];\n                System.out.println(16 / divisor);\n            } catch (ClassNotFoundException | RuntimeException ex) {\n                System.out.println(ex.getClass().getSimpleName());\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "构造数组",
+          "text": "输入 0 1 2 null x missing。正常数组只有下标 0 和 1。",
+          "picture": {
+            "caption": "构造数组",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "8",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "正常与除零",
+          "text": "下标 0 输出 2。下标 1 取值成功，整数除零才报错。",
+          "picture": {
+            "caption": "正常与除零",
+            "cards": [
+              {
+                "value": "除数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "对照范围",
+          "text": "下标 2 超过数组边界，尚未进行除法。",
+          "picture": {
+            "caption": "对照范围",
+            "cards": [
+              {
+                "value": "下标",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查空引用",
+          "text": "null 让数组引用为空。读取第一个元素就抛空指针异常。",
+          "picture": {
+            "caption": "检查空引用",
+            "cards": [
+              {
+                "value": "数组",
+                "detail": "null",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "错误提前",
+          "text": "x 无法转为合法下标，此时连数组访问都没有发生。",
+          "picture": {
+            "caption": "错误提前",
+            "cards": [
+              {
+                "value": "解析",
+                "detail": "失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "观察受检异常",
+          "text": "missing 在最前面尝试加载固定的缺失类，输出 ClassNotFoundException。",
+          "picture": {
+            "caption": "观察受检异常",
+            "cards": [
+              {
+                "value": "阶段",
+                "detail": "加载",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "0 1 2 null x missing\n",
+          "output": "2\nArithmeticException\nArrayIndexOutOfBoundsException\nNullPointerException\nNumberFormatException\nClassNotFoundException\n"
+        },
+        {
+          "input": "-1\n",
+          "output": "ArrayIndexOutOfBoundsException\n"
+        },
+        {
+          "input": "null 0\n",
+          "output": "NullPointerException\n2\n"
+        },
+        {
+          "input": "x 1\n",
+          "output": "NumberFormatException\nArithmeticException\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,339 @@
+{
+  "prompt": "不用现成的线程池，如何让固定数量的线程反复取任务，队列满时拒绝，关闭后处理完积压再退出？用一个线程、一个等待位验证设计。第一项返回 7，第二项返回 11。",
+  "idea": "让线程池对象的监视器同时保护接收状态和先进先出队列。提交时在同一临界区内判断状态、检查容量、放入任务并通知工作线程。工作线程在循环中检查等待条件，取出任务后离开临界区再运行。FutureTask 保存结果或异常。",
+  "proof": "关闭时先停止接收，再唤醒所有等待者。只有关闭且队列为空时，取任务才会返回 null。这样已接收的任务可以排空。调用方先打开实验用的闩锁，再在临界区外等待线程退出。",
+  "complexity": "小型实现只支持固定规模和有序关闭。生产环境通常选 ThreadPoolExecutor，再按业务补齐指标、取消、异常记录和超时处理。本例用线程私有的工作循环管理空闲等待，收到空闲中断只会重新检查队列和状态。",
+  "boundary": "若在队列锁内执行用户代码，其他线程便无法正常提交和取任务。若把检查关闭与入队拆开，可能在最后一个工作线程退出后又收下任务。本例的关闭不会强制结束业务，长期阻塞的任务仍需自身提供退出方式。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ExecutorService.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.ArrayDeque;\nimport java.util.concurrent.*;\nimport java.time.Duration;\n\npublic class Main {\n    static final class MiniPool {\n        private final ArrayDeque<FutureTask<?>> queue = new ArrayDeque<>();\n        private final Thread[] workers;\n        private final int capacity;\n        private boolean accepting = true;\n\n        MiniPool(int n, int capacity) {\n            if (n < 1 || capacity < 1) throw new IllegalArgumentException();\n            this.capacity = capacity;\n            workers = new Thread[n];\n            for (int i = 0; i < n; i++) {\n                workers[i] = Thread.ofPlatform().start(this::work);\n            }\n        }\n\n        synchronized <T> Future<T> submit(Callable<T> job) {\n            if (!accepting) throw new RejectedExecutionException(\"closed\");\n            if (queue.size() == capacity) {\n                throw new RejectedExecutionException(\"full\");\n            }\n            var f = new FutureTask<>(job);\n            queue.addLast(f);\n            notifyAll();\n            return f;\n        }\n\n        private synchronized FutureTask<?> take() throws InterruptedException {\n            while (queue.isEmpty() && accepting) wait();\n            return queue.pollFirst();\n        }\n\n        private void work() {\n            for (;;) {\n                try {\n                    var f = take();\n                    if (f == null) return;\n                    f.run();\n                } catch (InterruptedException e) {\n                    // 空闲等待被中断，重新检查接收状态和队列。\n                    continue;\n                }\n            }\n        }\n\n        synchronized void shutdown() {\n            accepting = false;\n            notifyAll();\n        }\n\n        void awaitExit() throws InterruptedException, TimeoutException {\n            for (Thread worker : workers) {\n                if (!worker.join(Duration.ofSeconds(3))) throw new TimeoutException();\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var running = new CountDownLatch(1);\n        var gate = new CountDownLatch(1);\n        var pool = new MiniPool(1, 1);\n        try {\n            var a = pool.submit(() -> {\n                running.countDown();\n                gate.await();\n                return 7;\n            });\n            if (!running.await(3, TimeUnit.SECONDS)) throw new TimeoutException();\n            var b = pool.submit(() -> 11);\n            try {\n                pool.submit(() -> 13);\n            } catch (RejectedExecutionException e) {\n                System.out.println(e.getMessage());\n            }\n            pool.shutdown();\n            try {\n                pool.submit(() -> 17);\n            } catch (RejectedExecutionException e) {\n                System.out.println(e.getMessage());\n            }\n            gate.countDown();\n            System.out.println(a.get() + b.get());\n        } finally {\n            gate.countDown();\n            pool.shutdown();\n            pool.awaitExit();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 65,
+          "title": "启动最小实例",
+          "text": "只有一条工作线程，一个等待位置。两个闩锁仅用来控制实验。",
+          "picture": {
+            "caption": "初始容量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "等待位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "创建工作循环",
+          "text": "每条线程都进入同一个循环。若队列暂空且池仍在接收，就在条件循环内等待。",
+          "picture": {
+            "caption": "等待工作的线程",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "待取任务",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 67,
+          "title": "提交第一项",
+          "text": "把返回 7 的计算交给池，由提交方法将它包装成带结果的任务。",
+          "picture": {
+            "caption": "第一个请求",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "返回 7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "入队并通知",
+          "text": "先检查状态和容量，然后把 A 放入队列。通知与入队都发生在同一把锁内。",
+          "picture": {
+            "caption": "等待区第一次变化",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "队首",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "在锁内取走 A",
+          "text": "工作线程从队首取出 A，离开同步方法，等待位恢复为空。",
+          "picture": {
+            "caption": "取任务释放槽位",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "线程甲",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "等待区",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "在锁外执行",
+          "text": "即使任务稍后停在闩锁上，其他线程仍能调用提交方法。",
+          "picture": {
+            "caption": "任务不占队列锁",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "运行中",
+                "active": true
+              },
+              {
+                "value": "可用",
+                "detail": "队列锁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 68,
+          "title": "通知主线程",
+          "text": "主线程收到信号，说明 A 确实已经离开队列开始执行。",
+          "picture": {
+            "caption": "允许开始下一次提交",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "未启动项",
+                "active": true
+              },
+              {
+                "value": "关闭",
+                "detail": "放行闩锁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 73,
+          "title": "第二项填满队列",
+          "text": "甲要等主线程放行，所以 B 暂时只能排队。",
+          "picture": {
+            "caption": "一个运行一个等待",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "线程甲",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "等待区",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 75,
+          "title": "尝试提交第三项",
+          "text": "任务 C 此时没有等待位置。",
+          "picture": {
+            "caption": "过载时的提交",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "执行",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "尝试进入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "拒绝队满请求",
+          "text": "容量检查失败，抛出带 full 消息的异常，B 未被替换。",
+          "picture": {
+            "caption": "第一次拒绝",
+            "cards": [
+              {
+                "value": "full",
+                "detail": "输出",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "仍在队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 79,
+          "title": "请求有序关闭",
+          "text": "主线程调用 shutdown。它只发出关闭请求，不在持锁时等待工作线程结束。",
+          "picture": {
+            "caption": "开始排空",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待放行",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "已接收",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "停止接收",
+          "text": "关掉接收开关，再唤醒可能在等任务的线程。关闭不会清空队列。",
+          "picture": {
+            "caption": "执行保留的任务",
+            "cards": [
+              {
+                "value": "关闭",
+                "detail": "新提交",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 81,
+          "title": "验证关闭后的提交",
+          "text": "即使队列仍满，先检查接收状态，所以第四项会得到 closed。",
+          "picture": {
+            "caption": "第二次拒绝",
+            "cards": [
+              {
+                "value": "closed",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 85,
+          "title": "首项获准完成",
+          "text": "放行 A 后，甲继续从队列取 B。B 已在关池前被接收，所以也会执行。",
+          "picture": {
+            "caption": "依次完成两项",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "任务 A",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "任务 B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 86,
+          "title": "读取已接收的结果",
+          "text": "两个 Future 都正常返回，7 加 11 得到 18。",
+          "picture": {
+            "caption": "仅汇总已接收项",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "18",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 90,
+          "title": "确认工作线程退出",
+          "text": "队列空且接收已关闭，取任务返回 null，工作循环结束。主线程完成有时限的等待。",
+          "picture": {
+            "caption": "有序关闭完成",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "存活线程",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "full\nclosed\n18\n"
+        }
+      ]
+    }
+  ]
+}

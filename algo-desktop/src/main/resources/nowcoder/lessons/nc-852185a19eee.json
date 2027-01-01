@@ -1,0 +1,151 @@
+{
+  "prompt": "给出构造参数 c，范围 2 至 1024，再给若干已完成扰动的哈希值。打印首次分配的桶数、默认扩容阈值和翻倍后的桶数。随后逐项打印扩容前下标、扩容后下标。",
+  "idea": "以 OpenJDK 21 的 HashMap 为例，构造时通常先记录按二次幂向上取整的容量，首次需要存储时才分配表。默认负载因子 0.75，常规插入超过阈值会扩容。初值 5 对应 8 桶，阈值 6，常规下一次增至 16。",
+  "proof": "二次幂容量 n 的 n-1 在低位连续为 1，按位与能取出非负余数。反例是长度 6，用 5 作掩码会跳过下标 2 和 3，不能覆盖所有桶。",
+  "complexity": "容量翻倍后掩码只多一个有效位，值恰为 n。该位为零就留在原下标，为一就移动到原下标加 n。旧桶可直接分成两组，仍需遍历和重新链接节点。",
+  "boundary": "Java 验证两种计算相等。题中已给扰动后数值。忽略极端容量和严重冲突导致的提前扩容。常规扩容遍历旧表和元素，单个节点去向判断是常数操作。",
+  "form": "解答要点",
+  "reference": "https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/util/HashMap.java",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int c = in.nextInt(), n = 1;\n        while (n < c) n *= 2;\n        int limit = n * 3 / 4;\n        System.out.println(n + \" \" + limit + \" \" + n * 2);\n        while (in.hasNextInt()) {\n            int h = in.nextInt();\n            int old = h & (n - 1);\n            int to = (h & n) == 0 ? old : old + n;\n            if (to != (h & (2 * n - 1))) throw new AssertionError();\n            System.out.println(old + \" \" + to);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "向上取整",
+          "text": "输入 5 3 11 19，1、2、4 都不够，首次容量选 8。",
+          "picture": {
+            "caption": "向上取整",
+            "cards": [
+              {
+                "value": "容量",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "得到阈值",
+          "text": "8 乘 0.75 得 6。",
+          "picture": {
+            "caption": "得到阈值",
+            "cards": [
+              {
+                "value": "阈值",
+                "detail": "6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "假定发生扩容",
+          "text": "桶数从 8 到 16，掩码从 7 变成 15。",
+          "picture": {
+            "caption": "假定发生扩容",
+            "cards": [
+              {
+                "value": "新增位",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "先看原桶",
+          "text": "3、11 和 19 的低三位都是 011，旧下标都为 3。",
+          "picture": {
+            "caption": "先看原桶",
+            "cards": [
+              {
+                "value": "旧桶",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查新位",
+          "text": "3 没有置位，11 则置位，后者移动到 3 加 8。",
+          "picture": {
+            "caption": "检查新位",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "留原位",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "移到 11",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "核对计算",
+          "text": "直接用 15 作掩码，11 的下标也是 11。",
+          "picture": {
+            "caption": "核对计算",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "一致",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "观察第三项",
+          "text": "19 的 8 这一位未置位，仍然落在 3。",
+          "picture": {
+            "caption": "观察第三项",
+            "cards": [
+              {
+                "value": "原组",
+                "detail": "3 和 19",
+                "active": true
+              },
+              {
+                "value": "新组",
+                "detail": "11",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 3 11 19\n",
+          "output": "8 6 16\n3 3\n3 11\n3 3\n"
+        },
+        {
+          "input": "8 -1\n",
+          "output": "8 6 16\n7 15\n"
+        },
+        {
+          "input": "2 0 2\n",
+          "output": "2 1 4\n0 0\n0 2\n"
+        },
+        {
+          "input": "9 16\n",
+          "output": "16 12 32\n0 16\n"
+        }
+      ]
+    }
+  ]
+}

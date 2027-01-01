@@ -1,0 +1,373 @@
+{
+  "prompt": "按行输入 add 编号 到期时间、cancel 编号、next 或 run 当前时间。编号是非负整数，时间是非负 64 位整数。相同编号再次添加时改期，撤销不存在的任务不报错。next 查看最近时间，run 取出全部已到期的编号，依次按时间、编号升序输出。没有结果时输出短横线。用非递减的模拟时钟验证管理器。",
+  "idea": "按到期时间和编号建立最小堆，同时保存编号到堆下标的映射。取消时用堆尾填洞。插入、改期、填洞后都检查上浮和下沉，移动节点时同步修改映射。这样不必等旧闹钟到点才清理。",
+  "proof": "堆中每个节点都不晚于其子节点，堆顶因而是最早的到期项。修改只会破坏一条上行或下行路径。修复后下标表精确对应每个仍有效的任务。循环检查堆顶，直到最小时间也晚于当前时钟，不会遗漏任何到期项。",
+  "complexity": "有 n 个未触发任务，哈希平均常数时间时，添加、取消、改期的均摊时间 O(log(n+1))，查看下一项 O(1)。取出 m 项为 O(1 + m log(n+1))，堆和映射中的有效项 O(n)。",
+  "boundary": "生产调度还需用单调时钟计算相对超时。单线程事件循环或同一把锁保护堆和下标表。新增更早的任务应唤醒正在等待的调度器，醒来后重新检查。已取出的回调放到锁外执行，并约定好取消与执行竞态下谁生效。",
+  "form": "解法",
+  "reference": "",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Alarm(long due, int id) implements Comparable<Alarm> {\n        public int compareTo(Alarm b) {\n            int t = Long.compare(due, b.due);\n            return t == 0 ? Integer.compare(id, b.id) : t;\n        }\n    }\n    final List<Alarm> h = new ArrayList<>();\n    final Map<Integer,Integer> pos = new HashMap<>();\n\n    void write(int p, Alarm a) {\n        h.set(p, a);\n        pos.put(a.id, p);\n    }\n    void fix(int p, Alarm a) {\n        while (p > 0) {\n            int parent = (p - 1) / 2;\n            if (a.compareTo(h.get(parent)) >= 0) break;\n            write(p, h.get(parent));\n            p = parent;\n        }\n        while (p < h.size() / 2) {\n            int c = 2 * p + 1;\n            if (c + 1 < h.size() &&\n                h.get(c + 1).compareTo(h.get(c)) < 0) c++;\n            if (h.get(c).compareTo(a) >= 0) break;\n            write(p, h.get(c));\n            p = c;\n        }\n        write(p, a);\n    }\n    void add(int id, long time) {\n        var a = new Alarm(time, id);\n        int p = pos.getOrDefault(id, h.size());\n        if (p == h.size()) h.add(a);\n        fix(p, a);\n    }\n    void cancel(int id) {\n        Integer p = pos.remove(id);\n        if (p == null) return;\n        Alarm last = h.removeLast();\n        if (p < h.size()) fix(p, last);\n    }\n    void run(long now) {\n        var out = new StringJoiner(\" \");\n        while (!h.isEmpty() && h.getFirst().due <= now) {\n            int id = h.getFirst().id;\n            cancel(id);\n            out.add(Integer.toString(id));\n        }\n        System.out.println(out.length() == 0 ? \"-\" : out);\n    }\n    public static void main(String[] args) {\n        var manager = new Main();\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            switch (in.next()) {\n                case \"add\" -> manager.add(in.nextInt(), in.nextLong());\n                case \"cancel\" -> manager.cancel(in.nextInt());\n                case \"run\" -> manager.run(in.nextLong());\n                case \"next\" -> System.out.println(manager.h.isEmpty()\n                        ? \"-\" : manager.h.getFirst().due);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "维护两种查找",
+          "text": "最小堆回答谁先触发。另一个从编号到下标的映射帮助取消或修改任意任务。以下用编号和到期时间表示每条记录。",
+          "picture": {
+            "caption": "维护两种查找",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "最小堆",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "下标表",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "新增 8 号任务",
+          "text": "执行 add 8 12。8 号还没有对应下标，放到末尾的下标 0。",
+          "picture": {
+            "caption": "新增 8 号任务",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "添加第二个任务",
+          "text": "执行 add 4 6。4 号先放在堆尾，然后和父节点比较。",
+          "picture": {
+            "caption": "添加第二个任务",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "时间 12",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "时间 6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "提前到期的向上调整",
+          "text": "4 号比 8 号更早到期。先把 8 号下移，再将 4 号放到堆顶。",
+          "picture": {
+            "caption": "提前到期的向上调整",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "时间 6",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "时间 12",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "同步下标",
+          "text": "移动一个节点时必须同时改下标表。此刻 4 在 0，8 在 1。",
+          "picture": {
+            "caption": "同步下标",
+            "cards": [
+              {
+                "value": "4 → 0",
+                "detail": "下标表",
+                "active": true
+              },
+              {
+                "value": "8 → 1",
+                "detail": "下标表",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 64,
+          "title": "只看最小时间",
+          "text": "next 只读取堆顶，输出 6，不移除任务。",
+          "picture": {
+            "caption": "只看最小时间",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "返回",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "存活任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "延后 4 号任务",
+          "text": "执行 add 4 15。找到旧节点直接修改，不能同时留下时间 6 的旧任务。",
+          "picture": {
+            "caption": "延后 4 号任务",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "改为 15",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "时间 12",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "延后时向下调整",
+          "text": "8 号时间更小，上移到堆顶。一般情况下要在两个孩子里选更早的一个。",
+          "picture": {
+            "caption": "延后时向下调整",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "时间 12",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "时间 15",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "在空位放好新节点",
+          "text": "4 号现在位于下标 1。执行 add 9 20 时，新元素不用移动。",
+          "picture": {
+            "caption": "在空位放好新节点",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "时间 12",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "时间 15",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "时间 20",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "按编号撤销",
+          "text": "cancel 4 查询并移除 4 号的下标。有下标表，就不用扫描整个堆。",
+          "picture": {
+            "caption": "按编号撤销",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "时间 12",
+                "active": false
+              },
+              {
+                "value": "空位",
+                "detail": "下标 1",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "时间 20",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "让末项填补空位",
+          "text": "从堆尾取出 9 号，填入原来 4 号的位置。已删的是末项时无需再修复。",
+          "picture": {
+            "caption": "让末项填补空位",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "时间 12",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "时间 20",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "相同时间先比编号",
+          "text": "执行 add 3 12，两条记录同在 12 到期。编号 3 排在 8 的前面。",
+          "picture": {
+            "caption": "相同时间先比编号",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "时间 12",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "时间 20",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "时间 12",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "到边界才触发",
+          "text": "run 11 没有任务到期，输出短横线。run 12 恰好满足包含等号的条件。",
+          "picture": {
+            "caption": "到边界才触发",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "无到期项",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "两项到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "先删除后分发",
+          "text": "弹出 3 号，再检查新堆顶。8 号也到期，本轮需要一起取出。",
+          "picture": {
+            "caption": "先删除后分发",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "第二项",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "时间 20",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "一次触发一个编号",
+          "text": "run 12 输出 3 8。堆里仅余 9 号，next 返回 20，run 20 输出 9，最后一次 next 输出短横线。",
+          "picture": {
+            "caption": "一次触发一个编号",
+            "cards": [
+              {
+                "value": "3 8",
+                "detail": "本轮",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "下次时间",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "下一轮",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "add 8 12\nadd 4 6\nnext\nadd 4 15\nadd 9 20\ncancel 4\nadd 3 12\nrun 11\nrun 12\nnext\nrun 20\nnext\n",
+          "output": "6\n-\n3 8\n20\n9\n-\n"
+        },
+        {
+          "input": "next\nrun 0\ncancel 0\nnext\n",
+          "output": "-\n-\n-\n"
+        },
+        {
+          "input": "add 1 6\nadd 1 3\nrun 3\nrun 6\n",
+          "output": "1\n-\n"
+        },
+        {
+          "input": "add 7 0\ncancel 7\ncancel 7\nadd 3 2\nadd 1 2\nadd 7 2\nrun 2\n",
+          "output": "1 3 7\n"
+        },
+        {
+          "input": "add 7 10000000000\nadd 3 9900000001\nrun 9900000001\nnext\n",
+          "output": "3\n10000000000\n"
+        },
+        {
+          "input": "add 4 3\nadd 2 4\nadd 9 6\nadd 1 8\nadd 5 9\ncancel 4\nnext\nrun 10\n",
+          "output": "4\n2 9 1 5\n"
+        },
+        {
+          "input": "add 2 30\nadd 3 25\nadd 1 10\nadd 2 1\nnext\ncancel 2\nnext\nrun 99\n",
+          "output": "1\n10\n1 3\n"
+        }
+      ]
+    }
+  ]
+}

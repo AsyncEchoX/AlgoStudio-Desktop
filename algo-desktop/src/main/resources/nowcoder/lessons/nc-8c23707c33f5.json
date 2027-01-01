@@ -1,0 +1,274 @@
+{
+  "prompt": "订单有用户编号和商家编号两个候选分片键。先读订单数 n、分片数 s、每片可容纳行数 c、按用户精确查询次数 u、按商家精确查询次数 m，后续 n 行为每笔订单的用户编号和商家编号。均为非负 int，s 为正，键按对 s 取余分片。按用户和商家两种方案各输出一行，列出最拥挤分片的行数和查询总访问片次。最后输出 BUYER、SHOP 或 NEITHER。",
+  "idea": "约定按所选键查询只访问一个分片，按另一维度查询需要检查全部分片。先淘汰任何分片行数超过 c 的方案，再选总访问片次较少的方案。若相同，先选最大单片行数较少的方案，仍相同选用户键。将两种分布都跑在同一份输入上，避免仅凭一个热门商户或平均行数作决定。",
+  "proof": "每笔订单对两套独立计数器各贡献一次，所有订单处理完后，各自最大计数就是当前样本的单片峰值。按用户分片时 u 次用户查询各访问 1 片，m 次商家查询各访问 s 片，合计 u + m×s。按商家分片则为 m + u×s。逐项比较可行性、访问片次和单片峰值，就能唯一选出题目指定的方案。",
+  "complexity": "一次读入 n 笔订单，初始化两组长度为 s 的计数器并在读入时更新最大值。总时间 O(n + s)，额外空间 O(s)。计算查询片次时先转成 long，避免两个 int 相乘溢出。",
+  "boundary": "真实业务还需检查键是否稳定、查询是否携带该键、是否能让同一事务的记录落在一起，以及热点请求在不同时间段的分布。跨维查询可增加路由表或读模型，但要承担额外写入、同步和一致性成本。若两种分布都过载，可考虑单独处理超大商家、重新划分分片或拆出窄表，再按同一组指标复测。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/architecture/patterns/sharding",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "比较热点与跨片查询成本",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), s = in.nextInt(), cap = in.nextInt();\n        long users = in.nextInt(), shops = in.nextInt();\n        int[] byBuyer = new int[s], byShop = new int[s];\n        int buyerPeak = 0, shopPeak = 0;\n        for (int i = 0; i < n; i++) {\n            int buyer = in.nextInt(), shop = in.nextInt();\n            buyerPeak = Math.max(buyerPeak, ++byBuyer[buyer % s]);\n            shopPeak = Math.max(shopPeak, ++byShop[shop % s]);\n        }\n        long buyerCost = users + shops * s;\n        long shopCost = shops + users * s;\n        System.out.println(buyerPeak + \" \" + buyerCost);\n        System.out.println(shopPeak + \" \" + shopCost);\n        String chosen;\n        if (buyerPeak > cap && shopPeak > cap) chosen = \"NEITHER\";\n        else if (buyerPeak > cap) chosen = \"SHOP\";\n        else if (shopPeak > cap) chosen = \"BUYER\";\n        else if (buyerCost != shopCost) chosen = buyerCost < shopCost ? \"BUYER\" : \"SHOP\";\n        else chosen = buyerPeak <= shopPeak ? \"BUYER\" : \"SHOP\";\n        System.out.println(chosen);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确定容量约束",
+          "text": "六行订单放入三个分片，每片允许三行。平均每片两行，仍需实际核对峰值。",
+          "picture": {
+            "caption": "确定容量约束",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "订单",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "分片",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "单片上限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "统计业务查询",
+          "text": "按用户查 2 次，按商家查 8 次。商家查询频繁，但分片选择还受容量限制。",
+          "picture": {
+            "caption": "统计业务查询",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "用户查询",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "商家查询",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "追踪一笔订单",
+          "text": "第一笔订单的用户 1 和商家 1 对 3 取余都为 1，两种方案分别登记一次。",
+          "picture": {
+            "caption": "追踪一笔订单",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "用户分片",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "商家分片",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "观察用户分布",
+          "text": "六笔订单的用户编号为 1 到 6，三个分片各得到两条。",
+          "picture": {
+            "caption": "观察用户分布",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "分片 0",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "分片 1",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "分片 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "发现热门商家",
+          "text": "前四笔订单都属于商家 1。另外两笔分别属于商家 2 和 3。最拥挤的分片有四行。",
+          "picture": {
+            "caption": "发现热门商家",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "分片 0",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "分片 1",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "分片 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "估算按用户分的访问量",
+          "text": "用户查询访问 2 片次，商家查询共需要 8 乘 3 等于 24 片次。",
+          "picture": {
+            "caption": "估算按用户分的访问量",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "定点访问",
+                "active": false
+              },
+              {
+                "value": "24",
+                "detail": "跨片访问",
+                "active": false
+              },
+              {
+                "value": "26",
+                "detail": "总片次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "估算按商家分的访问量",
+          "text": "商家查询只访问 8 片次，用户查询还需 6 片次，合计 14。",
+          "picture": {
+            "caption": "估算按商家分的访问量",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "定点访问",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "跨片访问",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "总片次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "将两组指标放在一起",
+          "text": "商家方案能少访问 12 片次，但有一个分片已超过行数上限。",
+          "picture": {
+            "caption": "将两组指标放在一起",
+            "cards": [
+              {
+                "value": "2 26",
+                "detail": "按用户",
+                "active": false
+              },
+              {
+                "value": "4 14",
+                "detail": "按商家",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "先看可行性",
+          "text": "单片峰值 4 超过 3，商家方案被淘汰。用户方案的单片峰值为 2，符合容量要求。",
+          "picture": {
+            "caption": "先看可行性",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "商家峰值",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "上限",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "用户峰值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "给出选择",
+          "text": "当前输入只剩用户键可选。可以再评估商家侧路由表，降低商家查询的跨片成本。",
+          "picture": {
+            "caption": "给出选择",
+            "cards": [
+              {
+                "value": "BUYER",
+                "detail": "选用",
+                "active": true
+              },
+              {
+                "value": "26",
+                "detail": "总片次",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 3 3 2 8\n1 1\n2 1\n3 1\n4 1\n5 2\n6 3\n",
+          "output": "2 26\n4 14\nBUYER\n"
+        },
+        {
+          "input": "2 2 1 1 1\n0 0\n2 2\n",
+          "output": "2 3\n2 3\nNEITHER\n"
+        },
+        {
+          "input": "2 3 4 2 8\n1 1\n2 1\n",
+          "output": "1 26\n2 14\nSHOP\n"
+        },
+        {
+          "input": "3 3 3 5 5\n1 1\n1 2\n1 3\n",
+          "output": "3 20\n1 20\nSHOP\n"
+        },
+        {
+          "input": "0 2 0 0 0\n",
+          "output": "0 0\n0 0\nBUYER\n"
+        },
+        {
+          "input": "1 3 3 2000000000 1\n2 2\n",
+          "output": "1 2000000003\n1 6000000001\nBUYER\n"
+        }
+      ]
+    }
+  ]
+}

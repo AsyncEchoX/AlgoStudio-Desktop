@@ -1,0 +1,308 @@
+{
+  "prompt": "Redis 能依次执行加锁命令，为什么多个服务仍可能互相等待？服务崩溃后留下一个没有过期时间的锁，和两边互等属于同一种情况吗？",
+  "idea": "单个命令串行执行，只解决单次操作内部的竞争。客户端可以先拿锁 X 再等锁 Y，另一个客户端先拿 Y 再等 X。若双方都不释放，也没有外力解除占用，就形成循环等待。另一种长期阻塞来自持有者已消失而锁仍留在存储中，此时未必有环。",
+  "proof": "把每个仍在运行的客户端当作一个点。如果 i 正在等待 j 持有的有效锁，就从 i 连向 j。每个点至多等一把锁，沿边前进。遇到本轮访问过的点表示存在环，遇到已处理完的点即可停止。已过期的锁不产生等待边，持有者消失的锁另行标记。",
+  "complexity": "多锁操作约定全局获取顺序，限制等待时间，失败时按归属释放已获得的锁并退避。获取时带有限租期可以帮助恢复，但过期不会停止旧线程，自动续期也可能让循环等待一直持续。快照里发现环只说明当前互等，不能断言永远无法自行恢复。",
+  "boundary": "Java 输入客户端数和当前时刻。下标从 1 开始，客户端 i 是第 i 把锁的原持有者。每行给它等待的锁号和自己锁的到期点，等待号 0 表示没有等待，-1 表示持有者已退出，到期点 -1 表示无期限。输出受阻的存活客户端数、是否有等待环、是否有人在等已退出者的锁。内存快照检查耗时和空间均为 O(N)。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), now = in.nextInt();\n        int[] want = new int[n + 1], expiry = new int[n + 1];\n        for (int i = 1; i <= n; i++) {\n            want[i] = in.nextInt();\n            expiry[i] = in.nextInt();\n        }\n        int[] next = new int[n + 1];\n        int blocked = 0;\n        boolean orphan = false, cycle = false;\n        for (int i = 1; i <= n; i++) {\n            int j = want[i];\n            if (j <= 0 || (expiry[j] >= 0 && now >= expiry[j])) continue;\n            blocked++;\n            if (want[j] == -1) orphan = true;\n            else next[i] = j;\n        }\n        int[] tag = new int[n + 1];\n        for (int start = 1; start <= n; start++) {\n            if (tag[start] != 0) continue;\n            int u = start;\n            while (u != 0 && tag[u] == 0) {\n                tag[u] = start;\n                u = next[u];\n            }\n            if (u != 0 && tag[u] == start) cycle = true;\n        }\n        System.out.println(blocked + \" \" + cycle + \" \" + orphan);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "固定观察时刻",
+          "text": "第 5 秒拍下五位持有者的快照，不实际创建会卡死的线程。",
+          "picture": {
+            "caption": "同一时间点",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "当前秒",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "客户端",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "解释输入",
+          "text": "1 等 2，2 等 3，3 等 1。另外 4 已退出，5 还在等锁 4。",
+          "picture": {
+            "caption": "五条记录",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "客户1",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "客户2",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "客户3",
+                "active": false
+              },
+              {
+                "value": "-1",
+                "detail": "客户4",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "客户5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查目标锁",
+          "text": "客户 1 等待的锁 2 在第 9 秒才过期，第 5 秒仍然有效。",
+          "picture": {
+            "caption": "先检查租期",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "目标锁",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "统计受阻者",
+          "text": "锁尚有效，所以 1 是真正受阻的客户。只统计有等待请求且目标仍被占用的人。",
+          "picture": {
+            "caption": "受阻计数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "记录等待方向",
+          "text": "持有锁 2 的客户仍在，从 1 连到 2。方向是请求者指向持有者。",
+          "picture": {
+            "caption": "第一条边",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "请求方",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "持有方",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "接成等待链",
+          "text": "客户 2 等 3，3 等 1，于是三个有效关系首尾相接。",
+          "picture": {
+            "caption": "三者互等",
+            "cards": [
+              {
+                "value": "1→2",
+                "detail": "第一条",
+                "active": false
+              },
+              {
+                "value": "2→3",
+                "detail": "第二条",
+                "active": false
+              },
+              {
+                "value": "3→1",
+                "detail": "第三条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "区分锁泄漏",
+          "text": "客户 4 已退出，但锁 4 没有到期点。客户 5 被挡住，却没有可以跟随的活跃持有者。",
+          "picture": {
+            "caption": "单独记录遗留锁",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "请求方",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "持有者已退",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "准备标记路径",
+          "text": "用本次起点编号标记访问到的节点。0 表示尚未访问。",
+          "picture": {
+            "caption": "尚未遍历",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "标记初值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "从第一个客户开始",
+          "text": "沿 1、2、3 依次前进，三者都记为起点 1。",
+          "picture": {
+            "caption": "同一轮标记",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "客户1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "客户2",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "客户3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "回到本轮起点",
+          "text": "沿最后一条边从 3 又到 1，发现它已有标记。",
+          "picture": {
+            "caption": "遇到重复点",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "上一步",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "再次到达",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "确认环路",
+          "text": "重复点标记等于本轮起点，确认存在循环。之后遇到以前走完的路径不会误报。",
+          "picture": {
+            "caption": "找到环",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "有等待环",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "给出两项诊断",
+          "text": "1、2、3、5 共四人受阻。有循环，也有人在等已退出者的锁。提前让锁 2 到期会打破循环。",
+          "picture": {
+            "caption": "两类阻塞同时存在",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "受阻数",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "有环",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "等遗留锁",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 5 2 9 3 9 1 9 -1 -1 4 9\n",
+          "output": "4 true true\n"
+        },
+        {
+          "input": "5 5 2 9 3 5 1 9 -1 -1 4 9\n",
+          "output": "3 false true\n"
+        },
+        {
+          "input": "3 1 2 -1 3 -1 0 -1\n",
+          "output": "2 false false\n"
+        },
+        {
+          "input": "3 2 2 -1 1 -1 0 -1\n",
+          "output": "2 true false\n"
+        },
+        {
+          "input": "2 5 -1 5 1 90\n",
+          "output": "0 false false\n"
+        },
+        {
+          "input": "2 4 -1 5 1 90\n",
+          "output": "1 false true\n"
+        },
+        {
+          "input": "4 5 2 30 0 30 2 20 3 20\n",
+          "output": "3 false false\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,291 @@
+{
+  "prompt": "要在一列编号中插入一个新编号，数组和链表各要移动多少数据？输入长度 n、插入位置 p 和新编号 x，范围为 0 到 12 的 n 及 0 到 n 的 p。原序列依次为 1 到 n，在下标 p 之前插入，p 等于 n 表示尾插。",
+  "idea": "数组适合频繁按下标读取和顺序扫描。若已有一个空余位置，要在 p 处插入，就要将后面的 n−p 个元素右移。单链表由节点逐个连接，找到前驱后只需改链接，但若只有下标，就得先走到对应的前驱。",
+  "proof": "示例给单链表设置一个哨兵头，从它走 p 步到达前驱。把新节点指向原后继，再把前驱指向新节点。数组和链表最终保存同样的整数序列。分别统计数组搬移的原元素数和链表为找前驱走过的链接数。",
+  "complexity": "按下标访问，数组为 O(1)，单链表最坏 O(n)。头插时链表无需向后寻找，尾插时若另有尾指针也能直接定位。数组空位不足则还需重新申请更大的空间。链表多用节点和引用，访问时的内存局部性通常不如数组。",
+  "boundary": "Java 用 int 数组和手写单链表对照。两种计数衡量不同操作，不能用数字大小直接推算运行时间。最后遍历核对结果的工作不计入插入成本。Java 标准库 LinkedList 是双向链表，按下标查找时可从较近的一端开始。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedList.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Node {\n        final int value;\n        Node next;\n        Node(int value) { this.value = value; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), p = in.nextInt(), x = in.nextInt();\n        int[] array = new int[n + 1];\n        Node head = new Node(0);\n        Node build = head;\n        for (int i = 0; i < n; i++) {\n            array[i] = i + 1;\n            build.next = new Node(i + 1);\n            build = build.next;\n        }\n\n        int shifted = 0;\n        for (int i = n; i > p; i--) {\n            array[i] = array[i - 1];\n            shifted++;\n        }\n        array[p] = x;\n\n        int hops = 0;\n        Node prev = head;\n        while (hops < p) {\n            prev = prev.next;\n            hops++;\n        }\n        Node added = new Node(x);\n        added.next = prev.next;\n        prev.next = added;\n\n        int[] fromList = new int[n + 1];\n        int used = 0;\n        for (Node it = head.next; it != null; it = it.next) fromList[used++] = it.value;\n        System.out.println(\"shift \" + shifted + \" hops \" + hops);\n        System.out.println(Arrays.toString(array));\n        System.out.println(\"equal \" + (used == array.length && Arrays.equals(array, fromList)));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "先留出一个空位",
+          "text": "输入 4 1 9。在原来的 1、2、3、4 中，把 9 插入下标 1。预留五个数组位置，排除扩容影响。",
+          "picture": {
+            "caption": "初始约定",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "已有元素",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "数组长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "构造相同的序列",
+          "text": "数组与链表都存放 1 到 4。链表的哨兵节点不计入序列，建表用的尾节点变量也不参与后续查找。",
+          "picture": {
+            "caption": "初始逻辑顺序",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "下标 0",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "插入点",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "下标 2",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "下标 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "数组从右向左搬动",
+          "text": "先把 4 写到最后，再挪 3、2。这样每次读取的原值还没有被前一轮覆盖。共移动三个已有元素。",
+          "picture": {
+            "caption": "需要腾出下标 1",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "搬移次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "将新编号放到空位",
+          "text": "array[1] 写入 9。原先下标 1 开始的三个旧元素现在都向右挪了一格。",
+          "picture": {
+            "caption": "数组结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "下标 0",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "下标 1",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "下标 2",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "下标 3",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "下标 4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "转到单链表",
+          "text": "先把 prev 指向哨兵。若 p 等于 0，它就已经是所需前驱。",
+          "picture": {
+            "caption": "起点在首元素之前",
+            "cards": [
+              {
+                "value": "哨兵",
+                "detail": "prev",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "首元素",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "根据下标找前驱",
+          "text": "p 为 1，只走一步便到达值为 1 的节点。它的后继仍是值为 2 的节点。",
+          "picture": {
+            "caption": "寻找链接位置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "前驱",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "原后继",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "先接好后半段",
+          "text": "新节点 9 的 next 先指向前驱原来的后继 2。这样不会丢掉后续链条。",
+          "picture": {
+            "caption": "先让新节点接上后继",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "新节点",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "后继",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "再改前驱链接",
+          "text": "将值为 1 的节点的 next 改成新节点。原先 2、3、4 的节点不需要整体搬动。",
+          "picture": {
+            "caption": "链表结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "前驱",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "新节点",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "原后继",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "核对实际链表",
+          "text": "从哨兵的后继开始把内容读回，得到 1、9、2、3、4。这个遍历只为验证结果。",
+          "picture": {
+            "caption": "验证阶段",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "读到的节点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "看两项计数",
+          "text": "第一行 shift 3 hops 1。头插 4 0 9 会变成 4 次搬移、0 次走链。尾插 4 4 9 则相反。",
+          "picture": {
+            "caption": "别漏算找位置的成本",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "数组搬移",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "链表走链",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "打印数组",
+          "text": "第二行是 [1, 9, 2, 3, 4]，新元素占用的位置正好是给定的 p。",
+          "picture": {
+            "caption": "插入点",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "下标",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "确保两种操作效果一致",
+          "text": "比较长度与每一个值，末行 equal true。选择数据结构时再结合随机访问和是否已有前驱等条件。",
+          "picture": {
+            "caption": "同一操作完成",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "序列一致",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 1 9\n",
+          "output": "shift 3 hops 1\n[1, 9, 2, 3, 4]\nequal true\n"
+        },
+        {
+          "input": "4 0 9\n",
+          "output": "shift 4 hops 0\n[9, 1, 2, 3, 4]\nequal true\n"
+        },
+        {
+          "input": "4 4 9\n",
+          "output": "shift 0 hops 4\n[1, 2, 3, 4, 9]\nequal true\n"
+        },
+        {
+          "input": "0 0 7\n",
+          "output": "shift 0 hops 0\n[7]\nequal true\n"
+        }
+      ]
+    }
+  ]
+}

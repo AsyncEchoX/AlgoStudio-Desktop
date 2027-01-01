@@ -1,0 +1,156 @@
+{
+  "prompt": "给出五类表达式 x、cx、temp、moveX、rr。x 是 int 变量，cx 是 const int 变量，temp 是整数字面量，moveX 表示 std::move(x)，rr 是声明为 int&& 的具名变量。对每项输出表达式类别和重载结果。候选只有 int&、const int& 和 int&&。",
+  "idea": "先看表达式的值类别和常量性。普通变量名是左值，非 const 左值可绑定 int&，只读左值可绑定 const int&。纯右值和将亡值都是右值，本题中均优先选 int&&。若缺少右值重载，这些右值也可由 const int& 接收。",
+  "proof": "rr 的声明有两个 &，直接写 rr 这个表达式却是左值。要把它再次当作可移动的对象传出，需要显式转换或合适的完美转发。std::move(x) 自己不会搬运任何数据。",
+  "complexity": "引用提供别名，允许避免不必要的复制，也要确认被引用对象仍然存活。const 引用不会让原对象彻底不可变。对 const 对象使用 std::move 得到的也是带 const 的右值，常规 int&& 不能接收它。",
+  "boundary": "Java 字符串代表表达式，按固定的 C++ 非模板重载集合做推演，输出 L 左值、P 纯右值、X 将亡值。没有实现模板参数推导、引用折叠、用户自定义转换或生存期延长规则。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/dcl.init.ref",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String expression = in.next();\n            String category = switch (expression) {\n                case \"x\", \"cx\", \"rr\" -> \"L\";\n                case \"moveX\" -> \"X\";\n                case \"temp\" -> \"P\";\n                default -> throw new IllegalArgumentException(expression);\n            };\n            String result;\n            if (!category.equals(\"L\")) result = \"int&&\";\n            else if (expression.equals(\"cx\")) result = \"const int&\";\n            else result = \"int&\";\n            System.out.println(category + \" \" + result);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "列出候选",
+          "text": "同样三个重载分别测试 x、cx、temp、moveX、rr。",
+          "picture": {
+            "caption": "列出候选",
+            "cards": [
+              {
+                "value": "输入",
+                "detail": "5 项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "可写左值",
+          "text": "x 直接匹配 int&。",
+          "picture": {
+            "caption": "可写左值",
+            "cards": [
+              {
+                "value": "x",
+                "detail": "L",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "只读左值",
+          "text": "cx 不能丢掉 const，选择 const int&。",
+          "picture": {
+            "caption": "只读左值",
+            "cards": [
+              {
+                "value": "cx",
+                "detail": "const int&",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "字面量",
+          "text": "temp 是没有变量名的整数字面量，判为纯右值。",
+          "picture": {
+            "caption": "字面量",
+            "cards": [
+              {
+                "value": "temp",
+                "detail": "P",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "匹配右值引用",
+          "text": "对这个纯右值优先选择 int&&。",
+          "picture": {
+            "caption": "匹配右值引用",
+            "cards": [
+              {
+                "value": "重载",
+                "detail": "int&&",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "转换值类别",
+          "text": "moveX 是将亡值，也选 int&&。",
+          "picture": {
+            "caption": "转换值类别",
+            "cards": [
+              {
+                "value": "moveX",
+                "detail": "X",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "具名引用",
+          "text": "rr 单独出现仍是左值。",
+          "picture": {
+            "caption": "具名引用",
+            "cards": [
+              {
+                "value": "rr",
+                "detail": "L",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检验易错项",
+          "text": "最后一行是 L int&。把 rr 自身当成右值会选错重载。",
+          "picture": {
+            "caption": "检验易错项",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "int&",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "x cx temp moveX rr\n",
+          "output": "L int&\nL const int&\nP int&&\nX int&&\nL int&\n"
+        },
+        {
+          "input": "rr temp\n",
+          "output": "L int&\nP int&&\n"
+        },
+        {
+          "input": "cx x\n",
+          "output": "L const int&\nL int&\n"
+        },
+        {
+          "input": "moveX moveX\n",
+          "output": "X int&&\nX int&&\n"
+        }
+      ]
+    }
+  ]
+}

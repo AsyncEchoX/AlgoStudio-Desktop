@@ -1,0 +1,316 @@
+{
+  "prompt": "从首页进入搜索框，怎样系统地验证商家、论文或地图地点搜索？先和产品约定匹配规则，再用一小组可人工核实的数据生成期望结果。练习只校验文本匹配、筛选、权限和固定数据集上的排序分页。",
+  "idea": "覆盖空输入、纯空白、边界长度、中文、大小写、别名、错别字与无结果。核对联想词和最终结果的区别。从旧词迅速切换到新词，让旧请求更晚返回，验证页面只展示当前请求的结果。检查清空、历史记录、翻页、返回、请求超时和重试，慢网下也要验证提示和结果归属。",
+  "proof": "商家场景要区分同名分店、营业状态与配送范围。论文场景要组合标题、作者、年份、学科与可见权限，检查重复版本。地图场景要区分同名异地、定位不可用、切换城市、地图拖动后重新搜索，并核对列表、地图标记与选中地点能否对应。可人工标注一组相关结果，用前几名命中情况评价模糊搜索。",
+  "complexity": "输入首行是类型、筛选值、页码、每页条数、记录数 N，次行是完整查询词，记录为空时省略次行也视作空查询。每条记录独占一行，依次给唯一正整数编号、类型、筛选值、可见标记与完整标题，前四项只用单个空格分隔。类型为 SHOP、PAPER 或 MAP，筛选值是单词，查询时 * 可匹配任意筛选值。页码从 1 起，页码与每页条数均为正 int。N 不超过 10000，短文本下有 M 条命中时耗时 O(N + M log(M + 1))，空间 O(M)。",
+  "boundary": "查询词和标题去掉首尾空白，英文字母忽略大小写。查询为空输出 EMPTY。只取类型和筛选值相符且可见标记为 1 的记录，按完整匹配、前缀匹配、其他包含的顺序排序，同级按编号升序。输出当前页编号，以空格分隔，空页输出 NONE。Java 离线示例不调用搜索引擎，生产环境中的分词、距离、个性化排序和跨页一致性需另行约定。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "校验多场景搜索的筛选、排序和分页",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Hit(int rank, int id) {}\n    static String normalized(String s) {\n        return s.strip().toLowerCase(Locale.ROOT);\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        String type = in.next(), scope = in.next();\n        int page = in.nextInt(), size = in.nextInt(), n = in.nextInt();\n        if (in.hasNextLine()) in.nextLine();\n        String q = in.hasNextLine() ? normalized(in.nextLine()) : \"\";\n        if (q.isEmpty()) {\n            System.out.println(\"EMPTY\");\n            return;\n        }\n        List<Hit> hits = new ArrayList<>();\n        for (int i = 0; i < n; i++) {\n            int id = in.nextInt();\n            String kind = in.next(), value = in.next();\n            int visible = in.nextInt();\n            String title = normalized(in.nextLine());\n            if (visible != 1 || !type.equals(kind)) continue;\n            if (!scope.equals(\"*\") && !scope.equals(value)) continue;\n            if (!title.contains(q)) continue;\n            int rank = title.equals(q) ? 0 : title.startsWith(q) ? 1 : 2;\n            hits.add(new Hit(rank, id));\n        }\n        hits.sort(Comparator.comparingInt(Hit::rank).thenComparingInt(Hit::id));\n        long start = (long) (page - 1) * size;\n        long end = Math.min(start + size, hits.size());\n        StringJoiner out = new StringJoiner(\" \");\n        for (long i = start; i < end; i++) out.add(Integer.toString(hits.get((int) i).id()));\n        System.out.println(out.length() == 0 ? \"NONE\" : out.toString());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "明确本次搜索范围",
+          "text": "只查区域 A 的地图地点，每页显示 2 项，读取第 2 页。",
+          "picture": {
+            "caption": "明确本次搜索范围",
+            "cards": [
+              {
+                "value": "MAP",
+                "detail": "类型",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "区域",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "页码",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "每页",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "统一文本比较规则",
+          "text": "查询词 Park 在去空白和英文转小写后变为 park。标题用同一规则处理，避免大小写造成漏项。",
+          "picture": {
+            "caption": "统一文本比较规则",
+            "cards": [
+              {
+                "value": "park",
+                "detail": "查询词",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "保留标题中的空格",
+          "text": "第一条标题 City Park 含空格。读完整行后得到 city park，仅按单词读取会漏掉后面的 park。",
+          "picture": {
+            "caption": "保留标题中的空格",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "编号",
+                "active": false
+              },
+              {
+                "value": "city park",
+                "detail": "完整标题",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "比较三类匹配",
+          "text": "编号 9 只是包含，得到级别 2。编号 4 完整匹配得到 0，编号 8 前缀匹配得到 1。数值越小越靠前。",
+          "picture": {
+            "caption": "比较三类匹配",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "级别 2",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "级别 0",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "级别 1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "排除异地同名地点",
+          "text": "编号 3 的标题也是 Park，但区域为 B。已指定区域 A，不应返回它。",
+          "picture": {
+            "caption": "排除异地同名地点",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "所选区域",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "不同区域",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "拒绝不可见或跨类型记录",
+          "text": "编号 1 的可见标记为 0，编号 5 属于商家。即使名字完全相同也都不能进入候选列表。",
+          "picture": {
+            "caption": "拒绝不可见或跨类型记录",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "不可见",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "类型不同",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "排除无关结果",
+          "text": "编号 6 的标题 Museum 不含关键词。编号 2 为 Park East，和编号 8 一样属于前缀匹配。",
+          "picture": {
+            "caption": "排除无关结果",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "不含关键词",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "前缀",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "处理同级排序",
+          "text": "完整匹配 4 在前。两条前缀记录按编号 2、8 排列，最后是仅包含的 9。",
+          "picture": {
+            "caption": "处理同级排序",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "完整",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "前缀",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "前缀",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "包含",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "计算第二页起点",
+          "text": "页码先减 1 再乘页大小，得到从 0 开始的下标 2。先转为 long 避免大页码乘法溢出。",
+          "picture": {
+            "caption": "计算第二页起点",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "页码",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "裁剪最后一页",
+          "text": "起点加页面长度为 4，和候选总数一致。区间右侧不包含下标 4。",
+          "picture": {
+            "caption": "裁剪最后一页",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "右边界",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "命中总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "只取当前页",
+          "text": "下标 2、3 对应编号 8 和 9。第一页的编号 4、2 都不应再次出现。",
+          "picture": {
+            "caption": "只取当前页",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "本页第一",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "本页第二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "建立可核查的预期",
+          "text": "断言应同时检查编号集合、顺序和条数。即使两条结果都出现，反过来显示也违反排序规则。",
+          "picture": {
+            "caption": "建立可核查的预期",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "第二项",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "MAP A 2 2 8\nPark\n9 MAP A 1 City Park\n4 MAP A 1 PARK\n8 MAP A 1 Park West\n3 MAP B 1 Park\n1 MAP A 0 Park\n5 SHOP A 1 Park\n6 MAP A 1 Museum\n2 MAP A 1 Park East\n",
+          "output": "8 9\n"
+        },
+        {
+          "input": "PAPER * 1 4 4\n  data mining  \n1 PAPER AI 1 Intro to Data Mining\n8 PAPER DB 1 Data Mining\n4 PAPER AI 1 Data Mining Review\n3 PAPER DB 0 Data Mining\n",
+          "output": "8 4 1\n"
+        },
+        {
+          "input": "SHOP S 1 3 5\n茶\n8 SHOP S 1 花茶\n3 SHOP S 1 茶馆\n1 SHOP S 1 茶\n2 SHOP S 1 茶社\n4 SHOP N 1 茶\n",
+          "output": "1 2 3\n"
+        },
+        {
+          "input": "MAP B 2147483647 2147483647 1\na\n1 MAP B 1 a\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "PAPER * 1 1 0\nx\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "PAPER * 1 1 0\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "SHOP A 1 4 1\n\n2 SHOP A 1 Tea\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "MAP * 1 3 2\nx\n1 MAP A 1 road\n2 MAP B 0 x\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "MAP * 2 2 3\nst\n3 MAP N 1 ST\n8 MAP S 1 station\n5 MAP E 1 east\n",
+          "output": "5\n"
+        }
+      ]
+    }
+  ]
+}

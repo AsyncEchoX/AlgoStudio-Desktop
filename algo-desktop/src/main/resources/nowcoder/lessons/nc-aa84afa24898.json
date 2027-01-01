@@ -1,0 +1,763 @@
+{
+  "prompt": "怎样用一条 SQL 按数值区间统计记录数？三个练习分别处理年龄、游戏等级和商品价格。年龄从 0 岁起每十岁一段，只列出有人的段，按起点升序返回起点和人数。等级按 0–5、6–7、8–10 分段。价格以整数元计，按 [0, 20)、[20, 100)、[100, 1000] 分段。后两题各输出一行三列，从低到高列出各段数量。所有练习都忽略 NULL 和范围外的值。",
+  "idea": "先决定结果是一段一行，还是一段一列。年龄段的数量随数据变化，在 SQLite 中用非负整数年龄除以 10 再乘 10 得出段起点，按起点分组。等级和价格都固定为三列，前者用 COUNT 配合 CASE 计数，后者用 FILTER 为每一列指定独立条件。三种写法都以一条记录为统计单位。",
+  "proof": "对非负整数年龄 a，存在唯一的整数商 q 和余数 r，使 a = 10q + r，且 0 ≤ r < 10。于是 a 只能属于以 10q 开头的一段。等级为整数，5 和 6、7 和 8 之间都没有其他等级。价格在 20 和 100 两处由右侧的区间接收，1000 归最后一段。所有合法值都恰好计入一段，因此分段计数之和应等于有效行数。还要逐个测试交界，防止漏算和重复计算相互抵消。",
+  "complexity": "设有 N 条输入、G 个非空年龄段。对无索引输入，等级和价格的三列条件计数只需一次扫描，时间 O(N)，聚合状态空间 O(1)。年龄按表达式分组，若数据库需要排序，时间可按 O(N log(N + 1)) 估计，临时空间最多 O(N)，输出占 O(G)。",
+  "boundary": "样例使用 SQLite 和整数列。换用除法会返回小数的数据库时，年龄段可按 FLOOR(age / 10.0) * 10 计算。不支持 FILTER 时，可对每列改用 COUNT(CASE WHEN 条件 THEN 1 END)。不要加 ELSE 0，否则 COUNT 会把未命中的行也算进去。若整张表都没有有效行，年龄查询返回零行，等级和价格查询各返回一行三个 0。",
+  "form": "解法",
+  "reference": "https://www.sqlite.org/lang_select.html",
+  "examples": [
+    {
+      "language": "SQL",
+      "variant": "每十岁统计一次人数",
+      "code": "WITH age_people(user_id, age) AS (\n    VALUES (1, 0), (2, 9), (3, 10), (4, 19),\n           (5, 20), (6, 20), (7, -1), (8, NULL),\n           (9, 41), (10, 14), (11, 29), (12, 25)\n)\nSELECT age / 10 * 10 AS age_start,\n       COUNT(*) AS people_count\nFROM age_people\nWHERE age >= 0\nGROUP BY age_start\nORDER BY age_start;\n",
+      "steps": [
+        {
+          "line": 1,
+          "title": "先看统计单位",
+          "text": "一行对应一名用户。两人的年龄即使相同，也要分别计数。年龄是整数周岁，分组从 0 岁开始。",
+          "picture": {
+            "caption": "先看统计单位",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "用户",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "段宽",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 2,
+          "title": "看清相邻两段的分界",
+          "text": "0 和 9 岁都落在第一段。10 岁恰好换段，19 岁仍在第二段。",
+          "picture": {
+            "caption": "看清相邻两段的分界",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一段",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "第一段",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "第二段",
+                "active": true
+              },
+              {
+                "value": "19",
+                "detail": "第二段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 3,
+          "title": "留意会混入首段的值",
+          "text": "负年龄 -1 若直接参与 SQLite 的整数除法，除以 10 后会向零截断为 0。另一条记录没有填年龄。",
+          "picture": {
+            "caption": "留意会混入首段的值",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "用户 5",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "用户 6",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "无效年龄",
+                "active": true
+              },
+              {
+                "value": "NULL",
+                "detail": "未知年龄",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "先筛掉无效年龄",
+          "text": "条件 age >= 0 保留 0 岁。负数不满足，NULL 比较的结果为未知，也无法通过 WHERE。还剩十名用户。",
+          "picture": {
+            "caption": "先筛掉无效年龄",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "排除",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "有效",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "算出所在年龄段的起点",
+          "text": "SQLite 中两个整数相除取整数商。19 除以 10 得 1，再乘 10 得 10。20 除以 10 得 2，起点变成 20。",
+          "picture": {
+            "caption": "算出所在年龄段的起点",
+            "cards": [
+              {
+                "value": "19",
+                "detail": "周岁",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "整数商",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "段起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "把同一起点的用户放在一起",
+          "text": "20、20、29、25 算出的起点都是 20。41 的起点是 40。没有人在 30 到 39 岁，因此不会生成起点为 30 的组。",
+          "picture": {
+            "caption": "把同一起点的用户放在一起",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "用户 5",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "用户 6",
+                "active": false
+              },
+              {
+                "value": "29",
+                "detail": "用户 11",
+                "active": false
+              },
+              {
+                "value": "25",
+                "detail": "用户 12",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "段起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "每一行都算一人",
+          "text": "20 岁有两个人。若按年龄去重，这一组会从四人误算成三人。其余三组分别有二人、三人和一人。",
+          "picture": {
+            "caption": "每一行都算一人",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "0 至 9",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "10 至 19",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "20 至 29",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "40 至 49",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "按段起点升序输出",
+          "text": "输出四行，起点依次为 0、10、20、40。把四组人数相加得到 10，与筛选后的总人数一致。",
+          "picture": {
+            "caption": "按段起点升序输出",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "2 人",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "3 人",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "4 人",
+                "active": false
+              },
+              {
+                "value": "40",
+                "detail": "1 人",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "总人数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "0 2\n10 3\n20 4\n40 1\n"
+        }
+      ],
+      "exercise": "nc-aa84afa24898-age-bands"
+    },
+    {
+      "language": "SQL",
+      "variant": "分别统计三个等级段的人数",
+      "code": "WITH game_levels(user_id, level_no) AS (\n    VALUES (1, 5), (2, 6), (3, 7), (4, 8),\n           (5, 10), (6, 0), (7, NULL), (8, 11),\n           (9, -1), (10, 8), (11, 5), (12, 10)\n)\nSELECT\n    COUNT(CASE WHEN level_no BETWEEN 0 AND 5\n               THEN 1 END) AS low_count,\n    COUNT(CASE WHEN level_no BETWEEN 6 AND 7\n               THEN 1 END) AS mid_count,\n    COUNT(CASE WHEN level_no BETWEEN 8 AND 10\n               THEN 1 END) AS high_count\nFROM game_levels;\n",
+      "steps": [
+        {
+          "line": 1,
+          "title": "这次要输出一行三列",
+          "text": "每个玩家只占一行。按照等级 0 至 5、6 至 7、8 至 10 的顺序分别计数，空段也要显示 0。",
+          "picture": {
+            "caption": "这次要输出一行三列",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "玩家",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "区间",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "结果行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 2,
+          "title": "确认相邻端点",
+          "text": "等级是整数，BETWEEN 同时包含上下界。5 属于低段，6 和 7 属于中段，8 属于高段。",
+          "picture": {
+            "caption": "确认相邻端点",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "低段",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "中段",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "中段",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "高段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 3,
+          "title": "检查整个范围的两端",
+          "text": "0 和 10 都有效，11 超出上限。未知等级 NULL 不能自动归入某一段。",
+          "picture": {
+            "caption": "检查整个范围的两端",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "最低",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "最高",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "越界",
+                "active": true
+              },
+              {
+                "value": "NULL",
+                "detail": "未知",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 4,
+          "title": "相同等级可以重复",
+          "text": "负等级 -1 不计入任何一列。另三名玩家的等级与先前玩家重合，每名玩家仍各贡献一次。",
+          "picture": {
+            "caption": "相同等级可以重复",
+            "cards": [
+              {
+                "value": "−1",
+                "detail": "越界",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "高段",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "低段",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "高段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "找出低段的玩家",
+          "text": "编号 1、6、11 的等级分别为 5、0、5，均满足第一列的范围条件。",
+          "picture": {
+            "caption": "找出低段的玩家",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "玩家 1",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "玩家 6",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "玩家 11",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "低段人数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "为什么省略 ELSE",
+          "text": "条件命中才返回 1。其余记录返回 NULL，COUNT 只计非空值。若改成 ELSE 0，0 同样会被计入，第一列会错误地变成 12。",
+          "picture": {
+            "caption": "为什么省略 ELSE",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "命中",
+                "active": false
+              },
+              {
+                "value": "NULL",
+                "detail": "未命中",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "正确计数",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "误计",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "单独计算中间一段",
+          "text": "等级 6 和 7 各有一人，中段共两人。即使一段无人命中，COUNT 的结果也会是 0。",
+          "picture": {
+            "caption": "单独计算中间一段",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "玩家 2",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "玩家 3",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "中段人数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查上限是否计入",
+          "text": "两名玩家为 8 级，另两名玩家恰好为 10 级。若把上界写成小于 10，会少算两人。",
+          "picture": {
+            "caption": "检查上限是否计入",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "8 级",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "10 级",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "高段人数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "对照有效人数",
+          "text": "不写 GROUP BY 时，三列在同一组输入上计算。三段共九人，恰好排除了未知、负数和高于 10 的三条记录。",
+          "picture": {
+            "caption": "对照有效人数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "低段",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "中段",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "高段",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "有效玩家",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "3 2 4\n"
+        }
+      ],
+      "exercise": "nc-aa84afa24898-level-bands"
+    },
+    {
+      "language": "SQL",
+      "variant": "将临界价格分给右侧区间",
+      "code": "WITH shop_prices(product_id, price) AS (\n    VALUES (1, 20), (2, 0), (3, 19), (4, 100),\n           (5, 99), (6, 1000), (7, 1001), (8, NULL),\n           (9, -1), (10, 20), (11, 1), (12, 20)\n)\nSELECT\n    COUNT(*) FILTER (WHERE price < 20) AS low_count,\n    COUNT(*) FILTER (WHERE price >= 20 AND price < 100) AS mid_count,\n    COUNT(*) FILTER (WHERE price >= 100) AS high_count\nFROM shop_prices\nWHERE price BETWEEN 0 AND 1000;\n",
+      "steps": [
+        {
+          "line": 1,
+          "title": "商定价格分界",
+          "text": "用十二件商品演示价格统计。同一件商品只能进一段，20 元归中段，100 元归高段，最高接受 1000 元。",
+          "picture": {
+            "caption": "商定价格分界",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "中段起点",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "高段起点",
+                "active": false
+              },
+              {
+                "value": "1000",
+                "detail": "终点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 2,
+          "title": "相邻两段不能同时包含交界",
+          "text": "19 元还在低段，20 元已经进入中段。若两段都用包含 20 的 BETWEEN，一件商品会被算两次。",
+          "picture": {
+            "caption": "相邻两段不能同时包含交界",
+            "cards": [
+              {
+                "value": "19",
+                "detail": "低段",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "中段",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "高段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 3,
+          "title": "最高允许价格也要计入",
+          "text": "1000 元恰好在高段的右端点，1001 元超出范围。没有填价格的商品不计入。",
+          "picture": {
+            "caption": "最高允许价格也要计入",
+            "cards": [
+              {
+                "value": "99",
+                "detail": "中段",
+                "active": false
+              },
+              {
+                "value": "1000",
+                "detail": "高段",
+                "active": true
+              },
+              {
+                "value": "1001",
+                "detail": "越界",
+                "active": false
+              },
+              {
+                "value": "NULL",
+                "detail": "未知",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 4,
+          "title": "找出重复的临界价",
+          "text": "第 1、10、12 号商品都卖 20 元。如果交界写错，统计会多出或少掉三次。",
+          "picture": {
+            "caption": "找出重复的临界价",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "商品 1",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "商品 10",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "商品 12",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "临界商品",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "先限制全表参与统计的范围",
+          "text": "SQL 最后一行的 WHERE 先筛出 0 至 1000 元的九件商品。去掉这一步，低段将误收负价，高段将误收 1001 元。",
+          "picture": {
+            "caption": "先限制全表参与统计的范围",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "排除",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "有效",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "第一列只数低于 20 元的商品",
+          "text": "FILTER 只限制它所附着的那一列聚合。0、19、1 元三件商品计入第一列，其他价格仍可参与后两列统计。",
+          "picture": {
+            "caption": "第一列只数低于 20 元的商品",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "商品 2",
+                "active": false
+              },
+              {
+                "value": "19",
+                "detail": "商品 3",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "商品 11",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "低段件数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "中间一列含左端，不含右端",
+          "text": "三件 20 元商品和一件 99 元商品进入中段。100 元由下一列统计。",
+          "picture": {
+            "caption": "中间一列含左端，不含右端",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "20 元",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "99 元",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "中段件数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "最后一列收齐剩余商品",
+          "text": "100 元和 1000 元各一件。按低、中、高的顺序输出 3、4、2，合计九件，与筛选后行数相等。",
+          "picture": {
+            "caption": "最后一列收齐剩余商品",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "低段",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "中段",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "高段",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "有效商品",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "3 4 2\n"
+        }
+      ],
+      "exercise": "nc-aa84afa24898-price-bands"
+    }
+  ]
+}

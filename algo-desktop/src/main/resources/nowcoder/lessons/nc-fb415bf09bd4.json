@@ -1,0 +1,298 @@
+{
+  "prompt": "服务常读词条 A，偶尔还要顺序扫过数百个其他词条。本地缓存容量很小，只按最近访问时间留存可能把 A 赶走。Caffeine 的容量淘汰策略为何适合尝试？已经用了 Guava Cache 时，如何判断值不值得换？",
+  "idea": "Caffeine 的 W-TinyLFU 策略结合新近访问和频率。小窗口先给新条目机会，离开窗口的候选再与主区可能被淘汰的条目比较。若候选只碰过一次而旧条目一直很热，就有机会挡住这次替换。实际实现使用近似频率统计和分段管理主区。",
+  "proof": "教学模型只有一个窗口位和一个主区位。同一键不会同时在两个区。新键到来时把原窗口条目送去比较，只有候选访问次数更高才替换已有主区条目。这样即使新键不断出现，高频条目仍可能被保留。忽略历史衰减时，过时的热点也可能赖在主区。",
+  "complexity": "按相同内存预算、过期要求和真实流量回放对照 Guava Cache 与 Caffeine，记录命中率、回源量、尾延迟、分配和回收压力。同时核对加载异常、刷新和移除回调能否兼容。小而稳定的数据集未必值得承担迁移成本。",
+  "boundary": "输入以空格分隔的词条，输出命中次数及结束时的窗口、主区内容，空位显示短横线。Java 以精确计数保留所有历史键，n 次访问平均 O(n)，额外空间 O(u)。它专门演示准入决策，未实现 Caffeine 的频率草图、衰减或空间自适应，不能拿这里的数字替代库基准。",
+  "form": "解答要点",
+  "reference": "https://github.com/ben-manes/caffeine/wiki/Efficiency",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Map<String, Integer> freq = new HashMap<>();\n        String window = null, main = null;\n        int hits = 0;\n        while (in.hasNext()) {\n            String key = in.next();\n            freq.merge(key, 1, Integer::sum);\n            if (key.equals(window) || key.equals(main)) {\n                hits++;\n                continue;\n            }\n            String candidate = window;\n            window = key;\n            if (candidate == null) continue;\n            if (main == null || freq.get(candidate) > freq.get(main)) {\n                main = candidate;\n            }\n        }\n        System.out.println(\"HITS \" + hits);\n        System.out.println(Objects.toString(window, \"-\") + \" \" + Objects.toString(main, \"-\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "分开两个名额",
+          "text": "一个留给新近访问的条目，另一个留给通过频率比较的条目。",
+          "picture": {
+            "caption": "分开两个名额",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "窗口",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "主区",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "记录 A 第一次出现",
+          "text": "命中与未命中都要计数，否则刚刚离开缓存的条目永远没有历史。",
+          "picture": {
+            "caption": "记录 A 第一次出现",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "先把 A 放到窗口",
+          "text": "原窗口为空，没有条目可晋升。",
+          "picture": {
+            "caption": "先把 A 放到窗口",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "窗口",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "主区",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "紧接着两次命中",
+          "text": "第二次和第三次访问都找到 A。此时 A 的频率已经是 3，命中次数是 2。",
+          "picture": {
+            "caption": "紧接着两次命中",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "窗口",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "频率",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "B 带来第一个候选",
+          "text": "B 未命中，原来位于窗口的 A 等待进入主区。",
+          "picture": {
+            "caption": "B 带来第一个候选",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "新条目",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "给 B 留机会",
+          "text": "新键 B 获得窗口位，尚未证明自己会被重复访问。",
+          "picture": {
+            "caption": "给 B 留机会",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "窗口",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "让 A 进入主区",
+          "text": "主区还空着，A 直接进入。",
+          "picture": {
+            "caption": "让 A 进入主区",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "窗口",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "主区",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "C 到来时比较 B 和 A",
+          "text": "离开窗口的是 B。它只访问了一次，不能取代访问三次的 A。",
+          "picture": {
+            "caption": "C 到来时比较 B 和 A",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "新窗口",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "B次数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "A次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "D 到来时再次比较",
+          "text": "离开窗口的 C 也只访问过一次。一次性扫描没有赶走 A。",
+          "picture": {
+            "caption": "D 到来时再次比较",
+            "cards": [
+              {
+                "value": "D",
+                "detail": "新窗口",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "C次数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "A次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "扫描后再次读 A",
+          "text": "A 在主区，频率累计为 4。整个过程中，最后一个窗口位置留给 D。",
+          "picture": {
+            "caption": "扫描后再次读 A",
+            "cards": [
+              {
+                "value": "D",
+                "detail": "窗口",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "主区",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "得到第三次命中",
+          "text": "若容量为二且只按最近使用保留，此前 C 和 D 会占满两个位置。",
+          "picture": {
+            "caption": "得到第三次命中",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "当前命中",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "纯近期命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "看最终内容",
+          "text": "新条目能试用窗口，主区则保留频率更高的 A。换成持续变化的热点，还需要给历史计数降权。",
+          "picture": {
+            "caption": "看最终内容",
+            "cards": [
+              {
+                "value": "D",
+                "detail": "窗口",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "主区",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A A A B C D A\n",
+          "output": "HITS 3\nD A\n"
+        },
+        {
+          "input": "A B C D\n",
+          "output": "HITS 0\nD A\n"
+        },
+        {
+          "input": "A B B C\n",
+          "output": "HITS 1\nC B\n"
+        },
+        {
+          "input": "A B A B A\n",
+          "output": "HITS 3\nB A\n"
+        },
+        {
+          "input": "x\n",
+          "output": "HITS 0\nx -\n"
+        },
+        {
+          "input": "",
+          "output": "HITS 0\n- -\n"
+        },
+        {
+          "input": "A B C B D\n",
+          "output": "HITS 0\nD B\n"
+        }
+      ]
+    }
+  ]
+}

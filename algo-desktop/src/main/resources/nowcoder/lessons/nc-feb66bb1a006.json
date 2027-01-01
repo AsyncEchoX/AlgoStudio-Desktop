@@ -1,0 +1,252 @@
+{
+  "prompt": "同一作用域中依次定义四个 C++ 局部对象。a 默认初始化，b 用等号从 a 初始化，c 用括号从 a 初始化，d 用括号从 std::move(a) 初始化。哪些是拷贝、移动和赋值？输入 both、copy 或 frozen，比较三种重载条件。",
+  "idea": "假设默认构造和非 explicit 的 const T& 拷贝构造均可用。both 还提供 T&& 移动构造。copy 表示只声明拷贝构造，没有移动构造候选。frozen 则提供两种构造，但 a 自身带 const。四个对象正常离开同一作用域时按构造完成的逆序析构。",
+  "proof": "定义 b 时的等号表示拷贝初始化。这里 a 是同类型左值，b 与 c 各调用一次拷贝构造。定义 d 时，非 const 的将亡值优先匹配可用的 T&&。若只有 const T&，或者原对象带 const 无法绑定普通 T&&，这里会调用拷贝构造。",
+  "complexity": "先识别是否正在定义新对象，再检查表达式的值类别、限定符和可行重载。若显式把移动构造声明为删除且它是最佳候选，程序可能无法编译。它与本例没有移动构造候选的 copy 情况不同。",
+  "boundary": "Java 用明确的工厂方法记录事件，用栈模拟 C++ 自动对象离开作用域。它不观察 JVM 垃圾回收。C++17 起，同类型纯右值直接初始化普通完整对象可直接构造目标，返回具名局部对象的 NRVO 另有适用条件。本例的 d 来自具名对象的转换，不能套用前一规则。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.copy.ctor",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Value {\n        final String name;\n        int n;\n        Value(String name, int n) { this.name = name; this.n = n; }\n    }\n\n    static Value create(Deque<Value> scope, String name, String kind, int n) {\n        var item = new Value(name, n);\n        scope.push(item);\n        System.out.println(kind + \" \" + name);\n        return item;\n    }\n\n    static Value copy(Deque<Value> scope, String name, Value source) {\n        return create(scope, name, \"copy\", source.n);\n    }\n\n    static Value move(Deque<Value> scope, String name, Value source) {\n        Value result = create(scope, name, \"move\", source.n);\n        source.n = 0;\n        return result;\n    }\n\n    public static void main(String[] args) {\n        String mode = new Scanner(System.in).next();\n        boolean hasMove = !mode.equals(\"copy\");\n        boolean frozen = mode.equals(\"frozen\");\n        var scope = new ArrayDeque<Value>();\n        Value a = create(scope, \"a\", \"default\", 42);\n        Value b = copy(scope, \"b\", a);\n        Value c = copy(scope, \"c\", a);\n        boolean canMove = hasMove && !frozen;\n        Value d = canMove ? move(scope, \"d\", a) : copy(scope, \"d\", a);\n        System.out.println(\"values \" + a.n + \" \" + b.n + \" \" + c.n + \" \" + d.n);\n        while (!scope.isEmpty()) {\n            Value last = scope.pop();\n            System.out.println(\"destroy \" + last.name);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "读出构造函数集合",
+          "text": "输入 both。默认、拷贝和移动构造都可用，源 a 可以修改。",
+          "picture": {
+            "caption": "首次推演",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "有移动候选",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "源带 const",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "创建源对象",
+          "text": "a 默认初始化，打印 default a。本例给它的资源编号为 42，并将 a 放入作用域记录栈。",
+          "picture": {
+            "caption": "构造顺序",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "默认构造",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "定义时使用等号",
+          "text": "b 是此前不存在的新对象。用左值 a 初始化 b，打印 copy b，没有调用赋值运算符。",
+          "picture": {
+            "caption": "两个对象",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "原对象",
+                "active": false
+              },
+              {
+                "value": "b",
+                "detail": "拷贝构造",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "定义时换成括号",
+          "text": "c 使用直接初始化。参数仍然是左值 a，因此这里也是拷贝构造，打印 copy c。",
+          "picture": {
+            "caption": "三个对象",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "原对象",
+                "active": false
+              },
+              {
+                "value": "b",
+                "detail": "副本",
+                "active": false
+              },
+              {
+                "value": "c",
+                "detail": "副本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "判断将亡值的可行重载",
+          "text": "std::move 保留原对象的 const 限定。本次 a 可修改且有普通移动构造，canMove 得到 true。",
+          "picture": {
+            "caption": "两个条件都满足",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "选择移动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "选择移动构造",
+          "text": "打印 move d。本例定义的移动操作让 d 接过编号 42，随后把 a 的编号置为 0。",
+          "picture": {
+            "caption": "构造第四个对象",
+            "cards": [
+              {
+                "value": "d",
+                "detail": "接管编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "分清状态与对象寿命",
+          "text": "打印 values 0 42 42 42。置为 0 是这个模型的约定，两份先前的拷贝都不受影响，a 本身也还存在。",
+          "picture": {
+            "caption": "仍有四个对象",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "42",
+                "detail": "b",
+                "active": false
+              },
+              {
+                "value": "42",
+                "detail": "c",
+                "active": false
+              },
+              {
+                "value": "42",
+                "detail": "d",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "退出局部作用域",
+          "text": "最后构造的是 d，先从栈顶取出。移动后仍存在的源对象 a 也必须等到自己的析构时刻。",
+          "picture": {
+            "caption": "首个析构对象",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "最早构造",
+                "active": false
+              },
+              {
+                "value": "b",
+                "detail": "第二个",
+                "active": false
+              },
+              {
+                "value": "c",
+                "detail": "第三个",
+                "active": false
+              },
+              {
+                "value": "d",
+                "detail": "最后构造",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "记录逆序销毁",
+          "text": "四行 destroy 的对象依次为 d、c、b、a。这里用显式日志复现顺序。",
+          "picture": {
+            "caption": "析构顺序",
+            "cards": [
+              {
+                "value": "d",
+                "detail": "第一",
+                "active": true
+              },
+              {
+                "value": "c",
+                "detail": "第二",
+                "active": false
+              },
+              {
+                "value": "b",
+                "detail": "第三",
+                "active": false
+              },
+              {
+                "value": "a",
+                "detail": "第四",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "换输入看拷贝回退",
+          "text": "copy 没有移动候选，frozen 的源带 const。两者给 d 选择的都是拷贝构造，四个编号都保持 42。",
+          "picture": {
+            "caption": "两种不同原因",
+            "cards": [
+              {
+                "value": "copy",
+                "detail": "没有候选",
+                "active": true
+              },
+              {
+                "value": "frozen",
+                "detail": "无法绑定",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "both\n",
+          "output": "default a\ncopy b\ncopy c\nmove d\nvalues 0 42 42 42\ndestroy d\ndestroy c\ndestroy b\ndestroy a\n"
+        },
+        {
+          "input": "copy\n",
+          "output": "default a\ncopy b\ncopy c\ncopy d\nvalues 42 42 42 42\ndestroy d\ndestroy c\ndestroy b\ndestroy a\n"
+        },
+        {
+          "input": "frozen\n",
+          "output": "default a\ncopy b\ncopy c\ncopy d\nvalues 42 42 42 42\ndestroy d\ndestroy c\ndestroy b\ndestroy a\n"
+        }
+      ]
+    }
+  ]
+}

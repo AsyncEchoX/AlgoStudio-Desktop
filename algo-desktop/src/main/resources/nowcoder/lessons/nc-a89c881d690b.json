@@ -1,0 +1,141 @@
+{
+  "prompt": "在严格模式下比较三份初始配置。输入初值、第一次修改字段的目标值、替换对象时的值。依次处理 let 绑定可写对象、const 绑定可写对象、let 绑定被冻结的对象。每行先尝试修改已有字段，再尝试替换整个对象，输出两步结果和最终字段值。",
+  "idea": "let 与 const 都是块级词法声明，都受暂时性死区和同一作用域重复声明限制。普通 let 声明可以暂不给初值，执行后得到 undefined，之后可以重新赋值。普通 const 声明要有初始值，初始化后不能重新绑定。",
+  "proof": "给绑定换值和通过绑定去改对象，是两个不同动作。const 可以指向可变对象，写它的可写字段没有问题。反过来，let 可以改指向，即使当前引用的旧对象已冻结，也可以把变量改为指向一个新对象。",
+  "complexity": "不需换值的引用可用 const 表达意图，确实会变的局部值用 let。需要禁止对象字段变更时应处理对象本身。Object.freeze 是浅冻结，嵌套对象可能仍然可写。严格模式下给冻结的只读数据属性赋值会抛异常。",
+  "boundary": "Java 用两项布尔策略分别模拟 JavaScript 的绑定限制和数据属性写入限制。模拟的每次错误单独捕获，bad 表示该步抛 TypeError。新对象一律可写，初始对象只含一个普通数据属性。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/const",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Rule(boolean constant, boolean frozen) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int initial = in.nextInt(), edit = in.nextInt(), replace = in.nextInt();\n        var scenarios = List.of(new Rule(false, false), new Rule(true, false), new Rule(false, true));\n        for (Rule rule : scenarios) {\n            int[] config = {initial};\n            boolean writable = !rule.frozen();\n            if (writable) config[0] = edit;\n            boolean canReplace = !rule.constant();\n            if (canReplace) config = new int[]{replace};\n            System.out.println((writable ? \"ok\" : \"bad\") + \" \" + (canReplace ? \"ok\" : \"bad\")\n                + \" \" + config[0]);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "列出三份配置",
+          "text": "同一个初值 2 分别测试两种绑定和一次冻结。",
+          "picture": {
+            "caption": "列出三份配置",
+            "cards": [
+              {
+                "value": "初值",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "重建起点",
+          "text": "每轮都从一份新对象开始，互不干扰。",
+          "picture": {
+            "caption": "重建起点",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "独立",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "首轮写字段",
+          "text": "let 配上可写对象，先把字段改成 4。",
+          "picture": {
+            "caption": "首轮写字段",
+            "cards": [
+              {
+                "value": "字段",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "首轮换对象",
+          "text": "绑定也能修改，最终字段为 9。",
+          "picture": {
+            "caption": "首轮换对象",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "ok ok 9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "第二轮看 const",
+          "text": "可写对象的字段已变成 4，换对象会失败。",
+          "picture": {
+            "caption": "第二轮看 const",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "ok bad 4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第三轮看冻结",
+          "text": "原对象只读，第一次写入失败，但 let 能改指向。",
+          "picture": {
+            "caption": "第三轮看冻结",
+            "cards": [
+              {
+                "value": "写字段",
+                "detail": "失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "观察最后一行",
+          "text": "变量已经指向新对象，输出 bad ok 9。",
+          "picture": {
+            "caption": "观察最后一行",
+            "cards": [
+              {
+                "value": "新对象",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 4 9\n",
+          "output": "ok ok 9\nok bad 4\nbad ok 9\n"
+        },
+        {
+          "input": "0 1 2\n",
+          "output": "ok ok 2\nok bad 1\nbad ok 2\n"
+        },
+        {
+          "input": "-1 -2 -3\n",
+          "output": "ok ok -3\nok bad -2\nbad ok -3\n"
+        },
+        {
+          "input": "5 5 5\n",
+          "output": "ok ok 5\nok bad 5\nbad ok 5\n"
+        }
+      ]
+    }
+  ]
+}

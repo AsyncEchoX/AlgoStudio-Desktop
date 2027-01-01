@@ -1,0 +1,160 @@
+{
+  "prompt": "输入构造函数的 prototype 类型 custom 或 other，再输入返回形式 void、number、null、object、function，最后是单词参数 x。普通构造函数先令 this.name=x。若返回对象或函数，替代对象有自己的名字 alt。输出构造过程中创建的对象及最终结果，均显示对象标签、原型标签和名字。",
+  "idea": "先判断目标是否能构造。普通基类构造路径会建立新对象，用构造目标的 prototype 对象作为内部原型。若这个属性不是对象，普通情形回退到对应环境的 Object.prototype。再以新对象作 this 执行初始化逻辑。",
+  "proof": "若构造函数明确返回对象，包含函数对象，就以该对象为结果。若只返回原始值，包括 null、数字和 undefined，结果仍取初始化的实例。返回替代对象时，原实例的字段不会自动拷贝过去。",
+  "complexity": "手写简化版可用 Object.create 设置原型，用 apply 传入实例和参数，然后区分非空对象、函数与其他值。这个办法不能普遍替代 new。class、内建构造器、new.target 等情况可考虑 Reflect.construct。",
+  "boundary": "Java 用记录类型模拟对象身份和原型链接，构造过程用显式参数表示。第二行即最终返回值。示例中的 other 表示非对象 prototype，函数对象只保留标签，没有模拟可调用性、派生类或跨环境构造。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/new",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Obj {\n        final String label, proto;\n        String name = \"alt\";\n        Obj(String label, String proto) { this.label = label; this.proto = proto; }\n        public String toString() { return label + \" \" + proto + \" \" + name; }\n    }\n    static Object initialize(Obj self, String mode, String x) {\n        self.name = x;\n        return switch (mode) {\n            case \"object\" -> new Obj(\"obj\", \"Object\");\n            case \"function\" -> new Obj(\"fn\", \"Function\");\n            case \"number\" -> 42;\n            case \"null\", \"void\" -> null;\n            default -> throw new IllegalArgumentException(mode);\n        };\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String kind = in.next(), mode = in.next(), x = in.next();\n        String proto = kind.equals(\"custom\") ? \"Custom\" : \"Object\";\n        Obj fresh = new Obj(\"new\", proto);\n        Object returned = initialize(fresh, mode, x);\n        Obj result = returned instanceof Obj candidate ? candidate : fresh;\n        System.out.println(fresh);\n        System.out.println(result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "读取原型",
+          "text": "custom 表示构造器提供了可用的原型对象。",
+          "picture": {
+            "caption": "读取原型",
+            "cards": [
+              {
+                "value": "原型",
+                "detail": "Custom",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "创建实例",
+          "text": "先分配一个标签为 new 的实例。",
+          "picture": {
+            "caption": "创建实例",
+            "cards": [
+              {
+                "value": "实例",
+                "detail": "new",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "传入参数",
+          "text": "让构造逻辑以新实例作为接收者，参数是 Ada。",
+          "picture": {
+            "caption": "传入参数",
+            "cards": [
+              {
+                "value": "参数",
+                "detail": "Ada",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "写入实例",
+          "text": "fresh 的 name 变为 Ada。",
+          "picture": {
+            "caption": "写入实例",
+            "cards": [
+              {
+                "value": "name",
+                "detail": "Ada",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "返回函数对象",
+          "text": "本次返回的是另一对象，标签为 fn，名字为 alt。",
+          "picture": {
+            "caption": "返回函数对象",
+            "cards": [
+              {
+                "value": "返回",
+                "detail": "fn",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "选择最终值",
+          "text": "函数属于对象，构造表达式采用 fn。",
+          "picture": {
+            "caption": "选择最终值",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "fn",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "检查中间对象",
+          "text": "new 实例确实完成初始化。",
+          "picture": {
+            "caption": "检查中间对象",
+            "cards": [
+              {
+                "value": "中间",
+                "detail": "new Custom Ada",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "检查返回对象",
+          "text": "最后输出 fn Function alt，没有沿用新实例的字段。",
+          "picture": {
+            "caption": "检查返回对象",
+            "cards": [
+              {
+                "value": "最终",
+                "detail": "fn Function alt",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "custom function Ada\n",
+          "output": "new Custom Ada\nfn Function alt\n"
+        },
+        {
+          "input": "custom number A\n",
+          "output": "new Custom A\nnew Custom A\n"
+        },
+        {
+          "input": "other null B\n",
+          "output": "new Object B\nnew Object B\n"
+        },
+        {
+          "input": "custom object P\n",
+          "output": "new Custom P\nobj Object alt\n"
+        },
+        {
+          "input": "other void X\n",
+          "output": "new Object X\nnew Object X\n"
+        }
+      ]
+    }
+  ]
+}

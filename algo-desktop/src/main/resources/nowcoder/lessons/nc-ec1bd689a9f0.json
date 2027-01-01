@@ -1,0 +1,265 @@
+{
+  "prompt": "单聊支持文本、图片和文件，要求两条消息至少间隔 1 秒。如何设计用例，证明图片重试不会重复显示，发送失败也不会影响下一条？",
+  "idea": "先问清间隔按哪一端、哪个时间点计。本例以同一会话同一发送者为范围，从上次服务端接收新消息起算，满 1000 毫秒可再发。图片先测选取、取消、压缩、上传，再核对发送状态、对端预览与原图。文本核对内容，文件核对名称、大小和可打开性。",
+  "proof": "用消息编号区分一次发送与重试。首次已入库但确认丢失时，发送方显示 unknown。相同编号和内容再来就补确认，不新增消息，也不刷新间隔。相同编号换了内容则报冲突。两次主动发送同一张图要用不同编号。",
+  "complexity": "首行给事件数，再按时间顺序输入毫秒、编号、类型、内容标记、结果。ok 为正常，lost 为确认丢失，fail 为到达服务前失败。每次输出发送状态和对端可见条数，最后列出可见编号。示例假设接收方在线，接收即展示。",
+  "boundary": "999、1000、1001 毫秒要用可控时钟分开验证。还要覆盖空内容、超限文件、断网续传、离线补拉与推送乱序。真实系统需保证去重记录与入库一致，接收端按消息编号合并。仅凭发送方出现气泡无法判断对端是否收到。",
+  "form": "解答要点",
+  "reference": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        record Payload(String kind, String body) {}\n        var in = new Scanner(System.in);\n        var history = new LinkedHashMap<String, Payload>();\n        Long last = null;\n        var supported = Set.of(\"text\", \"image\", \"file\");\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            long now = in.nextLong();\n            String id = in.next(), kind = in.next(), body = in.next();\n            String result = in.next(), status;\n            Payload payload = new Payload(kind, body);\n            if (!supported.contains(kind)) {\n                status = \"unsupported\";\n            } else if (result.equals(\"fail\")) {\n                status = \"failed\";\n            } else if (history.containsKey(id)) {\n                if (!history.get(id).equals(payload)) status = \"conflict\";\n                else status = result.equals(\"lost\") ? \"unknown\" : \"confirmed\";\n            } else if (last != null && now - last < 1000) {\n                status = \"too_fast\";\n            } else {\n                history.put(id, payload);\n                last = now;\n                status = result.equals(\"lost\") ? \"unknown\" : \"sent\";\n            }\n            System.out.println(status + \" \" + history.size());\n        }\n        System.out.println((\"visible \" + String.join(\" \", history.keySet())).stripTrailing());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "定义一条发送意图",
+          "text": "第 0 毫秒，消息 a 携带图片 P。lost 表示服务端收到了消息，发回的确认丢失。",
+          "picture": {
+            "caption": "图片 P 的第一次发送",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "消息编号",
+                "active": true
+              },
+              {
+                "value": "P",
+                "detail": "图片",
+                "active": false
+              },
+              {
+                "value": "lost",
+                "detail": "确认丢失",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "记录第一条消息",
+          "text": "历史中没有 a，也没有上次发送时间。对端看到第一条图片消息。",
+          "picture": {
+            "caption": "接收端历史新增图片",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "已记录",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可见数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "记录接收时间",
+          "text": "当前时间为 0，它是有效时间，不能把 0 当成从未发送。",
+          "picture": {
+            "caption": "从第 0 毫秒开始计时",
+            "cards": [
+              {
+                "value": "0 ms",
+                "detail": "上次接收",
+                "active": true
+              },
+              {
+                "value": "1000 ms",
+                "detail": "最早下次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "模拟确认丢失",
+          "text": "对端已经收到 a，发送方却不知道最终结果。",
+          "picture": {
+            "caption": "两端观察到不同状态",
+            "cards": [
+              {
+                "value": "unknown",
+                "detail": "发送状态",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "对端可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "重试时补确认",
+          "text": "第 100 毫秒重发 a，图片仍是 P。先检查已有编号，回送确认，时间基准仍为 0。",
+          "picture": {
+            "caption": "补确认不改变计时起点",
+            "cards": [
+              {
+                "value": "confirmed",
+                "detail": "补发确认",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "对端可见",
+                "active": false
+              },
+              {
+                "value": "0 ms",
+                "detail": "时间基准",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "验证下界前一刻",
+          "text": "第 999 毫秒首次发文本 b，间隔还差 1 毫秒。拒绝后不能刷新计时。",
+          "picture": {
+            "caption": "间隔还差 1 毫秒",
+            "cards": [
+              {
+                "value": "999 ms",
+                "detail": "间隔",
+                "active": true
+              },
+              {
+                "value": "too_fast",
+                "detail": "发送状态",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "可见数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "恰好满一秒",
+          "text": "第 1000 毫秒重发 b，历史中尚无 b，这次满足间隔。",
+          "picture": {
+            "caption": "边界值允许发送",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "图片",
+                "active": false
+              },
+              {
+                "value": "b",
+                "detail": "文本",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可见数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "模拟上传失败",
+          "text": "第 2000 毫秒文件 c 上传失败，没有新记录，上次成功时间仍是 1000。",
+          "picture": {
+            "caption": "失败不占下一个时间段",
+            "cards": [
+              {
+                "value": "failed",
+                "detail": "文件 c",
+                "active": true
+              },
+              {
+                "value": "1000 ms",
+                "detail": "时间基准",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "同一时刻再次上传",
+          "text": "第二次上传文件 c 成功，距离上次接收新消息恰好 1 秒。",
+          "picture": {
+            "caption": "上传成功才新增记录",
+            "cards": [
+              {
+                "value": "sent",
+                "detail": "文件 c",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "可见数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "对照接收方历史",
+          "text": "六次尝试最终显示 a、b、c。第一张图片只出现一次，文件失败不占用间隔。",
+          "picture": {
+            "caption": "六次尝试，三条消息",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "图片",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "文本",
+                "active": true
+              },
+              {
+                "value": "c",
+                "detail": "文件",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6\n0 a image P lost\n100 a image P ok\n999 b text T ok\n1000 b text T ok\n2000 c file F fail\n2000 c file F ok\n",
+          "output": "unknown 1\nconfirmed 1\ntoo_fast 1\nsent 2\nfailed 2\nsent 3\nvisible a b c\n"
+        },
+        {
+          "input": "3\n10 a image P ok\n20 a image Q ok\n1011 b image P ok\n",
+          "output": "sent 1\nconflict 1\nsent 2\nvisible a b\n"
+        },
+        {
+          "input": "3\n0 a audio A ok\n10 b file B fail\n20 c text C ok\n",
+          "output": "unsupported 0\nfailed 0\nsent 1\nvisible c\n"
+        },
+        {
+          "input": "3\n2000 a text T lost\n2020 a text T lost\n3000 a text T ok\n",
+          "output": "unknown 1\nunknown 1\nconfirmed 1\nvisible a\n"
+        },
+        {
+          "input": "0\n",
+          "output": "visible\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "prompt": "模拟一轮年轻代回收。输入晋升年龄阈值 T、幸存区可用槽位 S，之后依次给出对象状态。dead 表示不可达，large 表示分配时已判定为 G1 巨型对象，非负整数表示一个仍存活的普通年轻对象的当前年龄。每项输出 free、old-large、old-age、old-space 或 survivor。",
+  "idea": "G1 通常先将普通新对象分配到 Eden 区。年轻代回收时，不可达对象可以被回收，存活对象可能转入幸存区，或按年龄和可用空间等条件晋升。G1 的巨型对象采用专门区域，分配时直接归入老年代。",
+  "proof": "模型把每个普通对象折合成一个槽位。回收时先把存活对象年龄加一。达到 T 时按年龄晋升，否则还有幸存区槽位就留在年轻代。空间耗尽后，剩余年轻存活对象尝试晋升。假设老年代空间足够。",
+  "complexity": "处理过的前缀中，每出现一次 survivor，可用槽位就减少一个，其他结果不会占用此预算。按输入顺序处理 n 项用 O(n) 时间与 O(1) 额外状态。该顺序只是为了让课堂计算可以复核。",
+  "boundary": "真实收集器会动态调整年龄阈值，晋升失败还可能触发额外处理。这里直接提供巨型对象标记，避免把具体字节阈值写死。年龄与阈值不超过 100，T 至少为 1，S 可以为 0。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-g1-garbage-collector1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int threshold = in.nextInt(), free = in.nextInt();\n        while (in.hasNext()) {\n            String state = in.next();\n            String result;\n            if (state.equals(\"dead\")) result = \"free\";\n            else if (state.equals(\"large\")) result = \"old-large\";\n            else {\n                int age = Integer.parseInt(state) + 1;\n                if (age >= threshold) result = \"old-age\";\n                else if (free == 0) result = \"old-space\";\n                else {\n                    free--;\n                    result = \"survivor\";\n                }\n            }\n            System.out.println(result);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "读晋升策略",
+          "text": "阈值是 3，幸存区只能再接收一个普通对象。",
+          "picture": {
+            "caption": "读晋升策略",
+            "cards": [
+              {
+                "value": "阈值",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "空位",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "清理不可达对象",
+          "text": "第一项已经不可达，不占用幸存区。",
+          "picture": {
+            "caption": "清理不可达对象",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "free",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "增加年龄",
+          "text": "第二项原来为 0，经历本次回收后年龄为 1。",
+          "picture": {
+            "caption": "增加年龄",
+            "cards": [
+              {
+                "value": "年龄",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "使用唯一空位",
+          "text": "年龄小于 3，放入幸存区，空位归零。",
+          "picture": {
+            "caption": "使用唯一空位",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "survivor",
+                "active": true
+              },
+              {
+                "value": "空位",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "按年龄晋升",
+          "text": "第三项原有年龄 2，加一后达到阈值。",
+          "picture": {
+            "caption": "按年龄晋升",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "old-age",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "空间不足",
+          "text": "第四项也是年龄 0，但目前没有空位，本例将它晋升。",
+          "picture": {
+            "caption": "空间不足",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "old-space",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查巨型对象",
+          "text": "最后一项分配时已经在老年代的专用区域。",
+          "picture": {
+            "caption": "检查巨型对象",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "large",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "对照去向",
+          "text": "两个原本年龄都是 0 的对象，因为剩余空间不同而走向不同。",
+          "picture": {
+            "caption": "对照去向",
+            "cards": [
+              {
+                "value": "前者",
+                "detail": "survivor",
+                "active": true
+              },
+              {
+                "value": "后者",
+                "detail": "old-space",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 1 dead 0 2 0 large\n",
+          "output": "free\nsurvivor\nold-age\nold-space\nold-large\n"
+        },
+        {
+          "input": "1 5 0 1\n",
+          "output": "old-age\nold-age\n"
+        },
+        {
+          "input": "2 0 0\n",
+          "output": "old-space\n"
+        },
+        {
+          "input": "9 2 large dead 0 1\n",
+          "output": "old-large\nfree\nsurvivor\nsurvivor\n"
+        }
+      ]
+    }
+  ]
+}

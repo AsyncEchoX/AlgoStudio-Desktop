@@ -1,0 +1,210 @@
+{
+  "prompt": "在新建、就绪、运行、阻塞、终止的五态模型中，用空格分隔事件并逐次输出新状态。事件依次可用 admit、dispatch、block、wake、preempt、exit。遇到当前状态不允许的事件，输出 INVALID 并停止。",
+  "idea": "就绪表示已具备运行条件，仍需调度器分配处理器。运行线程因等待事件转入阻塞，事件完成时通常先回到就绪。被抢占的线程本身没有缺少条件，也回到就绪。这里约定只有运行中的线程才能主动结束。",
+  "proof": "状态机为每个事件同时指定前置状态和目标状态。唤醒只解除事件等待，不包含调度动作。如果阻塞后尚未唤醒就直接 dispatch，或者刚唤醒就要求 exit，模型都会拒绝。",
+  "complexity": "顺序扫描 n 个事件，转换本身用时与事件数成正比，只需保存一个当前状态。这个模型适合解释请求等待 I/O、恢复运行和时间片用尽的区别。",
+  "boundary": "实际系统可能合并部分状态，或增加暂停、可中断睡眠等细分状态。Java Thread.State 中的 RUNNABLE 同时涵盖这个模型里的就绪与运行，Java 的 BLOCKED 则特指等待监视器进入。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/cd/E19455-01/806-5257/6je9h0332/index.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    enum State { NEW, READY, RUNNING, BLOCKED, EXITED }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        State state = State.NEW;\n        while (in.hasNext()) {\n            String event = in.next();\n            state = switch (event) {\n                case \"admit\" -> state == State.NEW ? State.READY : null;\n                case \"dispatch\" -> state == State.READY ? State.RUNNING : null;\n                case \"block\" -> state == State.RUNNING ? State.BLOCKED : null;\n                case \"wake\" -> state == State.BLOCKED ? State.READY : null;\n                case \"preempt\" -> state == State.RUNNING ? State.READY : null;\n                case \"exit\" -> state == State.RUNNING ? State.EXITED : null;\n                default -> null;\n            };\n            if (state == null) {\n                System.out.println(\"INVALID\");\n                break;\n            }\n            System.out.println(state);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "线程刚被创建",
+          "text": "新建阶段还没有进入就绪队列。程序从 NEW 开始，随后只打印事件处理后的状态。",
+          "picture": {
+            "caption": "起点",
+            "cards": [
+              {
+                "value": "NEW",
+                "detail": "新建",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "逐个读取事件",
+          "text": "第一项是 admit，表示系统允许该线程参加调度。",
+          "picture": {
+            "caption": "首个事件",
+            "cards": [
+              {
+                "value": "admit",
+                "detail": "准入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "从新建到就绪",
+          "text": "条件齐备，但还没有得到处理器，输出 READY。",
+          "picture": {
+            "caption": "已具备运行资格",
+            "cards": [
+              {
+                "value": "READY",
+                "detail": "等待调度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "首次调度",
+          "text": "dispatch 把就绪线程分派到处理器上，进入 RUNNING。",
+          "picture": {
+            "caption": "第一次运行",
+            "cards": [
+              {
+                "value": "RUNNING",
+                "detail": "执行中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "发起阻塞操作",
+          "text": "线程需要等待外部事件，暂时失去可运行条件，进入 BLOCKED。",
+          "picture": {
+            "caption": "等待输入输出",
+            "cards": [
+              {
+                "value": "BLOCKED",
+                "detail": "事件未到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "事件完成",
+          "text": "线程已可再次参与调度，但不保证此刻就能占用处理器，回到 READY。",
+          "picture": {
+            "caption": "唤醒只恢复资格",
+            "cards": [
+              {
+                "value": "READY",
+                "detail": "可运行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "再次获得处理器",
+          "text": "调度事件到达后才从就绪进入 RUNNING。",
+          "picture": {
+            "caption": "继续之前的工作",
+            "cards": [
+              {
+                "value": "RUNNING",
+                "detail": "执行中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "时间片用完",
+          "text": "preempt 让线程让出处理器，线程没有等待外部条件，所以仍处于 READY。",
+          "picture": {
+            "caption": "被抢占",
+            "cards": [
+              {
+                "value": "READY",
+                "detail": "等待下一次调度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第三次分派",
+          "text": "线程再次取得处理器并继续剩余任务。",
+          "picture": {
+            "caption": "最后一次执行",
+            "cards": [
+              {
+                "value": "RUNNING",
+                "detail": "执行中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "正常结束",
+          "text": "收到 exit，运行线程转入终止状态。这个模型不允许终止后的线程重新变为就绪。",
+          "picture": {
+            "caption": "终态",
+            "cards": [
+              {
+                "value": "EXITED",
+                "detail": "已结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "完成本轮输出",
+          "text": "示例的八个事件都符合前置条件。若出现不允许的转换，则在第一次冲突处停止。",
+          "picture": {
+            "caption": "处理结果",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "合法事件",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "非法事件",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "admit dispatch block wake dispatch preempt dispatch exit\n",
+          "output": "READY\nRUNNING\nBLOCKED\nREADY\nRUNNING\nREADY\nRUNNING\nEXITED\n"
+        },
+        {
+          "input": "admit dispatch block dispatch\n",
+          "output": "READY\nRUNNING\nBLOCKED\nINVALID\n"
+        },
+        {
+          "input": "admit dispatch block wake exit\n",
+          "output": "READY\nRUNNING\nBLOCKED\nREADY\nINVALID\n"
+        },
+        {
+          "input": "admit dispatch exit admit\n",
+          "output": "READY\nRUNNING\nEXITED\nINVALID\n"
+        },
+        {
+          "input": "wake\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

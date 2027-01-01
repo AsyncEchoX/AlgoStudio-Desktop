@@ -1,0 +1,314 @@
+{
+  "prompt": "给转账功能设计测试，怎样区分发起成功、对方确认收款和实际入账？以微信聊天里的定向转账为场景，核对付款人、指定收款人和第三人看到的状态及双方账务。练习使用虚构的关系限制和期限，不代表微信现行产品规则。",
+  "idea": "按产品需求分别覆盖好友、非好友、本人、被限制关系、同名联系人和发起后关系变更。核实确认页接收对象、备注、可用余额和限额，测试零、负数、最小单位、刚好到限额与多一分。检查重复提交、断网重试、付款结果未知、多端同时确认或退回。收款人与付款人应看到各自正确的状态，其他人不能替收款人确认。",
+  "proof": "使用隔离环境，以同一业务单号核对付款记录、待结算金额、接收记录与退款。确认收款后若到账通知延迟，要保持处理中并核对真实流水。收到过期、重复或乱序回执时不能重复记账。练习中，待领取款项到期先进入退款流程，已确认收款的款项继续等待入账，不再因到期转为退款。",
+  "complexity": "首行给关系 FRIEND、OTHER、SELF 或 BLOCKED，初始余额、转账金额、单笔上限、截止秒数、事件数 N。金额单位分，各数值为 int，只有转账金额可为负，截止秒数为正。假设发起时仅 FRIEND 且金额为正、不超过余额与上限才预留。每个事件按时间非递减给出秒数、角色、动作。B 是指定收款人，A 是发起人，C 是其他人。只有 B 能 ACCEPT 或 RETURN，只有 SYS 的 CREDIT 或 REFUND 回执能完成对应结算，VIEW 仅查看。时间 O(N)，额外空间 O(1)。",
+  "boundary": "发起后和每步都输出状态、付款人可用余额、待结算、收款人新增金额。状态为 REJECTED、WAIT、CREDITING、REFUNDING、PAID、REFUNDED。每个事件前先判到期，恰好截止也按过期处理。操作与角色或当前状态不符则不再改动。Java 按已排好序的单笔事件回放，不连接支付系统。真实并发、丢失回执、退款失败、跨日对账和关系变更策略需要另外验证。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "回放定向转账的确认、到账与退款",
+      "code": "import java.util.*;\n\npublic class Main {\n    static void report(String state, long balance, long held, long received, long initial) {\n        if (balance + held + received != initial) throw new IllegalStateException();\n        System.out.println(state + \" \" + balance + \" \" + held + \" \" + received);\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        String relation = in.next();\n        long initial = in.nextInt(), amount = in.nextInt(), limit = in.nextInt();\n        int deadline = in.nextInt(), n = in.nextInt();\n        boolean allowed = relation.equals(\"FRIEND\") && amount > 0\n            && amount <= initial && amount <= limit;\n        String state = allowed ? \"WAIT\" : \"REJECTED\";\n        long held = allowed ? amount : 0, balance = initial - held, received = 0;\n        report(state, balance, held, received, initial);\n        for (int i = 0; i < n; i++) {\n            int time = in.nextInt();\n            String who = in.next(), action = in.next();\n            if (state.equals(\"WAIT\") && time >= deadline) state = \"REFUNDING\";\n            if (state.equals(\"WAIT\") && who.equals(\"B\")) {\n                if (action.equals(\"ACCEPT\")) state = \"CREDITING\";\n                else if (action.equals(\"RETURN\")) state = \"REFUNDING\";\n            } else if (who.equals(\"SYS\")) {\n                if (state.equals(\"CREDITING\") && action.equals(\"CREDIT\")) {\n                    received += held;\n                    held = 0;\n                    state = \"PAID\";\n                } else if (state.equals(\"REFUNDING\") && action.equals(\"REFUND\")) {\n                    balance += held;\n                    held = 0;\n                    state = \"REFUNDED\";\n                }\n            }\n            report(state, balance, held, received, initial);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "明确单笔输入",
+          "text": "A 有 800 分，希望向 B 转 300 分，单笔上限也是 300 分，截止时刻是第 10 秒。",
+          "picture": {
+            "caption": "明确单笔输入",
+            "cards": [
+              {
+                "value": "800",
+                "detail": "初始",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "转账",
+                "active": true
+              },
+              {
+                "value": "300",
+                "detail": "限额",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检验边界",
+          "text": "样例关系为 FRIEND，余额足够，金额等于上限。这里允许等号，所以发起成功。",
+          "picture": {
+            "caption": "检验边界",
+            "cards": [
+              {
+                "value": "FRIEND",
+                "detail": "符合关系",
+                "active": true
+              },
+              {
+                "value": "300",
+                "detail": "恰到上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "预留款项",
+          "text": "可用余额由 800 降到 500，另有 300 待结算。B 的新增金额仍为零。",
+          "picture": {
+            "caption": "预留款项",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "A 可用",
+                "active": true
+              },
+              {
+                "value": "300",
+                "detail": "待结算",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "B 新增",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对第三人操作",
+          "text": "第 2 秒 C 尝试确认。C 并非指定收款人，状态仍为 WAIT。",
+          "picture": {
+            "caption": "核对第三人操作",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "操作者",
+                "active": false
+              },
+              {
+                "value": "WAIT",
+                "detail": "无变化",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对付款人操作",
+          "text": "第 3 秒 A 发出 RETURN，练习只允许 B 退回。这一步也不改变预留。",
+          "picture": {
+            "caption": "核对付款人操作",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "操作者",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "待结算",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "截止前确认",
+          "text": "第 9 秒 B 确认收款，状态转成 CREDITING。此时还没有入账回执，不能提早把金额记到 B 名下。",
+          "picture": {
+            "caption": "截止前确认",
+            "cards": [
+              {
+                "value": "CREDITING",
+                "detail": "已确认",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "B 新增",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "观察截止时刻",
+          "text": "第 10 秒 A 查看进度。由于此前已经确认，状态不再是 WAIT，不启动到期退款。",
+          "picture": {
+            "caption": "观察截止时刻",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "当前秒数",
+                "active": false
+              },
+              {
+                "value": "CREDITING",
+                "detail": "仍待入账",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "忽略错误方向的回执",
+          "text": "第 11 秒收到 SYS 的退款回执，当前并不处于 REFUNDING，因此款项继续留在待结算位置。",
+          "picture": {
+            "caption": "忽略错误方向的回执",
+            "cards": [
+              {
+                "value": "300",
+                "detail": "仍待结算",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "检查到账回执",
+          "text": "第 12 秒 SYS 发出 CREDIT，当前状态为 CREDITING，两项条件都满足。",
+          "picture": {
+            "caption": "检查到账回执",
+            "cards": [
+              {
+                "value": "CREDIT",
+                "detail": "回执",
+                "active": true
+              },
+              {
+                "value": "CREDITING",
+                "detail": "原状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "确认入账",
+          "text": "待结算的 300 转入 B，待结算金额清零，状态变成 PAID。",
+          "picture": {
+            "caption": "确认入账",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "A 可用",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "待结算",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "B 新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "验证重复回执",
+          "text": "第 13 秒又收到同一笔入账回执。PAID 已经是终态，不再增加 B 的金额。",
+          "picture": {
+            "caption": "验证重复回执",
+            "cards": [
+              {
+                "value": "PAID",
+                "detail": "终态",
+                "active": true
+              },
+              {
+                "value": "300",
+                "detail": "B 新增",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "每步核对守恒",
+          "text": "付款人余额、待结算和收款人新增金额相加一直是 800。实际测试还需逐笔比对单号和收款人。",
+          "picture": {
+            "caption": "每步核对守恒",
+            "cards": [
+              {
+                "value": "800",
+                "detail": "核对合计",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "FRIEND 800 300 300 10 7\n2 C ACCEPT\n3 A RETURN\n9 B ACCEPT\n10 A VIEW\n11 SYS REFUND\n12 SYS CREDIT\n13 SYS CREDIT\n",
+          "output": "WAIT 500 300 0\nWAIT 500 300 0\nWAIT 500 300 0\nCREDITING 500 300 0\nCREDITING 500 300 0\nCREDITING 500 300 0\nPAID 500 0 300\nPAID 500 0 300\n"
+        },
+        {
+          "input": "FRIEND 10 10 100 5 5\n5 B ACCEPT\n5 SYS CREDIT\n6 SYS REFUND\n7 B ACCEPT\n8 SYS REFUND\n",
+          "output": "WAIT 0 10 0\nREFUNDING 0 10 0\nREFUNDING 0 10 0\nREFUNDED 10 0 0\nREFUNDED 10 0 0\nREFUNDED 10 0 0\n"
+        },
+        {
+          "input": "FRIEND 50 1 10 10 3\n1 B RETURN\n1 B ACCEPT\n2 SYS REFUND\n",
+          "output": "WAIT 49 1 0\nREFUNDING 49 1 0\nREFUNDING 49 1 0\nREFUNDED 50 0 0\n"
+        },
+        {
+          "input": "FRIEND 50 0 50 10 0\n",
+          "output": "REJECTED 50 0 0\n"
+        },
+        {
+          "input": "SELF 100 10 100 10 1\n1 B ACCEPT\n",
+          "output": "REJECTED 100 0 0\nREJECTED 100 0 0\n"
+        },
+        {
+          "input": "BLOCKED 200 10 100 10 0\n",
+          "output": "REJECTED 200 0 0\n"
+        },
+        {
+          "input": "OTHER 80 10 100 10 0\n",
+          "output": "REJECTED 80 0 0\n"
+        },
+        {
+          "input": "FRIEND 20 21 100 10 0\n",
+          "output": "REJECTED 20 0 0\n"
+        },
+        {
+          "input": "FRIEND 200 101 100 10 0\n",
+          "output": "REJECTED 200 0 0\n"
+        },
+        {
+          "input": "FRIEND 200 -1 100 10 0\n",
+          "output": "REJECTED 200 0 0\n"
+        },
+        {
+          "input": "FRIEND 10 5 10 3 3\n1 SYS CREDIT\n2 B ACCEPT\n2 B RETURN\n",
+          "output": "WAIT 5 5 0\nWAIT 5 5 0\nCREDITING 5 5 0\nCREDITING 5 5 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -186,13 +186,15 @@ final class SqlJudge {
             if(cancelled.get()||Thread.currentThread().isInterrupted())throw new CancellationException();
         }
         Verdict execute(String id,String sql){
+            return execute(task(id),Data.SAMPLES.tables,sql);
+        }
+        Verdict execute(Task task, Map<String,Input> inputs, String sql){
             check();
-            var task=task(id);
             if(sql==null||sql.isBlank())return failure(task,"先输入查询语句，再运行判题。");
             if(sql.length()>MAX_SQL||sql.getBytes(UTF_8).length>MAX_SQL)return failure(task,"SQL 不能超过 64 KiB。");
             if(!PythonRuntime.available())return failure(task,"找不到随应用提供的离线查询环境，请检查安装目录。");
             var allowed=new LinkedHashMap<String,Input>();
-            for(String table:task.tables)allowed.put(table,input(table));
+            for(String table:task.tables)allowed.put(table,Objects.requireNonNull(inputs.get(table),table));
             byte[] wire=JSON.toJson(new Request(allowed,sql)).getBytes(UTF_8);
             var bin=PythonRuntime.executable();
             var builder=new ProcessBuilder(bin.toString(),"-I","-B","-S","-X","utf8","-c",Data.WORKER)

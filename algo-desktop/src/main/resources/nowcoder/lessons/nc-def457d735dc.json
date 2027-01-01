@@ -1,0 +1,140 @@
+{
+  "prompt": "输入两串互不重复的大写字母，表示同一函数组件前后两次渲染执行的普通状态 Hook 调用点。打印第一次不一致的序号，以及前后对应的调用点，缺项写 -。完全一致输出 stable。",
+  "idea": "React 依赖组件每次渲染时一致的调用次序来关联 Hook 状态。若中间一项受条件控制，后续调用就可能落到错误的位置。真实 React 还可能直接报告 Hook 数量或顺序错误。",
+  "proof": "把每个调用点画成有序槽位，比较两个序列。数量相同也未必安全，例如互斥分支分别调用不同位置的 useState，状态可能被意外沿用。这里用字母标识调用点，便于观察风险。",
+  "complexity": "把条件放入 Hook 内部的效果或计算中，保证调用本身总发生。循环渲染时可提取带稳定 key 的子组件，让每个子组件有自己的调用序列。普通 Hook 应在函数组件或自定义 Hook 顶层、提前返回之前调用。",
+  "boundary": "Java 只比较轨迹，无法证明所有控制流都合规，也不预测 React 具体报错。React 的 use API 是可在条件或循环中调用的特例，仍须遵守其调用位置限制。比较耗时与较长轨迹长度成正比。",
+  "form": "解答要点",
+  "reference": "https://react.dev/reference/eslint-plugin-react-hooks/lints/rules-of-hooks",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String first = in.next(), second = in.next();\n        int count = Math.max(first.length(), second.length());\n        for (int i = 0; i < count; i++) {\n            char old = i < first.length() ? first.charAt(i) : '-';\n            char now = i < second.length() ? second.charAt(i) : '-';\n            if (old == now) continue;\n            System.out.println((i + 1) + \" \" + old + \" \" + now);\n            return;\n        }\n        System.out.println(\"stable\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "标出每次调用",
+          "text": "输入 ABC AC，第二轮条件为假，B 没有执行。",
+          "picture": {
+            "caption": "标出每次调用",
+            "cards": [
+              {
+                "value": "首次",
+                "detail": "A B C",
+                "active": true
+              },
+              {
+                "value": "再次",
+                "detail": "A C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "对照位置",
+          "text": "最多有三个位置。若只看两边都有的前缀，会漏掉末端多调用的情况。",
+          "picture": {
+            "caption": "对照位置",
+            "cards": [
+              {
+                "value": "长度",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第一项相同",
+          "text": "两轮第一个调用点都是 A，继续检查。",
+          "picture": {
+            "caption": "第一项相同",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A 对 A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "查看旧槽位",
+          "text": "第一轮第二次调用是 B，原状态属于 B。",
+          "picture": {
+            "caption": "查看旧槽位",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "查看新请求",
+          "text": "第二轮的 C 现在是第二次调用。",
+          "picture": {
+            "caption": "查看新请求",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "输出首处错位",
+          "text": "打印 2 B C。把 B 的调用放回顶层，再把条件放到内部。",
+          "picture": {
+            "caption": "输出首处错位",
+            "cards": [
+              {
+                "value": "原状态",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "当前调用",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ABC AC\n",
+          "output": "2 B C\n"
+        },
+        {
+          "input": "AB AB\n",
+          "output": "stable\n"
+        },
+        {
+          "input": "ABC AB\n",
+          "output": "3 C -\n"
+        },
+        {
+          "input": "A AB\n",
+          "output": "2 - B\n"
+        },
+        {
+          "input": "AB AC\n",
+          "output": "2 B C\n"
+        }
+      ]
+    }
+  ]
+}

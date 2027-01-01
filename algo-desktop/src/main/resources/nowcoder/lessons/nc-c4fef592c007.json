@@ -1,0 +1,245 @@
+{
+  "prompt": "Linux 上一个本地程序意外退出。什么时候会留下 core 文件，如何用 GDB 找到崩溃线程以及最接近故障点的业务代码？如果栈顶只有系统库，或调试符号不完整，该怎样判断？",
+  "idea": "某些信号的默认动作是终止并转储，例如 SIGABRT。实际能否生成 core 还受资源限制、存储空间、写入条件和系统转储策略影响。可核对当前环境的 ulimit -c、崩溃服务的实际限制及 core_pattern。由 systemd 接管时应查 coredumpctl 的记录，工作目录里没有文件也可能已有转储。",
+  "proof": "只分析获准使用的本地副本。核对构建标识、可执行文件、共享库和调试符号，再用 gdb ./app ./core 打开配套文件。先读信号和当前线程，用 bt 查看调用栈，用 thread apply all bt 对照其他线程。#0 最靠近暂停位置，沿调用者找业务帧，用 frame 选择后按需要查看局部状态和源码。",
+  "complexity": "Java 示例只处理虚构的栈摘要。第一行依次是程序构建号、转储构建号和故障线程号。后续每行给线程号、帧号、模块、函数、源码位置。仅在两个构建号相同的前提下，找该线程上帧号最小且有源码位置的 app 帧。共 n 帧，O(n) 时间、O(1) 个候选。",
+  "boundary": "最靠近栈顶的可读业务帧只是一条线索。检查此前输入、日志、断言与同版本回归结果，遇到缺失符号应先补齐同版符号。优化可能隐藏变量和内联部分调用。转储可能含敏感数据，示例不生成、不打开实际转储，不调试真实进程。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man5/core.5.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Frame(int thread, int depth, String module, String function, String location) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String binary = in.next(), dump = in.next();\n        int failedThread = in.nextInt();\n        if (!binary.equals(dump)) {\n            System.out.println(\"build mismatch\");\n            return;\n        }\n        Frame candidate = null;\n        while (in.hasNext()) {\n            Frame f = new Frame(in.nextInt(), in.nextInt(), in.next(), in.next(), in.next());\n            if (f.thread() != failedThread) continue;\n            if (!f.module().equals(\"app\")) continue;\n            if (f.location().equals(\"??\")) continue;\n            if (candidate == null || f.depth() < candidate.depth()) {\n                candidate = f;\n            }\n        }\n        if (candidate == null) System.out.println(\"no source frame\");\n        else System.out.printf(\"thread %d #%d %s %s%n\", failedThread, candidate.depth(),\n                candidate.function(), candidate.location());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "先对齐构建版本",
+          "text": "栈中源码位置依赖构建产物。输入中的两个标识都为 B17，表示这组样本配套。",
+          "picture": {
+            "caption": "先对齐构建版本",
+            "cards": [
+              {
+                "value": "B17",
+                "detail": "程序",
+                "active": true
+              },
+              {
+                "value": "B17",
+                "detail": "转储",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "核对故障线程",
+          "text": "样本把线程 7 标为触发异常的线程。稍后优先查看它的栈。",
+          "picture": {
+            "caption": "核对故障线程",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "故障线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "拦住版本不匹配",
+          "text": "若构建号不同就停止解析，避免把旧版本的地址对应到新版本代码。当前样本可继续。",
+          "picture": {
+            "caption": "拦住版本不匹配",
+            "cards": [
+              {
+                "value": "一致",
+                "detail": "本次检查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "看清栈顶",
+          "text": "线程 7 的零号帧在 libc 中。它记录停止位置，但不一定能指出应用为何触发断言。",
+          "picture": {
+            "caption": "看清栈顶",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "线程",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "帧号",
+                "active": true
+              },
+              {
+                "value": "libc",
+                "detail": "模块",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "只选业务帧",
+          "text": "样本把业务模块命名为 app，库函数 abort 不参与候选排名。原始库帧在真实排查中仍应保留。",
+          "picture": {
+            "caption": "只选业务帧",
+            "cards": [
+              {
+                "value": "libc",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "app",
+                "detail": "目标模块",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "排除其他线程",
+          "text": "第二条记录属于线程 4。即使它有完整源码位置，也不能替代线程 7 的业务栈。",
+          "picture": {
+            "caption": "排除其他线程",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "当前线程",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "要求线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "暂存调用者",
+          "text": "线程 7 的第三号帧指向入口函数。先保留它，等更接近栈顶的可读业务帧。",
+          "picture": {
+            "caption": "暂存调用者",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "候选帧",
+                "active": true
+              },
+              {
+                "value": "main",
+                "detail": "函数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "不猜未知位置",
+          "text": "一号帧有函数名但没有源码位置，样本用两个问号表示。记录缺失，继续寻找可定位的调用者。",
+          "picture": {
+            "caption": "不猜未知位置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "帧号",
+                "active": false
+              },
+              {
+                "value": "??",
+                "detail": "位置缺失",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "用更近的业务帧替换",
+          "text": "二号帧有源码位置，比三号帧更接近栈顶。即使输入乱序也能保留最小合格帧号。",
+          "picture": {
+            "caption": "用更近的业务帧替换",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "原候选",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新候选",
+                "active": true
+              },
+              {
+                "value": "checkBatch",
+                "detail": "函数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "回到业务逻辑",
+          "text": "从 batch.cpp 第 48 行查触发条件，再结合一号帧缺失的符号和当次输入验证推断。",
+          "picture": {
+            "caption": "回到业务逻辑",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "故障线程",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "业务帧",
+                "active": true
+              },
+              {
+                "value": "48",
+                "detail": "行号",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "B17 B17 7\n7 0 libc abort ??\n4 0 app idle loop.cpp:19\n7 3 app main main.cpp:8\n7 1 app ensure ??\n7 2 app checkBatch batch.cpp:48\n",
+          "output": "thread 7 #2 checkBatch batch.cpp:48\n"
+        },
+        {
+          "input": "A B 3\n3 0 app work a.cpp:9\n",
+          "output": "build mismatch\n"
+        },
+        {
+          "input": "A A 3\n1 0 app start a.cpp:3\n3 0 libc abort ??\n3 1 app work ??\n",
+          "output": "no source frame\n"
+        },
+        {
+          "input": "C C 2\n2 0 app parse parser.cpp:14\n2 1 app run run.cpp:10\n",
+          "output": "thread 2 #0 parse parser.cpp:14\n"
+        },
+        {
+          "input": "B B 1\n",
+          "output": "no source frame\n"
+        }
+      ]
+    }
+  ]
+}

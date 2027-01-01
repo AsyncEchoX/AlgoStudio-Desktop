@@ -1,0 +1,241 @@
+{
+  "prompt": "Linux 上调用 pthread_create 后，系统为何既能让新线程独立调度，又能让它修改同一进程中的对象？线程栈、线程标识、打开的文件和线程退出分别怎样处理？",
+  "idea": "以 Linux 上常见的 glibc NPTL 为例，线程库准备或复用用户栈，设置线程控制信息、线程局部存储和入口参数，通过带共享标志的 clone 系列系统调用请求内核创建任务。内核准备独立的任务描述、内核栈、寄存器上下文和调度信息，初始化完成后让任务进入可调度状态。",
+  "proof": "CLONE_THREAD 使任务加入同一线程组，CLONE_VM、CLONE_FILES 等标志分别关联共享地址空间和文件描述符表。各线程拥有自己的 TID，同一线程组共享通常所说的进程 ID。pthread_t 是线程库标识，不能直接当内核 TID。各自的用户栈位于同一地址空间内，仍要注意跨线程访问栈变量的生命周期。",
+  "complexity": "创建成功后不能假设父线程一定先执行下一行。新线程经启动例程进入用户入口，返回或调用 pthread_exit 结束。可连接线程通过 pthread_join 等待并回收相关资源，分离线程终止后自动释放相应资源。线程数上限、栈配置和内存压力均可能导致创建失败。",
+  "boundary": "Java 启动 0 至 6 个真实平台线程，比较每个线程的初始 ThreadLocal 值、线程身份与共享计数。Java 的 threadId 仅在 Java 线程层面使用，ThreadLocal 也只用于对照隔离效果。程序不读取 Linux 内核信息，不假定运行机器使用特定线程库。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man2/clone.2.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\nimport java.time.Duration;\n\npublic class Main {\n    record View(long id, int before, int after) {}\n\n    public static void main(String[] args) throws Exception {\n        int n = new Scanner(System.in).nextInt();\n        if (n < 0 || n > 6) throw new IllegalArgumentException();\n        var local = ThreadLocal.withInitial(() -> -1);\n        local.set(500);\n        var shared = new AtomicInteger();\n        var together = new CyclicBarrier(Math.max(1, n));\n        List<FutureTask<View>> reports = new ArrayList<>();\n        List<Thread> workers = new ArrayList<>();\n        for (int i = 1; i <= n; i++) {\n            int number = i;\n            var job = new FutureTask<View>(() -> {\n                together.await(3, TimeUnit.SECONDS);\n                int before = local.get();\n                try {\n                    local.set(number);\n                    shared.addAndGet(number);\n                    return new View(Thread.currentThread().threadId(), before, local.get());\n                } finally {\n                    local.remove();\n                }\n            });\n            reports.add(job);\n            workers.add(Thread.ofPlatform().unstarted(job));\n        }\n        workers.forEach(Thread::start);\n        Set<Long> ids = new HashSet<>();\n        int fresh = 0;\n        for (int i = 0; i < n; i++) {\n            View v = reports.get(i).get(3, TimeUnit.SECONDS);\n            if (!workers.get(i).join(Duration.ofSeconds(3))) throw new TimeoutException();\n            ids.add(v.id());\n            if (v.before() == -1 && v.after() == i + 1) fresh++;\n        }\n        System.out.println(ids.size() + \" \" + fresh + \" \" + shared.get() + \" \" + local.get());\n        local.remove();\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "请求两个工作线程",
+          "text": "输入 2，每个线程获得不同的业务编号，编号与内核的 TID 没有对应关系。",
+          "picture": {
+            "caption": "启动规模",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "目标数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "先设置主线程的值",
+          "text": "主线程在普通 ThreadLocal 中写 500，新线程不会自动继承这个条目。",
+          "picture": {
+            "caption": "主线程",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "本地值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "另建共同更新的对象",
+          "text": "所有任务引用同一个 AtomicInteger，初始值是 0，累加采用原子操作。",
+          "picture": {
+            "caption": "可共享数据",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "共同计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "准备两个尚未启动的线程",
+          "text": "每个任务都携带自己的编号。创建 Java 线程对象时尚未执行任务体。",
+          "picture": {
+            "caption": "任务编号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "工作一",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "工作二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "交给运行时启动",
+          "text": "逐个调用 start。屏障让各工作线程在同一段时间内存活，标识可以相互比较，完成次序仍由调度决定。",
+          "picture": {
+            "caption": "独立调度",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已请求启动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "查看各自第一次读取",
+          "text": "两个线程首次读取都调用初始化函数，得到 -1，未看到主线程设置的 500。",
+          "picture": {
+            "caption": "本地初值",
+            "cards": [
+              {
+                "value": "-1",
+                "detail": "工作一",
+                "active": true
+              },
+              {
+                "value": "-1",
+                "detail": "工作二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "分别改本地值和共同计数",
+          "text": "工作线程分别设置 1 和 2，再加到同一个计数器中。两次原子累加都完成后总和是 3。",
+          "picture": {
+            "caption": "两次更新合计",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "线程一",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "线程二",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "总和",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "记录自己的观察",
+          "text": "每个线程记下 Java 标识和前后两次本地读取，再清理本地条目。",
+          "picture": {
+            "caption": "两份报告",
+            "cards": [
+              {
+                "value": "-1 到 1",
+                "detail": "第一份",
+                "active": true
+              },
+              {
+                "value": "-1 到 2",
+                "detail": "第二份",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "等待结果及线程退出",
+          "text": "主线程按任务编号限时取回报告，并等待对应平台线程结束。",
+          "picture": {
+            "caption": "结束检查",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "报告数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "检查隔离是否成立",
+          "text": "两个线程都从独立初值开始，只读到自己设置的结果。程序只统计不同标识的数量。",
+          "picture": {
+            "caption": "隔离核对",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "通过数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "核对主线程的视角",
+          "text": "输出 2 2 3 500。输入 0 则没有工作线程，输出 0 0 0 500。",
+          "picture": {
+            "caption": "四项结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "不同标识",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "独立本地值",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "共享和",
+                "active": false
+              },
+              {
+                "value": "500",
+                "detail": "主线程值",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n",
+          "output": "2 2 3 500\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 0 0 500\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1 1 1 500\n"
+        },
+        {
+          "input": "6\n",
+          "output": "6 6 21 500\n"
+        }
+      ]
+    }
+  ]
+}

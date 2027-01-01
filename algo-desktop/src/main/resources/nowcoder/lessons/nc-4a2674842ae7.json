@@ -1,0 +1,263 @@
+{
+  "prompt": "为同步调用下游的任务估算固定线程数与队列容量。依次输入目标每秒任务数、单项执行毫秒数、允许排队毫秒数、下游并发上限、内存能容纳的排队任务数。各数不超过 10 万，只有等待预算和内存槽数可为零。每项独占一个下游名额，按线程平均忙碌率不超过 80% 规划。",
+  "idea": "每秒需要的线程工作量等于目标吞吐量乘以单项执行时间，每个线程每秒按 800 毫秒计。相除向上取整得所需线程数。若超过下游并发限制，输出 NEED 和所需线程数，再输出 LIMIT 和同一忙碌率下的每秒整数上限。否则输出线程数和队列容量。",
+  "proof": "假设所有任务等长，线程都刚开始执行一项，队列里的任务按到达顺序启动，忽略调度开销。每过一轮执行时间就能启动一批排队任务。等待预算只容纳完整轮次，允许的等待项数等于轮数乘线程数，再取这个数与内存允许的排队任务数中较小的一个。",
+  "complexity": "这里的 80% 是本题给定的余量。对计算任务还应核对可用 CPU 配额，对阻塞任务还要核对连接数和服务限额。以估算值开始压测，观察吞吐量、排队时间的高分位数和拒绝率，再调整核心数、上限与队列。",
+  "boundary": "执行时间不含排队耗时。真实请求有波动，平均执行时间无法保证最长等待时间。队列容量为零可考虑直接移交和快速失败。下游能力不足时，增大队列只会推迟暴露积压。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long rate = in.nextLong(), serviceMs = in.nextLong();\n        long waitMs = in.nextLong(), slots = in.nextLong();\n        long memorySlots = in.nextLong();\n        long demandMs = rate * serviceMs;\n        long threads = Math.ceilDiv(demandMs, 800L);\n        if (threads > slots) {\n            long limit = slots * 800L / serviceMs;\n            System.out.println(\"NEED \" + threads);\n            System.out.println(\"LIMIT \" + limit);\n            return;\n        }\n        long rounds = waitMs / serviceMs;\n        long byTime = threads * rounds;\n        long capacity = Math.min(byTime, memorySlots);\n        System.out.println(threads + \" \" + capacity);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "量化执行负载",
+          "text": "目标是每秒完成 200 项，每项从开始执行到释放线程需要 30 毫秒。",
+          "picture": {
+            "caption": "目标吞吐与单次耗时",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "每秒任务",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "执行毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "读出两种约束",
+          "text": "任务最多可排队 65 毫秒，同一时刻下游允许 10 项调用。",
+          "picture": {
+            "caption": "等待与并发上限",
+            "cards": [
+              {
+                "value": "65",
+                "detail": "排队毫秒",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "并发名额",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "给积压设内存上限",
+          "text": "除了执行中的请求，队列还能安全地保存 12 个等待任务。",
+          "picture": {
+            "caption": "等待区可容纳数量",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "内存槽位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "将负载换成工作量",
+          "text": "200 乘 30，每秒需要 6000 个线程毫秒，相当于 6 个线程满负荷执行。",
+          "picture": {
+            "caption": "每秒所需线程毫秒数",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "任务",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "毫秒",
+                "active": false
+              },
+              {
+                "value": "6000",
+                "detail": "总工作量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "为波动留出余量",
+          "text": "每个线程每秒按忙碌 800 毫秒规划。6000 除以 800 得 7.5，至少需要 8 个线程。",
+          "picture": {
+            "caption": "向上取整后的工作线程数",
+            "cards": [
+              {
+                "value": "6000",
+                "detail": "工作量",
+                "active": false
+              },
+              {
+                "value": "800",
+                "detail": "单线程预算",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "线程数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "下游能否承受",
+          "text": "8 个线程各自占一个名额，小于上限 10。若上限只有 7，按相同余量每秒最多规划 186 项。",
+          "picture": {
+            "caption": "下游仍有余量",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "所需",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "允许",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "计算可等的完整轮次",
+          "text": "30 毫秒后第一批等待任务启动，60 毫秒后第二批启动。第三批要等到 90 毫秒，已超预算。",
+          "picture": {
+            "caption": "每一批的启动时刻",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "第一批",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "第二批",
+                "active": true
+              },
+              {
+                "value": "90",
+                "detail": "超预算",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "转成等待位置",
+          "text": "每批可启动 8 项。只看等待时间，前两批共能放下 16 项。",
+          "picture": {
+            "caption": "按等待预算计算",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "轮次",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "每轮",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "时间允许",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再受内存限制",
+          "text": "16 个位置超过内存允许值，队列缩到 12。第二轮只需再启动 4 项。",
+          "picture": {
+            "caption": "两种上限取小值",
+            "cards": [
+              {
+                "value": "16",
+                "detail": "按时间",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "按内存",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "给出初始配置",
+          "text": "先按 8 个固定线程和 12 个等待位压测。执行中的 8 项无需再从 12 个等待位里扣除。",
+          "picture": {
+            "caption": "压测起点",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "固定线程",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "排队上限",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "200 30 65 10 12\n",
+          "output": "8 12\n"
+        },
+        {
+          "input": "200 30 65 10 50\n",
+          "output": "8 16\n"
+        },
+        {
+          "input": "200 30 65 7 50\n",
+          "output": "NEED 8\nLIMIT 186\n"
+        },
+        {
+          "input": "80 10 0 1 32\n",
+          "output": "1 0\n"
+        },
+        {
+          "input": "40 20 19 1 30\n",
+          "output": "1 0\n"
+        },
+        {
+          "input": "100 8 8 1 4\n",
+          "output": "1 1\n"
+        },
+        {
+          "input": "100000 100000 0 100000 0\n",
+          "output": "NEED 12500000\nLIMIT 800\n"
+        }
+      ]
+    }
+  ]
+}

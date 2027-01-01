@@ -1,0 +1,219 @@
+{
+  "prompt": "一个 C++ 汇总线程需要等两份结果都到齐，提交者会同时改变累计值和已提交份数。互斥锁、条件变量、原子变量和 future 分别适合解决什么问题？",
+  "idea": "C++ 常用 std::mutex 配合 lock_guard 保护成组更新。等待共享条件时，可用 unique_lock 管理互斥锁，并用 condition_variable 的带谓词等待反复检查状态。单变量的独立更新可考虑 atomic，单次结果或异常交付可选 promise 与 future。",
+  "proof": "Java 对照程序让 ReentrantLock 同时保护合计和份数，Condition 等待份数达到 2。等待时释放锁，醒来后先重新获取再检查。主线程串行提交 7 和 11 来固定示例顺序，汇总线程通过 Future 返回 18。",
+  "complexity": "只需等某条 C++ 线程结束可以使用 join。C++20 的 latch 适合一次汇合，barrier 适合重复分阶段集合。选工具前先确定要保护的是业务约束、等待条件还是最终结果。",
+  "boundary": "C++ 的作用域锁通常由析构自动释放，Java 显式锁在这里由 finally 释放。两个语言的条件通知规则也有区别，Java 的这个 Condition 发送信号时须持有关联锁，C++ 通知可以在更新谓词并解锁后执行。均要防止虚假唤醒。",
+  "form": "解答要点",
+  "reference": "https://en.cppreference.com/w/cpp/thread/condition_variable",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.locks.*;\n\npublic class Main {\n    static final class Totals {\n        final ReentrantLock lock = new ReentrantLock();\n        final Condition both = lock.newCondition();\n        final CountDownLatch entered = new CountDownLatch(1);\n        int count;\n        int sum;\n\n        void report(int n) {\n            lock.lock();\n            try {\n                if (count == 2) throw new IllegalStateException();\n                sum += n;\n                count++;\n                if (count == 2) both.signalAll();\n            } finally {\n                lock.unlock();\n            }\n        }\n\n        int awaitBoth() throws Exception {\n            long left = TimeUnit.SECONDS.toNanos(5);\n            lock.lock();\n            try {\n                while (count < 2) {\n                    if (left <= 0) throw new TimeoutException();\n                    entered.countDown();\n                    left = both.awaitNanos(left);\n                }\n                return sum;\n            } finally {\n                lock.unlock();\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var total = new Totals();\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            var result = pool.submit(total::awaitBoth);\n            if (!total.entered.await(3, TimeUnit.SECONDS)) throw new TimeoutException();\n            total.report(7);\n            System.out.println(result.isDone());\n            total.report(11);\n            System.out.println(result.get(3, TimeUnit.SECONDS));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 41,
+          "title": "准备一组受保护的状态",
+          "text": "计数和总和一起变化，两者都由同一把锁管理。条件对象与这把锁关联。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已提交",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "合计",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "先启动汇总线程",
+          "text": "它需要确认两份数值都已提交才能返回。",
+          "picture": {
+            "caption": "完成条件",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "需要份数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "持锁检查谓词",
+          "text": "当前计数为 0，不满足至少两份的条件，进入等待循环。",
+          "picture": {
+            "caption": "条件未满足",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "需要",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "通知主线程可以提交",
+          "text": "entered 只是演示顺序用的闩锁。它的信号表示汇总线程已开始检查条件。",
+          "picture": {
+            "caption": "实验已就绪",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "实验闩锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "释放锁并等待",
+          "text": "awaitNanos 暂时释放关联锁，返回时重新取得它。剩余预算用于后续可能发生的重试。",
+          "picture": {
+            "caption": "等待两份结果",
+            "cards": [
+              {
+                "value": "可获取",
+                "detail": "关联锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "提交第一项",
+          "text": "主线程在锁的保护下加入 7，份数变成 1。此时还不发出完成信号。",
+          "picture": {
+            "caption": "已有一份",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "总和",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "份数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "验证尚未汇总",
+          "text": "第一份已经提交，但条件不成立，汇总结果仍未正常完成，第一行打印 false。",
+          "picture": {
+            "caption": "汇总前提不足",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "已完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "提交第二项",
+          "text": "主线程把 11 加到 7 上，结果为 18，随后份数从 1 变成 2。",
+          "picture": {
+            "caption": "数据完整",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "总和",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "份数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "在锁内通知",
+          "text": "条件成立，signalAll 让等待者有机会继续。报告方法在 finally 里释放关联锁。",
+          "picture": {
+            "caption": "通知汇总线程",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "份数达标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "醒来重新检查条件",
+          "text": "汇总线程重新取得锁，循环谓词已为假，读取总和 18，随后在 finally 中释放锁。",
+          "picture": {
+            "caption": "结果已经稳定",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "返回值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "主线程获取结果",
+          "text": "Future.get 交付汇总结果，同时也能把汇总任务中的异常带回主线程。",
+          "picture": {
+            "caption": "两项之和",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "第一份",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "第二份",
+                "active": false
+              },
+              {
+                "value": "18",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "false\n18\n"
+        }
+      ]
+    }
+  ]
+}

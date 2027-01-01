@@ -1,0 +1,222 @@
+{
+  "prompt": "一份数据先交给独占的生产者，再交给两个读者，缓存只想观察它。三个角色分别适合 C++ 的哪种智能指针？输入一个整数，使用 Java 的显式持有人计数模拟转交、共享与失效后的读取。",
+  "idea": "unique_ptr 表示独占所有权，不能复制，可以移动。shared_ptr 允许多个持有人独立退出，最后一位负责释放资源。weak_ptr 观察一组共享所有权，使用时通过 lock 尝试取得临时强引用。",
+  "proof": "移动独占指针把同一对象交给下一个持有人。由独占指针构造共享指针后，再复制出第二个读者。观察者不会延长数据寿命，读者全部退出后，lock 得到一个空共享指针。",
+  "complexity": "所有权单一时优先选 unique_ptr。多个组件确实需要独立管理同一资源的寿命时才引入共享计数。只在调用期间借用现存对象通常用引用即可，不必为了传参再增加一份共享所有权。",
+  "boundary": "C++ 的 unique_ptr 在编译期禁止复制。Java 只在模型中检查操作权限，复制普通 Java 引用不会增加这里的 owners。缓存按逻辑计数尝试访问，不依赖垃圾回收。智能指针管理资源寿命，不会自动同步对数据本身的读写。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/smartptr",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Resource {\n        final int value;\n        int owners;\n        boolean shared;\n        Resource(int n) { value = n; }\n    }\n    static final class Handle implements AutoCloseable {\n        private Resource resource;\n        Handle(Resource resource) {\n            this.resource = resource;\n            resource.owners++;\n        }\n        boolean empty() { return resource == null; }\n        boolean canShare() { return !empty() && resource.shared; }\n        int count() { return resource.owners; }\n        int value() { return resource.value; }\n\n        private Handle(Handle from) {\n            resource = from.resource;\n            from.resource = null;\n        }\n        Handle move() {\n            if (empty()) throw new IllegalStateException();\n            return new Handle(this);\n        }\n        Handle share() {\n            resource.shared = true;\n            return move();\n        }\n        Handle copy() {\n            if (!canShare()) throw new IllegalStateException(\"exclusive\");\n            return new Handle(resource);\n        }\n        @Override public void close() {\n            if (!empty()) {\n                resource.owners--;\n                resource = null;\n            }\n        }\n    }\n    record Observer(Resource resource) {\n        Handle lock() {\n            if (resource.owners == 0 || !resource.shared) return null;\n            return new Handle(resource);\n        }\n    }\n\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        Handle source = new Handle(new Resource(n));\n        System.out.println(source.canShare());\n        Handle producer = source.move();\n        System.out.println(source.empty() + \" \" + producer.value());\n        Handle left = producer.share();\n        Handle right = left.copy();\n        Observer cache = new Observer(left.resource);\n        System.out.println(producer.empty() + \" \" + left.count());\n        left.close();\n        try (Handle access = cache.lock()) {\n            if (access != null) System.out.println(access.value() + \" \" + access.count());\n        }\n        right.close();\n        System.out.println(cache.lock() == null);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 53,
+          "title": "先由生产端独占",
+          "text": "输入 24，source 是唯一持有人。若此时退出作用域，整数会自动释放。",
+          "picture": {
+            "caption": "一份独立资源",
+            "cards": [
+              {
+                "value": "24",
+                "detail": "目标值",
+                "active": true
+              },
+              {
+                "value": "source",
+                "detail": "独占持有",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "查询是否允许复制",
+          "text": "canShare 得到 false，模型不允许在独占状态下创建副本。C++ 直接复制 unique_ptr 也无法通过编译。",
+          "picture": {
+            "caption": "检查当前持有模式",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "可增加持有人",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 55,
+          "title": "转交独占权",
+          "text": "producer 通过移动构造接手目标。source 变空，目标整数没有被复制，程序打印 true 24。",
+          "picture": {
+            "caption": "只有一人拥有数据",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "source 为空",
+                "active": false
+              },
+              {
+                "value": "24",
+                "detail": "producer 所见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 57,
+          "title": "转为共享管理",
+          "text": "用独占指针初始化 left，producer 变空。此刻 left 仍是唯一强所有者。",
+          "picture": {
+            "caption": "开始使用共享计数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "强计数",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "producer",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 58,
+          "title": "增加第二个读者",
+          "text": "复制 left 得到 right。它们持有同一份数据，并各自控制何时放弃所有权。",
+          "picture": {
+            "caption": "两个独立持有人",
+            "cards": [
+              {
+                "value": "left",
+                "detail": "读者一",
+                "active": false
+              },
+              {
+                "value": "right",
+                "detail": "读者二",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "强计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 59,
+          "title": "缓存只观察",
+          "text": "创建 cache 后打印 true 2。若缓存也用 shared_ptr，读者都走后数据仍会被缓存留住。",
+          "picture": {
+            "caption": "不延长目标寿命",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "强计数",
+                "active": true
+              },
+              {
+                "value": "cache",
+                "detail": "弱观察者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 61,
+          "title": "退出一个读者",
+          "text": "让 left 放弃目标。right 自己足以维持目标寿命。",
+          "picture": {
+            "caption": "仍有读者",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "强计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 62,
+          "title": "访问时临时取得所有权",
+          "text": "lock 得到非空的 access，输出 24 2。离开 try 后调用 close 归还临时份额。",
+          "picture": {
+            "caption": "本次读取期间有效",
+            "cards": [
+              {
+                "value": "24",
+                "detail": "目标值",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "right 与 access",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 65,
+          "title": "释放最后的读者",
+          "text": "access 已退出，right 清空后没有强持有人。模型判定数据已失效。",
+          "picture": {
+            "caption": "缓存不能单独保活",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "强计数",
+                "active": true
+              },
+              {
+                "value": "cache",
+                "detail": "仍可观察过期状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 66,
+          "title": "再次访问缓存",
+          "text": "第二次 lock 返回空指针，比较结果为 true。检查成功与否之后再决定能否解引用。",
+          "picture": {
+            "caption": "缓存失效",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "没有可读对象",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "24\n",
+          "output": "false\ntrue 24\ntrue 2\n24 2\ntrue\n"
+        },
+        {
+          "input": "0\n",
+          "output": "false\ntrue 0\ntrue 2\n0 2\ntrue\n"
+        },
+        {
+          "input": "-3\n",
+          "output": "false\ntrue -3\ntrue 2\n-3 2\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

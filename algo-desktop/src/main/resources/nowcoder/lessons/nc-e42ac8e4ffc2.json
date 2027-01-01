@@ -1,0 +1,146 @@
+{
+  "prompt": "输入三个非负时长 a、b、c，单位毫秒，均不超过一百万。A 和 B 是查询，C 必须等到两份结果都可用才能开始。对照逐个启动并等待，以及先同时启动 A、B 再等待汇总。每行输出 B 的开始时刻、C 的开始时刻和全部结束的时刻。",
+  "idea": "Promise 表示未来结果，then 组织成功和失败的后续处理。async 函数也返回 Promise，await 让代码按值的依赖顺序书写。它暂停的是当前异步函数的后续执行，不会让整个线程等到网络返回。",
+  "proof": "若写完 await loadA() 才调用 loadB()，B 就在 A 完成后才启动。两者独立时可以先调用两个函数，再 await Promise.all 收集结果。加快的是请求重叠部分，把同一条串行链从 then 改写成 await 不会自动增加并发。",
+  "complexity": "若 B 需要 A 返回的编号，就必须保留先后关系。多个独立请求的失败应尽早接入统一处理，避免先启动后迟迟没有监听拒绝。数量多时也要考虑资源上限。需要保留部分失败信息可用 allSettled。",
+  "boundary": "Java 在虚拟时钟上构造时间区间，假设请求可充分重叠、全部成功且无排队和调度成本。此处并发指等待时间重叠，不代表浏览器在多个线程并行运行脚本。两种方案都要等到 C 完成。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long a = in.nextLong(), b = in.nextLong(), c = in.nextLong();\n        for (boolean together : new boolean[]{false, true}) {\n            long aEnd = a;\n            long bStart = together ? 0 : aEnd;\n            long bEnd = bStart + b;\n            long cStart = Math.max(aEnd, bEnd);\n            long total = cStart + c;\n            System.out.println(bStart + \" \" + cStart + \" \" + total);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "给定耗时",
+          "text": "A 为 5，B 为 8，最后的合成步骤 C 为 2。",
+          "picture": {
+            "caption": "给定耗时",
+            "cards": [
+              {
+                "value": "时长",
+                "detail": "5 8 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "首先启动 A",
+          "text": "两种安排里 A 都从 0 到 5。",
+          "picture": {
+            "caption": "首先启动 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "0 到 5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "逐项启动",
+          "text": "第一轮中 B 一直等到时刻 5 才启动。",
+          "picture": {
+            "caption": "逐项启动",
+            "cards": [
+              {
+                "value": "B 开始",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "等待 B",
+          "text": "B 执行 8 毫秒后在 13 结束。",
+          "picture": {
+            "caption": "等待 B",
+            "cards": [
+              {
+                "value": "B 结束",
+                "detail": "13",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "得出第一行",
+          "text": "C 从时刻 13 开始，时刻 15 结束。",
+          "picture": {
+            "caption": "得出第一行",
+            "cards": [
+              {
+                "value": "总时长",
+                "detail": "15",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第二轮一起启动",
+          "text": "B 从 0 到 8，A 在 5 就绪，汇合点为二者较晚的 8。",
+          "picture": {
+            "caption": "第二轮一起启动",
+            "cards": [
+              {
+                "value": "汇合",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "计算差额",
+          "text": "第二行是 0 8 10，总耗时减少 5 毫秒。",
+          "picture": {
+            "caption": "计算差额",
+            "cards": [
+              {
+                "value": "总时长",
+                "detail": "10",
+                "active": true
+              },
+              {
+                "value": "节省",
+                "detail": "5",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 8 2\n",
+          "output": "5 13 15\n0 8 10\n"
+        },
+        {
+          "input": "9 2 1\n",
+          "output": "9 11 12\n0 9 10\n"
+        },
+        {
+          "input": "0 4 0\n",
+          "output": "0 4 4\n0 4 4\n"
+        },
+        {
+          "input": "3 3 3\n",
+          "output": "3 6 9\n0 3 6\n"
+        }
+      ]
+    }
+  ]
+}

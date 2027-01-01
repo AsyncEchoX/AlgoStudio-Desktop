@@ -1,0 +1,348 @@
+{
+  "prompt": "虚构的训练场有两种动作，蓄力重击和范围大招。怎样把技能说明变成可复验的测试用例，既能发现伤害结算错误，也能发现冷却或能量扣错？这里固定一个训练目标，逐次计算动作结果。",
+  "idea": "先锁定版本、等级、装备、初始能量和目标防御，关闭随机增伤。重击 H 至少蓄力 600 毫秒，范围 4，耗能 20，倍率 2，冷却 1200 毫秒。大招 U 无蓄力要求，范围 6，耗能 50，倍率 3，冷却 5000 毫秒。两种动作独立冷却，同一时刻按输入顺序处理。每个动作先判目标存活，再判打断、蓄力、距离、冷却、能量，第一项失败即返回且状态不变。成功时按攻击力乘倍率再减防御，最低为零，先扣护盾再扣生命。即使伤害为零，成功动作仍耗能并进入冷却。",
+  "proof": "把蓄力 599、600、601，射程内、边界、范围外，以及冷却结束前一刻和恰好结束分成独立用例。检查失败后能量、冷却、护盾和生命全部保持，扣除生命不能超过剩余值。真实范围技能还应覆盖多目标、边缘进出、同目标重复判定、动作被打断、重连、表现与服务端结算的一致性。平衡性在同等级同装备下比较单次爆发、固定窗口的持续伤害、每点能量收益与反制机会，再分水平和场景统计对战结果。",
+  "complexity": "输入动作数 N、初始能量、攻击力、初始生命、防御、护盾。随后每条给尝试结算的毫秒时刻、H 或 U、蓄力毫秒数、距离、被打断标志 0 或 1。各数值在零至十亿间，时刻非递减，初始两招可用，无恢复。仅在成功时按本次时刻加对应冷却。逐条执行，时间 O(N)，额外空间 O(1)。",
+  "boundary": "逐行输出结果、剩余能量、剩余护盾、剩余生命、本次实际生命损失。失败按上述顺序为 DEAD、STOP、SHORT、FAR、WAIT、LOW，成功为 OK。Java 只计算单目标确定性规则，未实现多目标空间判定、动画或联网对战。该模型适合作为预期值来源，实际回归要拿独立的游戏事件记录逐项比对。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/certifications/certified-tester-foundation-level/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "验证蓄力重击、大招冷却与伤害结算",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Skill(int hold, int range, int cost, int factor, int cooldown) {}\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        long energy = in.nextLong(), attack = in.nextLong(), hp = in.nextLong();\n        long armor = in.nextLong(), shield = in.nextLong();\n        Skill heavy = new Skill(600, 4, 20, 2, 1200);\n        Skill burst = new Skill(0, 6, 50, 3, 5000);\n        long heavyReady = 0, burstReady = 0;\n        for (int i = 0; i < n; i++) {\n            long now = in.nextLong();\n            boolean isHeavy = in.next().equals(\"H\");\n            long held = in.nextLong(), distance = in.nextLong();\n            boolean stopped = in.nextInt() == 1;\n            Skill s = isHeavy ? heavy : burst;\n            long ready = isHeavy ? heavyReady : burstReady;\n            String result;\n            long lost = 0;\n            if (hp == 0) result = \"DEAD\";\n            else if (stopped) result = \"STOP\";\n            else if (held < s.hold()) result = \"SHORT\";\n            else if (distance > s.range()) result = \"FAR\";\n            else if (now < ready) result = \"WAIT\";\n            else if (energy < s.cost()) result = \"LOW\";\n            else {\n                result = \"OK\";\n                energy -= s.cost();\n                if (isHeavy) heavyReady = now + s.cooldown();\n                else burstReady = now + s.cooldown();\n                long damage = Math.max(0, attack * s.factor() - armor);\n                long absorbed = Math.min(shield, damage);\n                shield -= absorbed;\n                lost = Math.min(hp, damage - absorbed);\n                hp -= lost;\n            }\n            System.out.println(result + \" \" + energy + \" \" + shield + \" \" + hp + \" \" + lost);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "建立统一的训练条件",
+          "text": "初始能量 100，目标生命 120、护盾 15。攻击力 30，防御 10。两个冷却时钟都从可用开始。",
+          "picture": {
+            "caption": "建立统一的训练条件",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "能量",
+                "active": true
+              },
+              {
+                "value": "120",
+                "detail": "生命",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "护盾",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "攻击",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "防御",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "检查蓄力下界",
+          "text": "第一次重击只蓄力 599 毫秒，比要求少一毫秒。输出 SHORT，能量和生命保持原值。",
+          "picture": {
+            "caption": "检查蓄力下界",
+            "cards": [
+              {
+                "value": "599",
+                "detail": "实际",
+                "active": true
+              },
+              {
+                "value": "600",
+                "detail": "门槛",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "能量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "只改变距离条件",
+          "text": "第二次蓄力正好 600，距离为 5，超出重击范围 4。应输出 FAR，没有冷却。",
+          "picture": {
+            "caption": "只改变距离条件",
+            "cards": [
+              {
+                "value": "600",
+                "detail": "蓄力",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "距离",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "最大距离",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "测试被打断的动作",
+          "text": "第三次蓄力和距离都满足，但打断标志为 1，输出 STOP。下一毫秒仍可释放。",
+          "picture": {
+            "caption": "测试被打断的动作",
+            "cards": [
+              {
+                "value": "STOP",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "能量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "命中两项边界",
+          "text": "时刻 3，蓄力恰为 600，目标距离恰为 4，成功消耗 20 点能量。",
+          "picture": {
+            "caption": "命中两项边界",
+            "cards": [
+              {
+                "value": "80",
+                "detail": "剩余能量",
+                "active": true
+              },
+              {
+                "value": "600",
+                "detail": "蓄力",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "距离",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "从成功时刻计算冷却",
+          "text": "第一次有效重击的结束时刻为 3 加 1200，得到 1203。没有改动大招的独立冷却。",
+          "picture": {
+            "caption": "从成功时刻计算冷却",
+            "cards": [
+              {
+                "value": "1203",
+                "detail": "重击可用时刻",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "大招可用时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "手算减伤",
+          "text": "重击倍率为 2，30 乘 2 再减去防御 10，得到需要结算的 50 点伤害。",
+          "picture": {
+            "caption": "手算减伤",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "倍率后",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "防御",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "待结算",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "先验证护盾消耗",
+          "text": "护盾吸收 15 后归零，剩下 35 扣入生命，目标从 120 降至 85。",
+          "picture": {
+            "caption": "先验证护盾消耗",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "护盾吸收",
+                "active": true
+              },
+              {
+                "value": "35",
+                "detail": "生命损失",
+                "active": false
+              },
+              {
+                "value": "85",
+                "detail": "剩余生命",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "测试冷却前一毫秒",
+          "text": "时刻 1202 尝试重击，距离可用时刻还差 1。输出 WAIT，不能再扣能量。",
+          "picture": {
+            "caption": "测试冷却前一毫秒",
+            "cards": [
+              {
+                "value": "1202",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "1203",
+                "detail": "可用",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "能量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "同一时刻切换大招",
+          "text": "大招仍能使用，距离 6 合法。消耗 50 能量，对目标造成 80 点生命损失，剩余生命为 5。",
+          "picture": {
+            "caption": "同一时刻切换大招",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "剩余能量",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "生命",
+                "active": false
+              },
+              {
+                "value": "6202",
+                "detail": "大招可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "精确检查伤害上限",
+          "text": "时刻 1203 重击重新可用。计算伤害 50，剩余生命只有 5，实际生命损失只能记 5。",
+          "picture": {
+            "caption": "精确检查伤害上限",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "实际损失",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "生命",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "能量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对失败原因优先级",
+          "text": "时刻 6202 大招冷却已结束，但目标已失去全部生命。先报 DEAD，保留剩余 10 点能量。",
+          "picture": {
+            "caption": "核对失败原因优先级",
+            "cards": [
+              {
+                "value": "DEAD",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "能量",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "本次损失",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 100 30 120 10 15\n0 H 599 3 0\n1 H 600 5 0\n2 H 600 4 1\n3 H 600 4 0\n1202 H 601 4 0\n1202 U 0 6 0\n1203 H 600 4 0\n6202 U 0 6 0\n",
+          "output": "SHORT 100 15 120 0\nFAR 100 15 120 0\nSTOP 100 15 120 0\nOK 80 0 85 35\nWAIT 80 0 85 0\nOK 30 0 5 80\nOK 10 0 0 5\nDEAD 10 0 0 0\n"
+        },
+        {
+          "input": "3 100 10 100 40 5\n0 U 0 6 0\n4999 U 0 1 0\n5000 U 0 1 0\n",
+          "output": "OK 50 5 100 0\nWAIT 50 5 100 0\nOK 0 5 100 0\n"
+        },
+        {
+          "input": "3 20 10 30 0 20\n0 U 0 0 0\n0 H 601 0 0\n1200 H 600 4 0\n",
+          "output": "LOW 20 20 30 0\nOK 0 0 30 0\nLOW 0 0 30 0\n"
+        },
+        {
+          "input": "2 49 1 3 0 0\n0 U 0 7 0\n0 H 0 10 1\n",
+          "output": "FAR 49 0 3 0\nSTOP 49 0 3 0\n"
+        },
+        {
+          "input": "2 50 1000000000 1000000000 1000000000 1000000000\n0 U 0 6 0\n1 H 1 1 1\n",
+          "output": "OK 0 0 0 1000000000\nDEAD 0 0 0 0\n"
+        },
+        {
+          "input": "2 70 5 100 0 16\n20 H 600 4 0\n20 U 0 6 0\n",
+          "output": "OK 50 6 100 0\nOK 0 0 91 9\n"
+        },
+        {
+          "input": "1 20 1 0 0 0\n0 H 600 4 0\n",
+          "output": "DEAD 20 0 0 0\n"
+        }
+      ]
+    }
+  ]
+}

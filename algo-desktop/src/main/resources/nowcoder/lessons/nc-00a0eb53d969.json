@@ -1,0 +1,172 @@
+{
+  "prompt": "C++ 空类、含两个 int 的类、一个与两个虚函数的类各占多少字节？输入 1 到 100 的实例数，用 Java 计算一种典型 64 位单继承布局中的对象大小、对齐和元素总空间。",
+  "idea": "区分实例数据与共享函数代码。空类的完整对象需要非零大小。模型假设空类占 1 字节，int 大小和对齐均为 4 字节，对象指针大小和对齐均为 8 字节。简单多态对象有一个指向共享虚表的指针。",
+  "proof": "在这组简单布局下，增加第二个虚函数通常只影响表的内容，实例里仍是一个指针。再放两个 int 时，常见布局为 8 + 4 + 4 = 16 字节，对齐要求为 8 字节。",
+  "complexity": "先按布局计算一个对象所需的字节数，再向上取整到对齐要求的倍数。连续存放 n 个 Tagged 时，以对象大小作为步长，乘 n 得到元素本体的总空间。这里不计入容器、分配器、额外容量和共享表。",
+  "boundary": "Java 只计算给定的布局模型，既未测量 Java 对象，也没有在程序中调用 C++ 的 sizeof。实际 C++ 大小和对齐要按目标编译器、ABI、继承结构与打包选项核对。空基类子对象还可能占用零个额外字节。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/expr.sizeof",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    // 一种常见的 64 位 C++ 简单单继承布局，字节数均为模型参数。\n    static final int INT = 4, POINTER = 8;\n    record Layout(int size, int align) {}\n\n    static Layout layout(int virtualMethods, int ints) {\n        boolean hasTable = virtualMethods > 0;\n        int align = hasTable ? POINTER : (ints > 0 ? INT : 1);\n        int bytes = (hasTable ? POINTER : 0) + ints * INT;\n        bytes = Math.max(1, bytes);\n        int padded = (bytes + align - 1) / align * align;\n        return new Layout(padded, align);\n    }\n\n    public static void main(String[] args) {\n        int count = new Scanner(System.in).nextInt();\n        System.out.println(INT + \" \" + POINTER);\n        Layout empty = layout(0, 0), pair = layout(0, 2);\n        System.out.println(empty.size + \" \" + pair.size);\n        Layout one = layout(1, 0), two = layout(2, 0);\n        System.out.println(one.size + \" \" + two.size);\n        Layout tagged = layout(1, 2);\n        System.out.println(tagged.size + \" \" + tagged.align);\n        int stride = tagged.size;\n        System.out.println(count * stride);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "先约定目标布局",
+          "text": "输入 3。在本题模型中 int 为 4 字节，普通对象指针为 8 字节。",
+          "picture": {
+            "caption": "使用指定布局参数",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "int",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "指针",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "看两个普通类型",
+          "text": "空类完整对象占 1 字节，Pair 的两个整数占 8 字节。添加普通成员函数不会让每个实例多存一份函数代码。",
+          "picture": {
+            "caption": "这两个类型没有虚函数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "Empty",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "Pair",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "加入虚函数",
+          "text": "One 有一个虚函数，Two 再增加一个。两次计算都只计一个虚表指针，得到 8 字节。",
+          "picture": {
+            "caption": "虚函数增加，实例大小相同",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "One",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "Two",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "再加入两个整数",
+          "text": "Tagged 具有多态基类部分和两个 int。模型计算的大小为 16，对齐要求为 8。",
+          "picture": {
+            "caption": "本题的布局假设",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "多态基类",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "整数 a",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "整数 b",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "总字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "连续存放三个实例",
+          "text": "三个相邻元素的起始位置按 16 字节的步长递增，这里的相对偏移是 0、16、32。",
+          "picture": {
+            "caption": "元素起始偏移",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一个",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "第二个",
+                "active": false
+              },
+              {
+                "value": "32",
+                "detail": "第三个",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "只计算有效元素",
+          "text": "每个对象 16 字节，三个元素本体共占 48 字节。",
+          "picture": {
+            "caption": "末行输出",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "对象数量",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "单个大小",
+                "active": false
+              },
+              {
+                "value": "48",
+                "detail": "有效元素字节",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n",
+          "output": "4 8\n1 8\n8 8\n16 8\n48\n"
+        },
+        {
+          "input": "1\n",
+          "output": "4 8\n1 8\n8 8\n16 8\n16\n"
+        },
+        {
+          "input": "100\n",
+          "output": "4 8\n1 8\n8 8\n16 8\n1600\n"
+        }
+      ]
+    }
+  ]
+}

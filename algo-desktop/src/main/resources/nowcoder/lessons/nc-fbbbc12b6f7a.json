@@ -1,0 +1,314 @@
+{
+  "prompt": "手机提交消息后断网，恢复连接又重试了一次。用户看到超时，服务端却可能已经保存消息。怎样设计弱网测试，分别发现请求丢失、回执超时和重复写入？本题使用同一业务编号的多次尝试记录，对照客户端与服务端结果。",
+  "idea": "先在稳定网络下建立基线，再分别改变上行和下行带宽、往返时延、抖动和丢包，最后组合断网重连、前后台切换、弱网转正常等场景。浏览器开发工具可以模拟离线和限速。要检查丢包、乱序或移动网络切换时，还需确认测试环境确实能产生相应现象。二次开发测试工具时要记录实际生效范围、双向参数、时间线和可复现的随机种子，并验证场景结束后的恢复。",
+  "proof": "为每个业务动作分配独立编号，各次安全重试沿用同一编号。先看请求是否到达，再看回执是否在本次等待期内返回，最后比对服务端实际新增记录数。验证客户端超时提示、重试上限、退避、恢复后查结果和重复点击保护。对于会改变状态的请求，必须确认业务幂等或原请求未生效，才能安全自动重试。测试报告同时列出成功率、尾延迟、恢复时间和重复落库数。",
+  "complexity": "输入业务数 Q、单次等待上限 T。每个业务给短编号、正整数尝试次数 K，再给 K 条记录，每条为发送、服务端收到、客户端收到成功回执的毫秒时刻和本次新增记录数 0 或 1。未到达的时刻记为 -1，未到服务端必无回执且新增为零。有效时间在零至十亿间并符合因果顺序，假设已对齐时钟。共 N 次尝试，时间 O(Q + N)，额外空间 O(1)。",
+  "boundary": "输出编号、到达服务端的次数、在各自发送后 T 毫秒内收到回执的次数、实际新增数与结论。依次优先判断新增超过一条为 DUPLICATE，有及时回执却没有新增为 MISMATCH，恰好新增一条且有及时回执为 PASS，仅有一次新增但没有及时回执为 VERIFY，其余为 FAILED。初始不存在该业务记录，最终核查时已无在途写入。Java 只读取完整的离线观测，客户端单凭超时不能断言失败。",
+  "form": "解答要点",
+  "reference": "https://developer.chrome.com/docs/devtools/network/reference",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "对照弱网重试的到达、回执与最终写入",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int q = in.nextInt();\n        long timeout = in.nextLong();\n        for (int i = 0; i < q; i++) {\n            String id = in.next();\n            int attempts = in.nextInt();\n            int arrived = 0, timely = 0, writes = 0;\n            for (int j = 0; j < attempts; j++) {\n                long sent = in.nextLong(), received = in.nextLong(), reply = in.nextLong();\n                int added = in.nextInt();\n                if (received >= 0) arrived++;\n                if (reply >= 0 && reply - sent <= timeout) timely++;\n                writes += added;\n            }\n            String result;\n            if (writes > 1) result = \"DUPLICATE\";\n            else if (writes == 0 && timely > 0) result = \"MISMATCH\";\n            else if (timely > 0) result = \"PASS\";\n            else if (writes == 1) result = \"VERIFY\";\n            else result = \"FAILED\";\n            System.out.println(id + \" \" + arrived + \" \" + timely + \" \" + writes + \" \" + result);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "固定回执等待窗口",
+          "text": "五个独立消息的每次请求最多等待 100 毫秒。延迟从各自的发送时刻计算。",
+          "picture": {
+            "caption": "固定回执等待窗口",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "等待毫秒",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "业务编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "聚合同一业务的尝试",
+          "text": "A 的两条记录共用一个业务编号。要用两次尝试的合计效果判断是否重复写入。",
+          "picture": {
+            "caption": "聚合同一业务的尝试",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "业务",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "尝试次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "复现回程中断",
+          "text": "第一次发送在时刻 0，服务端在 20 收到并写入一条，客户端却没有等到回执。",
+          "picture": {
+            "caption": "复现回程中断",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "发送",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "到达",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "无回执",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "写入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "核对重试确实抵达",
+          "text": "第二次发送在 150，服务器在 180 收到。累计到达两次，不代表必须写入两次。",
+          "picture": {
+            "caption": "核对重试确实抵达",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "累计到达",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查超时端点",
+          "text": "重试回执在 250 到达，250 减 150 等于 100，恰好符合等待上限。",
+          "picture": {
+            "caption": "检查超时端点",
+            "cards": [
+              {
+                "value": "150",
+                "detail": "发送",
+                "active": false
+              },
+              {
+                "value": "250",
+                "detail": "回执",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "延迟",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "把去重效果落到数据",
+          "text": "第二次新增为零，第一次新增为一，A 的最终记录数仍是一。",
+          "picture": {
+            "caption": "把去重效果落到数据",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首次",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "重试",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "验证恢复后成功",
+          "text": "A 有一次及时回执且只写入一次。若只把第一次请求超时作为总结果，就会漏掉恢复路径。",
+          "picture": {
+            "caption": "验证恢复后成功",
+            "cards": [
+              {
+                "value": "PASS",
+                "detail": "A的结论",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "区分回执迟到和写入失败",
+          "text": "B 的成功回执在发送后 101 毫秒才出现，但记录已写入。客户端应核实结果，避免盲目重复提交。",
+          "picture": {
+            "caption": "区分回执迟到和写入失败",
+            "cards": [
+              {
+                "value": "101",
+                "detail": "延迟",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "写入",
+                "active": false
+              },
+              {
+                "value": "VERIFY",
+                "detail": "B的结论",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查重试副作用",
+          "text": "C 的两次尝试各写入一条。即使第二次及时收到回执，仍要优先报重复写入。",
+          "picture": {
+            "caption": "检查重试副作用",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "实际新增",
+                "active": true
+              },
+              {
+                "value": "DUPLICATE",
+                "detail": "C的结论",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对成功提示的真实性",
+          "text": "D 在等待窗口内收到成功回执，最终数据里却没有对应记录，说明回执与结果矛盾。",
+          "picture": {
+            "caption": "核对成功提示的真实性",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "及时回执",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "写入",
+                "active": false
+              },
+              {
+                "value": "MISMATCH",
+                "detail": "D的结论",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查请求未达的场景",
+          "text": "E 在上行阶段就丢失。观察完所有记录，确认既无回执也无新增，才标为失败。",
+          "picture": {
+            "caption": "检查请求未达的场景",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "到达",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "新增",
+                "active": false
+              },
+              {
+                "value": "FAILED",
+                "detail": "E的结论",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "汇总测试发现",
+          "text": "报告保留三个独立计数，便于复核请求到达、回执时限和实际效果，而不只根据前端提示判断。",
+          "picture": {
+            "caption": "汇总测试发现",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "业务结果",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "通过",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "需分析",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 100\nA 2\n0 20 -1 1\n150 180 250 0\nB 1\n0 10 101 1\nC 2\n0 20 -1 1\n120 135 145 1\nD 1\n0 10 40 0\nE 1\n0 -1 -1 0\n",
+          "output": "A 2 1 1 PASS\nB 1 0 1 VERIFY\nC 2 1 2 DUPLICATE\nD 1 1 0 MISMATCH\nE 0 0 0 FAILED\n"
+        },
+        {
+          "input": "1 0\nx 1\n0 0 0 1\n",
+          "output": "x 1 1 1 PASS\n"
+        },
+        {
+          "input": "1 50\nx 2\n0 -1 -1 0\n100 112 151 1\n",
+          "output": "x 1 0 1 VERIFY\n"
+        },
+        {
+          "input": "1 100\nx 2\n0 15 85 1\n8 16 40 0\n",
+          "output": "x 2 2 1 PASS\n"
+        },
+        {
+          "input": "2 20\nx 2\n0 5 -1 0\n30 41 -1 0\ny 2\n0 3 -1 1\n100 103 -1 1\n",
+          "output": "x 2 0 0 FAILED\ny 2 0 2 DUPLICATE\n"
+        },
+        {
+          "input": "1 60\nm 3\n0 50 80 1\n70 -1 -1 0\n180 190 240 0\n",
+          "output": "m 2 1 1 PASS\n"
+        }
+      ]
+    }
+  ]
+}

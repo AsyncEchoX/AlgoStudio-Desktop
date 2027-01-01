@@ -1,0 +1,249 @@
+{
+  "prompt": "团队只想给所有者增加执行位，同时保持所属组和其他人的权限不变。数字模式与符号模式分别怎样操作？给定一个虚构普通文件的初始权限，在内存中按顺序预测每次修改后的结果。",
+  "idea": "Linux 常用 ls -l 查看普通权限，用 chmod 更改文件模式，执行前要确认目标、所有者和所需权限。数字模式直接指定所需的三组普通权限，例如 755 表示所有者可读写执行，所属组、其他人都可读和执行。若只想改一项，符号模式 u+x 给所有者加执行位，g-w 移除所属组写位，o= 清空其他人权限。修改后应核对新模式和实际需求。",
+  "proof": "每组三位中 r、w、x 的值分别为 4、2、1。先把目标类别转换成掩码，再把请求的权限复制到对应位置。加号用按位或设置指定的位，减号清除指定的位，等号先清空目标类别再写入新的权限。三种操作都保留未指定类别的位。连续修改要以最新状态为准，不能反复从初始模式开始。",
+  "complexity": "输入三位八进制初始权限和操作数 Q。随后每次给一个三位八进制模式，或给一个类别 u、g、o、a 加一个运算符 +、-、= 和零至三个互异的 rwx 字母组成的短指令。a 选中所有类别，只有等号后可以省略权限字母。输入保证合法。每次更新的位数固定，时间 O(Q)，额外空间 O(1)。",
+  "boundary": "每步输出修改后的三位八进制值，保留前导零。Java 只改变本地整数，不访问文件系统，也不执行任何系统命令。这里只处理普通文件的九个常规权限位，忽略特殊位、访问控制列表等。真实命令允许合并类别、省略类别等更复杂写法，省略类别时还可能受 umask 影响。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/chmod.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "逐步预测普通文件的三组权限变化",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int mode = Integer.parseInt(in.next(), 8), q = in.nextInt();\n        for (int i = 0; i < q; i++) {\n            String rule = in.next();\n            if (Character.isDigit(rule.charAt(0))) {\n                mode = Integer.parseInt(rule, 8);\n            } else {\n                int mask = switch (rule.charAt(0)) {\n                    case 'u' -> 0700;\n                    case 'g' -> 0070;\n                    case 'o' -> 0007;\n                    case 'a' -> 0777;\n                    default -> throw new IllegalArgumentException(rule);\n                };\n                int part = 0;\n                for (int j = 2; j < rule.length(); j++) {\n                    char c = rule.charAt(j);\n                    part |= c == 'r' ? 4 : c == 'w' ? 2 : 1;\n                }\n                int flags = (part * 0111) & mask;\n                mode = switch (rule.charAt(1)) {\n                    case '+' -> mode | flags;\n                    case '-' -> mode & ~flags;\n                    case '=' -> (mode & ~mask) | flags;\n                    default -> throw new IllegalArgumentException(rule);\n                };\n            }\n            System.out.printf(Locale.ROOT, \"%03o%n\", mode);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "读取初始模式",
+          "text": "640 中所有者拥有读写权，所属组只读，其他人没有权限。七条操作都针对同一个虚构文件。",
+          "picture": {
+            "caption": "读取初始模式",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "所有者",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "所属组",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "其他人",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "指定要改的类别",
+          "text": "第一条 u+x 选择所有者。Java 中以 0 开头的整数字面量 0700 表示八进制掩码，只覆盖最高组三位。",
+          "picture": {
+            "caption": "指定要改的类别",
+            "cards": [
+              {
+                "value": "700",
+                "detail": "目标掩码",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "解析执行位",
+          "text": "本次权限部分只有 x，值为 1。它尚未移动到所有者对应的三位。",
+          "picture": {
+            "caption": "解析执行位",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "执行位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "只留下目标类别的请求",
+          "text": "将 1 乘以八进制 111 得到三组执行位，再与 700 取交集，得到 100。",
+          "picture": {
+            "caption": "只留下目标类别的请求",
+            "cards": [
+              {
+                "value": "111",
+                "detail": "三组执行位",
+                "active": false
+              },
+              {
+                "value": "700",
+                "detail": "目标掩码",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "所需位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "保留现有读写权",
+          "text": "对 640 按位或上 100，得到 740。所有者可执行，组和其他人保持原样。",
+          "picture": {
+            "caption": "保留现有读写权",
+            "cards": [
+              {
+                "value": "640",
+                "detail": "原模式",
+                "active": false
+              },
+              {
+                "value": "740",
+                "detail": "新模式",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "接着修改所属组",
+          "text": "g+w 在当前 740 上增加八进制 020。组从只读变成可读写，结果是 760。",
+          "picture": {
+            "caption": "接着修改所属组",
+            "cards": [
+              {
+                "value": "760",
+                "detail": "新模式",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "覆盖其他人这一组",
+          "text": "o=r 先清掉最低组三位再写入 4。前两组 7 和 6 不变。",
+          "picture": {
+            "caption": "覆盖其他人这一组",
+            "cards": [
+              {
+                "value": "760",
+                "detail": "此前",
+                "active": false
+              },
+              {
+                "value": "764",
+                "detail": "覆盖后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "从所有类别移除执行权",
+          "text": "a-x 清除三组的执行位。这里只有所有者原来有执行位，所以结果为 664。",
+          "picture": {
+            "caption": "从所有类别移除执行权",
+            "cards": [
+              {
+                "value": "764",
+                "detail": "此前",
+                "active": false
+              },
+              {
+                "value": "664",
+                "detail": "移除后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "切换到完整数字模式",
+          "text": "第五条直接指定 755。此时所属组从读写变成读和执行，说明设置完整模式也可能改动原本想保留的位。",
+          "picture": {
+            "caption": "切换到完整数字模式",
+            "cards": [
+              {
+                "value": "755",
+                "detail": "指定值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "清空一整个类别",
+          "text": "o= 没有附加权限字母，将其他人的三位都清零，得到 750。",
+          "picture": {
+            "caption": "清空一整个类别",
+            "cards": [
+              {
+                "value": "755",
+                "detail": "此前",
+                "active": false
+              },
+              {
+                "value": "750",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "核对最后一次修改",
+          "text": "最后一条 g-w 试图清除所属组写位。组原先是 5，本就没有写位，所以仍然输出 750。",
+          "picture": {
+            "caption": "核对最后一次修改",
+            "cards": [
+              {
+                "value": "750",
+                "detail": "最终模式",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "640 7\nu+x\ng+w\no=r\na-x\n755\no=\ng-w\n",
+          "output": "740\n760\n764\n664\n755\n750\n750\n"
+        },
+        {
+          "input": "000 4\na+r\nu+w\ng=x\no=\n",
+          "output": "444\n644\n614\n610\n"
+        },
+        {
+          "input": "755 4\na=\no+x\nu=rwx\ng=r\n",
+          "output": "000\n001\n701\n741\n"
+        },
+        {
+          "input": "644 4\ng-w\ng-w\nu+x\nu+x\n",
+          "output": "644\n644\n744\n744\n"
+        },
+        {
+          "input": "640 3\na=rx\n060\na-w\n",
+          "output": "555\n060\n040\n"
+        },
+        {
+          "input": "700 4\na=rw\na-x\ng=wx\no-rw\n",
+          "output": "666\n666\n636\n630\n"
+        }
+      ]
+    }
+  ]
+}

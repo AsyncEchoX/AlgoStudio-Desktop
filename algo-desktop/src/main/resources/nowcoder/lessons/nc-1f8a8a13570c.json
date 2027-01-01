@@ -1,0 +1,313 @@
+{
+  "prompt": "商品系统把布隆过滤器放在数据库前。查询结果为零时是否总能返回不存在？返回一时能不能直接发货？如果刚写入一个新商品，更新过滤器的通知还在路上，会发生什么？",
+  "idea": "应区分已经加入过滤器的集合与当前数据库集合。对同一版本、使用相同映射、完整插入且没有位被误清的集合，出现零位可以确定没加入过。全部命中只意味着可能存在，仍要查权威数据。Redis 的 BF.EXISTS 也不能告诉你数据库是否完成了全部同步。",
+  "proof": "要把否定结论用于当前数据库，过滤器覆盖范围至少要包含所有有效编号。额外留下被删除的编号，只会多做一些精确查询。反之，漏掉新加入的编号会使拦截失去依据。读到尚未建好或落后的过滤器时应绕过它，或同时检查可靠的新增记录集。",
+  "complexity": "示例用一张精确表标注真假，让读者区分碰撞导致的误判、下架残留和同步延迟。两次定位的查询平均 O(1)，重建需遍历全部有效编号与位图。实际重建应从一致快照出发，追平变更后再切换。若无法可靠识别同步缺口，就不能承诺无遗漏。",
+  "boundary": "输入位数 m，范围 1 至 1000000。A 加整数编号表示两边写入，S 只写数据库，D 从数据库删除，R 从当前数据库完整重建，Q 查询。位置取编号按 m 进制的低两位。S 后保守绕过过滤器直至 R。输出查询决策与实际查库次数。模型的覆盖标志由事件直接提供，生产环境须通过可靠版本或进度验证。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/bf.exists/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int first(int key, int m) {\n        return Math.floorMod(key, m);\n    }\n\n    static int second(int key, int m) {\n        return Math.floorMod(Math.floorDiv(key, m), m);\n    }\n\n    static void add(BitSet bits, int key, int m) {\n        bits.set(first(key, m));\n        bits.set(second(key, m));\n    }\n\n    static boolean maybe(BitSet bits, int key, int m) {\n        return bits.get(first(key, m)) && bits.get(second(key, m));\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int m = in.nextInt(), reads = 0;\n        BitSet bits = new BitSet(m);\n        Set<Integer> db = new HashSet<>();\n        boolean covered = true;\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"R\")) {\n                bits.clear();\n                for (int key : db) add(bits, key, m);\n                covered = true;\n                continue;\n            }\n            int x = in.nextInt();\n            if (op.equals(\"A\")) {\n                db.add(x);\n                add(bits, x, m);\n            } else if (op.equals(\"S\")) {\n                db.add(x);\n                covered = false;\n            } else if (op.equals(\"D\")) {\n                db.remove(x);\n            } else if (covered && !maybe(bits, x, m)) {\n                System.out.println(\"FILTER_NO\");\n            } else {\n                reads++;\n                boolean found = db.contains(x);\n                String route = covered ? \"CHECK\" : \"BYPASS\";\n                System.out.println(route + (found ? \"_HIT\" : \"_MISS\"));\n            }\n        }\n        System.out.println(\"DB \" + reads);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 26,
+          "title": "建立空集合",
+          "text": "开始时数据库与位图都为空，覆盖条件成立。",
+          "picture": {
+            "caption": "建立空集合",
+            "cards": [
+              {
+                "value": "完整",
+                "detail": "覆盖状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "同步写入两件商品",
+          "text": "17 设置位置 1 和 2，35 设置位置 3 和 4。",
+          "picture": {
+            "caption": "同步写入两件商品",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "商品一",
+                "active": false
+              },
+              {
+                "value": "35",
+                "detail": "商品二",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "置一位数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "查找 40",
+          "text": "位置 0 没有置一，当前又确认没有漏写。安全拦截，无需访问数据库。",
+          "picture": {
+            "caption": "查找 40",
+            "cards": [
+              {
+                "value": "FILTER_NO",
+                "detail": "已排除",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "查库次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "检查 33 的命中",
+          "text": "33 的位置 1 和 4 已被其他编号占用。需要第一次精确查询。",
+          "picture": {
+            "caption": "检查 33 的命中",
+            "cards": [
+              {
+                "value": "33",
+                "detail": "可能存在",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "查库次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "发现碰撞产生的假阳性",
+          "text": "数据库中没有 33，不能把两个置一的位置当作商品记录。",
+          "picture": {
+            "caption": "发现碰撞产生的假阳性",
+            "cards": [
+              {
+                "value": "CHECK_MISS",
+                "detail": "核验无记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "新商品 40 只写入数据库",
+          "text": "同步尚未完成。若继续沿用第一次拦截决定，就会错误隐藏新商品。",
+          "picture": {
+            "caption": "新商品 40 只写入数据库",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "已入库",
+                "active": false
+              },
+              {
+                "value": "落后",
+                "detail": "位图",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "先判断覆盖标志",
+          "text": "覆盖不完整，短路跳过位图检查，直接查库。",
+          "picture": {
+            "caption": "先判断覆盖标志",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "已知缺口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "从数据库找到 40",
+          "text": "这是绕过过滤器后的精确命中，和碰撞造成的假阳性有不同原因。",
+          "picture": {
+            "caption": "从数据库找到 40",
+            "cards": [
+              {
+                "value": "BYPASS_HIT",
+                "detail": "商品40",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "查库次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "开始重建",
+          "text": "示例串行执行，先清空旧位图。在线系统可以构造一份新副本，避免暴露重建中间态。",
+          "picture": {
+            "caption": "开始重建",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "新位图",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "遍历所有有效编号",
+          "text": "17、35、40 都加入新位图，位置 0 和 5 也已设置。",
+          "picture": {
+            "caption": "遍历所有有效编号",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "已覆盖",
+                "active": false
+              },
+              {
+                "value": "35",
+                "detail": "已覆盖",
+                "active": false
+              },
+              {
+                "value": "40",
+                "detail": "已覆盖",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "恢复预筛",
+          "text": "现在重新检查 40，位图命中，查库确认存在，累计三次精确查询。",
+          "picture": {
+            "caption": "恢复预筛",
+            "cards": [
+              {
+                "value": "CHECK_HIT",
+                "detail": "商品40",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "查库次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "商品 40 下架",
+          "text": "精确表删除了记录，位图继续保留旧位。它依然覆盖所有有效商品。",
+          "picture": {
+            "caption": "商品 40 下架",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "已删除",
+                "active": true
+              },
+              {
+                "value": "完整",
+                "detail": "覆盖",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "再查下架商品",
+          "text": "仍会命中旧位，但精确查询确认商品已不存在。多付出一次查库，没有放行错误结果。",
+          "picture": {
+            "caption": "再查下架商品",
+            "cards": [
+              {
+                "value": "CHECK_MISS",
+                "detail": "旧位残留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "清点访问次数",
+          "text": "五次查询中仅第一笔可以靠完整位图排除，其他四笔都要读取数据库。",
+          "picture": {
+            "caption": "清点访问次数",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "查库次数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "拦截次数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 A 17 A 35 Q 40 Q 33 S 40 Q 40 R Q 40 D 40 Q 40\n",
+          "output": "FILTER_NO\nCHECK_MISS\nBYPASS_HIT\nCHECK_HIT\nCHECK_MISS\nDB 4\n"
+        },
+        {
+          "input": "8 Q 1 S 1 Q 1 Q 2 R Q 2\n",
+          "output": "FILTER_NO\nBYPASS_HIT\nBYPASS_MISS\nFILTER_NO\nDB 2\n"
+        },
+        {
+          "input": "8 A 17 D 17 Q 17 R Q 17\n",
+          "output": "CHECK_MISS\nFILTER_NO\nDB 1\n"
+        },
+        {
+          "input": "1 A 1 Q 2 Q 1\n",
+          "output": "CHECK_MISS\nCHECK_HIT\nDB 2\n"
+        },
+        {
+          "input": "8 S -1 A 5 Q 5 R Q -1\n",
+          "output": "BYPASS_HIT\nCHECK_HIT\nDB 2\n"
+        },
+        {
+          "input": "8 R\n",
+          "output": "DB 0\n"
+        },
+        {
+          "input": "8 S 9 D 9 R Q 9\n",
+          "output": "FILTER_NO\nDB 0\n"
+        }
+      ]
+    }
+  ]
+}

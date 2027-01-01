@@ -1,0 +1,159 @@
+{
+  "prompt": "在同一作用域声明两个同名普通函数，各有一个参数。分别输入两个标签，V、CV 表示 int 和 const int，R、CR 表示 int& 和 const int&，P、CP、PC 分别表示 int*、const int*、int* const。可形成不同重载输出 distinct，否则输出 same。",
+  "idea": "确定函数类型时，按值参数最外层的 const 被忽略。函数体内仍需遵守该参数声明的只读约束，但它无法仅凭此约束与另一个同名函数区分。仅改变返回类型也不足以区分这些普通函数。",
+  "proof": "引用所指对象和指针所指对象上的 const 会保留。因此 R 与 CR 不同，P 与 CP 不同。PC 只把指针本身限定为常量，按值传参时与 P 归到同一个参数类型。",
+  "complexity": "先对两个标签分别去掉顶层限定，再比较结果。输入 P 与 R 也会得到 distinct，因为指针和引用本来就是不同的参数类型。这样的判定只讨论声明能否并存，不保证每个调用都能唯一选出重载。",
+  "boundary": "Java 没有 C++ 的这套引用和限定规则。示例用 Java 的字符串标签模拟签名归一化，不包含数组退化、模板推导、成员函数限定或其他重载条件。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/dcl.fct",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String normalize(String label) {\n        return switch (label) {\n            case \"CV\" -> \"V\";\n            case \"PC\" -> \"P\";\n            default -> label;\n        };\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String a = in.next(), b = in.next();\n        String first = normalize(a);\n        String second = normalize(b);\n        boolean same = first.equals(second);\n        System.out.println(same ? \"same\" : \"distinct\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "识别声明",
+          "text": "PC 是常量指针，CP 是指向常量的指针。",
+          "picture": {
+            "caption": "识别声明",
+            "cards": [
+              {
+                "value": "左",
+                "detail": "PC",
+                "active": true
+              },
+              {
+                "value": "右",
+                "detail": "CP",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "处理第一项",
+          "text": "查看 PC 的最外层限定。",
+          "picture": {
+            "caption": "处理第一项",
+            "cards": [
+              {
+                "value": "标签",
+                "detail": "PC",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "去掉指针自身限定",
+          "text": "按值接收指针时，顶层 const 不进入函数类型。",
+          "picture": {
+            "caption": "去掉指针自身限定",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "P",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "处理第二项",
+          "text": "CP 的限定在被指向的对象上。",
+          "picture": {
+            "caption": "处理第二项",
+            "cards": [
+              {
+                "value": "标签",
+                "detail": "CP",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "保留底层限定",
+          "text": "规范类型仍为 CP。",
+          "picture": {
+            "caption": "保留底层限定",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "CP",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "对照两个类型",
+          "text": "P 和 CP 不同，能够区分声明。",
+          "picture": {
+            "caption": "对照两个类型",
+            "cards": [
+              {
+                "value": "左",
+                "detail": "P",
+                "active": false
+              },
+              {
+                "value": "右",
+                "detail": "CP",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "输出判断",
+          "text": "两个同名函数可以组成重载。",
+          "picture": {
+            "caption": "输出判断",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "distinct",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "PC CP\n",
+          "output": "distinct\n"
+        },
+        {
+          "input": "V CV\n",
+          "output": "same\n"
+        },
+        {
+          "input": "R CR\n",
+          "output": "distinct\n"
+        },
+        {
+          "input": "P PC\n",
+          "output": "same\n"
+        },
+        {
+          "input": "P R\n",
+          "output": "distinct\n"
+        },
+        {
+          "input": "CR CR\n",
+          "output": "same\n"
+        }
+      ]
+    }
+  ]
+}

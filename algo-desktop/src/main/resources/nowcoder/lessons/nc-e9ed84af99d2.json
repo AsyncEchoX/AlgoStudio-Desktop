@@ -1,0 +1,254 @@
+{
+  "prompt": "同一个工作线程先后处理两个失败任务，一个通过 submit 提交，另一个通过 execute 交给池。只在提交语句外写 try 和 catch 能否接住业务异常？如何把两次失败都反馈给主线程？",
+  "idea": "普通异步执行时，工作线程的调用栈与主线程分离。submit 把任务异常保存在 Future 中，主线程调用 get 时捕获 ExecutionException 并检查 getCause。直接 execute 的 Runnable 若让异常逃出任务，可由线程的未捕获异常处理器报告。",
+  "proof": "本例先用线程工厂安装处理器，把未捕获的失败写入一个 CompletableFuture。第一次失败由任务包装器截获，主线程能从任务结果看到 parse，却看不到处理器报告。第二次异常逃出 Runnable，处理器将 push 发送给主线程。",
+  "complexity": "有返回值或必须处理失败的工作应收集每个 Future，也可用完成回调统一处理。仅需日志或告警时，线程级处理器可以兜住逃出线程的异常。示例只等一次未捕获异常，多次告警可改用独立队列。",
+  "boundary": "join 只等线程结束，不把异常重新抛给调用者。线程池拒绝提交可能在提交处同步抛错，和已接收任务的失败要分开处理。若策略改为调用者执行，直接执行的任务也可能在调用者自己的栈上失败。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var alert = new CompletableFuture<Throwable>();\n        ThreadFactory factory = Thread.ofPlatform()\n                .uncaughtExceptionHandler((thread, error) -> alert.complete(error))\n                .factory();\n        try (var pool = Executors.newSingleThreadExecutor(factory)) {\n            Future<?> first = pool.submit(() -> {\n                throw new IllegalArgumentException(\"parse\");\n            });\n            try {\n                first.get(3, TimeUnit.SECONDS);\n            } catch (ExecutionException e) {\n                System.out.println(e.getCause().getMessage());\n            }\n            System.out.println(alert.isDone());\n            pool.execute(() -> {\n                throw new IllegalStateException(\"push\");\n            });\n            Throwable failure = alert.get(3, TimeUnit.SECONDS);\n            System.out.println(failure.getMessage());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "准备一个异常接收通道",
+          "text": "主线程创建一个尚未完成的结果对象，专门接收第一次逃出工作线程的异常。",
+          "picture": {
+            "caption": "通道初始状态",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "异常报告",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "给新线程装上处理器",
+          "text": "线程工厂负责设置未捕获异常处理器。这里只登记回调，还没有异常发生。",
+          "picture": {
+            "caption": "异常处理位置",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "等待报告",
+                "active": false
+              },
+              {
+                "value": "工作线程",
+                "detail": "执行回调",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "把工厂交给执行器",
+          "text": "使用单线程执行器运行两个任务，避免不同任务同时产生报告。",
+          "picture": {
+            "caption": "一次处理一项",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "并发上限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "首项带有 Future",
+          "text": "提交后主线程获得 first，失败也会记录在这个任务自己的结果中。",
+          "picture": {
+            "caption": "第一个结果对象",
+            "cards": [
+              {
+                "value": "first",
+                "detail": "任务结果",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "异常报告",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "解析失败",
+          "text": "IllegalArgumentException 被提交任务的包装器捕获。工作线程仍可以接收下一项。",
+          "picture": {
+            "caption": "失败保存在任务里",
+            "cards": [
+              {
+                "value": "parse",
+                "detail": "任务失败",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "线程报告",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "主线程查询结果",
+          "text": "get 发现任务失败，向主线程抛出 ExecutionException。",
+          "picture": {
+            "caption": "读取失败的任务",
+            "cards": [
+              {
+                "value": "first",
+                "detail": "失败",
+                "active": false
+              },
+              {
+                "value": "异常",
+                "detail": "主线程收到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "取出最初的异常",
+          "text": "检查 cause 才能看到原业务异常的信息 parse。",
+          "picture": {
+            "caption": "第一行输出",
+            "cards": [
+              {
+                "value": "parse",
+                "detail": "业务原因",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检查另一条通道",
+          "text": "任务包装器已经处理了这次异常，未捕获异常处理器并未被调用。",
+          "picture": {
+            "caption": "两个结果彼此独立",
+            "cards": [
+              {
+                "value": "已完成",
+                "detail": "first",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "报告已完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "直接执行第二项",
+          "text": "execute 没有为本次 Runnable 返回用于查询结果的 Future。",
+          "picture": {
+            "caption": "改用线程级报告",
+            "cards": [
+              {
+                "value": "任务二",
+                "detail": "直接执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "推送失败",
+          "text": "任务没有捕获 IllegalStateException，它向工作线程的调用栈外传播。",
+          "picture": {
+            "caption": "异常逃出任务",
+            "cards": [
+              {
+                "value": "push",
+                "detail": "未捕获",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "回调发布异常",
+          "text": "线程终止前执行登记的处理器，把原始 Throwable 交给 alert。",
+          "picture": {
+            "caption": "报告已经送达",
+            "cards": [
+              {
+                "value": "工作线程",
+                "detail": "发布",
+                "active": false
+              },
+              {
+                "value": "push",
+                "detail": "异常通道",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "主线程读取报告",
+          "text": "主线程等到 alert 完成再继续。这里的三秒只防止示例失去响应。",
+          "picture": {
+            "caption": "读取原始异常",
+            "cards": [
+              {
+                "value": "push",
+                "detail": "已取回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "比较两次失败",
+          "text": "两次错误均被主线程看到，第一项来自任务 Future，第二项来自未捕获异常回调。",
+          "picture": {
+            "caption": "两种失败通道",
+            "cards": [
+              {
+                "value": "parse",
+                "detail": "任务结果",
+                "active": false
+              },
+              {
+                "value": "push",
+                "detail": "线程回调",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "parse\nfalse\npush\n"
+        }
+      ]
+    }
+  ]
+}

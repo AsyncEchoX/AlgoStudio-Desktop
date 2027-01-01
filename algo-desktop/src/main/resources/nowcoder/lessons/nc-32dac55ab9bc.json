@@ -1,0 +1,144 @@
+{
+  "prompt": "模拟一个通知客户端的自动配置。依次输入候选是否被导入、客户端类是否可用、配置属性的值、用户是否已定义同类型的 Bean。三个开关用 1 或 0，属性值用 true、false 或 missing。输出第一条影响判定的条件和最终能使用的实现。",
+  "idea": "@SpringBootApplication 包含启用自动配置的入口。以 Spring Boot 3 的约定为例，依赖在 META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports 中列出候选类。导入流程结合排除项和条件筛选候选。普通组件扫描与读取这份候选清单是两件事。",
+  "proof": "设候选类用 @ConditionalOnClass 检查客户端类，用 @ConditionalOnProperty 指定 havingValue 为 true、matchIfMissing 为 true。在默认实现的工厂方法上再用 @ConditionalOnMissingBean 检查接口类型。用户已提供实现时，默认定义应当退让。",
+  "complexity": "条件不符只影响这份自动配置，已有用户定义仍然有效。排查时先看依赖和候选是否存在，再看条件评估报告、属性实际取值以及先前注册的 Bean。自动配置主要决定注册哪些定义，不能据此推断每个对象都已立即创建。",
+  "boundary": "Java 用映射表模拟 Bean 定义，独立的接口名为 Notice，客户端类只供默认实现使用。假设用户定义先注册，候选只有这一项。条件顺序由演示指定，缺省属性通过是本题显式设置的结果。没有启动容器或真实客户端。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-boot/reference/features/developing-auto-configuration.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean imported = in.nextInt() == 1;\n        boolean client = in.nextInt() == 1;\n        String option = in.next();\n        boolean custom = in.nextInt() == 1;\n        var definitions = new HashMap<String, String>();\n        if (custom) definitions.put(\"Notice\", \"user\");\n        String reason;\n        if (!imported) reason = \"skipped\";\n        else if (!client) reason = \"no-class\";\n        else if (option.equals(\"false\")) reason = \"disabled\";\n        else if (definitions.containsKey(\"Notice\")) reason = \"back-off\";\n        else {\n            definitions.put(\"Notice\", \"default\");\n            reason = \"registered\";\n        }\n        System.out.println(reason + \" \" + definitions.getOrDefault(\"Notice\", \"none\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确认候选",
+          "text": "自动配置已启用，候选未被排除。",
+          "picture": {
+            "caption": "确认候选",
+            "cards": [
+              {
+                "value": "候选",
+                "detail": "已导入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "先看用户提供的定义",
+          "text": "Notice 已有 user 实现，先登记到表里。",
+          "picture": {
+            "caption": "先看用户提供的定义",
+            "cards": [
+              {
+                "value": "Notice",
+                "detail": "user",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查依赖",
+          "text": "默认实现需要的客户端类也在类路径中。",
+          "picture": {
+            "caption": "检查依赖",
+            "cards": [
+              {
+                "value": "类条件",
+                "detail": "通过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查属性",
+          "text": "属性没有设置。本题声明缺失时匹配，因此继续。",
+          "picture": {
+            "caption": "检查属性",
+            "cards": [
+              {
+                "value": "属性",
+                "detail": "missing",
+                "active": true
+              },
+              {
+                "value": "缺省",
+                "detail": "允许",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "让默认定义退让",
+          "text": "已有 Notice 类型的定义，不能再自动登记另一份。",
+          "picture": {
+            "caption": "让默认定义退让",
+            "cards": [
+              {
+                "value": "条件",
+                "detail": "不缺少",
+                "active": true
+              },
+              {
+                "value": "决策",
+                "detail": "back-off",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对容器结果",
+          "text": "输出 back-off user。把最后一个开关改成 0，就会得到 registered default。",
+          "picture": {
+            "caption": "核对容器结果",
+            "cards": [
+              {
+                "value": "最终实现",
+                "detail": "user",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 1 missing 1\n",
+          "output": "back-off user\n"
+        },
+        {
+          "input": "1 1 missing 0\n",
+          "output": "registered default\n"
+        },
+        {
+          "input": "1 0 true 0\n",
+          "output": "no-class none\n"
+        },
+        {
+          "input": "0 1 true 1\n",
+          "output": "skipped user\n"
+        },
+        {
+          "input": "1 1 false 0\n",
+          "output": "disabled none\n"
+        },
+        {
+          "input": "1 1 true 0\n",
+          "output": "registered default\n"
+        }
+      ]
+    }
+  ]
+}

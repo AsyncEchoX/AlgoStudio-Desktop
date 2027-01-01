@@ -1,0 +1,195 @@
+{
+  "prompt": "输入对象数 n 和根直接引用的对象下标 r，r 为 -1 表示无根。再输入 n 个整数，第 i 个数是对象 i 引用的下一个对象，-1 表示空。n 为 0 到 1000，所有非负下标均有效。按编号递增输出本图中不可达对象的列表。",
+  "idea": "只考虑普通强引用。从根出发，把能沿引用访问的对象依次标记。出现已标记节点时，这个分支已经处理，无须继续沿环重复访问。真实堆里每个对象可能有多条出边，可以用栈或队列扩展到一般图。",
+  "proof": "单纯引用计数可能让脱离根的环中每个节点都保有正计数。可达性分析考察从根出发是否存在路径，这种环可以整体成为回收候选。相反，若仍有一条路径把环连到根，整个环就可达。",
+  "complexity": "本图每个对象最多有一个后继，从 r 反复跟随后继便能覆盖所有可达节点。扫描未标记项得到输出。时间 O(n)，标记与结果空间 O(n)。无根时所有节点都列出，空图输出空列表。",
+  "boundary": "示例模拟固定快照，不强制 JVM 执行垃圾回收。真实回收还涉及特殊引用、并发标记和回收器调度。失去强可达性与立即释放空间是两个时点，类卸载还要额外考虑定义类加载器的可达性。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/gctuning/other-considerations.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), p = in.nextInt();\n        int[] next = new int[n];\n        for (int i = 0; i < n; i++) next[i] = in.nextInt();\n        boolean[] marked = new boolean[n];\n        while (p != -1 && !marked[p]) {\n            marked[p] = true;\n            p = next[p];\n        }\n        List<Integer> lost = new ArrayList<>();\n        for (int i = 0; i < n; i++) {\n            if (!marked[i]) lost.add(i);\n        }\n        System.out.println(lost);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "选择起点",
+          "text": "根只直接引用对象 0。",
+          "picture": {
+            "caption": "选择起点",
+            "cards": [
+              {
+                "value": "根",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "建立对象图",
+          "text": "0 指向 1，1 指向空。2 和 3 组成独立的环。",
+          "picture": {
+            "caption": "建立对象图",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "清空标记",
+          "text": "初始没有访问任何对象。",
+          "picture": {
+            "caption": "清空标记",
+            "cards": [
+              {
+                "value": "已标记",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "标记根指向的对象",
+          "text": "0 的强引用路径已经得到证明。",
+          "picture": {
+            "caption": "标记根指向的对象",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "跟随后继",
+          "text": "当前走到对象 1。",
+          "picture": {
+            "caption": "跟随后继",
+            "cards": [
+              {
+                "value": "后继",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "标记对象 1",
+          "text": "可达集合现在有两个节点。",
+          "picture": {
+            "caption": "标记对象 1",
+            "cards": [
+              {
+                "value": "数量",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "遇到空引用",
+          "text": "1 没有后继，遍历终止。",
+          "picture": {
+            "caption": "遇到空引用",
+            "cards": [
+              {
+                "value": "当前位置",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查孤立环",
+          "text": "2 与 3 虽然互相引用，却从未被访问。",
+          "picture": {
+            "caption": "检查孤立环",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "对象",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "输出候选",
+          "text": "不可达下标为 2 和 3。",
+          "picture": {
+            "caption": "输出候选",
+            "cards": [
+              {
+                "value": "数量",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 0 1 -1 3 2\n",
+          "output": "[2, 3]\n"
+        },
+        {
+          "input": "0 -1\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "3 -1 0 1 2\n",
+          "output": "[0, 1, 2]\n"
+        },
+        {
+          "input": "3 0 1 2 1\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "2 1 -1 1\n",
+          "output": "[0]\n"
+        }
+      ]
+    }
+  ]
+}

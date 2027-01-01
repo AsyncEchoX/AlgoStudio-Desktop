@@ -1,0 +1,322 @@
+{
+  "prompt": "Go 切片里存放 *int。截取前两项后，把元素复制到新切片，再改整数、替换指针、在函数中追加指针。原切片分别看到什么变化？输入四个绝对值不超过 100 的整数，用 Java 的对象引用模拟指针槽位。",
+  "idea": "区分切片描述、底层数组中的指针槽位和指针指向的整数。截取切片会共享底层数组。make 加 copy 得到新的槽位，但每个复制出的指针仍指向原整数。换掉某个指针与通过该指针修改整数的影响不同。",
+  "proof": "函数参数复制切片描述。写已有槽位会改到共享数组，向长度 2、容量 3 的切片追加一项会复用第三个槽位。调用者的原切片可以观察到该位置被覆盖，传入的短切片自身长度却不会增加。",
+  "complexity": "想隔离槽位修改，可以先复制切片。还想隔离指针目标，就要按需要复制每个被指向的对象。要限制一次追加覆盖可见范围外的内容，可用 s[:2:2] 限制容量，但原有两个元素仍共享。",
+  "boundary": "Java 的 Cell 表示可变整数，Cell[] 存放引用。这里只模拟起点相同且追加时容量充足的 Go 切片。Go 的 copy 按两者较短的长度复制，目标长度为零就复制不到元素。这里用 arraycopy 显式指定复制数量，未编译 Go 程序。",
+  "form": "解答要点",
+  "reference": "https://go.dev/ref/spec#Appending_and_copying_slices",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    // 每个 Cell 表示一个可通过多个指针访问的整数。\n    static final class Cell {\n        int value;\n        Cell(int value) { this.value = value; }\n        @Override public String toString() { return Integer.toString(value); }\n    }\n    record Slice(Cell[] array, int len) {}\n\n    static Slice revise(Slice s, Cell p) {\n        s.array[0] = p;\n        // 本题 head 的容量为 3，追加时复用现有数组。\n        if (s.len >= s.array.length) throw new IllegalArgumentException(\"no room\");\n        s.array[s.len] = p;\n        return new Slice(s.array, s.len + 1);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Cell a = new Cell(in.nextInt()), b = new Cell(in.nextInt());\n        Cell c = new Cell(in.nextInt()), d = new Cell(in.nextInt());\n        Cell[] original = {a, b, c};\n        Slice head = new Slice(original, 2);\n        Cell[] copied = new Cell[head.len];\n        System.arraycopy(head.array, 0, copied, 0, head.len);\n        System.out.println(copied.length + \" \" + head.len + \" \" + head.array.length);\n\n        copied[1].value++;\n        copied[0] = d;\n        System.out.println(original[0] + \" \" + original[1] + \" \" + copied[0] + \" \" + copied[1]);\n        Slice next = revise(head, d);\n        System.out.println(head.len + \" \" + next.len + \" \" + original[0] + \" \" + original[2] + \" \" + next.array[2]);\n        System.out.println(a + \" \" + b + \" \" + c + \" \" + d);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "建立三个指针槽位",
+          "text": "输入 2 5 7 9。original 依次保存 a、b、c 的地址，整数 d 暂时独立。",
+          "picture": {
+            "caption": "首先分辨地址和整数",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "值 2",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "值 5",
+                "active": false
+              },
+              {
+                "value": "c",
+                "detail": "值 7",
+                "active": false
+              },
+              {
+                "value": "d",
+                "detail": "值 9",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "截取前两项",
+          "text": "head 与 original 共享数组，只能直接读前两个位置，但仍有 3 的容量。",
+          "picture": {
+            "caption": "还有一个可追加位置",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "长度",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "准备新的槽位",
+          "text": "新数组的长度设为 2，允许复制两个指针。此时两个 Java 引用都为 null，对应 Go 的 nil。",
+          "picture": {
+            "caption": "独立分配的数组",
+            "cards": [
+              {
+                "value": "nil",
+                "detail": "目标 0",
+                "active": true
+              },
+              {
+                "value": "nil",
+                "detail": "目标 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "复制指针值",
+          "text": "Go 的 copy 返回 2，Java 在这里显式复制两个位置。第一行打印 2 2 3。新的指针槽位独立，指针所指的整数仍是 a 和 b。",
+          "picture": {
+            "caption": "复制后两条访问路径",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "copied 第 0 项",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "copied 第 1 项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "通过指针写整数",
+          "text": "给 copied[1] 引用的整数加一，改动的是 b。original[1] 也能读到 6。",
+          "picture": {
+            "caption": "对象本身仍共享",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "b 的新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "改写独立槽位",
+          "text": "copied[0] 改为保存 d 的地址，original[0] 仍保存 a 的地址。",
+          "picture": {
+            "caption": "替换指针不改目标",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "原首项",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "副本首项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "先核对复制实验",
+          "text": "第二行是 2 6 9 6。两边的第一项已分离，第二项共同访问 b。",
+          "picture": {
+            "caption": "两种修改各自的影响",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "原 0",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "原 1",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "副本 0",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "副本 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "传入截取的切片",
+          "text": "Java 按值传递不可变描述的引用，revise 通过这个描述访问与 original 共享的底层数组。p 是 d 的地址。",
+          "picture": {
+            "caption": "函数内仍有一个空余容量",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "长度",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "在函数中替换首项",
+          "text": "s[0] 这次对应 original 的实际槽位，外层首指针也改为指向 d。",
+          "picture": {
+            "caption": "和独立副本的写法对照",
+            "cards": [
+              {
+                "value": "d",
+                "detail": "原 0",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "原 1",
+                "active": false
+              },
+              {
+                "value": "c",
+                "detail": "原 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "在原数组末位追加",
+          "text": "append 可复用第三个位置，原来存放的 c 地址被 d 地址覆盖。返回值长度为 3。",
+          "picture": {
+            "caption": "函数返回的新描述",
+            "cards": [
+              {
+                "value": "d",
+                "detail": "槽位 0",
+                "active": false
+              },
+              {
+                "value": "b",
+                "detail": "槽位 1",
+                "active": false
+              },
+              {
+                "value": "d",
+                "detail": "槽位 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "核对长度与内容",
+          "text": "第三行打印 2 3 9 9 9。head 长度仍是 2，却和 next 共享已被改写的底层数组。",
+          "picture": {
+            "caption": "切片值各自保存长度",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "head 长度",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "next 长度",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "原首项",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "原末项",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "新末项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "读回四个整数",
+          "text": "最后一行输出 2 6 7 9。只有 b 的数值改变了，替换指针没有覆盖 a 或 c 自己的值。",
+          "picture": {
+            "caption": "变量与槽位分开核对",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "b",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "c",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "d",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 5 7 9\n",
+          "output": "2 2 3\n2 6 9 6\n2 3 9 9 9\n2 6 7 9\n"
+        },
+        {
+          "input": "0 0 0 0\n",
+          "output": "2 2 3\n0 1 0 1\n2 3 0 0 0\n0 1 0 0\n"
+        },
+        {
+          "input": "-3 -1 8 4\n",
+          "output": "2 2 3\n-3 0 4 0\n2 3 4 4 4\n-3 0 8 4\n"
+        }
+      ]
+    }
+  ]
+}

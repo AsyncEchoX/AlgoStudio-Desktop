@@ -1,0 +1,230 @@
+{
+  "prompt": "在 Linux 上怎样查看网络连接，单独列出已建立的 TCP 连接？同一份输出里还有监听和关闭中的套接字，怎样避免把它们也算进去？",
+  "idea": "用 ss -tan 查看当前网络命名空间内可见的 TCP 套接字。-t 选择 TCP，-a 包括监听项，-n 以数值显示地址和端口。只看已建立连接可用 ss -tn state established，只看监听用 ss -ltn。若机器装有传统的 net-tools，可用 netstat -ant 查看 TCP 明细，其状态列通常位于末尾，已建立显示为 ESTABLISHED。",
+  "proof": "示例只接收手工构造的 ss -Htan 风格快照。-H 省略表头，每行五列，依次是状态、接收队列、发送队列、本端和对端。按第一列 ESTAB 精确筛选并保留端点原文，IPv6 中的冒号不会被误切分。LISTEN 单列，TIME-WAIT 等其他状态合计。",
+  "complexity": "每个有效 TCP 套接字恰好归入一类，三类计数之和应等于输入行数。若总输入长度为 B，扫描时间为 O(B)，额外空间受最长单行限制，不需要存下所有连接。",
+  "boundary": "它统计当前可见的套接字行。连接复用、连接池与本机回环连接都会让行数和用户数不同。监听状态的队列含义也与已建立连接不同。不要把 netstat 的列布局套进本例。Java 读取离线数据，不读取本机连接，也不发送请求。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man8/ss.8.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int connected = 0, listening = 0, other = 0;\n        while (in.hasNextLine()) {\n            String line = in.nextLine().trim();\n            if (line.isEmpty()) continue;\n            String[] row = line.split(\"\\\\s+\");\n            if (row.length != 5) throw new IllegalArgumentException(\"expected 5 fields\");\n            switch (row[0]) {\n                case \"ESTAB\" -> {\n                    connected++;\n                    System.out.println(row[3] + \" <-> \" + row[4]);\n                }\n                case \"LISTEN\" -> listening++;\n                default -> other++;\n            }\n        }\n        System.out.printf(\"established %d listen %d other %d%n\", connected, listening, other);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先分清统计对象",
+          "text": "要统计的是套接字行，不能根据一个端口出现了几次就断定有多少已建立连接。",
+          "picture": {
+            "caption": "先分清统计对象",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已建立",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "监听",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "其他",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "确认列布局",
+          "text": "示例已经移除表头。第一行由状态、两个队列读数和一对端点组成。",
+          "picture": {
+            "caption": "确认列布局",
+            "cards": [
+              {
+                "value": "LISTEN",
+                "detail": "第 1 列",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "接收队列",
+                "active": false
+              },
+              {
+                "value": "128",
+                "detail": "发送队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "监听不计为连接",
+          "text": "本端 8080 正在等待连接，对端没有确定。单独增加监听计数。",
+          "picture": {
+            "caption": "监听不计为连接",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "监听",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已建立",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "判断连接状态",
+          "text": "第二行首列是 ESTAB，说明这行属于已建立的 TCP 连接。判断只依赖状态字段。",
+          "picture": {
+            "caption": "判断连接状态",
+            "cards": [
+              {
+                "value": "ESTAB",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "8080",
+                "detail": "本端端口",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "只加一次",
+          "text": "发送与接收方向共同组成这个套接字的状态，两个队列不代表两条连接。",
+          "picture": {
+            "caption": "只加一次",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已建立",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "监听",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "保留完整端点",
+          "text": "第二行保留 IPv4 两端。第三行也已建立，它的 IPv6 地址含多个冒号，仍按空白分列。",
+          "picture": {
+            "caption": "保留完整端点",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已建立",
+                "active": true
+              },
+              {
+                "value": "IPv4",
+                "detail": "第二行",
+                "active": false
+              },
+              {
+                "value": "IPv6",
+                "detail": "第三行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "关闭阶段另计",
+          "text": "第四行 TIME-WAIT 的本端也是 8080，但已不属于 ESTAB。",
+          "picture": {
+            "caption": "关闭阶段另计",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已建立",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "监听",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "其他",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "交叉核对",
+          "text": "三类计数合计四条。输出的端点只来自中间两行。",
+          "picture": {
+            "caption": "交叉核对",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已建立",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "监听",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "其他",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "输入总数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "LISTEN 0 128 0.0.0.0:8080 0.0.0.0:*\nESTAB 0 0 192.0.2.1:8080 192.0.2.7:54001\nESTAB 4 0 [::1]:8080 [::1]:5050\nTIME-WAIT 0 0 192.0.2.1:8080 192.0.2.8:54002\n",
+          "output": "192.0.2.1:8080 <-> 192.0.2.7:54001\n[::1]:8080 <-> [::1]:5050\nestablished 2 listen 1 other 1\n"
+        },
+        {
+          "input": "SYN-SENT 0 1 192.0.2.8:42 192.0.2.1:80\nCLOSE-WAIT 3 0 192.0.2.9:1 192.0.2.8:9\n",
+          "output": "established 0 listen 0 other 2\n"
+        },
+        {
+          "input": "LISTEN 0 64 [::]:80 [::]:*\n",
+          "output": "established 0 listen 1 other 0\n"
+        },
+        {
+          "input": "",
+          "output": "established 0 listen 0 other 0\n"
+        },
+        {
+          "input": "  ESTAB  0 0   [::1]:11 [::1]:12\nESTAB 0 0 [::1]:12 [::1]:11\n",
+          "output": "[::1]:11 <-> [::1]:12\n[::1]:12 <-> [::1]:11\nestablished 2 listen 0 other 0\n"
+        }
+      ]
+    }
+  ]
+}

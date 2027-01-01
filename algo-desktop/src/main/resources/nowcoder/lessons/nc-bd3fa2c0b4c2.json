@@ -1,0 +1,141 @@
+{
+  "prompt": "输入一个整数作为初次成功值，后接链式操作。add n 类比成功回调返回普通值加 n，adopt n 表示回调返回一个最终成功值为 n 的 Promise，throw n 表示成功回调抛出编号 n。recover n 只处理拒绝并返回 n。clean 表示 finally 正常结束，broken n 表示清理抛出 n。每步输出新节点的最终状态和结果。",
+  "idea": "then 每次都返回一个新 Promise。若相应分支没有处理函数，上一步的值或拒绝原因会透传。处理函数正常返回普通值会让新节点成功，没写 return 的正常返回值是 undefined。抛异常则让新节点拒绝。",
+  "proof": "返回另一个 Promise 时，新节点采纳它的最终结果。catch 相当于只给 then 配置拒绝处理函数，它正常返回就能恢复成功路径。finally 的正常返回值通常被忽略，若清理抛错或返回拒绝，则会用新的失败覆盖原结果。",
+  "complexity": "每个节点只处理自己的输入，前一个 Promise 的状态不会被修改。某一步忘记返回异步操作，后续节点就不会等待它。实际回调通过微任务推进，不能从这里的最终结果表推断精确的微任务轮次。",
+  "boundary": "Java 用不可变记录描述每个新节点，按链依次等到上一步完成后计算，结果与错误均用整数编码。adopt 固定模拟成功，清理不接收上一项的值。所有加法限制在 int 范围内。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/then",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Outcome(boolean ok, int value) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Outcome last = new Outcome(true, in.nextInt());\n        while (in.hasNext()) {\n            String op = in.next();\n            int n = op.equals(\"clean\") ? 0 : in.nextInt();\n            Outcome next = new Outcome(last.ok(), last.value());\n            if (op.equals(\"broken\")) next = new Outcome(false, n);\n            else if (!last.ok() && op.equals(\"recover\")) next = new Outcome(true, n);\n            else if (last.ok()) {\n                next = switch (op) {\n                    case \"add\" -> new Outcome(true, last.value() + n);\n                    case \"adopt\" -> new Outcome(true, n);\n                    case \"throw\" -> new Outcome(false, n);\n                    default -> next;\n                };\n            }\n            last = next;\n            System.out.println((last.ok() ? \"ok \" : \"fail \") + last.value());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "确定起点",
+          "text": "原始成功值是 1。",
+          "picture": {
+            "caption": "确定起点",
+            "cards": [
+              {
+                "value": "起点",
+                "detail": "ok 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "返回普通值",
+          "text": "add 2 创建成功值为 3 的节点。",
+          "picture": {
+            "caption": "返回普通值",
+            "cards": [
+              {
+                "value": "新值",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "采纳另一项",
+          "text": "adopt 9 不沿用 3，待异步结果就绪后得到 9。",
+          "picture": {
+            "caption": "采纳另一项",
+            "cards": [
+              {
+                "value": "新值",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "抛出异常",
+          "text": "throw 4 使新节点走失败通道。",
+          "picture": {
+            "caption": "抛出异常",
+            "cards": [
+              {
+                "value": "原因",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "跳过成功回调",
+          "text": "add 5 没有失败处理函数，直接传递 fail 4。",
+          "picture": {
+            "caption": "跳过成功回调",
+            "cards": [
+              {
+                "value": "透传",
+                "detail": "fail 4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "从失败恢复",
+          "text": "recover 7 正常返回，新节点于是成功。",
+          "picture": {
+            "caption": "从失败恢复",
+            "cards": [
+              {
+                "value": "新值",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "正常清理",
+          "text": "clean 保留结果，最后一行是 ok 7。",
+          "picture": {
+            "caption": "正常清理",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "ok 7",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 add 2 adopt 9 throw 4 add 5 recover 7 clean\n",
+          "output": "ok 3\nok 9\nfail 4\nfail 4\nok 7\nok 7\n"
+        },
+        {
+          "input": "0 broken 8 clean recover 1\n",
+          "output": "fail 8\nfail 8\nok 1\n"
+        },
+        {
+          "input": "3 recover 7 add -1\n",
+          "output": "ok 3\nok 2\n"
+        },
+        {
+          "input": "5 throw 2 broken 3\n",
+          "output": "fail 2\nfail 3\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "prompt": "一个有权限访问多份资料的智能体代用户调用工具。怎样保证它只能做这次委托范围内的事？用三个小写权限集合模拟用户、智能体、子任务的授权。输入三组权限串与操作数 n，空集用减号。每次事件为动作、资源编号、权限字母。GRANT 是可信审批服务回传，RUN 是模型请求。仅允许 r（读）和 w（写），写需额外审批。输出 DENY、SAVED、ASK 或 ALLOW。",
+  "idea": "每次都由服务端验证用户与执行者身份，并在工具入口检查权限交集。模型和子任务只能缩小已有授权。示例在同一用户、同一任务内把请求按资源编号和操作配对，审批通过后记录一次授权，写操作执行之前原子取走对应批准。读取也要通过权限交集。",
+  "proof": "只要任一层缺少所需权限，即使已有审批也不能执行。授权记录与资源和操作绑定，重复批准同一项不会累积额度。只有成功消费对应记录才允许写入。先执行再检查无法撤回已泄露的信息或已经产生的外部动作。",
+  "complexity": "假设资源编号长度有界、权限字母种类固定，采用散列表保存批准记录，n 条事件期望 O(n) 时间，额外空间为尚未使用的批准记录数及其分配容量，最多 O(n)。",
+  "boundary": "例子不处理真实凭据，GRANT 必须来自可信渠道。生产中还要绑定主体、租户、完整规范化参数、版本、用途和有效期，防止更改参数后复用批准。工具本身重新验证资源访问范围和撤销状态。执行后的内容过滤、审计与告警只能补充事前校验。",
+  "form": "解答要点",
+  "reference": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Request(String resource, String operation) {}\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        String user = in.next(), agent = in.next(), task = in.next();\n        int n = in.nextInt();\n        var grants = new HashSet<Request>();\n        for (int i = 0; i < n; i++) {\n            String action = in.next(), resource = in.next(), op = in.next();\n            Request req = new Request(resource, op);\n            if ((!op.equals(\"r\") && !op.equals(\"w\")) || !user.contains(op)\n                    || !agent.contains(op) || !task.contains(op)) {\n                System.out.println(\"DENY\");\n            } else if (action.equals(\"GRANT\") && op.equals(\"w\")) {\n                grants.add(req);\n                System.out.println(\"SAVED\");\n            } else if (!action.equals(\"RUN\")) {\n                System.out.println(\"DENY\");\n            } else if (op.equals(\"w\") && !grants.remove(req)) {\n                System.out.println(\"ASK\");\n            } else {\n                System.out.println(\"ALLOW\");\n            }\n        }\n        if (n == 0) System.out.println(\"EMPTY\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "确定三层授权",
+          "text": "示例里三层均含读写，但委托写操作还需要用户确认。",
+          "picture": {
+            "caption": "确定三层授权",
+            "cards": [
+              {
+                "value": "rw",
+                "detail": "用户",
+                "active": false
+              },
+              {
+                "value": "rw",
+                "detail": "智能体",
+                "active": false
+              },
+              {
+                "value": "rw",
+                "detail": "子任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "识别写入请求",
+          "text": "模型希望写入资料 A，将资源和操作组成审批对象。",
+          "picture": {
+            "caption": "识别写入请求",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "资源",
+                "active": true
+              },
+              {
+                "value": "w",
+                "detail": "写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "尚未授权",
+          "text": "三层都允许写，但没有本次批准记录，先停下请求确认。",
+          "picture": {
+            "caption": "尚未授权",
+            "cards": [
+              {
+                "value": "ASK",
+                "detail": "当前决定",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已批准",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "可信服务确认",
+          "text": "只为写 A 保存一条批准。",
+          "picture": {
+            "caption": "可信服务确认",
+            "cards": [
+              {
+                "value": "A,w",
+                "detail": "已批准",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "换成 B 再试",
+          "text": "写 B 的请求没有对应记录，不能消费写 A 的批准。",
+          "picture": {
+            "caption": "换成 B 再试",
+            "cards": [
+              {
+                "value": "B,w",
+                "detail": "本次请求",
+                "active": false
+              },
+              {
+                "value": "A,w",
+                "detail": "仍然保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "重新提交 A",
+          "text": "精确匹配并取走 A 的批准。",
+          "picture": {
+            "caption": "重新提交 A",
+            "cards": [
+              {
+                "value": "A,w",
+                "detail": "已使用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余批准",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "允许执行一次",
+          "text": "工具入口做完授权检查，才可开始写入。",
+          "picture": {
+            "caption": "允许执行一次",
+            "cards": [
+              {
+                "value": "ALLOW",
+                "detail": "允许",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "重放也要确认",
+          "text": "再提交同样的请求时，原批准已经失效。",
+          "picture": {
+            "caption": "重放也要确认",
+            "cards": [
+              {
+                "value": "A,w",
+                "detail": "请求",
+                "active": false
+              },
+              {
+                "value": "ASK",
+                "detail": "再次确认",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "rw rw rw 5\nRUN A w\nGRANT A w\nRUN B w\nRUN A w\nRUN A w\n",
+          "output": "ASK\nSAVED\nASK\nALLOW\nASK\n"
+        },
+        {
+          "input": "r rw rw 2\nGRANT A w\nRUN A w\n",
+          "output": "DENY\nDENY\n"
+        },
+        {
+          "input": "rw r rw 2\nRUN A w\nRUN A r\n",
+          "output": "DENY\nALLOW\n"
+        },
+        {
+          "input": "rw rw - 1\nRUN A r\n",
+          "output": "DENY\n"
+        },
+        {
+          "input": "rw rw rw 3\nRUN A rw\nRUN B x\nFAKE B r\n",
+          "output": "DENY\nDENY\nDENY\n"
+        },
+        {
+          "input": "w w w 4\nGRANT A w\nGRANT A w\nRUN A w\nRUN A w\n",
+          "output": "SAVED\nSAVED\nALLOW\nASK\n"
+        },
+        {
+          "input": "- - - 0\n",
+          "output": "EMPTY\n"
+        }
+      ]
+    }
+  ]
+}

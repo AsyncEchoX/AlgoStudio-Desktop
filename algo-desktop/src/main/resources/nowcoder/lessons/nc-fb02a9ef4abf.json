@@ -1,0 +1,259 @@
+{
+  "prompt": "Java 的 Thread.State 有哪些值？如何让同一条线程先等待进入同步块，再分别做无限期和限时的条件等待，最后正常结束？",
+  "idea": "新建线程处于 NEW。启动后能够执行的线程处于 RUNNABLE。争用内置监视器时可以处于 BLOCKED。调用无期限等待和带期限等待的方法时，可分别处于 WAITING 和 TIMED_WAITING。执行结束后进入 TERMINATED。",
+  "proof": "主线程先占住监视器，工作线程启动后先记录自己的可运行状态，再尝试进入同步块。主线程确认阻塞后才释放锁。两个计数闩锁依次控制后面的等待阶段，退出路径会把两个闩锁都打开。",
+  "complexity": "getState 适合诊断和演示，返回的是瞬时观察。这里刻意让每个观察点在主线程放行前保持一段时间，并给观察循环设定上限。正常业务应通过同步工具协调，不要依赖不断查询状态。",
+  "boundary": "这六个状态来自 JVM，RUNNABLE 也包括有资格运行但尚未占用处理器的情形。阻塞在其他同步器上未必是 BLOCKED。已经终止的线程不能再调用 start 重新启动。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.State.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.time.Duration;\nimport java.util.concurrent.*;\nimport java.util.concurrent.locks.LockSupport;\n\npublic class Main {\n    static volatile Thread.State seen;\n\n    static Thread.State observe(Thread t, Thread.State target) throws TimeoutException {\n        long begin = System.nanoTime();\n        Thread.State observed;\n        while ((observed = t.getState()) != target) {\n            if (System.nanoTime() - begin > TimeUnit.SECONDS.toNanos(3))\n                throw new TimeoutException();\n            LockSupport.parkNanos(100_000);\n        }\n        return observed;\n    }\n\n    public static void main(String[] args) throws Exception {\n        Object monitor = new Object();\n        var first = new CountDownLatch(1);\n        var second = new CountDownLatch(1);\n        Thread worker = Thread.ofPlatform().unstarted(() -> {\n            seen = Thread.currentThread().getState();\n            synchronized (monitor) {\n                // 只有主线程释放 monitor 后才能越过这里。\n            }\n            try {\n                first.await();\n                second.await(5, TimeUnit.SECONDS);\n            } catch (InterruptedException interrupted) {\n                Thread.currentThread().interrupt();\n            }\n        });\n        System.out.println(worker.getState());\n        try {\n            synchronized (monitor) {\n                worker.start();\n                Thread.State blocked = observe(worker, Thread.State.BLOCKED);\n                System.out.println(seen + \" \" + blocked);\n            }\n            System.out.println(observe(worker, Thread.State.WAITING));\n            first.countDown();\n            System.out.println(observe(worker, Thread.State.TIMED_WAITING));\n        } finally {\n            first.countDown();\n            second.countDown();\n            if (!worker.join(Duration.ofSeconds(3))) throw new TimeoutException();\n        }\n        System.out.println(worker.getState());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "构造未启动线程",
+          "text": "unstarted 创建线程对象，暂时不执行传入的任务。",
+          "picture": {
+            "caption": "生命周期起点",
+            "cards": [
+              {
+                "value": "新建",
+                "detail": "尚未启动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "第一次观察",
+          "text": "调用 start 之前读取状态，第一行打印 NEW。",
+          "picture": {
+            "caption": "尚未产生执行动作",
+            "cards": [
+              {
+                "value": "NEW",
+                "detail": "状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "主线程持锁启动",
+          "text": "主线程已经持有 monitor，再调用 start，确保子线程不能直接穿过同步块。",
+          "picture": {
+            "caption": "工作线程开始运行",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持有锁",
+                "active": false
+              },
+              {
+                "value": "子线程",
+                "detail": "已启动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "工作线程观察自己",
+          "text": "工作线程正在执行自己的代码，将 RUNNABLE 保存在 volatile 字段中。",
+          "picture": {
+            "caption": "运行中的自查",
+            "cards": [
+              {
+                "value": "RUNNABLE",
+                "detail": "记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "尝试进入同步块",
+          "text": "monitor 仍被主线程持有，子线程要等待其对象监视器。",
+          "picture": {
+            "caption": "争用监视器",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持有",
+                "active": false
+              },
+              {
+                "value": "子线程",
+                "detail": "等待进入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "确认进入阻塞状态",
+          "text": "主线程限时观察到 BLOCKED，此时仍没有释放 monitor。",
+          "picture": {
+            "caption": "第一次暂停",
+            "cards": [
+              {
+                "value": "BLOCKED",
+                "detail": "监视器受阻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "输出两次观察",
+          "text": "工作线程记录的 RUNNABLE 与主线程观察到的 BLOCKED 一起输出，随后主线程退出同步块。",
+          "picture": {
+            "caption": "先运行再受阻",
+            "cards": [
+              {
+                "value": "RUNNABLE",
+                "detail": "先前",
+                "active": false
+              },
+              {
+                "value": "BLOCKED",
+                "detail": "此刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "进入不带期限的等待",
+          "text": "工作线程越过同步块后等待第一个闩锁，计数还没有降到零。",
+          "picture": {
+            "caption": "第一个闩锁",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "剩余计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "确认 WAITING",
+          "text": "主线程观察到工作线程在无限期等待，打印 WAITING。",
+          "picture": {
+            "caption": "条件未满足",
+            "cards": [
+              {
+                "value": "WAITING",
+                "detail": "不限时",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "打开第一道闩锁",
+          "text": "first 的计数归零，工作线程可以结束第一次等待。",
+          "picture": {
+            "caption": "转到下一阶段",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一道",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第二道",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "换成限时等待",
+          "text": "第二次 await 设有五秒的上限，正常流程由主线程提前放行。",
+          "picture": {
+            "caption": "第二个闩锁",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "秒上限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "观察 TIMED_WAITING",
+          "text": "这次等待有时间限制，因此得到 TIMED_WAITING。",
+          "picture": {
+            "caption": "限时条件等待",
+            "cards": [
+              {
+                "value": "限时等待",
+                "detail": "工作线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "放行并等待结束",
+          "text": "主线程在 finally 中放行两个闩锁，再限时等待工作线程退出。",
+          "picture": {
+            "caption": "结束等待",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一道",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "第二道",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "核对终止状态",
+          "text": "join 确认终止后再查询，最后得到 TERMINATED。",
+          "picture": {
+            "caption": "生命周期终点",
+            "cards": [
+              {
+                "value": "TERMINATED",
+                "detail": "已结束",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "NEW\nRUNNABLE BLOCKED\nWAITING\nTIMED_WAITING\nTERMINATED\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "prompt": "一个函数模板使用转发引用接收实参。输入 L 或 R 表示调用者传入左值或右值，再输入 0 或 1 表示它指向的对象类型是否带 const。假定目标有四个分别接收普通与常量左值、普通与常量右值的精确重载。依次输出直接传递具名参数、使用 move、按推导类型 forward 时选中的重载。",
+  "idea": "有名字的参数作为普通实参使用时，表达式是左值，即使它声明为右值引用。std::move 将表达式转换为相应的右值引用形式，本身不转移资源。实际是否移动要看目标构造函数或赋值运算符等后续操作。",
+  "proof": "转发引用接收左值时，模板参数 T 推导为左值引用，引用折叠使转发结果仍为左值。接收右值时，T 通常推导为非引用类型，按 T 转发得到右值。std::forward 因而适合在包装器中保留调用者原本的类别。",
+  "complexity": "这三种表达方式都保留本例对象类型上的 const。把常量对象交给 move 并不能去除常量性，如果实际类只有普通移动构造与接收常量引用的复制构造，就仍可能发生复制。",
+  "boundary": "Java 没有 C++ 值类别与引用折叠，本例只用标签模拟重载决议。L、R 表示可修改对象的左值和右值，CL、CR 表示各自带 const 的情形。假定没有数组、函数或其他隐式转换干扰。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/forward",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean lvalue = in.next().equals(\"L\");\n        boolean constant = in.nextInt() == 1;\n        String prefix = constant ? \"C\" : \"\";\n        String named = prefix + \"L\";\n        String moved = prefix + \"R\";\n        boolean refType = lvalue;\n        String forwarded = prefix + (refType ? \"L\" : \"R\");\n        System.out.println(named + \" \" + moved + \" \" + forwarded);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确定原始类别",
+          "text": "调用者传入一个左值。",
+          "picture": {
+            "caption": "确定原始类别",
+            "cards": [
+              {
+                "value": "原始",
+                "detail": "L",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "检查类型",
+          "text": "第二个输入为 1，表示对象具有常量性。",
+          "picture": {
+            "caption": "检查类型",
+            "cards": [
+              {
+                "value": "常量",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "保留常量性",
+          "text": "三种结果都应带有 C 前缀。",
+          "picture": {
+            "caption": "保留常量性",
+            "cards": [
+              {
+                "value": "前缀",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "直接使用参数",
+          "text": "具名参数表达式是左值，选择 CL。",
+          "picture": {
+            "caption": "直接使用参数",
+            "cards": [
+              {
+                "value": "直接",
+                "detail": "CL",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "转为右值",
+          "text": "move 保留 const，将类别改为右值。",
+          "picture": {
+            "caption": "转为右值",
+            "cards": [
+              {
+                "value": "移动转换",
+                "detail": "CR",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "确定推导结果",
+          "text": "左值实参使模板参数 T 推导为左值引用。",
+          "picture": {
+            "caption": "确定推导结果",
+            "cards": [
+              {
+                "value": "推导",
+                "detail": "左值引用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "应用折叠规则",
+          "text": "按 T 转发时结果依然是常量左值。",
+          "picture": {
+            "caption": "应用折叠规则",
+            "cards": [
+              {
+                "value": "转发",
+                "detail": "CL",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "比较三个结果",
+          "text": "move 与 forward 在左值输入上产生不同结果。",
+          "picture": {
+            "caption": "比较三个结果",
+            "cards": [
+              {
+                "value": "直接",
+                "detail": "CL",
+                "active": false
+              },
+              {
+                "value": "move",
+                "detail": "CR",
+                "active": true
+              },
+              {
+                "value": "forward",
+                "detail": "CL",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "L 1\n",
+          "output": "CL CR CL\n"
+        },
+        {
+          "input": "L 0\n",
+          "output": "L R L\n"
+        },
+        {
+          "input": "R 1\n",
+          "output": "CL CR CR\n"
+        },
+        {
+          "input": "R 0\n",
+          "output": "L R R\n"
+        }
+      ]
+    }
+  ]
+}

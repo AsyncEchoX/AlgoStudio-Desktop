@@ -1,0 +1,290 @@
+{
+  "prompt": "服务 A 的线程 7 在外层拿到订单锁，内层还要获取同一把锁。服务 B 也有一个线程 7。怎样允许前者重入，同时拒绝后者？内层结束能否唤醒其他持有者？",
+  "idea": "同一资源共用一个锁键，持有者标识应能区分不同客户端和不同执行线程。常见 Redisson 普通 RLock 把客户端实例标识与线程编号组合成持有字段，字段值记录当前重入次数。不能只用线程号，也不能让所有请求共用一个固定标识。",
+  "proof": "资源为空时登记持有者并置为 1。若字段属于同一持有者则加一，否则拒绝。解锁也要验证归属，计数减一，只有归零才删除并通知竞争者。获取和释放各自要在服务端一次原子操作中完成，避免另一个客户端插到判定与写入之间。",
+  "complexity": "每次成功获取都有对应的 finally 释放。换了线程继续执行时不能默认继承持有资格。生产实现还需处理超时、过期、续期和命令重试，尤其要区别业务主动重入与同一个命令的网络重发，不能把重发多算为一次业务加锁。",
+  "boundary": "Java 输入操作数，其后每条是加号或减号、客户端编号、线程号。演示一个资源且不发生过期，输出每步成功后的持有次数，BUSY 表示他人占用，DENIED 表示解锁者无权操作。最后输出持有者或 FREE。同步方法只模拟服务端的原子操作，不连接 Redis。",
+  "form": "解答要点",
+  "reference": "https://redisson.pro/docs/data-and-services/locks-and-synchronizers/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Owner(String client, long thread) {}\n    static class LockRecord {\n        Owner owner;\n        int depth;\n        synchronized String apply(boolean acquire, Owner who) {\n            if (acquire) {\n                if (owner != null && !owner.equals(who)) return \"BUSY\";\n                owner = who;\n                depth++;\n            } else {\n                if (!who.equals(owner)) return \"DENIED\";\n                depth--;\n                if (depth == 0) owner = null;\n            }\n            return Integer.toString(depth);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        LockRecord lock = new LockRecord();\n        StringJoiner result = new StringJoiner(\" \");\n        for (int i = 0; i < n; i++) {\n            boolean acquire = in.next().equals(\"+\");\n            Owner who = new Owner(in.next(), in.nextLong());\n            result.add(lock.apply(acquire, who));\n        }\n        System.out.println(result);\n        System.out.println(lock.owner == null ? \"FREE\"\n            : lock.owner.client() + \"-\" + lock.owner.thread());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 25,
+          "title": "建立唯一锁记录",
+          "text": "同一订单只用一个资源记录。起初没有持有者，重入次数为零。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "FREE",
+                "detail": "空闲",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "确认身份",
+          "text": "第一个请求来自客户端 A 的线程 7。把这两个维度一起作为持有者身份。",
+          "picture": {
+            "caption": "组合标识",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "客户端",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "线程",
+                "active": false
+              },
+              {
+                "value": "A-7",
+                "detail": "持有者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "发送第一次申请",
+          "text": "把获取请求和申请者一起交给锁记录，在一个原子步骤中完成检查和更新。",
+          "picture": {
+            "caption": "获取请求",
+            "cards": [
+              {
+                "value": "+",
+                "detail": "获取",
+                "active": true
+              },
+              {
+                "value": "A-7",
+                "detail": "申请者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "记下外层获取",
+          "text": "原来无人占用，持有者更新为 A-7，计数由 0 加为 1。",
+          "picture": {
+            "caption": "外层进入",
+            "cards": [
+              {
+                "value": "A-7",
+                "detail": "持有者",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "嵌套进入",
+          "text": "A-7 再次申请，身份匹配。计数加为 2，外层和内层各有一次持有。",
+          "picture": {
+            "caption": "重入成功",
+            "cards": [
+              {
+                "value": "A-7",
+                "detail": "持有者",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "拒绝同号线程",
+          "text": "B 的线程号也是 7，但客户端标识为 B，不能当作 A 的重入。",
+          "picture": {
+            "caption": "保持原状态",
+            "cards": [
+              {
+                "value": "B-7",
+                "detail": "被拒绝",
+                "active": true
+              },
+              {
+                "value": "A-7",
+                "detail": "仍持有",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "内层退出",
+          "text": "A-7 释放一次，计数变为 1。此时还不能清理持有者记录。",
+          "picture": {
+            "caption": "外层仍在运行",
+            "cards": [
+              {
+                "value": "A-7",
+                "detail": "持有者",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "阻止越权释放",
+          "text": "B-7 试图释放 A 的锁，被拒绝。错误调用没有改变计数。",
+          "picture": {
+            "caption": "拒绝解锁",
+            "cards": [
+              {
+                "value": "DENIED",
+                "detail": "B-7",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "外层退出",
+          "text": "A-7 最终再释放一次，计数归零，清除所有者。",
+          "picture": {
+            "caption": "才可重新竞争",
+            "cards": [
+              {
+                "value": "FREE",
+                "detail": "空闲",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "B 重新申请",
+          "text": "B-7 现在看到的是空键，成功获得第一次持有。",
+          "picture": {
+            "caption": "新的持有者",
+            "cards": [
+              {
+                "value": "B-7",
+                "detail": "持有者",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "检查逐次返回",
+          "text": "七次操作中有两次失败，分别是获取冲突和非法释放。",
+          "picture": {
+            "caption": "失败原因不同",
+            "cards": [
+              {
+                "value": "BUSY",
+                "detail": "获取冲突",
+                "active": true
+              },
+              {
+                "value": "DENIED",
+                "detail": "解锁无权",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "读取最终归属",
+          "text": "最终只剩下 B 的一次持有。如果再由 B 释放一次，结果就会变成 FREE。",
+          "picture": {
+            "caption": "最后一项",
+            "cards": [
+              {
+                "value": "B-7",
+                "detail": "持有者",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "次数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 + A 7 + A 7 + B 7 - A 7 - B 7 - A 7 + B 7\n",
+          "output": "1 2 BUSY 1 DENIED 0 1\nB-7\n"
+        },
+        {
+          "input": "3 + A 1 + A 2 - A 1\n",
+          "output": "1 BUSY 0\nFREE\n"
+        },
+        {
+          "input": "2 - X 9 + Y 9\n",
+          "output": "DENIED 1\nY-9\n"
+        },
+        {
+          "input": "4 + X 4 + X 4 - X 4 - X 4\n",
+          "output": "1 2 1 0\nFREE\n"
+        },
+        {
+          "input": "3 + C 3 - C 3 - C 3\n",
+          "output": "1 0 DENIED\nFREE\n"
+        }
+      ]
+    }
+  ]
+}

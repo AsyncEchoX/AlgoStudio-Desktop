@@ -1,0 +1,333 @@
+{
+  "prompt": "两个进程共享一格数据，写完前不能读，读完前不能覆盖。如何做互斥与同步？若双方各自在本地建一把锁，错误会出现在哪里？",
+  "idea": "一个空位许可和一个数据许可分别标识可写与可读。生产者先占空位，填写序号，发布后才发放数据许可。消费者先取数据许可，读完才归还空位。Java 回放用 W、P、R、F 表示这四步，申请失败或次序错误就跳过并计数。",
+  "proof": "初始只有空位可用。占用期间两个许可均为零，只有占用方可以向下一种状态推进。每次成功操作只把这唯一的一格交给下一个阶段，因此未发布的数据读不到，读取期间的写请求也无法覆盖内容。两个进程各用私有锁时，两把锁可能同时获得。",
+  "complexity": "在支持进程共享信号量的 POSIX 系统上，可将缓冲区和无名信号量放入同一共享映射，由一方完成一次初始化，sem_init 的 pshared 取非零。也可按相同名字打开有名信号量。只需互斥时可使用共享区内配置了 PTHREAD_PROCESS_SHARED 的互斥量。多个槽位并发入队时还要协调索引分配。",
+  "boundary": "示例在同一个 JVM 内用 Semaphore 模拟交接，不创建子进程。输出已读完的序号、跳过次数和最终状态。信号量不记录许可所有者，持有进程崩溃可能丢失许可。实际系统要设计恢复流程，超时后直接补发可能造成两方同时写。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man7/sem_overview.7.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.Semaphore;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String steps = new Scanner(System.in).next();\n        Semaphore empty = new Semaphore(1);\n        Semaphore ready = new Semaphore(0);\n        List<Integer> completed = new ArrayList<>();\n        String state = \"FREE\";\n        int serial = 0, slot = 0, skipped = 0;\n        for (char op : steps.toCharArray()) {\n            if (op == 'W' && empty.tryAcquire()) {\n                slot = ++serial;\n                state = \"WRITING\";\n            } else if (op == 'P' && state.equals(\"WRITING\")) {\n                state = \"READY\";\n                ready.release();\n            } else if (op == 'R' && ready.tryAcquire()) {\n                state = \"READING\";\n            } else if (op == 'F' && state.equals(\"READING\")) {\n                completed.add(slot);\n                state = \"FREE\";\n                empty.release();\n            } else {\n                skipped++;\n            }\n        }\n        System.out.println(completed + \" \" + skipped + \" \" + state);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "拆开写入与发布",
+          "text": "按 W、R、P、W、R、F 依次尝试。第一个读请求发生在发布之前。",
+          "picture": {
+            "caption": "提前读取是否有害",
+            "cards": [
+              {
+                "value": "WRPWRF",
+                "detail": "时间顺序",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "给出唯一的空位",
+          "text": "缓冲区初始化为空，生产者现在可以进来。",
+          "picture": {
+            "caption": "可写一次",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "空位",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "共享槽",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "暂时不许读",
+          "text": "数据许可要等生产者真正发布才可用，不能和空位一起初始化为一。",
+          "picture": {
+            "caption": "两个许可各有含义",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "空位",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "数据",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "占住空位",
+          "text": "第一个 W 获得许可，别人不能再进入写入阶段。",
+          "picture": {
+            "caption": "数据正在准备",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空位",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "数据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "写入序号一",
+          "text": "槽中已有数值，但消费者仍然没有读取资格。",
+          "picture": {
+            "caption": "数值存在与可读分开",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "共享槽",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "数据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "挡下提前到达的读者",
+          "text": "第一个 R 尝试领取数据许可，当前数量为零。",
+          "picture": {
+            "caption": "申请立即失败",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "共享槽",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "数据",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "保留未发布状态",
+          "text": "回放把这次失败计为跳过。实际阻塞式实现会在此等待，随后重新获得执行机会。",
+          "picture": {
+            "caption": "失败不改动槽位",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "跳过",
+                "active": true
+              },
+              {
+                "value": "写入中",
+                "detail": "状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查发布条件",
+          "text": "P 确认写入阶段还未结束。重复的 P 会被判为无效，避免多发许可。",
+          "picture": {
+            "caption": "由写入阶段发起交接",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "发布请求",
+                "active": true
+              },
+              {
+                "value": "写入中",
+                "detail": "原状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "让一位读者进入",
+          "text": "只有到这一步，写入的序号才成为可读数据。",
+          "picture": {
+            "caption": "数据许可可领",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空位",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "数据",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "拒绝覆盖",
+          "text": "第二个 W 看到空位仍为零。已发布的数据还在等待读取，跳过次数升为二。",
+          "picture": {
+            "caption": "已发布也不能改写",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空位",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "数据",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "跳过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "取得读取资格",
+          "text": "第二个 R 成功取得数据许可。在 F 之前，生产者仍无法重新占用这个槽。",
+          "picture": {
+            "caption": "读者独占",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空位",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "数据",
+                "active": true
+              },
+              {
+                "value": "读出中",
+                "detail": "状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "记录读取完成",
+          "text": "消费者先保存序号一，归还空位后生产者才能改写原槽。",
+          "picture": {
+            "caption": "使用完再归还",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已读序号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "把空位还给写方",
+          "text": "现在数据不可读，空位许可回到一。",
+          "picture": {
+            "caption": "可以开始下一轮",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "空位",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "数据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "检查最终结果",
+          "text": "读取成功一次，提前读取和过早覆盖各被挡下一次，最后槽位空闲。",
+          "picture": {
+            "caption": "完整回放",
+            "cards": [
+              {
+                "value": "[1]",
+                "detail": "已读完",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "FREE",
+                "detail": "最终状态",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "WRPWRF\n",
+          "output": "[1] 2 FREE\n"
+        },
+        {
+          "input": "WPRFWPRF\n",
+          "output": "[1, 2] 0 FREE\n"
+        },
+        {
+          "input": "W\n",
+          "output": "[] 0 WRITING\n"
+        },
+        {
+          "input": "WPP\n",
+          "output": "[] 1 READY\n"
+        },
+        {
+          "input": "WPRW\n",
+          "output": "[] 1 READING\n"
+        },
+        {
+          "input": "RFP\n",
+          "output": "[] 3 FREE\n"
+        },
+        {
+          "input": "WPRFWP\n",
+          "output": "[1] 0 READY\n"
+        }
+      ]
+    }
+  ]
+}

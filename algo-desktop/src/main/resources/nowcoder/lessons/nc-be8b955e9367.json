@@ -1,0 +1,188 @@
+{
+  "prompt": "反馈说检索不准，怎么决定先排查哪个环节？顺序输入五组正整数文档号，每组先给数量，分别为人工标注的有效证据、成功入库、初步召回、重排保留、最终放入上下文的文档。去重后，每个下游集合应是上游的子集。输出第一个不再含有效证据的环节 INDEX、RECALL、RERANK 或 CONTEXT。仍有证据输出 CHECK_ANSWER，无标注输出 UNLABELED，链路不一致优先输出 INVALID。",
+  "idea": "选一条有权限验证的失败样本，核对语料版本和查询。在每个环节记录候选编号与淘汰原因。入库断点查解析、切块和索引。召回断点查过滤条件、嵌入模型和关键词覆盖。重排断点查评分及阈值。上下文断点查截断和引用。若证据还在，再查生成与引用。",
+  "proof": "先验证候选只能减少，再从上游向下找与标注集合不相交的第一个阶段。只要某一步已经没有证据，之后的任何子集也不可能恢复证据。若下游突然多出新编号，应先核实跟踪数据与链路结构。",
+  "complexity": "设各组输入合计 N 不超过 10 万，普通散列分布下读取、子集验证和交集判断总计期望 O(N) 时间，空间 O(N)。",
+  "boundary": "只证明至少一路证据是否仍在，不能判断多跳问题所需的全部证据是否齐全。存在二次检索或查询扩展时，应记录新增来源并按分支建模。无答案样本也需要单独验证拒答行为，不能把没有标注直接当成检索失败。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/evaluation-evaluators/rag-evaluators",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static Set<Integer> read(Scanner in) {\n        int n = in.nextInt();\n        var ids = new HashSet<Integer>();\n        for (int i = 0; i < n; i++) ids.add(in.nextInt());\n        return ids;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        Set<Integer> gold = read(in);\n        var steps = List.of(read(in), read(in), read(in), read(in));\n        String[] stage = {\"INDEX\", \"RECALL\", \"RERANK\", \"CONTEXT\"};\n        for (int i = 1; i < steps.size(); i++) {\n            if (!steps.get(i - 1).containsAll(steps.get(i))) {\n                System.out.println(\"INVALID\");\n                return;\n            }\n        }\n        if (gold.isEmpty()) {\n            System.out.println(\"UNLABELED\");\n            return;\n        }\n        for (int i = 0; i < steps.size(); i++) {\n            if (Collections.disjoint(gold, steps.get(i))) {\n                System.out.println(stage[i]);\n                return;\n            }\n        }\n        System.out.println(\"CHECK_ANSWER\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "找到判断依据",
+          "text": "人工复核认为 2 号或 5 号证据都能独立回答当前问题。",
+          "picture": {
+            "caption": "找到判断依据",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "有效证据",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "有效证据",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "展开检索轨迹",
+          "text": "入库 5 篇，初步召回 3 篇，重排 2 篇，最后放入 1 篇。",
+          "picture": {
+            "caption": "展开检索轨迹",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "入库",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "召回",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "重排",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "上下文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查轨迹有效",
+          "text": "每次只移除候选，没有凭空新增的编号。",
+          "picture": {
+            "caption": "检查轨迹有效",
+            "cards": [
+              {
+                "value": "通过",
+                "detail": "子集约束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "核对入库",
+          "text": "文档 2 和 5 都已建好索引。",
+          "picture": {
+            "caption": "核对入库",
+            "cards": [
+              {
+                "value": "2,5",
+                "detail": "入库的有效证据",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "核对召回",
+          "text": "候选是 1、2、4，仍有文档 2 可用。",
+          "picture": {
+            "caption": "核对召回",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "无关",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "有用",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "无关",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "核对重排",
+          "text": "排完只剩 1 和 4，两个都不在标注中。",
+          "picture": {
+            "caption": "核对重排",
+            "cards": [
+              {
+                "value": "1,4",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "返回首个断点",
+          "text": "先检查重排分数和截断阈值，避免只盯着回答模型。",
+          "picture": {
+            "caption": "返回首个断点",
+            "cards": [
+              {
+                "value": "RERANK",
+                "detail": "首个断点",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 2 5\n5 1 2 3 4 5\n3 1 2 4\n2 1 4\n1 1\n",
+          "output": "RERANK\n"
+        },
+        {
+          "input": "1 3\n0\n0\n0\n0\n",
+          "output": "INDEX\n"
+        },
+        {
+          "input": "1 1\n1 1\n0\n0\n0\n",
+          "output": "RECALL\n"
+        },
+        {
+          "input": "1 1\n1 1\n1 1\n1 1\n0\n",
+          "output": "CONTEXT\n"
+        },
+        {
+          "input": "1 2\n1 2\n2 2 2\n1 2\n1 2\n",
+          "output": "CHECK_ANSWER\n"
+        },
+        {
+          "input": "0 0 0 0 0\n",
+          "output": "UNLABELED\n"
+        },
+        {
+          "input": "0\n0\n1 2\n0\n0\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

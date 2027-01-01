@@ -1,0 +1,272 @@
+{
+  "prompt": "Go 按值传递数组和切片。把同一组整数传给两个函数，都给首元素加一，哪次能改到调用者的数据？函数中缩短切片会修改外部长度吗？输入三个绝对值不超过 100 的整数，用 Java 对照这两条路径。",
+  "idea": "数组的长度是类型的一部分，例如 [3]int 和 [4]int 是不同类型。传递数组值会复制数组。切片 []int 的值描述底层数组的某一段，包括起点、长度和容量。传切片同样按值传递，但这个描述仍可指向同一份元素。",
+  "proof": "数组形参中的整数位于独立副本。切片形参中对元素的赋值能改动共享的数组，只给形参重新切片则只更新形参自己的描述。对比实参、返回值和原数组就能分别验证两件事。",
+  "complexity": "固定长度且需要值语义时可以选数组。长度变化或需要处理一段已有数据时适合切片。若确实要让函数原地改一份固定大小的数组，也可以显式传数组指针。",
+  "boundary": "Java 的 int[] 是引用类型，不能直接等同于 Go 的数组值。这里先 clone 再传数组，显式模拟 Go 的数组复制。View 只复制描述，共享整数存储。若数组元素本身是指针，复制数组也可能共享指向的对象。这里未编译 Go 程序。",
+  "form": "解答要点",
+  "reference": "https://go.dev/ref/spec#Slice_types",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String show(int[] a) {\n        return Arrays.toString(a).replace(\",\", \"\");\n    }\n\n    static int[] editArray(int[] v) {\n        v[0]++;\n        return v;\n    }\n\n    // 只考虑同一起点的视图。\n    record View(int[] array, int len) {\n        int cap() { return array.length; }\n        @Override public String toString() {\n            return show(Arrays.copyOf(array, len));\n        }\n    }\n\n    static View editSlice(View v) {\n        v.array[0]++;\n        v = new View(v.array, 1);\n        return v;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int[] a = {in.nextInt(), in.nextInt(), in.nextInt()};\n        int[] changed = editArray(a.clone());\n        System.out.println(show(a) + \" \" + show(changed));\n\n        View view = new View(a, a.length);\n        View shorter = editSlice(new View(view.array, view.len));\n        System.out.println(show(a) + \" \" + view + \" \" + shorter);\n        System.out.println(view.len + \" \" + view.cap() + \" \" + shorter.len + \" \" + shorter.cap());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "读取定长数组",
+          "text": "输入 3 5 7。对应的 Go 数组类型是 [3]int。Java 模型用恰好三个位置的 int[]。",
+          "picture": {
+            "caption": "三个独立整数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "首项",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "次项",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "末项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "按值传入数组",
+          "text": "Java 先调用 clone，把副本传给 editArray，表示 Go 数组按值传递。",
+          "picture": {
+            "caption": "此时数值一样",
+            "cards": [
+              {
+                "value": "3 5 7",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "3 5 7",
+                "detail": "v",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "在副本上加一",
+          "text": "只有 v 的第一个整数变成 4。",
+          "picture": {
+            "caption": "写入位置属于形参副本",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "a 首项",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "v 首项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "返回数组值",
+          "text": "把修改过的数组作为返回值交给 changed，原数组没有被覆盖。",
+          "picture": {
+            "caption": "修改后的独立值",
+            "cards": [
+              {
+                "value": "4 5 7",
+                "detail": "changed",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "查看第一行",
+          "text": "打印 [3 5 7] [4 5 7]。原数组与返回值的首项不同。",
+          "picture": {
+            "caption": "数组参数实验结果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "原首项",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "返回首项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "从原数组取得切片",
+          "text": "view 从 a 的起点开始，覆盖三个元素。切出这段时无需复制元素。",
+          "picture": {
+            "caption": "切片描述",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "长度",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "容量",
+                "active": false
+              },
+              {
+                "value": "a 的首项",
+                "detail": "起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "复制切片值",
+          "text": "editSlice 的形参拿到自己的描述，其中的起点仍与 view 一致。",
+          "picture": {
+            "caption": "实参和形参共享数组",
+            "cards": [
+              {
+                "value": "view",
+                "detail": "调用者描述",
+                "active": false
+              },
+              {
+                "value": "v",
+                "detail": "函数内描述",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "在共享数组上加一",
+          "text": "v[0] 对应 a[0]，因此原数组现在也变成 [4 5 7]。",
+          "picture": {
+            "caption": "写入同一个整数",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "a 首项",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "view 首项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "缩短局部切片",
+          "text": "Java 创建新 View，表示 Go 的 v[:1] 保留首项并沿用原起点，容量还是 3。只把新描述写回 v。",
+          "picture": {
+            "caption": "同一个起点不同的长度",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "view 长度",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "v 长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "比较可见元素",
+          "text": "第二行打印 [4 5 7] [4 5 7] [4]。三者共享首项，最后一段只展示一个元素。",
+          "picture": {
+            "caption": "调用结束",
+            "cards": [
+              {
+                "value": "4 5 7",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "4 5 7",
+                "detail": "view",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "shorter",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "核对长度和容量",
+          "text": "最后一行输出 3 3 1 3。只有函数返回的切片长度缩短了。",
+          "picture": {
+            "caption": "各自的切片描述",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "原长度",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "原容量",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新长度",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "新容量",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 5 7\n",
+          "output": "[3 5 7] [4 5 7]\n[4 5 7] [4 5 7] [4]\n3 3 1 3\n"
+        },
+        {
+          "input": "-1 0 0\n",
+          "output": "[-1 0 0] [0 0 0]\n[0 0 0] [0 0 0] [0]\n3 3 1 3\n"
+        },
+        {
+          "input": "7 7 7\n",
+          "output": "[7 7 7] [8 7 7]\n[8 7 7] [8 7 7] [8]\n3 3 1 3\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "prompt": "游戏道具流水希望同一玩家的记录落到同一个消费成员。生产者每发一条是否会广播到主题下每个分区？增加分区后，同一玩家还能沿用原来的位置吗？",
+  "idea": "一条记录写入一个目标分区，分区副本负责复制数据。以 Kafka 4.2 Java 生产者常规配置为例，显式指定分区可直接选择目标。未指定分区且默认策略使用键时，根据序列化后的键选择分区。无键时通常按批次黏在某个分区，不必逐条轮询。",
+  "proof": "相同键需要一致的序列化、分区算法与分区数才能依赖稳定映射。在普通消费组稳定分配时，单个分区归同一个成员，但再均衡后成员可能改变。要保证处理顺序，消费方也不能让同键的并发处理任意乱序完成。",
+  "complexity": "扩大分区数量会改变取余结果，既有记录不会自动搬到新分区。若要过渡期同键仍有严格顺序，可先排空旧路由再切换，或使用显式路由版本和业务序号控制并行边界。热点玩家如果拆键，还要重新设计聚合顺序。",
+  "boundary": "Java 输入扩容前分区数 2 到 8、扩容后分区数不超过 12 和一个非负路由值。示例假定键已换算成可取余的数值，不计算真实客户端的散列。无键时人为固定每两条换一个分区，真实选择受批次字节数、配置和可用分区等因素影响。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/42/configuration/producer-configs/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int route(int size, Integer explicit, Integer value, int sticky) {\n        if (explicit != null) {\n            if (explicit < 0 || explicit >= size) throw new IllegalArgumentException();\n            return explicit;\n        }\n        return value != null ? value % size : sticky;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int before = in.nextInt(), after = in.nextInt(), value = in.nextInt();\n        if (before < 2 || before > 8 || after < before || after > 12 || value < 0)\n            throw new IllegalArgumentException();\n        int forced = route(before, 0, value, 0);\n        int first = route(before, null, value, 0);\n        int next = route(before, null, value, 1);\n        var batches = new ArrayList<Integer>();\n        for (int i = 0; i < 4; i++) {\n            int selected = i / 2;\n            batches.add(route(before, null, null, selected));\n        }\n        int newer = route(after, null, value, 0);\n        System.out.println(forced + \" \" + first + \" \" + next);\n        System.out.println(batches);\n        System.out.println(first + \" \" + newer + \" \" + (first == newer));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "比较四个与六个分区",
+          "text": "输入 4 6 17，假定玩家键的非负路由值为 17，初始有四个分区。",
+          "picture": {
+            "caption": "路由条件",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "原分区数",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "新分区数",
+                "active": false
+              },
+              {
+                "value": "17",
+                "detail": "键值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "显式选择分区零",
+          "text": "即使同一条记录带有键，已指定的有效分区零仍然优先。",
+          "picture": {
+            "caption": "手工指定",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "目标分区",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "根据玩家键选择",
+          "text": "没有显式分区，17 除以 4 余 1，因此这条记录只写入分区一。",
+          "picture": {
+            "caption": "键路由",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "路由值",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "目标分区",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再发同一玩家的流水",
+          "text": "路由输入不变，另一个候选批次并不影响键路由，目标仍为一。",
+          "picture": {
+            "caption": "同键复核",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一次",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第二次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "对照无键的前两项",
+          "text": "没有显式分区也没有键，按模型把第一批的两项都发到分区零。",
+          "picture": {
+            "caption": "第一批",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "第二项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "达到示例中的批次边界",
+          "text": "后两项进入下一批，模型选择分区一。连续两条可能落在同一个分区。",
+          "picture": {
+            "caption": "第二批",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第三项",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第四项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "用扩大后的分区数取余",
+          "text": "17 除以 6 余 5。同一玩家新发的记录会进入分区五。",
+          "picture": {
+            "caption": "扩容后的路由",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原目标",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "新目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "打印三条有键记录",
+          "text": "第一行 0 1 1，说明指定分区和默认键路由可能有不同结果。",
+          "picture": {
+            "caption": "指定与默认",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "指定",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "默认",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "同键",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "观察无键批次",
+          "text": "输出 [0, 0, 1, 1]。这是为了说明批量发送的示意轨迹。",
+          "picture": {
+            "caption": "无键选择",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一批",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "第二批",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "比较新旧位置",
+          "text": "输出 1 5 false，既有记录仍在原分区。若输入 4 6 1，两次都落在分区一。",
+          "picture": {
+            "caption": "是否保持原路由",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧记录",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "新记录",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "未保持",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 6 17\n",
+          "output": "0 1 1\n[0, 0, 1, 1]\n1 5 false\n"
+        },
+        {
+          "input": "4 6 1\n",
+          "output": "0 1 1\n[0, 0, 1, 1]\n1 1 true\n"
+        },
+        {
+          "input": "3 3 8\n",
+          "output": "0 2 2\n[0, 0, 1, 1]\n2 2 true\n"
+        }
+      ]
+    }
+  ]
+}

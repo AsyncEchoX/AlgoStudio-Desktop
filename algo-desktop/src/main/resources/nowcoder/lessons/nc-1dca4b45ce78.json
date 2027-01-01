@@ -1,0 +1,228 @@
+{
+  "prompt": "甲已持有一把 ReentrantLock，又取走一个初值为 1 的 Java Semaphore 许可。让乙分别尝试解锁和归还许可，会得到什么结果？为什么任务通知和保护共享临界区常选不同的工具？",
+  "idea": "互斥锁强调临界区的排他性，Java 的 ReentrantLock 还记录所有者和重入次数，只有持有线程才能解锁。信号量表示可取得的许可数量，Java 的 Semaphore 不校验许可归属，允许一端发信号、另一端获取。",
+  "proof": "同一个线程可再次进入所持的可重入锁，但拿走唯一许可后再尝试获取会失败。另一个线程执行 unlock 会遇到 IllegalMonitorStateException，却可以正常调用 release。初值为 1 只限制初始状态，Java 不会自动阻止多归还。",
+  "complexity": "保护一份跨操作不变量时通常用互斥锁。限制同时使用的连接数可用计数信号量。任务间单向通知可以用初值为 0 的信号量。部分实时系统的互斥量还提供优先级继承，具体取决于实现。",
+  "boundary": "这里特指 Java 计数信号量与可重入锁。部分系统的二值信号量会把可用数限制为一，普通互斥锁也可能不支持重入。示例故意在一个分支多发许可，展示协议错误的后果，真实资源池必须明确谁负责每次归还。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Semaphore.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\nimport java.util.concurrent.locks.ReentrantLock;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        boolean extra = new Scanner(System.in).nextBoolean();\n        var lock = new ReentrantLock();\n        var permits = new Semaphore(1);\n        lock.lock();\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            permits.acquire();\n            lock.lock();\n            try {\n                System.out.println(lock.getHoldCount() + \" \" + permits.tryAcquire());\n            } finally {\n                lock.unlock();\n            }\n            var job = pool.submit(() -> {\n                boolean denied = false;\n                try {\n                    lock.unlock();\n                } catch (IllegalMonitorStateException e) {\n                    denied = true;\n                }\n                permits.release();\n                if (extra) permits.release();\n                return denied;\n            });\n            System.out.println(job.get() + \" \" + lock.isHeldByCurrentThread());\n            System.out.println(permits.availablePermits() + \" \" + permits.tryAcquire(2));\n        } finally {\n            lock.unlock();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "约定一次错误的额外归还",
+          "text": "主例输入 true，乙会归还两次。输入 false 可查看只发一次信号的结果。",
+          "picture": {
+            "caption": "测试开关",
+            "cards": [
+              {
+                "value": "开启",
+                "detail": "多归还",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "甲先持有互斥锁",
+          "text": "此时锁的所有者是甲，持有计数为一。",
+          "picture": {
+            "caption": "锁状态",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "所有者",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "持有计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "甲取走唯一许可",
+          "text": "可用数变成零，信号量自身没有记录哪一条线程取得了它。",
+          "picture": {
+            "caption": "信号量",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "甲重入同一把锁",
+          "text": "ReentrantLock 识别当前所有者并增加一次持有计数，没有阻塞。",
+          "picture": {
+            "caption": "重入后",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "持有计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "用同一线程再次取许可",
+          "text": "信号量当前无可用额度，tryAcquire 返回 false。首行输出 2 和 false。",
+          "picture": {
+            "caption": "对照重入",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "锁持有数",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "再取许可",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "甲退出内层临界区",
+          "text": "释放一次后持有计数仍为一，甲依然是锁的所有者。",
+          "picture": {
+            "caption": "尚未完全释放",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "持有计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "让乙尝试解锁",
+          "text": "乙不是持有者，unlock 抛出异常。示例只记录拒绝并继续对照。",
+          "picture": {
+            "caption": "非持有者",
+            "cards": [
+              {
+                "value": "拒绝",
+                "detail": "解锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "乙发放一个许可",
+          "text": "Java 信号量允许其他线程发放许可，可用数从零回到一。",
+          "picture": {
+            "caption": "跨线程通知",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "再错误地多发一次",
+          "text": "这里没有配置上限，初始的一个许可并不阻止可用数变成二。",
+          "picture": {
+            "caption": "过量归还",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "甲核实锁仍然属于自己",
+          "text": "乙的解锁尝试已被拒绝，当前线程仍持有锁，输出 true true。",
+          "picture": {
+            "caption": "所有权未变",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "解锁被拒",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "甲仍持锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "尝试一次获取两个许可",
+          "text": "主例多发了一次，两个许可竟能一起获取。若乙只归还一次，输出 1 和 false。",
+          "picture": {
+            "caption": "容量已失真",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "取得两份",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "由甲释放最后一层锁",
+          "text": "最后一次 unlock 让计数回到零，结束示例。",
+          "picture": {
+            "caption": "正确的锁释放",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "持有计数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true\n",
+          "output": "2 false\ntrue true\n2 true\n"
+        },
+        {
+          "input": "false\n",
+          "output": "2 false\ntrue true\n1 false\n"
+        }
+      ]
+    }
+  ]
+}

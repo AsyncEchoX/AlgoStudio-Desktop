@@ -1,0 +1,212 @@
+{
+  "prompt": "工单只按编号判等，版本号可以不同。若 equals 只看编号，hashCode 却按版本号计算，HashSet 去重会碰到什么问题？输入两个工单编号和同一工单的下一版本号。",
+  "idea": "equals 相等的对象必须有相同的 hashCode。反过来不成立。哈希容器先用哈希缩小候选范围，然后再检查身份或 equals。两个相等的键若哈希不同，查找时可能根本没有机会比较它们。",
+  "proof": "程序先构造一个错误示例，用逻辑式“对象不相等，或者哈希相同”直接检查这对对象是否满足约定。随后改成编号同时参与判等和散列，用三个对象验证第二次添加是否被拒绝。",
+  "complexity": "这里只让 id 参与业务身份，revision 表示版本。把等价关系和哈希计算绑定到同一组稳定字段，并检验自反、对称、传递以及与 null 比较。若所有字段都参与身份，记录类自动生成的方法通常已经够用。",
+  "boundary": "一对样例通过不代表所有输入都符合约定，所以程序没有依赖错误实现进入集合后的具体表现。HashSet 对相等元素拒绝重复添加，不会把原对象自动替换成新版本。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Broken(int id, int revision) {\n        @Override public boolean equals(Object obj) {\n            return obj instanceof Broken b && id == b.id;\n        }\n        @Override public int hashCode() { return revision; }\n    }\n\n    record Ticket(int id, int revision) {\n        @Override public boolean equals(Object obj) {\n            return obj instanceof Ticket t && id == t.id;\n        }\n        @Override public int hashCode() { return Integer.hashCode(id); }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int id = in.nextInt(), other = in.nextInt(), revision = in.nextInt();\n        Broken a = new Broken(id, 1), b = new Broken(id, revision);\n        boolean same = a.equals(b);\n        boolean equalHash = a.hashCode() == b.hashCode();\n        System.out.println(\"rule \" + (!same || equalHash));\n        var tickets = new HashSet<Ticket>();\n        System.out.println(tickets.add(new Ticket(id, 1)));\n        System.out.println(tickets.add(new Ticket(id, revision)));\n        System.out.println(tickets.add(new Ticket(other, 1)));\n        System.out.println(\"size \" + tickets.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "先试一个反例",
+          "text": "输入 7 9 2。把编号 7 的两个版本交给错误的 Broken 类型。",
+          "picture": {
+            "caption": "同一工单的两个版本",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "版本甲",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "版本乙",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "检查判等字段",
+          "text": "两个对象的 id 都为 7，equals 返回 true。",
+          "picture": {
+            "caption": "业务身份一致",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "甲编号",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "乙编号",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "相等",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "检查散列字段",
+          "text": "错误实现返回各自的版本，分别是 1 和 2。",
+          "picture": {
+            "caption": "相等对象给出不同哈希",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "甲哈希",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "乙哈希",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "用一对输入推翻约定",
+          "text": "两对象相等却没有相同哈希，逻辑式为 false。",
+          "picture": {
+            "caption": "此次检验未通过",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "相等",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "同哈希",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "满足约定",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "换成正确实现",
+          "text": "Ticket 同时用编号判等和计算哈希。第一次加入编号 7，add 返回 true。",
+          "picture": {
+            "caption": "记录首次出现的位置",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "集合中",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "再加版本 2",
+          "text": "新对象的哈希与原对象都是 7，equals 也为 true，第二次 add 返回 false。",
+          "picture": {
+            "caption": "已有工单不重复加入",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "同一编号",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "添加结果",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "加一个不同编号",
+          "text": "编号 9 与 7 不相等，集合成功加入第二张工单。",
+          "picture": {
+            "caption": "集合中的业务身份",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "已有",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "新加入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "核实去重数量",
+          "text": "三次添加留下两个不同编号。把第二个编号也改为 7，集合大小将变成 1。",
+          "picture": {
+            "caption": "最终统计",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "尝试次数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "不同编号",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 9 2\n",
+          "output": "rule false\ntrue\nfalse\ntrue\nsize 2\n"
+        },
+        {
+          "input": "7 7 2\n",
+          "output": "rule false\ntrue\nfalse\nfalse\nsize 1\n"
+        },
+        {
+          "input": "0 9 1\n",
+          "output": "rule true\ntrue\nfalse\ntrue\nsize 2\n"
+        }
+      ]
+    }
+  ]
+}

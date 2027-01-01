@@ -1,0 +1,274 @@
+{
+  "prompt": "Linux 机器的一分钟平均负载持续偏高，CPU 忙碌时间却不多。应该先怀疑什么，怎样验证和缓解？假定已经观察到这个现象，给出三次按相同线程对齐的状态快照，找出多次处于不可中断等待的线程，并分组列出优先检查方向。",
+  "idea": "先对齐主机与容器范围、CPU 配额和观测时间。平均负载统计运行或可运行的 R 任务以及不可中断睡眠的 D 任务，经过平滑后给出 1、5、15 分钟三个值。CPU 忙碌比例描述采样间隔内真正执行工作的时间。若大量任务在等待存储或其他内核资源，执行占比可以很低。普通可中断睡眠 S 不能直接解释这种负载。",
+  "proof": "交叉查看线程状态、等待位置、调用栈以及 vmstat 的运行与阻塞趋势。D 较多时对齐 iostat 的设备延迟和队列、文件系统与远端挂载状况，必要时再核对内存回收与换页。不能只凭 iowait 推断磁盘故障。R 多却整机空闲时，分核查看热点，核实线程亲和性、容器限额及调度节流。若当前两类都少，查之前的突发和统计时间差。",
+  "complexity": "输入可用逻辑 CPU 数 K 和线程数 N，随后每行给稳定线程标识、最后一次等待位置的分类、按时间排列的三个状态字符。D、R、S 分别表示不可中断、可运行或正在运行、可中断睡眠，短横线表示未采集到。按顺序输出每次 R 数、D 数，并将三次都是 D 的线程按末次等待分类计数，分类按字典序输出。短标识和 G 个分类下耗时 O(N log(G + 2))，空间 O(G)。",
+  "boundary": "末行是排查顺序。有三次都为 D 的线程先报 WAIT，有过 D 但未持续命中报 RESAMPLE，否则若有样本的 R 数超过 K 则报 CPU_SCOPE，其余报 HISTORY。这里的优先级仅为示例。三次快照不能证明期间始终阻塞，也无法重建平均负载。真实处置要先确认原因，例如降低并发写入、恢复存储服务或调整错误的资源限制，再对比队列、延迟和负载是否恢复。Java 不读取系统。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man5/proc_loadavg.5.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "用三次线程快照区分运行状态与不可中断等待",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int cpus = in.nextInt(), n = in.nextInt();\n        int[] running = new int[3], blocked = new int[3];\n        Map<String, Integer> places = new TreeMap<>();\n        for (int i = 0; i < n; i++) {\n            in.next();\n            String place = in.next(), states = in.next();\n            for (int t = 0; t < 3; t++) {\n                char state = states.charAt(t);\n                if (state == 'R') running[t]++;\n                if (state == 'D') blocked[t]++;\n            }\n            if (states.equals(\"DDD\")) places.merge(place, 1, Integer::sum);\n        }\n        boolean anyWait = false, crowded = false;\n        for (int t = 0; t < 3; t++) {\n            System.out.println(\"R \" + running[t] + \" D \" + blocked[t]);\n            anyWait |= blocked[t] > 0;\n            crowded |= running[t] > cpus;\n        }\n        for (var e : places.entrySet())\n            System.out.println(e.getKey() + \" \" + e.getValue());\n        if (!places.isEmpty()) System.out.println(\"WAIT\");\n        else if (anyWait) System.out.println(\"RESAMPLE\");\n        else if (crowded) System.out.println(\"CPU_SCOPE\");\n        else System.out.println(\"HISTORY\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "对齐观察范围",
+          "text": "从同一范围取 2 个可用逻辑 CPU、6 个线程，每行的状态字符从左到右是三次采样。",
+          "picture": {
+            "caption": "对齐观察范围",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用 CPU",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "线程",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "快照",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "准备分组",
+          "text": "只给三次状态都为 D 的线程分组。分类取最后一次等待位置，不能据此假设前两次在同一处等待。",
+          "picture": {
+            "caption": "准备分组",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前分组",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "核实线程身份",
+          "text": "A 的三个状态已经对齐到同一线程。真实采集须防止线程号复用造成错配。",
+          "picture": {
+            "caption": "核实线程身份",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "DDD",
+                "detail": "三次观测",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "累加三次不可中断状态",
+          "text": "线程 A 在三个时点都处在 D，于是三次 D 计数各增加 1。",
+          "picture": {
+            "caption": "累加三次不可中断状态",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一次",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第二次",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "第三次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "保存重复等待证据",
+          "text": "A 末次等待分类为 disk，B 为 fs。C 也三次命中 D，归入 disk 后该类总数为 2。",
+          "picture": {
+            "caption": "保存重复等待证据",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "disk",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "fs",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "区分运行与等待",
+          "text": "线程 D 的三个状态为 R、R、S，只给前两次 R 计数增加 1。第三次 S 不加入 D。",
+          "picture": {
+            "caption": "区分运行与等待",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一次 R",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第二次 R",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "第三次 R",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "避免把缺失当作持续",
+          "text": "线程 E 为 SDD，线程 F 为短横线、R、D。两者都贡献了 D 样本，但没有连续命中三次。",
+          "picture": {
+            "caption": "避免把缺失当作持续",
+            "cards": [
+              {
+                "value": "SDD",
+                "detail": "间歇等待",
+                "active": false
+              },
+              {
+                "value": "−RD",
+                "detail": "第一次缺失",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "对照状态计数",
+          "text": "三次 R 计数为 1、2、0，D 计数为 3、4、5。最后一次看到五个 D，不能直接把它当成一分钟平均负载。",
+          "picture": {
+            "caption": "对照状态计数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一轮 D",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "第二轮 D",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "第三轮 D",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "检查运行队列",
+          "text": "样本中 R 最多为 2，没有超过给定的可用 CPU 数。这并不能排除个别核心忙碌或短时排队。",
+          "picture": {
+            "caption": "检查运行队列",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "峰值 R",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "CPU 数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "列出待交叉核对的分类",
+          "text": "按分类名依次输出 disk 2 和 fs 1。可把这些等待与同一时段的设备延迟和文件系统事件对齐。",
+          "picture": {
+            "caption": "列出待交叉核对的分类",
+            "cards": [
+              {
+                "value": "disk",
+                "detail": "2 个线程",
+                "active": true
+              },
+              {
+                "value": "fs",
+                "detail": "1 个线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "提出优先调查方向",
+          "text": "发现三个线程反复进入 D，优先检查等待链。还需要对照具体栈和设备指标，不能把分类名当作故障结论。",
+          "picture": {
+            "caption": "提出优先调查方向",
+            "cards": [
+              {
+                "value": "WAIT",
+                "detail": "先核实阻塞",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 6\nA disk DDD\nB fs DDD\nC disk DDD\nD - RRS\nE disk SDD\nF fs -RD\n",
+          "output": "R 1 D 3\nR 2 D 4\nR 0 D 5\ndisk 2\nfs 1\nWAIT\n"
+        },
+        {
+          "input": "1 2\nA - RRR\nB - SRS\n",
+          "output": "R 1 D 0\nR 2 D 0\nR 1 D 0\nCPU_SCOPE\n"
+        },
+        {
+          "input": "4 2\nA - DRS\nB io D-D\n",
+          "output": "R 0 D 2\nR 1 D 0\nR 0 D 1\nRESAMPLE\n"
+        },
+        {
+          "input": "4 0\n",
+          "output": "R 0 D 0\nR 0 D 0\nR 0 D 0\nHISTORY\n"
+        },
+        {
+          "input": "1 2\nA - RRR\nB - SSS\n",
+          "output": "R 1 D 0\nR 1 D 0\nR 1 D 0\nHISTORY\n"
+        },
+        {
+          "input": "1 3\nA - RRR\nB - RRR\nC fs DDD\n",
+          "output": "R 2 D 1\nR 2 D 1\nR 2 D 1\nfs 1\nWAIT\n"
+        }
+      ]
+    }
+  ]
+}

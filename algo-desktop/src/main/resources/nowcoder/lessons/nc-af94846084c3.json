@@ -1,0 +1,293 @@
+{
+  "prompt": "日志文件已经从目录中消失，为什么 df 看到的空闲空间没有增加，服务甚至还在写？给出一个普通文件的硬链接数、打开引用数和占用空间，按时间回放事件，找出何时可以回收这部分空间。",
+  "idea": "Linux 删除一个普通文件名时，会移除这个名字到文件的链接。只要还有其他硬链接，仍可从另一个名字访问。同一个文件已经打开时，进程持有的文件描述符不会因为名字消失而自动失效。最后一个名字消失后，先前打开它的进程仍可写入，空间占用可能继续增加。",
+  "proof": "出现差异时先对准实际挂载点比较 df 与 du 的范围，再用 lsof +L1 查看链接数为零却仍打开的文件，核对设备、文件标识、进程和占用。与服务方确认日志轮转和重新打开文件的机制，再复核引用是否消失。不能仅凭旧路径已经不存在就判定空间释放，也不要把同一文件的多个描述符重复计入占用。",
+  "complexity": "输入初始硬链接数、打开引用数、占用 KiB 和事件数 N。初始至少有一个硬链接。每个事件是两个字段，UNLINK 0 删除一个名字，OPEN 0 通过仍在的名字打开一次，CLOSE 0 关闭一个引用，GROW K 通过已打开的引用新增 K KiB 占用。初始数值和 K 在零至一万亿之间，N 在零至十万之间。每步更新少量计数，时间 O(N + 1)，额外空间 O(1)。",
+  "boundary": "每条事件输出序号、剩余名字数、打开引用数、仍占用 KiB、本步释放 KiB 和状态。还有名字为 LIVE，无名但仍打开为 HELD，两者均归零时释放剩余空间并标 FREED。没有相应名字或引用时拒绝该动作，保持原计数并标 REJECT。Java 只模拟同一文件，不访问磁盘。忽略内存映射、快照和延迟回收，释放表示可供复用，不能据此断言物理内容已被擦除。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man2/unlink.2.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "跟踪文件名、打开引用和可回收空间",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long links = in.nextLong(), refs = in.nextLong(), used = in.nextLong();\n        int n = in.nextInt();\n        for (int i = 1; i <= n; i++) {\n            String action = in.next();\n            long amount = in.nextLong(), freed = 0;\n            boolean valid = switch (action) {\n                case \"UNLINK\", \"OPEN\" -> links > 0;\n                case \"CLOSE\", \"GROW\" -> refs > 0;\n                default -> false;\n            };\n            String status = \"REJECT\";\n            if (valid) {\n                switch (action) {\n                    case \"UNLINK\" -> links--;\n                    case \"OPEN\" -> refs++;\n                    case \"CLOSE\" -> refs--;\n                    case \"GROW\" -> used += amount;\n                }\n                if (links > 0) status = \"LIVE\";\n                else if (refs > 0) status = \"HELD\";\n                else {\n                    freed = used;\n                    used = 0;\n                    status = \"FREED\";\n                }\n            }\n            System.out.println(i + \" \" + links + \" \" + refs + \" \"\n                    + used + \" \" + freed + \" \" + status);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "区分名字和打开引用",
+          "text": "开始有两个硬链接、一份已经打开的引用，共占 100 KiB。两个名字并不意味着有两份数据。",
+          "picture": {
+            "caption": "区分名字和打开引用",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "名字",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "引用",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "占用 KiB",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "移除第一个名字",
+          "text": "第一条 UNLINK 让名字数量从 2 降到 1，打开引用仍在。",
+          "picture": {
+            "caption": "移除第一个名字",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "剩余名字",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "打开引用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "确认还有访问路径",
+          "text": "此时仍能从另一个名字访问文件。空间继续占用，首条记录的释放量为 0。",
+          "picture": {
+            "caption": "确认还有访问路径",
+            "cards": [
+              {
+                "value": "LIVE",
+                "detail": "还有名字",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "释放 KiB",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "再打开一次",
+          "text": "第二步通过剩下的名字打开文件。两个引用都指向同一文件。",
+          "picture": {
+            "caption": "再打开一次",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "名字",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "引用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "移除最后一个名字",
+          "text": "第三步将硬链接数减到 0。两个已经打开的引用还在，不能释放文件。",
+          "picture": {
+            "caption": "移除最后一个名字",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "名字",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "引用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "解释空间为何没有回来",
+          "text": "文件进入 HELD。按目录树统计时可能找不到它，文件系统仍为它保留 100 KiB。",
+          "picture": {
+            "caption": "解释空间为何没有回来",
+            "cards": [
+              {
+                "value": "HELD",
+                "detail": "仍被打开",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "占用 KiB",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查写入依据",
+          "text": "第四条事件使用已经打开的引用写入。这种操作只需检查打开引用，模拟中不再查名字。",
+          "picture": {
+            "caption": "检查写入依据",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用引用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "计算新增占用",
+          "text": "新增 20 KiB 后，原文件占用从 100 变成 120 KiB。此时没有名字也能继续增长。",
+          "picture": {
+            "caption": "计算新增占用",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "占用 KiB",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "区分重新打开与继续使用",
+          "text": "第五步尝试通过原文件名打开，已经没有可用的名字。不会凭空增加第三个引用。",
+          "picture": {
+            "caption": "区分重新打开与继续使用",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "可用名字",
+                "active": true
+              },
+              {
+                "value": "REJECT",
+                "detail": "本次失败",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "关闭一份引用",
+          "text": "第六步关闭一份引用，剩余一份。占用依旧为 120 KiB，释放量还是 0。",
+          "picture": {
+            "caption": "关闭一份引用",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "剩余引用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "释放 KiB",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "关闭最后一份引用",
+          "text": "第七步的两个计数第一次同时为零。释放全部 120 KiB，包含在文件名消失后追加的占用。",
+          "picture": {
+            "caption": "关闭最后一份引用",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "名字",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "引用",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "释放 KiB",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "防止重复释放",
+          "text": "第八步再次关闭时没有任何引用。结果为 REJECT，仍占用和本步释放都为 0。",
+          "picture": {
+            "caption": "防止重复释放",
+            "cards": [
+              {
+                "value": "REJECT",
+                "detail": "本步结果",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "占用 KiB",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "释放 KiB",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 1 100 8\nUNLINK 0\nOPEN 0\nUNLINK 0\nGROW 20\nOPEN 0\nCLOSE 0\nCLOSE 0\nCLOSE 0\n",
+          "output": "1 1 1 100 0 LIVE\n2 1 2 100 0 LIVE\n3 0 2 100 0 HELD\n4 0 2 120 0 HELD\n5 0 2 120 0 REJECT\n6 0 1 120 0 HELD\n7 0 0 0 120 FREED\n8 0 0 0 0 REJECT\n"
+        },
+        {
+          "input": "1 0 90 1\nUNLINK 0\n",
+          "output": "1 0 0 0 90 FREED\n"
+        },
+        {
+          "input": "2 1 5 2\nCLOSE 0\nUNLINK 0\n",
+          "output": "1 2 0 5 0 LIVE\n2 1 0 5 0 LIVE\n"
+        },
+        {
+          "input": "1 0 0 3\nGROW 50\nCLOSE 0\nUNLINK 0\n",
+          "output": "1 1 0 0 0 REJECT\n2 1 0 0 0 REJECT\n3 0 0 0 0 FREED\n"
+        },
+        {
+          "input": "1 1 1000000000000 3\nUNLINK 0\nGROW 1000000000000\nCLOSE 0\n",
+          "output": "1 0 1 1000000000000 0 HELD\n2 0 1 2000000000000 0 HELD\n3 0 0 0 2000000000000 FREED\n"
+        },
+        {
+          "input": "1 1 20 3\nUNLINK 0\nUNLINK 0\nGROW 0\n",
+          "output": "1 0 1 20 0 HELD\n2 0 1 20 0 REJECT\n3 0 1 20 0 HELD\n"
+        },
+        {
+          "input": "1 0 40 3\nUNLINK 0\nOPEN 0\nGROW 2\n",
+          "output": "1 0 0 0 40 FREED\n2 0 0 0 0 REJECT\n3 0 0 0 0 REJECT\n"
+        }
+      ]
+    }
+  ]
+}

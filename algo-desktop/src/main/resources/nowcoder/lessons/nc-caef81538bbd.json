@@ -1,0 +1,250 @@
+{
+  "prompt": "Android 客户端拿到远端服务的 Binder 引用，调用一个带整数参数的方法。代理、内核驱动、服务端 Stub 分别负责什么？调用者身份、未知方法和非法参数应在哪里处理？",
+  "idea": "客户端通过绑定服务等方式拿到引用，跨进程代理把接口信息和参数写入 Parcel，使用事务编号调用 transact。Binder 驱动根据目标引用把事务交给服务进程，Binder 线程分派到 Stub 的 onTransact。服务端检查接口、调用身份与参数，再执行对应逻辑。",
+  "proof": "同步调用会等待服务端应答。返回值或可传递的错误信息经回复 Parcel 返回，由代理解码。远程调用可并发进入服务，服务要保护共享状态。不要在界面线程执行潜在慢调用，也要避免持锁跨进程调用引起重入和相互等待。",
+  "complexity": "身份必须来自受信任的调用上下文，Android 可在处理入站 Binder 事务时借助 Binder.getCallingUid 与权限机制进行校验。示例将身份与请求正文分开，由测试驱动配置身份，客户端编码的正文仅有接口标记与参数。",
+  "boundary": "Java 示例只模拟普通同步调用路径。字节数组和单线程执行器分别代替 Parcel 与远端分派，没有实际内核驱动、句柄转换、应用权限或远程死亡通知。真实同进程本地接口可能直接调用，远程 oneway 则不等待业务结果，不能据此认定处理成功。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/reference/android/os/IBinder",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\nimport java.nio.ByteBuffer;\n\npublic class Main {\n    static final int TOKEN = 42;\n\n    static byte[] dispatch(int callingUid, int code, byte[] data) {\n        if (callingUid != 100) return reply(1, 0);\n        if (code != 1 || data.length != 8) return reply(2, 0);\n        var in = ByteBuffer.wrap(data);\n        if (in.getInt() != TOKEN) return reply(2, 0);\n        int value = in.getInt();\n        if (value < 0 || value > 1000) return reply(3, 0);\n        return reply(0, value * 2);\n    }\n    static byte[] reply(int status, int value) {\n        return ByteBuffer.allocate(8).putInt(status).putInt(value).array();\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int trustedUid = in.nextInt();\n        int code = in.nextInt(), value = in.nextInt();\n        try (var service = Executors.newSingleThreadExecutor()) {\n            byte[] request = ByteBuffer.allocate(8).putInt(TOKEN).putInt(value).array();\n            var pending = service.submit(() -> dispatch(trustedUid, code, request));\n            byte[] response = pending.get(3, TimeUnit.SECONDS);\n            var reply = ByteBuffer.wrap(response);\n            int status = reply.getInt();\n            int result = reply.getInt();\n            System.out.println(status + \" \" + result);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "配置测试调用身份",
+          "text": "主样例使用允许的编号 100。这个参数在模拟分派层提供，没有写入客户端正文。",
+          "picture": {
+            "caption": "模拟身份",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "调用方",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "指定事务编号和参数",
+          "text": "编号 1 表示求双倍，参数为 7。真实代理由接口方法确定对应事务编号。",
+          "picture": {
+            "caption": "请求",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "方法",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "参数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "编码请求",
+          "text": "字节数组先写接口标记 42，再写入整数 7。编码器和解码器必须遵循相同格式。",
+          "picture": {
+            "caption": "模拟请求正文",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "接口",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "参数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "交给分派端",
+          "text": "把事务编号和正文送到服务执行器。真实 Binder 在此涉及代理、内核驱动和目标服务线程。",
+          "picture": {
+            "caption": "分派",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "事务号",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "正文长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "模拟同步等待",
+          "text": "调用方需要等到应答再读取结果。三秒超时属于 Java 演示工具，并非 Binder 固定时限。",
+          "picture": {
+            "caption": "应答尚未就绪",
+            "cards": [
+              {
+                "value": "等待",
+                "detail": "调用方",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "检查允许的调用方",
+          "text": "当前测试身份为 100，继续处理。其他身份返回错误码 1，业务逻辑不会运行。",
+          "picture": {
+            "caption": "调用检查",
+            "cards": [
+              {
+                "value": "通过",
+                "detail": "身份",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "核对方法和正文大小",
+          "text": "只接受事务编号 1 与八字节请求。未知方法返回错误码 2。",
+          "picture": {
+            "caption": "分派条件",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已知方法",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "核对接口标记",
+          "text": "解码得到 42，说明进入了演示中的正确接口。真实接口校验和权限检查有不同作用。",
+          "picture": {
+            "caption": "请求格式",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "标记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "读取并限制业务参数",
+          "text": "7 在 0 到 1000 之间。超出范围时返回状态 3，避免把非法值交给业务。",
+          "picture": {
+            "caption": "参数有效",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "输入值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "编码应答",
+          "text": "执行求双倍得到 14，用状态 0 和实际结果组成回复。",
+          "picture": {
+            "caption": "模拟应答",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "成功",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "返回值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "代理解码",
+          "text": "收到完整回复之后再按顺序读取状态和返回值。失败时第二个整数只是占位。",
+          "picture": {
+            "caption": "客户端接收",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "应答字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "区分业务结果与错误",
+          "text": "主例输出 0 14。改身份、方法号或参数分别观察 1、2、3 三种拒绝路径。",
+          "picture": {
+            "caption": "调用结果",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "14",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "100 1 7\n",
+          "output": "0 14\n"
+        },
+        {
+          "input": "101 1 7\n",
+          "output": "1 0\n"
+        },
+        {
+          "input": "100 9 7\n",
+          "output": "2 0\n"
+        },
+        {
+          "input": "100 1 -1\n",
+          "output": "3 0\n"
+        },
+        {
+          "input": "100 1 0\n",
+          "output": "0 0\n"
+        }
+      ]
+    }
+  ]
+}

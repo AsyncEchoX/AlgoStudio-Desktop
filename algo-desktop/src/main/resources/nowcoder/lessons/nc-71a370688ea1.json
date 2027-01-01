@@ -1,0 +1,226 @@
+{
+  "prompt": "在计数页面上输入 add、rotate、finish、reset。add 使数字加一，后三项分别模拟配置重建、结束后重新打开、进程丢失后重新启动。记录每次的 Activity、ViewModel 和计数值。",
+  "idea": "Activity 作用域的 ViewModel 依赖 ViewModelStoreOwner。通过同一存储和相同的键查找，可以拿到已有的模型。配置变化导致 Activity 重建时，新持有者可以沿用先前的 ViewModelStore。",
+  "proof": "Activity 真正结束时应清理对应作用域。进程终止则会丢失进程内对象，不能依赖 onCleared 或 onDestroy 一定执行。通过改变存储引用，可以观察三种路径的差别。",
+  "complexity": "让新界面重新观察模型状态。不要令 ViewModel 长期持有旧 Activity 或 View。少量可恢复状态可按需要交给 SavedStateHandle，重要业务数据还应另行持久化。",
+  "boundary": "Java 用只存一个模型的容器模拟 AndroidX。rotate 约定配置变化触发重建，reset 路径没有额外恢复数据。示例中的编号由外部观察者分配，方便比较前后实例，不表示 Android 提供跨进程编号。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/reference/androidx/lifecycle/ViewModelStore",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static final class VM {\n        final int id;\n        int count;\n        VM(int id) { this.id = id; }\n    }\n    static final class Store {\n        VM vm;\n        Store(int id) { vm = new VM(id); }\n        void clear() {\n            System.out.println(\"cleared VM\" + vm.id);\n            vm = null;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int page = 1, sequence = 1;\n        Store store = new Store(sequence);\n        while (in.hasNext()) {\n            String event = in.next();\n            switch (event) {\n                case \"add\" -> store.vm.count++;\n                case \"rotate\" -> page++;\n                case \"finish\" -> {\n                    store.clear();\n                    store = new Store(++sequence);\n                    page++;\n                }\n                case \"reset\" -> {\n                    store = new Store(++sequence);\n                    page++;\n                }\n                default -> throw new IllegalArgumentException();\n            }\n            VM model = store.vm;\n            System.out.println(\"A\" + page + \" VM\" + model.id + \" \" + model.count);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "分开编号",
+          "text": "输入 add rotate add finish add reset。页面 A1 从自己的存储取得 VM1。",
+          "picture": {
+            "caption": "起始对象",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "页面",
+                "active": false
+              },
+              {
+                "value": "VM1",
+                "detail": "模型",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "改变界面状态",
+          "text": "首次 add 后，输出 A1 VM1 1。数字保存在模型里。",
+          "picture": {
+            "caption": "初次操作",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "模型计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "重建页面",
+          "text": "rotate 改变页面编号，却沿用原存储。",
+          "picture": {
+            "caption": "配置改变",
+            "cards": [
+              {
+                "value": "A2",
+                "detail": "新页面",
+                "active": true
+              },
+              {
+                "value": "VM1",
+                "detail": "旧模型",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "重新读取",
+          "text": "新页面从原来的存储读取 VM1，输出 A2 VM1 1。",
+          "picture": {
+            "caption": "连接已有状态",
+            "cards": [
+              {
+                "value": "VM1",
+                "detail": "复用",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "状态保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "再点一次",
+          "text": "第二次增加作用于同一模型，计数变为 2。",
+          "picture": {
+            "caption": "沿用的状态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "累计次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "结束页面",
+          "text": "finish 先清空模型，程序打印 cleared VM1，对应可控结束时的清理机会。",
+          "picture": {
+            "caption": "作用域结束",
+            "cards": [
+              {
+                "value": "VM1",
+                "detail": "清理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "再次打开",
+          "text": "新存储提供 VM2，输出 A3 VM2 0。新对象不会自动继承之前的 2。",
+          "picture": {
+            "caption": "全新状态",
+            "cards": [
+              {
+                "value": "A3",
+                "detail": "页面",
+                "active": false
+              },
+              {
+                "value": "VM2",
+                "detail": "新模型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "准备一份新数据",
+          "text": "再一次 add 后，VM2 持有计数 1。",
+          "picture": {
+            "caption": "内存中有状态",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "尚未持久化",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "模拟进程丢失",
+          "text": "reset 直接更换存储，模型不假定旧进程有机会调用清理逻辑。输出中看不到 cleared VM2。",
+          "picture": {
+            "caption": "旧状态已丢失",
+            "cards": [
+              {
+                "value": "VM2",
+                "detail": "旧模型",
+                "active": false
+              },
+              {
+                "value": "VM3",
+                "detail": "新模型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "核对最后一行",
+          "text": "A4 VM3 0 说明没有外部恢复来源时状态丢失。回看 rotate 那一步，页面编号改变本身并不决定模型是否更换。",
+          "picture": {
+            "caption": "最终对象",
+            "cards": [
+              {
+                "value": "A4",
+                "detail": "第四个页面",
+                "active": false
+              },
+              {
+                "value": "VM3",
+                "detail": "第三个模型",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "计数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "add rotate add finish add reset\n",
+          "output": "A1 VM1 1\nA2 VM1 1\nA2 VM1 2\ncleared VM1\nA3 VM2 0\nA3 VM2 1\nA4 VM3 0\n"
+        },
+        {
+          "input": "rotate rotate\n",
+          "output": "A2 VM1 0\nA3 VM1 0\n"
+        },
+        {
+          "input": "add reset\n",
+          "output": "A1 VM1 1\nA2 VM2 0\n"
+        },
+        {
+          "input": "finish\n",
+          "output": "cleared VM1\nA2 VM2 0\n"
+        }
+      ]
+    }
+  ]
+}

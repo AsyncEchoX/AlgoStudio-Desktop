@@ -1,0 +1,225 @@
+{
+  "prompt": "服务 A 每秒发出十万次请求，服务 B 只能稳定处理其中一部分。怎样在中间加上限流和缓冲，让 B 能接受短暂突发、队列又不会无限增长？",
+  "idea": "按 B 的可持续吞吐设补充速率 R，按可承受的瞬时并发设令牌桶容量 B₀。先处理积压，再将令牌发给新请求，令牌耗尽后只保留 Q 项。超额请求快速拒绝并给出重试建议。实际派发还要检查并发上限、等待截止时间，定时唤醒队列，不能只等新流量到来。",
+  "proof": "在长度 T 秒的区间内，初始最多有 B₀ 枚令牌，补充至多 R×T 枚，因此最多发 B₀ + R×T 个请求。队列只消化短时差额，若持续到达率高于处理率就必须拒绝或让上游减速。若 B 必须均匀接收，可按固定间隔出队，牺牲一部分突发能力。",
+  "complexity": "输入每秒速率、容量、队列上限，再输入按时间排序的“毫秒 新请求数”，可用零请求推进时钟。示例把一枚令牌记作 1000 个单位，每批输出派发数、队长、拒绝数和剩余单位。按批次计算 O(1)，只存数量用 O(1)，真正保存载荷需要 O(Q)。",
+  "boundary": "示例单桶串行运行，时间与数量均取非负数且不超过十亿。分布式部署要给实例分摊总预算，或对同一配额用短 Redis 脚本原子完成补充、判断和扣减。多副本各拿全量会超发，脚本也无法替代下游的并发保护。",
+  "form": "解答要点",
+  "reference": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long rate = in.nextLong(), burst = in.nextLong(), limit = in.nextLong();\n        long credit = burst * 1000, last = 0, waiting = 0;\n        while (in.hasNextLong()) {\n            long now = in.nextLong(), incoming = in.nextLong();\n            long added = (now - last) * rate;\n            credit = Math.min(burst * 1000, credit + added);\n            last = now;\n            long oldSent = Math.min(waiting, credit / 1000);\n            waiting -= oldSent;\n            credit -= oldSent * 1000;\n            long newSent = Math.min(incoming, credit / 1000);\n            credit -= newSent * 1000;\n            long enter = Math.min(limit - waiting, incoming - newSent);\n            waiting += enter;\n            long refused = incoming - newSent - enter;\n            System.out.println((oldSent + newSent) + \" \" + waiting + \" \"\n                + refused + \" \" + credit);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "从满桶开始",
+          "text": "第一组每秒补两枚，最多攒三枚，额外允许两个请求等待。",
+          "picture": {
+            "caption": "从满桶开始",
+            "cards": [
+              {
+                "value": "3000",
+                "detail": "初始单位",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "队列上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "突发六个请求",
+          "text": "0 毫秒时没有积压，三个完整令牌足够直接发出三个新请求。",
+          "picture": {
+            "caption": "突发六个请求",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "新到",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "派发",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余单位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "只留下两个等待",
+          "text": "三个还没有发出的请求里，队列只接收两个，其余不能再占用内存。",
+          "picture": {
+            "caption": "只留下两个等待",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "尚未派发",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "入队",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "拒绝一个请求",
+          "text": "第一批六个请求的去向可以逐项核对。",
+          "picture": {
+            "caption": "拒绝一个请求",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "派发",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "拒绝",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "保留不足一枚的额度",
+          "text": "250 毫秒时新增 500 个单位，暂时不能发出请求。队列还满着，刚到的一项被拒。",
+          "picture": {
+            "caption": "保留不足一枚的额度",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "剩余单位",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "拒绝",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "先消费积压",
+          "text": "500 毫秒时再补 500，正好能发送一个老请求。两个新请求只能补进一个，另一个被拒。",
+          "picture": {
+            "caption": "先消费积压",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "老请求派发",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "新请求入队",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "拒绝",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "用空批次排空队列",
+          "text": "1000 和 1500 毫秒各派发一个老请求。即使没有新流量，定时唤醒也能清空队列。",
+          "picture": {
+            "caption": "用空批次排空队列",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "新到",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "剩余等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "空闲时间不能无限攒额度",
+          "text": "从 1500 到 5000 毫秒本可新增 7000 个单位，封顶为 3000。发出最后一个请求后还剩 2000。",
+          "picture": {
+            "caption": "空闲时间不能无限攒额度",
+            "cards": [
+              {
+                "value": "7000",
+                "detail": "可补单位",
+                "active": false
+              },
+              {
+                "value": "3000",
+                "detail": "桶上限",
+                "active": true
+              },
+              {
+                "value": "2000",
+                "detail": "派发后",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 3 2  0 6  250 1  500 2  1000 0  1500 0  5000 1\n",
+          "output": "3 2 1 0\n0 2 1 500\n1 2 1 0\n1 1 0 0\n1 0 0 0\n1 0 0 2000\n"
+        },
+        {
+          "input": "1 1 0  0 2  999 1  1000 1\n",
+          "output": "1 0 1 0\n0 0 1 999\n1 0 0 0\n"
+        },
+        {
+          "input": "0 2 1  0 3  1000 1\n",
+          "output": "2 1 0 0\n0 1 1 0\n"
+        },
+        {
+          "input": "10000 100 500  0 100000  10 0  20 0\n",
+          "output": "100 500 99400 0\n100 400 0 0\n100 300 0 0\n"
+        },
+        {
+          "input": "1 0 0  0 1  10 2\n",
+          "output": "0 0 1 0\n0 0 2 0\n"
+        }
+      ]
+    }
+  ]
+}

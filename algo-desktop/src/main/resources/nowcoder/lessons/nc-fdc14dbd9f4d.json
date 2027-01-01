@@ -1,0 +1,252 @@
+{
+  "prompt": "对象图里既有两条边指向同一节点，又有一条边指回起点。如何复制出独立的对象图，同时保留共享和环？输入两个整数表示原明细和副本的新值。修改副本后，核对原值、共享关系与回边。",
+  "idea": "给每个原节点建立一份副本，用 IdentityHashMap 按原对象身份记录对应关系。递归时先判断原对象是否已经复制。对首次遇到的节点，创建副本并立即登记，再递归复制它的各条出边。",
+  "proof": "先登记可以终止回到起点的递归。后遇到的共享节点直接取已有副本，因此同一原对象只会复制一次。若原类型按字段值定义 equals，使用普通 HashMap 可能错误合并两个内容相同的不同对象。",
+  "complexity": "对于 V 个可达节点和 E 条边，通常需要 O(V + E) 时间，记忆表需 O(V) 额外空间，递归深度最坏为 O(V)。图很深时可以用队列分批建立副本并接好边，避免调用栈过深。",
+  "boundary": "先定义哪些成员必须独立，哪些不可变对象允许共享。文件句柄或连接等外部资源不能机械地复制。示例只含整数和可空的节点引用，使用 == 核对节点身份，避免对有环结构递归比较整个内容。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/IdentityHashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Node {\n        int value;\n        Node left, right;\n        Node(int value) { this.value = value; }\n    }\n\n    static Node duplicate(Node node, Map<Node, Node> memo) {\n        if (node == null) return null;\n        Node known = memo.get(node);\n        if (known != null) return known;\n        Node copy = new Node(node.value);\n        memo.put(node, copy);\n        copy.left = duplicate(node.left, memo);\n        copy.right = duplicate(node.right, memo);\n        return copy;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int oldValue = in.nextInt(), newValue = in.nextInt();\n        Node root = new Node(0);\n        Node detail = new Node(oldValue);\n        root.left = root.right = detail;\n        detail.left = root;\n\n        Map<Node, Node> memo = new IdentityHashMap<>();\n        Node copy = duplicate(root, memo);\n        copy.left.value = newValue;\n        System.out.println(root.left.value + \" \" + copy.right.value);\n        System.out.println((root != copy) + \" \" + (detail != copy.left));\n        System.out.println((copy.left == copy.right) + \" \" + (copy.left.left == copy));\n        System.out.println(memo.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 26,
+          "title": "让两条边指向同一节点",
+          "text": "首组输入 7 9。根节点的 left 和 right 都是同一个 detail，其值为 7。",
+          "picture": {
+            "caption": "共享子节点",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "左边指向明细",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "右边也指向它",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "加入回边",
+          "text": "detail.left 又指向 root。如果每遇到一条边就无条件继续递归，会不断回到起点。",
+          "picture": {
+            "caption": "建立双向可达关系",
+            "cards": [
+              {
+                "value": "root",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "detail",
+                "detail": "指回起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "启动一次复制",
+          "text": "空的身份表只为本次复制服务。入口是原 root，最终要得到新的根。",
+          "picture": {
+            "caption": "已登记节点数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "尚未复制",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "先登记根副本",
+          "text": "新建 root 的副本，立刻把原根与副本配对。此时副本两条边都还没有填。",
+          "picture": {
+            "caption": "在递归前留下映射",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已复制节点数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "复制第一个子节点",
+          "text": "发现 detail 还没有副本，于是新建值为 7 的节点并登记。表中已有两组对应关系。",
+          "picture": {
+            "caption": "第一次访问明细",
+            "cards": [
+              {
+                "value": "root",
+                "detail": "已登记",
+                "active": false
+              },
+              {
+                "value": "detail",
+                "detail": "新登记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "走回根时命中记录",
+          "text": "复制 detail.left 时再次遇到 root。直接交回已登记的根副本，回边会连到新根。",
+          "picture": {
+            "caption": "闭合副本中的环",
+            "cards": [
+              {
+                "value": "新根",
+                "detail": "回边目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "复用共同的子节点",
+          "text": "回到根，轮到 right。再次遇到 detail，查表后使用同一个明细副本，无须再建第三个节点。",
+          "picture": {
+            "caption": "新图也保持共享",
+            "cards": [
+              {
+                "value": "同一节点",
+                "detail": "新根左右边",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "总副本数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "只修改新图",
+          "text": "沿副本的左边把明细改为 9。副本右边也能看到这个变化，原图仍存放 7。",
+          "picture": {
+            "caption": "两张图已分离",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "原明细",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "复制的明细",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "核对写入范围",
+          "text": "第一行输出 7 9。即使换成新旧值相同的输入，仍需继续验证身份。",
+          "picture": {
+            "caption": "对比两份值",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "原图",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "副本右边",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "检查身份独立",
+          "text": "原根与新根不同，原明细与新明细不同。第二行是 true true。",
+          "picture": {
+            "caption": "两组独立节点",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "根独立",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "明细独立",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "检查结构未变",
+          "text": "新根的两条边指向同一节点，回边也确实指向新根。第三行打印 true true。",
+          "picture": {
+            "caption": "保留图的结构",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "保留共享",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "保留环",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "排除多余复制",
+          "text": "身份表正好记录两个可达节点。最后打印 2。",
+          "picture": {
+            "caption": "一份原节点对应一份副本",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "记忆表大小",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 9\n",
+          "output": "7 9\ntrue true\ntrue true\n2\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "0 0\ntrue true\ntrue true\n2\n"
+        },
+        {
+          "input": "-3 2\n",
+          "output": "-3 2\ntrue true\ntrue true\n2\n"
+        }
+      ]
+    }
+  ]
+}

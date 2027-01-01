@@ -1,0 +1,171 @@
+{
+  "prompt": "普通文本框初始为 A。输入 live 或 lazy，再给出多组来源和单词。input 是编辑中，change 是确认编辑，set 是程序赋值。打印每步结束后的模型和输入框内容。",
+  "idea": "v-model 把从状态到控件的值绑定和从控件到状态的事件处理配在一起。普通文本框通常绑定 value 并监听 input，lazy 修饰符改为监听 change。用户编辑时，浏览器先改变框里的文字。",
+  "proof": "如果当前事件被监听，取控件的最新文字写回模型。程序给模型赋值时，渲染再把值送回控件。程序更新控件不需要再伪造一次输入事件，因此没有无限回路。",
+  "complexity": "组件默认通过 modelValue 属性和名为 update:modelValue 的事件对接。复选框和单选框通常看 checked 与 change，不能把文本框规则直接套上去。",
+  "boundary": "Java 以两份字符串模拟用户编辑和视图刷新。set 表示模型发生变化并刷新完毕，忽略输入法组合、去空格、数值转换和其他渲染。每个事件只保留当前值。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/essentials/forms.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        String listen = in.next().equals(\"lazy\") ? \"change\" : \"input\";\n        String model = \"A\", field = model;\n        while (in.hasNext()) {\n            String event = in.next(), value = in.next();\n            if (event.equals(\"set\")) {\n                model = value;\n                field = model;\n            } else {\n                field = value;\n                if (listen.equals(event)) model = field;\n            }\n            System.out.println(model + \" \" + field);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确定监听事件",
+          "text": "选 lazy，只在确认编辑时同步回模型。",
+          "picture": {
+            "caption": "确定监听事件",
+            "cards": [
+              {
+                "value": "input",
+                "detail": "编辑中",
+                "active": false
+              },
+              {
+                "value": "change",
+                "detail": "确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "初始渲染",
+          "text": "模型 A 决定输入框初值。",
+          "picture": {
+            "caption": "初始渲染",
+            "cards": [
+              {
+                "value": "模型",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "框",
+                "detail": "A",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "用户输入",
+          "text": "input B 先让输入框显示 B。",
+          "picture": {
+            "caption": "用户输入",
+            "cards": [
+              {
+                "value": "模型",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "框",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "判断事件",
+          "text": "input 与 change 不同，这一步模型仍是 A。",
+          "picture": {
+            "caption": "判断事件",
+            "cards": [
+              {
+                "value": "监听",
+                "detail": "change",
+                "active": true
+              },
+              {
+                "value": "收到",
+                "detail": "input",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "用户确认",
+          "text": "收到 change B 后进入回写路径，输出 B B。",
+          "picture": {
+            "caption": "用户确认",
+            "cards": [
+              {
+                "value": "模型",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "框",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "程序赋值",
+          "text": "之后执行 set C，数据源变成 C。",
+          "picture": {
+            "caption": "程序赋值",
+            "cards": [
+              {
+                "value": "模型",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "刷新控件",
+          "text": "把最新模型送回输入框，打印 C C。",
+          "picture": {
+            "caption": "刷新控件",
+            "cards": [
+              {
+                "value": "模型",
+                "detail": "C",
+                "active": false
+              },
+              {
+                "value": "框",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "lazy input B change B set C\n",
+          "output": "A B\nB B\nC C\n"
+        },
+        {
+          "input": "live input B input C\n",
+          "output": "B B\nC C\n"
+        },
+        {
+          "input": "lazy input B set X\n",
+          "output": "A B\nX X\n"
+        },
+        {
+          "input": "live set K input L change L\n",
+          "output": "K K\nL L\nL L\n"
+        }
+      ]
+    }
+  ]
+}

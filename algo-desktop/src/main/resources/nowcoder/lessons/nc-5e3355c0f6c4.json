@@ -1,0 +1,259 @@
+{
+  "prompt": "一次编辑先写入第一条记录，随后业务失败。输入调用方式 proxy、self 或 static，再输入错误处理方式 throw、swallow、checked 或 rule。最后保留几条记录？怎样区分根本没有事务和已经开启却没有回滚？",
+  "idea": "先检查入口。默认代理模式需要由容器管理对象、启用事务并经过可拦截的代理方法。没有外部事务时，同类普通方法通过 this 调用标注方法不会触发新的事务拦截。static 方法由类调用，private 方法也不具备这种代理入口。",
+  "proof": "再检查框架实际看见的异常。在未调整默认回滚规则的普通同步方法中，RuntimeException 或 Error 触发回滚，受检异常默认不会。可用 rollbackFor 给具体异常配置规则。若在唯一的目标方法里自行捕获后正常返回，且从未标记只能回滚，拦截器通常会尝试提交。",
+  "complexity": "业务出错时一起查入口对象、事务日志、异常类型、异常离开方法的位置，再核对资源是否参与同一管理器。可以把事务入口拆入独立 Bean，按业务需要传播异常或明确标记回滚。不要指望捕获所有异常再返回失败码会自动回滚。",
+  "boundary": "只用 Java 内存列表和快照模拟一条写入，无外层事务、无嵌套拦截器、无其他回滚标记。self 和 static 暂按直接生效处理。Spring 6 起类代理默认还能处理部分非公开方法，接口代理仍要求公开的接口入口。全局回滚规则也可配置。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.io.IOException;\n\npublic class Main {\n    static List<String> data = new ArrayList<>();\n\n    static void write(String mode) throws IOException {\n        data.add(\"first\");\n        try {\n            if (mode.equals(\"checked\") || mode.equals(\"rule\"))\n                throw new IOException();\n            throw new IllegalStateException();\n        } catch (IllegalStateException e) {\n            if (!mode.equals(\"swallow\")) throw e;\n        }\n    }\n\n    static class Editor {\n        void outer(String mode) throws IOException { this.edit(mode); }\n\n        public void edit(String mode) throws IOException { write(mode); }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String route = in.next(), mode = in.next();\n        boolean advised = route.equals(\"proxy\");\n        List<String> before = new ArrayList<>(data);\n        String outcome = \"returned\";\n        boolean rollback = false;\n        try {\n            if (route.equals(\"static\")) write(mode);\n            else if (route.equals(\"self\")) new Editor().outer(mode);\n            else new Editor().edit(mode);\n        } catch (IOException e) {\n            outcome = \"checked\";\n            rollback = mode.equals(\"rule\");\n        } catch (RuntimeException e) {\n            outcome = \"runtime\";\n            rollback = true;\n        }\n        System.out.println((advised ? \"begin \" : \"none \") + outcome);\n        if (advised && rollback) data = before;\n        String end = !advised ? \"direct\" : rollback ? \"rollback\" : \"commit\";\n        System.out.println(end + \" rows=\" + data.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 26,
+          "title": "选取一个会提交的失败",
+          "text": "主例输入 proxy swallow。写入后产生异常，方法自己处理。",
+          "picture": {
+            "caption": "两个维度",
+            "cards": [
+              {
+                "value": "proxy",
+                "detail": "命中事务入口",
+                "active": true
+              },
+              {
+                "value": "swallow",
+                "detail": "方法内捕获",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "先判断是否开始",
+          "text": "proxy 表示模拟的事务拦截器已进入。此时还不知道最终会不会回滚。",
+          "picture": {
+            "caption": "入口状态",
+            "cards": [
+              {
+                "value": "begin",
+                "detail": "已经开启",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "保存初态",
+          "text": "初始列表为空。用复制的列表表示教学用回滚点。",
+          "picture": {
+            "caption": "数据状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "写入前",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "进入目标方法",
+          "text": "方法拿到 swallow。模拟代理会在方法外观察其返回或异常。",
+          "picture": {
+            "caption": "观察边界",
+            "cards": [
+              {
+                "value": "edit",
+                "detail": "目标方法",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "先成功写一条",
+          "text": "data.size 变成 1，随后出现一次故障。这时不能仅凭写入这个动作判定最终结果。",
+          "picture": {
+            "caption": "已执行的写入",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "内部消化异常",
+          "text": "模式为 swallow，catch 没有再次抛出异常。没有别的拦截器提前设置回滚标记。",
+          "picture": {
+            "caption": "异常停在哪",
+            "cards": [
+              {
+                "value": "方法内",
+                "detail": "已捕获",
+                "active": true
+              },
+              {
+                "value": "外部",
+                "detail": "正常返回",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "观察外层视角",
+          "text": "打印 begin returned。rollback 保持 false，因此这一笔会提交。",
+          "picture": {
+            "caption": "事务状态",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "回滚标志",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "检查回滚条件",
+          "text": "只有事务存在并且回滚规则命中，才会用快照恢复数据。主例缺少第二项。",
+          "picture": {
+            "caption": "两个条件",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "经过代理",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "规则不命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "读取最终结果",
+          "text": "主例得到 commit rows=1。这个结果与完全没有事务但直接生效的路径要分开解释。",
+          "picture": {
+            "caption": "主例结论",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "提交后记录数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "对照抛出运行时异常",
+          "text": "proxy throw 中异常离开业务方法，记录 begin runtime，随后 rollback rows=0。",
+          "picture": {
+            "caption": "默认回滚",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已恢复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "对照受检异常",
+          "text": "proxy checked 和 proxy rule 都传出 IOException。后者模拟显式 rollbackFor，才触发恢复。",
+          "picture": {
+            "caption": "同一种异常",
+            "cards": [
+              {
+                "value": "checked",
+                "detail": "保留 1 条",
+                "active": false
+              },
+              {
+                "value": "rule",
+                "detail": "回滚为 0 条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "改为内部调用",
+          "text": "self throw 虽然向外抛了运行时异常，但没有事务入口，结果是 direct rows=1。若外层已有事务，结论需要重算。",
+          "picture": {
+            "caption": "未经代理",
+            "cards": [
+              {
+                "value": "none",
+                "detail": "无外层事务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "对照静态方法",
+          "text": "static throw 的模型也没有实例代理介入。不要用给静态辅助方法单独添加事务注解的方式划定边界。",
+          "picture": {
+            "caption": "类级调用",
+            "cards": [
+              {
+                "value": "direct",
+                "detail": "写入保留",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "proxy swallow\n",
+          "output": "begin returned\ncommit rows=1\n"
+        },
+        {
+          "input": "proxy throw\n",
+          "output": "begin runtime\nrollback rows=0\n"
+        },
+        {
+          "input": "proxy checked\n",
+          "output": "begin checked\ncommit rows=1\n"
+        },
+        {
+          "input": "proxy rule\n",
+          "output": "begin checked\nrollback rows=0\n"
+        },
+        {
+          "input": "self throw\n",
+          "output": "none runtime\ndirect rows=1\n"
+        },
+        {
+          "input": "static throw\n",
+          "output": "none runtime\ndirect rows=1\n"
+        }
+      ]
+    }
+  ]
+}

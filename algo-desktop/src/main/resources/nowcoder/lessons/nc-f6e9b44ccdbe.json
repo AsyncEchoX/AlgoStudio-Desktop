@@ -1,0 +1,212 @@
+{
+  "prompt": "依次写入若干对字符串键和整数值。什么时候创建新映射，什么时候覆盖旧值？如果 put 返回 null，能否断言原先没有这个键？第一行给 1 到 5 次写入，后面每行给键和值，短横线代表空值。",
+  "idea": "在 OpenJDK 21 的普通 HashMap 中，首次写入会准备桶数组。将键的哈希值与其无符号右移 16 位的结果异或，再用容量减一做掩码定位桶。空桶可直接放节点，非空桶继续找相同的键。",
+  "proof": "找到相同键就更新值并返回旧值，size 不变。找不到则创建新映射，之后还可能触发扩容。键相等要求满足 equals 与 hashCode 的约定。同桶的两个不同键可以各自保留。",
+  "complexity": "这里从容量 8 开始，最多写 5 次，不会越过默认扩容阈值 6。每行输出推算的桶下标、写入前是否有键、put 返回的旧值、写入后的大小和当前值。通过 containsKey 区分原值为 null 和键不存在。",
+  "boundary": "本例是单线程观察。containsKey 再 put 分两步，不能用来保证并发下的原子性。哈希分布合理时查找和写入期望为 O(1)，冲突、扩容或昂贵的 equals 都会改变实际耗时。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        var map = new HashMap<String, Integer>(8);\n        for (int i = 0; i < n; i++) {\n            String key = in.next(), token = in.next();\n            Integer value = token.equals(\"-\") ? null : Integer.valueOf(token);\n            int h = key.hashCode();\n            int bucket = (h ^ (h >>> 16)) & 7;\n            boolean present = map.containsKey(key);\n            Integer old = map.put(key, value);\n            System.out.println(bucket + \" \" + present + \" \" + old\n                    + \" \" + map.size() + \" \" + map.get(key));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "准备一张小表",
+          "text": "选择初始容量 8。第一次插入时才真正使用桶数组，最多五条输入无需考虑再次扩容。",
+          "picture": {
+            "caption": "本例计算桶号的条件",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "容量",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "掩码",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "读到一个空值",
+          "text": "第一次写 A 和短横线。短横线被解读为 null，键本身仍是字符串 A。",
+          "picture": {
+            "caption": "第一笔写入",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "键",
+                "active": false
+              },
+              {
+                "value": "null",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "计算 A 的位置",
+          "text": "A 的哈希为 65，高 16 位全是 0。65 与 7 按位与得到 1。",
+          "picture": {
+            "caption": "只取低三位",
+            "cards": [
+              {
+                "value": "65",
+                "detail": "哈希",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "掩码",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "桶下标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "插入新映射",
+          "text": "原来没有 A。put 返回 null，size 从 0 变成 1。",
+          "picture": {
+            "caption": "写入后的桶 1",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "值为 null",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "映射数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "同桶再放一个键",
+          "text": "第二次写 I 和 7。I 的哈希为 73，同样落在桶 1，但它与 A 不相等，写入后有两条映射。",
+          "picture": {
+            "caption": "同桶不同键",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "空值",
+                "active": false
+              },
+              {
+                "value": "I",
+                "detail": "值为 7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "写入前确认存在",
+          "text": "第三次写 A 和 5。containsKey 返回 true，即使 A 之前对应的值是 null。",
+          "picture": {
+            "caption": "区分两种 null",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "已存在",
+                "active": true
+              },
+              {
+                "value": "null",
+                "detail": "原值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "覆盖已有键",
+          "text": "这次 put 也返回 null，但写入后映射数仍为 2。原来的 A 现在对应 5。",
+          "picture": {
+            "caption": "更新后的桶 1",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "值为 5",
+                "active": true
+              },
+              {
+                "value": "I",
+                "detail": "值为 7",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "读取最后一笔记录",
+          "text": "最后把 A 改为 8，旧值为 5，表中仍是两条映射。",
+          "picture": {
+            "caption": "输出字段从左到右",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "桶号",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "已存在",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "原值",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "映射数",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "新值",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\nA -\nI 7\nA 5\nA 8\n",
+          "output": "1 false null 1 null\n1 false null 2 7\n1 true null 2 5\n1 true 5 2 8\n"
+        },
+        {
+          "input": "2\nB 3\nB -\n",
+          "output": "2 false null 1 3\n2 true 3 1 null\n"
+        },
+        {
+          "input": "1\nC -4\n",
+          "output": "3 false null 1 -4\n"
+        }
+      ]
+    }
+  ]
+}

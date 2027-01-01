@@ -1,0 +1,181 @@
+{
+  "prompt": "一个父组件和一个只显示 title 的子组件。每组输入是父级一次更新时传下的标题和父级自用的计数。假定每组都触发父级渲染。分别统计普通 React 子组件执行次数、Vue 子组件更新加初次执行次数、双方各自所需的文字写入次数。",
+  "idea": "普通 React 函数组件在父组件重渲染时通常也重新执行，之后再对照输出决定是否更新实际 DOM。组件自己的状态、上下文和记忆化策略也影响是否需要重新渲染。",
+  "proof": "Vue 通过响应式依赖追踪定位需要更新的组件。对子组件传入稳定的基本类型属性且插槽等没有变化时，可以跳过子组件更新。编译器还能标出动态节点和属性，减少运行时检查。",
+  "complexity": "组件执行、DOM 写入和浏览器绘制是三种不同工作。即使执行了两次，只要文字未变也无需重写。React 可用 memo 或编译器优化。本例不能据此得出哪一个框架耗时更短。",
+  "boundary": "Java 统计一次简化轨迹。React 不启用编译器、memo 或严格模式额外调用，Vue 没有动态插槽和其他子组件依赖。双方每次只处理一个文字节点，初次挂载也计一次写入。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/best-practices/performance.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String previous = null;\n        int react = 0, vue = 0, writes = 0;\n        while (in.hasNext()) {\n            String title = in.next();\n            in.nextInt();\n            react++;\n            boolean changed = !title.equals(previous);\n            if (changed) vue++;\n            if (changed) writes++;\n            previous = title;\n            System.out.println(react + \" \" + vue + \" \" + writes);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "从未挂载开始",
+          "text": "输入 A 1 A 2 B 3，三个计数均为零。",
+          "picture": {
+            "caption": "从未挂载开始",
+            "cards": [
+              {
+                "value": "React",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "Vue",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "文字",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "父级提交第一组",
+          "text": "子组件看到 A，数字留在父级。",
+          "picture": {
+            "caption": "父级提交第一组",
+            "cards": [
+              {
+                "value": "属性",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "父级",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "首次插入",
+          "text": "两个组件各执行一次并插入文字，输出 1 1 1。",
+          "picture": {
+            "caption": "首次插入",
+            "cards": [
+              {
+                "value": "React",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "Vue",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "文字",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第二次父级更新",
+          "text": "计数改成 2，普通 React 子组件再次执行。",
+          "picture": {
+            "caption": "第二次父级更新",
+            "cards": [
+              {
+                "value": "React",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "属性稳定",
+          "text": "新标题仍然是 A，双方都不必改文字。",
+          "picture": {
+            "caption": "属性稳定",
+            "cards": [
+              {
+                "value": "旧值",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "新值",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查 Vue 子组件",
+          "text": "第二组时子组件可以跳过，第三组标题变 B 时才需更新。",
+          "picture": {
+            "caption": "检查 Vue 子组件",
+            "cards": [
+              {
+                "value": "Vue",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "分辨三种工作",
+          "text": "最后一行 3 2 2。第三列指每种方案各自两次写入。",
+          "picture": {
+            "caption": "分辨三种工作",
+            "cards": [
+              {
+                "value": "React",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "Vue",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "文字",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A 1 A 2 B 3\n",
+          "output": "1 1 1\n2 1 1\n3 2 2\n"
+        },
+        {
+          "input": "X 0\n",
+          "output": "1 1 1\n"
+        },
+        {
+          "input": "A 1 B 2 A 3\n",
+          "output": "1 1 1\n2 2 2\n3 3 3\n"
+        },
+        {
+          "input": "A 0 A 1 A 2\n",
+          "output": "1 1 1\n2 1 1\n3 1 1\n"
+        }
+      ]
+    }
+  ]
+}

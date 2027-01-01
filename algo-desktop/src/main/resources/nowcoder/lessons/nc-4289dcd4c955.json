@@ -1,0 +1,245 @@
+{
+  "prompt": "一台 Linux 机器上有多个进程。知道 PID 时怎样查这个进程用了多少 CPU？不知道 PID 时怎样找高占用进程？先用一份快照完成两件事，再判断能否用它说明最近一秒的负载。",
+  "idea": "在使用 procps-ng 的 Linux 上，查指定进程可用 ps -p 42 -o pid,pcpu,comm。初筛可用 ps -e -o pid,pcpu,comm --sort=-pcpu,pid。%CPU 是进程累计 CPU 时间除以自启动以来的实际经过时间再乘 100，反映整个存活期的平均占用。",
+  "proof": "一个运行了 100 秒、累计耗用 82 秒 CPU 的进程显示约 82%。即使最近一秒在等待，这个值仍然可能很高。要看近期热点，可在 top 中按 P 按 CPU 排序，连续看几次刷新。已知 PID 可在装有 sysstat 时用 pidstat -u -p 42 1 3，每秒采一次，共三次。",
+  "complexity": "Java 示例只读取离线文本。首行是目标 PID，余下是模拟的 ps -e -o pid= -o pcpu= -o comm= 无表头结果，每个 PID 至多一行。一次扫描同时找目标与显示值最大者，显示值相同时取较小 PID。处理 n 行只需 O(n) 次比较和 O(1) 个记录，无须全表排序。",
+  "boundary": "按一个逻辑 CPU 满载记 100% 时，多线程进程能超过 100%。先确认机器、容器的 CPU 配额与统计口径。找不到 PID 只说明它没出现在这份快照里，复查退出、可见范围和编号复用。ps 自带排序可用内部精度，显示值相同的两行未必并列。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/ps.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in).useLocale(Locale.ROOT);\n        int target = in.nextInt();\n        boolean seen = false, found = false;\n        int leader = 0;\n        double peak = 0, value = 0;\n        while (in.hasNext()) {\n            int pid = in.nextInt();\n            double cpu = in.nextDouble();\n            in.nextLine();\n            if (pid == target) {\n                found = true;\n                value = cpu;\n            }\n            if (!seen || cpu > peak || (cpu == peak && pid < leader)) {\n                seen = true;\n                leader = pid;\n                peak = cpu;\n            }\n        }\n        if (found) System.out.printf(Locale.ROOT, \"pid %d %.1f%%%n\", target, value);\n        else System.out.println(\"pid \" + target + \" absent\");\n        if (seen) System.out.printf(Locale.ROOT, \"peak %d %.1f%%%n\", leader, peak);\n        else System.out.println(\"empty\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确认目标",
+          "text": "先读取要查的 PID。余下快照中每行第一列才是候选进程号。",
+          "picture": {
+            "caption": "确认目标",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "目标编号",
+                "active": true
+              },
+              {
+                "value": "4 行",
+                "detail": "模拟快照",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "按字段读编号",
+          "text": "第一行给出 420。它含有字符 42，但与数字 42 不同。",
+          "picture": {
+            "caption": "按字段读编号",
+            "cards": [
+              {
+                "value": "420",
+                "detail": "当前进程",
+                "active": true
+              },
+              {
+                "value": "42",
+                "detail": "目标进程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "使用数值比较",
+          "text": "用 nextDouble 解析 CPU 列，避免把 9.0 排在 82.0 之前。所有记录使用同一个百分比口径。",
+          "picture": {
+            "caption": "使用数值比较",
+            "cards": [
+              {
+                "value": "420",
+                "detail": "进程",
+                "active": false
+              },
+              {
+                "value": "9.0%",
+                "detail": "平均占用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "建立初始纪录",
+          "text": "第一条有效记录暂为最高。用 seen 标记，即使所有占用都是零也能返回一个 PID。",
+          "picture": {
+            "caption": "建立初始纪录",
+            "cards": [
+              {
+                "value": "420",
+                "detail": "暂居第一",
+                "active": true
+              },
+              {
+                "value": "9.0%",
+                "detail": "占用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "命中目标",
+          "text": "第二个进程的编号恰好是 42。只看 PID 列，命令名和参数都不会影响匹配。",
+          "picture": {
+            "caption": "命中目标",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "编号相等",
+                "active": true
+              },
+              {
+                "value": "82.0%",
+                "detail": "平均占用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "保留结果并继续",
+          "text": "目标值为 82.0%。还要检查余下进程，因此这里不能退出。",
+          "picture": {
+            "caption": "保留结果并继续",
+            "cards": [
+              {
+                "value": "82.0%",
+                "detail": "目标占用",
+                "active": true
+              },
+              {
+                "value": "2 行",
+                "detail": "尚未读入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "识别多核占用",
+          "text": "第三条记录是 155.0%，超过了第二条的 82.0%。它平均用掉约 1.55 个逻辑 CPU 的执行时间。",
+          "picture": {
+            "caption": "识别多核占用",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "上一个最高",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "新的最高",
+                "active": true
+              },
+              {
+                "value": "155.0%",
+                "detail": "占用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "对显示值相等的行择一",
+          "text": "PID 5 的读数也为 155.0%。按题目规则取较小编号，保证交换输入行的顺序也不会改变结果。",
+          "picture": {
+            "caption": "对显示值相等的行择一",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "原编号",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "最终编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "输出指定进程",
+          "text": "PID 42 的存活期平均占用为 82.0%。要判断此刻是否繁忙，还需短间隔采样。",
+          "picture": {
+            "caption": "输出指定进程",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "指定进程",
+                "active": true
+              },
+              {
+                "value": "82.0%",
+                "detail": "平均占用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "输出最高者",
+          "text": "已扫描所有行。第二行报告这份快照中的最高读数和进程号。",
+          "picture": {
+            "caption": "输出最高者",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "最高者",
+                "active": true
+              },
+              {
+                "value": "155.0%",
+                "detail": "平均占用",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "42\n420 9.0 server\n42 82.0 java\n7 155.0 render\n5 155.0 worker\n",
+          "output": "pid 42 82.0%\npeak 5 155.0%\n"
+        },
+        {
+          "input": "42\n420 9.9 proc 42\n55 12.0 other\n",
+          "output": "pid 42 absent\npeak 55 12.0%\n"
+        },
+        {
+          "input": "9\n  9 0.0 idle\n 10 0.0 idle\n",
+          "output": "pid 9 0.0%\npeak 9 0.0%\n"
+        },
+        {
+          "input": "8\n8 209.1 worker one\n",
+          "output": "pid 8 209.1%\npeak 8 209.1%\n"
+        },
+        {
+          "input": "7\n",
+          "output": "pid 7 absent\nempty\n"
+        }
+      ]
+    }
+  ]
+}

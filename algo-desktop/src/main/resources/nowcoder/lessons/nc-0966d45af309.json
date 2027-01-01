@@ -1,0 +1,151 @@
+{
+  "prompt": "依次输入若干路径。根路径显示 Home，/u/ 后加一个字母显示同一 User 组件并传递该字母，其余路径显示 Missing。每次输出组件类型、参数、本次是否复用、实例编号。",
+  "idea": "路由器从主动导航或浏览器历史变化获得目标地址，匹配路由记录并执行导航守卫。成功后更新当前的响应式路由，RouterView 根据匹配记录渲染相应组件。",
+  "proof": "相同记录只有参数变化时，Vue Router 常能复用组件。依赖参数的展示会更新，挂载钩子不会因此再跑一次。加载新数据可监听特定参数或在路由更新守卫中处理。",
+  "complexity": "匹配、导航是否通过、组件身份是三个不同问题。需要重置局部状态时可以有意更换 key，但会增加重建工作。异步加载要防止旧请求覆盖新页面。",
+  "boundary": "Java 只演示导航均成功、无嵌套路由和额外 key 的单出口。用编号表示实例，记录类型改变就建新实例。忽略历史栈、重定向和真实 DOM。",
+  "form": "解答要点",
+  "reference": "https://router.vuejs.org/guide/essentials/dynamic-matching.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String current = \"\";\n        int serial = 0;\n        while (in.hasNext()) {\n            String path = in.next();\n            boolean user = path.matches(\"/u/[A-Za-z]\");\n            String type = user ? \"User\" : path.equals(\"/\") ? \"Home\" : \"Missing\";\n            String param = user ? path.substring(3) : \"-\";\n            boolean reuse = current.equals(type);\n            if (!reuse) serial++;\n            current = type;\n            System.out.println(type + \" \" + param + \" \" + (reuse ? \"reuse \" : \"new \") + serial);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "进入首页",
+          "text": "第一条路径是根路径。",
+          "picture": {
+            "caption": "进入首页",
+            "cards": [
+              {
+                "value": "地址",
+                "detail": "/",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "查找记录",
+          "text": "选中 Home，由于没有旧实例，创建编号 1。",
+          "picture": {
+            "caption": "查找记录",
+            "cards": [
+              {
+                "value": "Home",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "访问用户页",
+          "text": "/u/A 符合用户路径模式，下一组件类型为 User。",
+          "picture": {
+            "caption": "访问用户页",
+            "cards": [
+              {
+                "value": "路由",
+                "detail": "/u/参数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "切换实例",
+          "text": "Home 和 User 类型不同，创建编号 2。",
+          "picture": {
+            "caption": "切换实例",
+            "cards": [
+              {
+                "value": "Home",
+                "detail": "卸载",
+                "active": false
+              },
+              {
+                "value": "User",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "路由参数改变",
+          "text": "/u/B 提取出参数 B。",
+          "picture": {
+            "caption": "路由参数改变",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "旧值",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "对比组件",
+          "text": "类型仍是 User，沿用已有实例编号 2。",
+          "picture": {
+            "caption": "对比组件",
+            "cards": [
+              {
+                "value": "User",
+                "detail": "复用 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "查看后续导航",
+          "text": "返回首页时重新创建 Home，编号是 3。",
+          "picture": {
+            "caption": "查看后续导航",
+            "cards": [
+              {
+                "value": "Home",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "/ /u/A /u/B /\n",
+          "output": "Home - new 1\nUser A new 2\nUser B reuse 2\nHome - new 3\n"
+        },
+        {
+          "input": "/u/X /u/Y\n",
+          "output": "User X new 1\nUser Y reuse 1\n"
+        },
+        {
+          "input": "404 /\n",
+          "output": "Missing - new 1\nHome - new 2\n"
+        },
+        {
+          "input": "/u/a /u/ /u/b\n",
+          "output": "User a new 1\nMissing - new 2\nUser b new 3\n"
+        }
+      ]
+    }
+  ]
+}

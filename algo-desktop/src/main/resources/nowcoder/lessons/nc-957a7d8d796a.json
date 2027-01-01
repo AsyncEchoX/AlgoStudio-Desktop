@@ -1,0 +1,191 @@
+{
+  "prompt": "同一个“操作超时”场景，一种 API 抛 TimeoutException，另一种用运行时异常包装超时。编译器要求调用者处理的范围有区别吗？输入 time、wrapped、一个合法 int 或无效数字，比较外层异常与原始原因。",
+  "idea": "Throwable 是异常体系的根。RuntimeException、Error 及其各自的子类属于非受检异常，其余 Throwable 类型为受检异常。可能逸出方法的受检异常通常需要捕获，或者通过 throws 声明。两类异常都在程序执行时发生。",
+  "proof": "read 方法可能直接抛出受检的 TimeoutException，所以签名明确声明。整数解析错误属于 NumberFormatException，包装路径的 CompletionException 也继承 RuntimeException，编译器不强制调用方为这两种异常写 catch。",
+  "complexity": "区分异常类别时看实际类型和 API 声明。即使 cause 是受检异常，外层的包装异常仍可能非受检。接入其他框架时，不能只凭“超时”两个字判断要不要写 throws。",
+  "boundary": "示例只用分支模拟超时，没有发起真实请求。代码主动捕获两类异常以便观察，非受检也可以有针对性地处理。不要为了通过编译到处声明 throws Exception，也不建议笼统捕获 Error 尝试继续业务。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.1.1",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static int read(String token) throws TimeoutException {\n        if (token.equals(\"time\")) throw new TimeoutException();\n        if (token.equals(\"wrapped\")) {\n            throw new CompletionException(new TimeoutException());\n        }\n        return Integer.parseInt(token);\n    }\n\n    static void describe(Throwable ex) {\n        boolean unchecked = ex instanceof RuntimeException || ex instanceof Error;\n        String name = ex.getClass().getSimpleName();\n        System.out.println(name + (unchecked ? \" unchecked\" : \" checked\"));\n        if (ex.getCause() != null) {\n            System.out.println(\"cause \" + ex.getCause().getClass().getSimpleName());\n        }\n    }\n\n    public static void main(String[] args) {\n        String token = new Scanner(System.in).next();\n        try {\n            int value = read(token);\n            System.out.println(\"ok \" + value);\n        } catch (TimeoutException ex) {\n            describe(ex);\n        } catch (RuntimeException ex) {\n            describe(ex);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 25,
+          "title": "读取接口签名",
+          "text": "首组输入 time。read 声明了 throws TimeoutException，调用者选择在这里捕获它。",
+          "picture": {
+            "caption": "先看契约",
+            "cards": [
+              {
+                "value": "TimeoutException",
+                "detail": "受检",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "触发一次模拟超时",
+          "text": "方法直接抛 TimeoutException，后面的整数转换不会执行。",
+          "picture": {
+            "caption": "进入异常路径",
+            "cards": [
+              {
+                "value": "time",
+                "detail": "直接抛出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "匹配受检异常的分支",
+          "text": "第一个 catch 就能匹配本次异常，不需要落入 RuntimeException 分支。",
+          "picture": {
+            "caption": "根据抛出对象选择",
+            "cards": [
+              {
+                "value": "TimeoutException",
+                "detail": "外层类型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "从继承关系分类",
+          "text": "TimeoutException 既不属于 RuntimeException 也不属于 Error，因此 unchecked 为 false。",
+          "picture": {
+            "caption": "判断当前异常类别",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "是否非受检",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "观察第一组",
+          "text": "输出 TimeoutException checked。这次没有 cause，所以不追加原因行。",
+          "picture": {
+            "caption": "直接抛出",
+            "cards": [
+              {
+                "value": "checked",
+                "detail": "编译时要处理或声明",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "再输入 wrapped",
+          "text": "使用同一类超时对象作原因，包进 CompletionException。向外传播的直接对象类型发生了变化。",
+          "picture": {
+            "caption": "包装了一层",
+            "cards": [
+              {
+                "value": "CompletionException",
+                "detail": "外层",
+                "active": true
+              },
+              {
+                "value": "TimeoutException",
+                "detail": "原因",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "匹配运行时分支",
+          "text": "第二次进入 RuntimeException 的 catch，输出 CompletionException unchecked。",
+          "picture": {
+            "caption": "编译器不强制捕获外层类型",
+            "cards": [
+              {
+                "value": "unchecked",
+                "detail": "包装后的类别",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "保留原始原因",
+          "text": "打印 cause TimeoutException，说明外层异常和底层原因的分类可以不同。",
+          "picture": {
+            "caption": "逐层查看",
+            "cards": [
+              {
+                "value": "TimeoutException",
+                "detail": "原始问题",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "试一个错误数字",
+          "text": "输入 bad，parseInt 抛出 NumberFormatException。它也进入运行时分支，只有一行输出。",
+          "picture": {
+            "caption": "普通解析失败",
+            "cards": [
+              {
+                "value": "NumberFormatException",
+                "detail": "非受检",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "验证正常分支",
+          "text": "输入 17 时原样返回整数，程序输出 ok 17。声明 throws 并不表示每次都抛异常。",
+          "picture": {
+            "caption": "接口也可以成功",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "正常结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "time\n",
+          "output": "TimeoutException checked\n"
+        },
+        {
+          "input": "wrapped\n",
+          "output": "CompletionException unchecked\ncause TimeoutException\n"
+        },
+        {
+          "input": "bad\n",
+          "output": "NumberFormatException unchecked\n"
+        },
+        {
+          "input": "17\n",
+          "output": "ok 17\n"
+        }
+      ]
+    }
+  ]
+}

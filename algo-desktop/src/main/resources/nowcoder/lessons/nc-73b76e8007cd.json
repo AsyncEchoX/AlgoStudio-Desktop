@@ -1,0 +1,284 @@
+{
+  "prompt": "服务将同一类订单横向切成 s 个分片。比较两种固定映射，范围方式每 w 个连续编号放入同一分片，取模方式把编号 x 送往 x 对 s 取余得到的分片。输入 s、w、查询下界 L 和上界 R。分片从 0 编号，1 ≤ s ≤ 100000，w 为正整数，0 ≤ L ≤ R < s×w，总编号空间可以用正 long 表示。分两行输出两种方式可能需要访问的分片编号，各自按升序，查询包含两端。",
+  "idea": "先明确拆分的目标。不同业务可按职责分库，同一实体的宽字段可以拆到独立表按主键关联。同构的大表可按行水平拆分，再把逻辑分片分配给物理库。服务端对每次读写使用统一的路由规则。这里只模拟水平切分，取模直接作用于原始编号，若换成哈希后取模，连续编号的余数规律通常不再适用。",
+  "proof": "范围映射单调不减，每经过 w 个编号向前移动一个分片。因此命中的分片从 L 除以 w 的整数商开始，到 R 的整数商结束，中间没有缺口。直接取模时任意 s 个连续整数恰好覆盖所有余数，检查 min(s, R−L+1) 项就已足够。标记分片后再按编号顺序输出可以处理余数绕回 0 的情况。",
+  "complexity": "设范围方案涉及 a 个分片。列出这些编号需 O(a) 时间，余数标记和顺序输出合计 O(s) 时间。标记和两行结果占 O(s) 个分片编号的空间。处理很大的编号区间时，工作量无需随区间长度无限增加。",
+  "boundary": "范围方式方便按区间查找和历史归档，新写入若集中在尾段，可能压到同一库。按编号取模能分散连续写入，跨区间查询却可能触达所有分片。跨库检索还要合并和排序。扩容时应通过版本化路由、迁移及校验切换映射，避免直接修改取模基数后找不到旧记录。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/architecture/patterns/sharding",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "连续范围和取模两种路由",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int s = in.nextInt();\n        long w = in.nextLong(), left = in.nextLong(), right = in.nextLong();\n        int first = (int) (left / w);\n        int last = (int) (right / w);\n        StringJoiner range = new StringJoiner(\" \");\n        for (int i = first; i <= last; i++) range.add(Integer.toString(i));\n        boolean[] used = new boolean[s];\n        long steps = Math.min((long) s, right - left + 1);\n        for (int i = 0; i < steps; i++) {\n            int shard = (int) ((left + i) % s);\n            used[shard] = true;\n        }\n        StringJoiner modulo = new StringJoiner(\" \");\n        for (int i = 0; i < s; i++) {\n            if (used[i]) modulo.add(Integer.toString(i));\n        }\n        System.out.println(range);\n        System.out.println(modulo);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "建立固定分片布局",
+          "text": "使用 5 个分片。为便于说明，两个方案都使用编号 0 到 4 的分片。",
+          "picture": {
+            "caption": "建立固定分片布局",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "分片",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "分片",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "分片",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "分片",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "分片",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "读入连续查询",
+          "text": "目标编号为 99 到 101，共涉及三个可能存在的订单编号。",
+          "picture": {
+            "caption": "读入连续查询",
+            "cards": [
+              {
+                "value": "99",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "中间",
+                "active": false
+              },
+              {
+                "value": "101",
+                "detail": "终点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "计算区间开始位置",
+          "text": "范围方案每个分片放 100 个连续编号。编号 99 仍在第 0 号分片。",
+          "picture": {
+            "caption": "计算区间开始位置",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "首分片",
+                "active": true
+              },
+              {
+                "value": "99",
+                "detail": "本段上界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "计算区间结束位置",
+          "text": "100 到 199 归入第 1 号分片。编号 101 已经跨过第一段的边界。",
+          "picture": {
+            "caption": "计算区间结束位置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "末分片",
+                "active": true
+              },
+              {
+                "value": "101",
+                "detail": "查询上界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "列出范围查询目标",
+          "text": "同时检查 0 和 1 即可。这里列出潜在分片，并没有断言每个订单都存在。",
+          "picture": {
+            "caption": "列出范围查询目标",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "必查范围",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "必查范围",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "换用取模映射",
+          "text": "查询区间仅有 3 个编号，比 5 个分片更少，所以这次正好检查三个编号。",
+          "picture": {
+            "caption": "换用取模映射",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "周期",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "检查次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "从 99 开始求余",
+          "text": "99 除以 5 余 4，先标记第 4 号分片。",
+          "picture": {
+            "caption": "从 99 开始求余",
+            "cards": [
+              {
+                "value": "99",
+                "detail": "编号",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "余数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "余数从末尾回到起点",
+          "text": "100 除以 5 余 0，101 除以 5 余 1。三个编号分别落在三个不同分片。",
+          "picture": {
+            "caption": "余数从末尾回到起点",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "已标记",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "新增",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "按分片号整理",
+          "text": "遍历标记数组，跳过编号 2、3，得到 0、1、4。",
+          "picture": {
+            "caption": "按分片号整理",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "命中",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "比较两次路由",
+          "text": "范围方案查 2 个分片，取模方案查 3 个。若常按连续范围读取，需把跨库合并成本纳入选择。",
+          "picture": {
+            "caption": "比较两次路由",
+            "cards": [
+              {
+                "value": "0 1",
+                "detail": "按范围",
+                "active": false
+              },
+              {
+                "value": "0 1 4",
+                "detail": "按余数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 100 99 101\n",
+          "output": "0 1\n0 1 4\n"
+        },
+        {
+          "input": "3 10 10 10\n",
+          "output": "1\n1\n"
+        },
+        {
+          "input": "4 10000 10 999\n",
+          "output": "0\n0 1 2 3\n"
+        },
+        {
+          "input": "1 1 0 0\n",
+          "output": "0\n0\n"
+        },
+        {
+          "input": "4 1 2 3\n",
+          "output": "2 3\n2 3\n"
+        },
+        {
+          "input": "3 3000000000000000000 8999999999999999999 8999999999999999999\n",
+          "output": "2\n2\n"
+        }
+      ]
+    }
+  ]
+}

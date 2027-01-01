@@ -1,0 +1,141 @@
+{
+  "prompt": "给出已经分配的桶数组长度 n 和若干原始哈希值。n 是不超过 2 的 30 次方的正二次幂。哈希值为有符号 int，null 表示空键。依次输出原值直接取低位的下标、扰动后的整数以及实际桶下标。",
+  "idea": "OpenJDK 21 对非空键先取 hashCode，再将它和无符号右移 16 位后的结果异或。空键对应 0。最后以 n 减一为掩码做按位与。不要将无符号右移写成保留符号的右移。",
+  "proof": "长度为 16 时只看最低四位。若原哈希值仅高位存在差别，直接取低位可能让所有键聚在一起。高低位混合后，其中一些差别就能进入下标所用的低位。",
+  "complexity": "混合能改善一些分布，不能杜绝冲突。桶相同还须检查哈希值和键是否相等。给定哈希值后，固定宽度的位运算为常数时间。实际键计算 hashCode 的时间另计。",
+  "boundary": "本例复现特定实现的计算规则，不读取内部表。n 指桶数组长度，与现有键值对数量、传给构造器的参数都可能不同。",
+  "form": "解答要点",
+  "reference": "https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/util/HashMap.java",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        int mask = n - 1;\n        while (in.hasNext()) {\n            String key = in.next();\n            int raw = key.equals(\"null\") ? 0 : Integer.parseInt(key);\n            int before = raw & mask;\n            int high = raw >>> 16;\n            int spread = raw ^ high;\n            int bucket = spread & mask;\n            System.out.println(before + \" \" + spread + \" \" + bucket);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "确定下标位",
+          "text": "n 为 16，掩码 15，二进制最低四位都是 1。",
+          "picture": {
+            "caption": "确定下标位",
+            "cards": [
+              {
+                "value": "掩码",
+                "detail": "1111",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "处理第一项",
+          "text": "哈希值 1 没有高位贡献，最后落到 1。",
+          "picture": {
+            "caption": "处理第一项",
+            "cards": [
+              {
+                "value": "原值",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查第二项",
+          "text": "65537 直接取低四位也是 1。",
+          "picture": {
+            "caption": "检查第二项",
+            "cards": [
+              {
+                "value": "低位",
+                "detail": "0001",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "引入高位",
+          "text": "65537 无符号右移 16 位得到 1。",
+          "picture": {
+            "caption": "引入高位",
+            "cards": [
+              {
+                "value": "高半部分",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "混合",
+          "text": "65537 与 1 异或得到 65536，最低位被翻转。",
+          "picture": {
+            "caption": "混合",
+            "cards": [
+              {
+                "value": "扰动后",
+                "detail": "65536",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "计算桶",
+          "text": "65536 与 15 按位与为 0，和第一项分开了。",
+          "picture": {
+            "caption": "计算桶",
+            "cards": [
+              {
+                "value": "桶",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "查看空键",
+          "text": "null 的输出是 0 0 0，与第二项仍然同桶。",
+          "picture": {
+            "caption": "查看空键",
+            "cards": [
+              {
+                "value": "空键",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "16 1 65537 null\n",
+          "output": "1 1 1\n1 65536 0\n0 0 0\n"
+        },
+        {
+          "input": "4 -1\n",
+          "output": "3 -65536 0\n"
+        },
+        {
+          "input": "8 65536 65537\n",
+          "output": "0 65537 1\n1 65536 0\n"
+        },
+        {
+          "input": "1 123\n",
+          "output": "0 123 0\n"
+        }
+      ]
+    }
+  ]
+}

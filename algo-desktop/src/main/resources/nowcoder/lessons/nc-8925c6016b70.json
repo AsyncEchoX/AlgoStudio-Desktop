@@ -1,0 +1,192 @@
+{
+  "prompt": "提交一个只登记执行次数的 Runnable，再提交一个返回整数的 Callable。它们各自的 Future.get 返回什么？任务中出现受检异常时，调用方如何看到原始原因？输入为绝对值不超过一百万的整数。",
+  "idea": "Runnable.run 没有返回值，方法签名不声明受检异常。Callable.call 可以返回指定类型的值并声明抛出 Exception。ExecutorService.submit 能把两者包装成可查询完成状态的 Future。",
+  "proof": "单参数 submit(Runnable) 成功时 get 返回 null，带第二个结果参数的重载返回调用者预先指定的值。Callable 成功时返回计算结果，失败时 get 抛 ExecutionException，检查 cause 取得原始异常。",
+  "complexity": "只关心完成和副作用时适合 Runnable，需要带类型的结果或自然传播受检异常时适合 Callable。接口本身不安排线程，直接调用 run 或 call 仍在当前线程执行。",
+  "boundary": "Runnable 可以抛运行时异常。预先指定的完成值并非 run 动态算出的结果。忽略 submit 返回的 Future 可能漏掉任务失败。示例把负数视为输入错误，用受检异常演示失败通道。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Callable.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.io.IOException;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        int n = new Scanner(System.in).nextInt();\n        var executions = new AtomicInteger();\n        Runnable record = () -> executions.incrementAndGet();\n        Callable<Integer> twice = () -> {\n            if (n < 0) throw new IOException(\"negative\");\n            return n * 2;\n        };\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            Future<?> plain = pool.submit(record);\n            System.out.println(plain.get() == null);\n            Future<String> labeled = pool.submit(record, \"done\");\n            System.out.println(labeled.get() + \" \" + executions.get());\n            Future<Integer> answer = pool.submit(twice);\n            try {\n                System.out.println(answer.get());\n            } catch (ExecutionException e) {\n                System.out.println(e.getCause().getMessage());\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "读入一个整数",
+          "text": "示例输入 6，稍后交给计算任务。输入负数时会走受检异常分支。",
+          "picture": {
+            "caption": "计算输入",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "原值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "准备无返回值任务",
+          "text": "Runnable 只做登记，原子计数器的递增结果在 run 中不会作为任务值返回。",
+          "picture": {
+            "caption": "动作任务",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "执行次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "准备有返回值任务",
+          "text": "Callable 声明结果为 Integer，可以直接抛出 IOException。",
+          "picture": {
+            "caption": "计算任务",
+            "cards": [
+              {
+                "value": "整数",
+                "detail": "结果类型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "使用单参数提交",
+          "text": "执行器调用 record，第一次登记完成。主线程拿到一个表示任务完成的 Future。",
+          "picture": {
+            "caption": "第一项",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "执行次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "读取动作任务结果",
+          "text": "plain.get 在任务成功后返回 null，因此第一行打印 true。",
+          "picture": {
+            "caption": "第一种返回形式",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "判断",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "再提交一次相同动作",
+          "text": "这次由提交者预先指定字符串 done 作为成功完成值，任务本身仍然只负责登记。",
+          "picture": {
+            "caption": "第二项",
+            "cards": [
+              {
+                "value": "done",
+                "detail": "预置结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "核对结果和副作用",
+          "text": "get 返回 done，执行计数已从 1 提升到 2，第二行打印 done 2。",
+          "picture": {
+            "caption": "第二种返回形式",
+            "cards": [
+              {
+                "value": "done",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "执行次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "提交有类型的计算",
+          "text": "Callable 对应 Future<Integer>，计算成功后能直接读回整数。",
+          "picture": {
+            "caption": "第三项",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "待处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "执行计算",
+          "text": "正数通过检查，call 返回 6 乘 2 的结果 12。",
+          "picture": {
+            "caption": "动态计算结果",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "返回值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "读取计算结果",
+          "text": "正常路径打印 12。若输入为负数，get 会抛出包装异常，catch 分支取得原因并打印 negative。",
+          "picture": {
+            "caption": "第三种返回形式",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "计算所得",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6\n",
+          "output": "true\ndone 2\n12\n"
+        },
+        {
+          "input": "-1\n",
+          "output": "true\ndone 2\nnegative\n"
+        },
+        {
+          "input": "0\n",
+          "output": "true\ndone 2\n0\n"
+        }
+      ]
+    }
+  ]
+}

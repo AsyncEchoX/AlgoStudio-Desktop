@@ -1,0 +1,280 @@
+{
+  "prompt": "页面已经销毁，旧视图仍然留在内存里。输入保留的路径名字 listener、timer、binding，可以叠加，或输入 none。沿强引用图寻找一条仍能到达旧视图的路径。",
+  "idea": "内存泄漏关注生命周期。若长寿命对象还持有不再需要的短寿命对象，垃圾回收仍可能认为后者可达。常见例子包括全局监听器未移除、待执行任务捕获旧页面、Fragment 视图销毁后仍持有旧绑定。",
+  "proof": "用一个根表示长寿命持有方，按给定关系做广度优先搜索。发现目标后沿前驱还原一条最短路径。旧页面和旧视图之间即使相互引用，只要没有来自根的强路径，这个环本身也不能证明发生了泄漏。",
+  "complexity": "按注册与使用范围配对释放。解除不再需要的订阅，撤销过期的待执行任务，在 onDestroyView 清理仅服务旧视图的绑定。修复一条路径后再次检查，另一个持有者可能仍然存在。",
+  "boundary": "Java 只模拟强引用关系，没有运行 Android 或触发垃圾回收。reachable 仅表示当前图里仍可到达。一次暂时保留未必是泄漏，应结合预期生命周期、重复退出页面后的堆快照及实际引用链判断。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/topic/performance/memory-leaks",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static Map<String, List<String>> edges = new HashMap<>();\n    static void link(String from, String to) {\n        edges.computeIfAbsent(from, k -> new ArrayList<>()).add(to);\n    }\n    static String path() {\n        var queue = new ArrayDeque<String>();\n        var prev = new HashMap<String, String>();\n        prev.put(\"Root\", null);\n        queue.add(\"Root\");\n        while (!queue.isEmpty()) {\n            String u = queue.remove();\n            for (String v : edges.getOrDefault(u, List.of())) {\n                if (prev.containsKey(v)) continue;\n                prev.put(v, u);\n                queue.add(v);\n            }\n        }\n        if (!prev.containsKey(\"View\")) return \"unreachable\";\n        var nodes = new LinkedList<String>();\n        for (String u = \"View\"; u != null; u = prev.get(u))\n            nodes.addFirst(u);\n        return \"reachable \" + String.join(\">\", nodes);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var keep = new HashSet<String>();\n        while (in.hasNext()) keep.add(in.next());\n        link(\"Page\", \"View\");\n        link(\"View\", \"Page\");\n        if (keep.contains(\"listener\")) {\n            link(\"Root\", \"Bus\");\n            link(\"Bus\", \"Listener\");\n            link(\"Listener\", \"Page\");\n        }\n        if (keep.contains(\"timer\")) {\n            link(\"Root\", \"Queue\");\n            link(\"Queue\", \"Task\");\n            link(\"Task\", \"Page\");\n        }\n        if (keep.contains(\"binding\")) {\n            link(\"Root\", \"Fragment\");\n            link(\"Fragment\", \"Binding\");\n            link(\"Binding\", \"View\");\n        }\n        System.out.println(path());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 31,
+          "title": "选择两个持有者",
+          "text": "输入 listener binding。页面及其视图应该被释放，但事件总线和 Fragment 的绑定仍存在。",
+          "picture": {
+            "caption": "存活关系",
+            "cards": [
+              {
+                "value": "listener",
+                "detail": "订阅未取消",
+                "active": true
+              },
+              {
+                "value": "binding",
+                "detail": "旧绑定未清理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "建立局部引用环",
+          "text": "Page 和 View 相互指向，先不加外部持有者。环不能自己成为垃圾回收根。",
+          "picture": {
+            "caption": "局部对象",
+            "cards": [
+              {
+                "value": "Page",
+                "detail": "引用 View",
+                "active": true
+              },
+              {
+                "value": "View",
+                "detail": "引用 Page",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "添加长期订阅",
+          "text": "事件总线通过 Listener 持有旧页面，页面又引用旧视图。",
+          "picture": {
+            "caption": "第一条路径",
+            "cards": [
+              {
+                "value": "Root",
+                "detail": "根",
+                "active": false
+              },
+              {
+                "value": "Bus",
+                "detail": "总线",
+                "active": false
+              },
+              {
+                "value": "Listener",
+                "detail": "订阅",
+                "active": true
+              },
+              {
+                "value": "Page",
+                "detail": "旧页面",
+                "active": false
+              },
+              {
+                "value": "View",
+                "detail": "旧视图",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "添加另一条路径",
+          "text": "Fragment 仍存在，旧 Binding 没有清理，直接指向 View。",
+          "picture": {
+            "caption": "第二条路径",
+            "cards": [
+              {
+                "value": "Root",
+                "detail": "根",
+                "active": false
+              },
+              {
+                "value": "Fragment",
+                "detail": "仍存活",
+                "active": false
+              },
+              {
+                "value": "Binding",
+                "detail": "旧绑定",
+                "active": true
+              },
+              {
+                "value": "View",
+                "detail": "旧视图",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "从根出发",
+          "text": "先把 Root 标为发现，再将它放入队列。发现过的对象不重复入队。",
+          "picture": {
+            "caption": "第一层",
+            "cards": [
+              {
+                "value": "Root",
+                "detail": "起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "分层遍历",
+          "text": "从 Root 发现 Bus 和 Fragment。再分别发现 Listener 与 Binding，记录每个节点从哪里来。",
+          "picture": {
+            "caption": "两组前驱",
+            "cards": [
+              {
+                "value": "Bus",
+                "detail": "来自根",
+                "active": false
+              },
+              {
+                "value": "Fragment",
+                "detail": "来自根",
+                "active": false
+              },
+              {
+                "value": "Listener",
+                "detail": "来自 Bus",
+                "active": false
+              },
+              {
+                "value": "Binding",
+                "detail": "来自 Fragment",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "首次触及目标",
+          "text": "Listener 先发现 Page。接着 Binding 直接发现 View，第一次到达对应较短路径。",
+          "picture": {
+            "caption": "保留解释",
+            "cards": [
+              {
+                "value": "View",
+                "detail": "来自 Binding",
+                "active": true
+              },
+              {
+                "value": "Page",
+                "detail": "来自 Listener",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "逆向还原",
+          "text": "从 View 追到 Binding、Fragment、Root。每次都加在表头，恢复从根到目标的顺序。",
+          "picture": {
+            "caption": "路径长度",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "三条强引用边",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "读取路径",
+          "text": "输出 reachable Root>Fragment>Binding>View。只修复旧绑定后，用 listener 再算，还会找到总线路径。",
+          "picture": {
+            "caption": "修复还要复查",
+            "cards": [
+              {
+                "value": "Binding",
+                "detail": "先清理",
+                "active": true
+              },
+              {
+                "value": "Listener",
+                "detail": "仍待解除",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "检查待执行任务",
+          "text": "单独输入 timer，经过 Queue 和 Task 仍能到达页面。取消过期回调后再测 none。",
+          "picture": {
+            "caption": "延迟任务",
+            "cards": [
+              {
+                "value": "Queue",
+                "detail": "队列",
+                "active": false
+              },
+              {
+                "value": "Task",
+                "detail": "捕获页面",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "验证无外部引用",
+          "text": "none 输出 unreachable。Page 与 View 仍构成环，但根已到不了它们。",
+          "picture": {
+            "caption": "可达性结论",
+            "cards": [
+              {
+                "value": "unreachable",
+                "detail": "图中无强路径",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "listener binding\n",
+          "output": "reachable Root>Fragment>Binding>View\n"
+        },
+        {
+          "input": "listener\n",
+          "output": "reachable Root>Bus>Listener>Page>View\n"
+        },
+        {
+          "input": "timer\n",
+          "output": "reachable Root>Queue>Task>Page>View\n"
+        },
+        {
+          "input": "none\n",
+          "output": "unreachable\n"
+        },
+        {
+          "input": "timer listener\n",
+          "output": "reachable Root>Bus>Listener>Page>View\n"
+        }
+      ]
+    }
+  ]
+}

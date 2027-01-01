@@ -1,0 +1,314 @@
+{
+  "prompt": "要给座位预约功能生成测试用例。AI 给出了多条操作序列和每一步的预期状态。怎样判断断言正确，哪些情况遗漏了，下一轮具体请它补什么？本题用人工确认的状态转移表审核整条序列，并为每个缺口给出一条最短的补测路径。",
+  "idea": "需求先拆成状态、触发动作、结果和约束。每条用例从空闲 F 开始。R 预约使 F 变成占用 H，C 取消使 H 回到 F，V 核销使 H 变成完成 D。其余组合都保持原状态，D 在本轮内不能再使用。让模型按统一格式输出初始条件、动作序列、逐步断言和需求依据。用评审过的规则独立验算，不能只比最后的结果。",
+  "proof": "以动作发生前的状态和动作组成九个覆盖点。先在局部集合记录一条路径走过的组合，只有每一步的预期都正确才并入总集合。每条至少带来一个新组合的有效用例计一次新增贡献。补测时先用最短序列到达起始状态，再执行缺失动作。到达 F、H、D 最少分别需要 0、1、2 步，因此给出的单个补测路径长度最小。",
+  "complexity": "输入正整数 N，每条为动作串和等长预期状态串，不包含空格。未知动作、长度不符或任一步断言错误的用例整体拒绝。输出有效条数/总数、按输入顺序有新增贡献的条数和已覆盖点数/9，再按 F、H、D 及 R、C、V 的次序列出缺口编号、补测动作和应得状态串。总字符数 L，最长一条为 M，耗时 O(L)，额外空间 O(M)，覆盖标记只需 9 位。",
+  "boundary": "Java 只审核构造的候选，不会调用模型或执行生成脚本。真实流程先用文字用例让业务人员审查，再转成带断言的自动化测试，在隔离环境执行。需求更新后要调整状态表并重审旧用例。覆盖全部单步组合也无法保证任意长序列、异常响应、持久化或并发都正确，还应增加超时、重复提交与状态恢复测试。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "校验动作序列并生成最短补测路径",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final String STATES = \"FHD\", ACTIONS = \"RCV\";\n    static final String[] NEXT = {\"HFF\", \"HFD\", \"DDD\"};\n\n    static int verify(String path, String expected) {\n        if (path.length() != expected.length()) return -1;\n        int mask = 0, state = 0;\n        for (int i = 0; i < path.length(); i++) {\n            int act = ACTIONS.indexOf(path.charAt(i));\n            if (act < 0) return -1;\n            char next = NEXT[state].charAt(act);\n            if (expected.charAt(i) != next) return -1;\n            mask |= 1 << (3 * state + act);\n            state = STATES.indexOf(next);\n        }\n        return mask;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), valid = 0, added = 0, covered = 0;\n        for (int i = 0; i < n; i++) {\n            String path = in.next(), expected = in.next();\n            int mask = verify(path, expected);\n            if (mask < 0) continue;\n            valid++;\n            if ((mask & ~covered) != 0) added++;\n            covered |= mask;\n        }\n        System.out.printf(\"valid %d/%d added %d covered %d/9%n\",\n                valid, n, added, Integer.bitCount(covered));\n        String[] prefix = {\"\", \"R\", \"RV\"};\n        String[] trace = {\"\", \"H\", \"HD\"};\n        for (int state = 0; state < 3; state++) {\n            for (int act = 0; act < 3; act++) {\n                if ((covered & (1 << (3 * state + act))) != 0) continue;\n                char start = STATES.charAt(state), action = ACTIONS.charAt(act);\n                String path = prefix[state] + action;\n                String expected = trace[state] + NEXT[state].charAt(act);\n                System.out.println(\"\" + start + action + \" \" + path + \" \" + expected);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "固定验收标准",
+          "text": "六份候选共用三种状态与三种动作。无效动作造成的状态保持也属于需要检查的组合。",
+          "picture": {
+            "caption": "固定验收标准",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "覆盖目标",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "读第一条建议",
+          "text": "RRV 的含义是预约、再次预约、核销。模型给出的三步状态为 H、H、D，接下来逐步复核。",
+          "picture": {
+            "caption": "读第一条建议",
+            "cards": [
+              {
+                "value": "RRV",
+                "detail": "动作",
+                "active": true
+              },
+              {
+                "value": "HHD",
+                "detail": "候选断言",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "记录发生前的状态",
+          "text": "第一次预约从 F 出发，得到 H。此处覆盖的组合是 FR，不能错记成动作执行后的 HR。",
+          "picture": {
+            "caption": "记录发生前的状态",
+            "cards": [
+              {
+                "value": "FR",
+                "detail": "覆盖点",
+                "active": true
+              },
+              {
+                "value": "H",
+                "detail": "执行后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "识别状态没有变化的动作",
+          "text": "第二次预约从 H 出发仍是 H，覆盖 HR。之后核销从 H 到 D，覆盖 HV。",
+          "picture": {
+            "caption": "识别状态没有变化的动作",
+            "cards": [
+              {
+                "value": "FR",
+                "detail": "首次预约",
+                "active": false
+              },
+              {
+                "value": "HR",
+                "detail": "重复预约",
+                "active": true
+              },
+              {
+                "value": "HV",
+                "detail": "核销",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "整条通过才合并",
+          "text": "第一条审核通过，三处覆盖并入总集合。第二条 RC 补到 HC，第三条 C 补到 FC。",
+          "picture": {
+            "caption": "整条通过才合并",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一条后",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "第二条后",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "第三条后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "关注已完成状态",
+          "text": "第四条 RVR 到达 D 后再预约，应保持 D，新增了 DR。这时四条有效用例都带来了新覆盖。",
+          "picture": {
+            "caption": "关注已完成状态",
+            "cards": [
+              {
+                "value": "DR",
+                "detail": "新增",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "已覆盖",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "丢弃错误的整条路径",
+          "text": "第五条 RVC 误以为核销后取消能回到 F。规格要求保持 D，不能把 DC 算作已验证。",
+          "picture": {
+            "caption": "丢弃错误的整条路径",
+            "cards": [
+              {
+                "value": "HDF",
+                "detail": "错误断言",
+                "active": false
+              },
+              {
+                "value": "HDD",
+                "detail": "规格",
+                "active": true
+              },
+              {
+                "value": "DC",
+                "detail": "待补",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "识别重复贡献",
+          "text": "第六条 RV 的预期 HD 完全正确，但 FR 和 HV 已覆盖，因此有效条数加一，新增贡献数不变。",
+          "picture": {
+            "caption": "识别重复贡献",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "有效",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "有贡献",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "用不同分母说清结果",
+          "text": "有效候选为 5/6，覆盖为 6/9。有效用例数无法代表不同需求的覆盖程度。",
+          "picture": {
+            "caption": "用不同分母说清结果",
+            "cards": [
+              {
+                "value": "5/6",
+                "detail": "用例有效",
+                "active": false
+              },
+              {
+                "value": "6/9",
+                "detail": "组合覆盖",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "先补空闲状态的缺口",
+          "text": "F 下还没验证过核销，空闲就是初始状态，直接输入 V 并断言 F 即可。",
+          "picture": {
+            "caption": "先补空闲状态的缺口",
+            "cards": [
+              {
+                "value": "FV",
+                "detail": "缺口",
+                "active": true
+              },
+              {
+                "value": "V",
+                "detail": "动作",
+                "active": false
+              },
+              {
+                "value": "F",
+                "detail": "预期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "修正错误路径",
+          "text": "到达 D 至少要预约、核销两步，再执行 C 验证取消无效，生成 RVC。",
+          "picture": {
+            "caption": "修正错误路径",
+            "cards": [
+              {
+                "value": "DC",
+                "detail": "缺口",
+                "active": true
+              },
+              {
+                "value": "RV",
+                "detail": "到达前置状态",
+                "active": false
+              },
+              {
+                "value": "RVC",
+                "detail": "补测",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "最后检查重复核销",
+          "text": "另一个缺口是 DV，动作串 RVV 的断言序列同样是 HDD。两条路径的结果相同，却验证了不同动作。",
+          "picture": {
+            "caption": "最后检查重复核销",
+            "cards": [
+              {
+                "value": "DV",
+                "detail": "缺口",
+                "active": true
+              },
+              {
+                "value": "RVV",
+                "detail": "动作",
+                "active": false
+              },
+              {
+                "value": "HDD",
+                "detail": "预期",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6\nRRV HHD\nRC HF\nC F\nRVR HDD\nRVC HDF\nRV HD\n",
+          "output": "valid 5/6 added 4 covered 6/9\nFV V F\nDC RVC HDD\nDV RVV HDD\n"
+        },
+        {
+          "input": "1\nCVRRCRVRCV FFHHFHDDDD\n",
+          "output": "valid 1/1 added 1 covered 9/9\n"
+        },
+        {
+          "input": "3\nR F\nRV H\nZ F\n",
+          "output": "valid 0/3 added 0 covered 0/9\nFR R H\nFC C F\nFV V F\nHR RR HH\nHC RC HF\nHV RV HD\nDR RVR HDD\nDC RVC HDD\nDV RVV HDD\n"
+        },
+        {
+          "input": "2\nRVVV HDDD\nRVV HDD\n",
+          "output": "valid 2/2 added 1 covered 3/9\nFC C F\nFV V F\nHR RR HH\nHC RC HF\nDR RVR HDD\nDC RVC HDD\n"
+        },
+        {
+          "input": "2\nCVRRCRVRCV FFHHFHDDDD\nVC FF\n",
+          "output": "valid 2/2 added 1 covered 9/9\n"
+        },
+        {
+          "input": "2\nRC FF\nRR HH\n",
+          "output": "valid 1/2 added 1 covered 2/9\nFC C F\nFV V F\nHC RC HF\nHV RV HD\nDR RVR HDD\nDC RVC HDD\nDV RVV HDD\n"
+        }
+      ]
+    }
+  ]
+}

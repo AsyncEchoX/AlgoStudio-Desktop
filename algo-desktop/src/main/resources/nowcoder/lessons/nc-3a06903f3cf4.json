@@ -1,0 +1,317 @@
+{
+  "prompt": "设计一个可开始、暂停、继续和重置的倒计时。用 Java 实现与界面分离的状态逻辑，输入总时长（毫秒），其后每个事件给出非负、非递减的毫秒时刻和 START、PAUSE、TICK 或 RESET。每个事件后输出状态和向上取整的剩余秒数。结束后只可重置再开始，重复开始或暂停不改变当前运行方式。",
+  "idea": "让计时器只负责唤醒，不要假设它准时。每次读到事件，用单调时钟差值先结算过去的运行区间，再切换状态。只要正在运行就扣除经过的毫秒，最多扣到零。暂停期间只更新上一次观察时刻，恢复后不会把暂停时长算进去。用可控时刻驱动演示，运行无需等待。",
+  "proof": "不变式是 left 等于上次重置后总时长减去所有实际运行区间的总和，下限为零。把同一段时间分成多个 TICK，差值之和不变。若浏览器繁忙而漏过几次唤醒，再次更新时仍能一次扣除完整间隔，显示不会逐秒漂移。",
+  "complexity": "每个事件用时 O(1)，保留总时长、剩余时间、上次时刻和运行状态，空间 O(1)。Java 实际调度时可以使用 System.nanoTime() 相对于起点的差值，展示的秒数不参与下一次计算。",
+  "boundary": "原生页面可用 performance.now() 取单调时间，保留定时器句柄并在暂停、到期或组件销毁时取消。React 在 effect 返回清理函数，Vue 在卸载钩子中清理，避免重复注册。若业务要求关闭页面或设备休眠仍按绝对截止时刻到期，需另存并校准截止时间，恢复时重新对时。短信验证码的按钮在请求发出时先禁用，成功后根据服务端冷却时间开始倒计时，失败按约定恢复。冷却中不开放暂停或重置，按钮到期后才允许重发，服务端独立限频。",
+  "form": "解法",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    enum Mode { READY, RUNNING, PAUSED, DONE }\n    static final class Countdown {\n        final long total;\n        long left, last;\n        Mode mode;\n        Countdown(long total) {\n            this.total = total;\n            left = total;\n            mode = total == 0 ? Mode.DONE : Mode.READY;\n        }\n        String apply(long now, String op) {\n            if (now < last) throw new IllegalArgumentException();\n            if (mode == Mode.RUNNING) {\n                left = Math.max(0, left - (now - last));\n                if (left == 0) mode = Mode.DONE;\n            }\n            last = now;\n            switch (op) {\n                case \"START\" -> { if (left > 0) mode = Mode.RUNNING; }\n                case \"PAUSE\" -> { if (mode == Mode.RUNNING) mode = Mode.PAUSED; }\n                case \"TICK\" -> { }\n                case \"RESET\" -> {\n                    left = total;\n                    mode = total == 0 ? Mode.DONE : Mode.READY;\n                }\n                default -> throw new IllegalArgumentException();\n            }\n            long seconds = left / 1000 + (left % 1000 == 0 ? 0 : 1);\n            return mode + \" \" + seconds;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        long total = in.nextLong();\n        if (total < 0) { System.out.println(\"INVALID\"); return; }\n        var clock = new Countdown(total);\n        while (in.hasNextLong()) {\n            long now = in.nextLong();\n            String action = in.next();\n            try {\n                System.out.println(clock.apply(now, action));\n            } catch (IllegalArgumentException error) {\n                System.out.println(\"INVALID\");\n                break;\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 38,
+          "title": "初始化 5 秒",
+          "text": "输入 5000 毫秒。还没有开始时，状态为 READY。",
+          "picture": {
+            "caption": "初始化 5 秒",
+            "cards": [
+              {
+                "value": "5000",
+                "detail": "毫秒",
+                "active": true
+              },
+              {
+                "value": "READY",
+                "detail": "状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "读第一次点击",
+          "text": "时刻 0 操作为 START，传给状态逻辑。",
+          "picture": {
+            "caption": "读第一次点击",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "时刻",
+                "active": true
+              },
+              {
+                "value": "START",
+                "detail": "操作",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "进入运行",
+          "text": "尚未走过任何时间，开始后显示 RUNNING 5。",
+          "picture": {
+            "caption": "进入运行",
+            "cards": [
+              {
+                "value": "5000",
+                "detail": "剩余毫秒",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "显示秒数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "晚到的第一次刷新",
+          "text": "TICK 实际在 2300 毫秒时到达，一次扣掉 2300，不把一次刷新当成一秒。",
+          "picture": {
+            "caption": "晚到的第一次刷新",
+            "cards": [
+              {
+                "value": "5000",
+                "detail": "上次",
+                "active": false
+              },
+              {
+                "value": "2300",
+                "detail": "经过",
+                "active": true
+              },
+              {
+                "value": "2700",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "只在显示时取整",
+          "text": "2700 毫秒向上取整为 3 秒，内部仍精确保留 2700。",
+          "picture": {
+            "caption": "只在显示时取整",
+            "cards": [
+              {
+                "value": "2700",
+                "detail": "毫秒",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "界面",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "暂停前先结算",
+          "text": "2600 毫秒时按下暂停，仍要扣除上一次刷新以来的 300 毫秒。",
+          "picture": {
+            "caption": "暂停前先结算",
+            "cards": [
+              {
+                "value": "300",
+                "detail": "本段",
+                "active": false
+              },
+              {
+                "value": "2400",
+                "detail": "剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "暂停运行",
+          "text": "暂停状态保留余量，界面显示 PAUSED 3。",
+          "picture": {
+            "caption": "暂停运行",
+            "cards": [
+              {
+                "value": "PAUSED",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "2400",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "暂停中刷新",
+          "text": "6000 毫秒时仍然显示 3 秒。更新观察点，余量不变。",
+          "picture": {
+            "caption": "暂停中刷新",
+            "cards": [
+              {
+                "value": "6000",
+                "detail": "观察点",
+                "active": true
+              },
+              {
+                "value": "2400",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "继续",
+          "text": "时刻 7000 再按 START。恢复前没有处于运行状态，保持 2400 毫秒。",
+          "picture": {
+            "caption": "继续",
+            "cards": [
+              {
+                "value": "7000",
+                "detail": "新起点",
+                "active": true
+              },
+              {
+                "value": "RUNNING",
+                "detail": "状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "只剩不到一秒",
+          "text": "TICK 在 9000 到达，经过了 2000 毫秒。剩 400 毫秒，显示 1 秒。",
+          "picture": {
+            "caption": "只剩不到一秒",
+            "cards": [
+              {
+                "value": "400",
+                "detail": "剩余毫秒",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "界面",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "到期停止",
+          "text": "10000 时又过了 1000 毫秒。剩余值截到零，不显示负数。",
+          "picture": {
+            "caption": "到期停止",
+            "cards": [
+              {
+                "value": "DONE",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "重置组件",
+          "text": "11000 时执行 RESET，恢复到初始值并等待再次启动。",
+          "picture": {
+            "caption": "重置组件",
+            "cards": [
+              {
+                "value": "READY",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "5000",
+                "detail": "毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "再次显示",
+          "text": "以 READY 5 结束，尚未启动下一轮。",
+          "picture": {
+            "caption": "再次显示",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "秒",
+                "active": true
+              },
+              {
+                "value": "READY",
+                "detail": "状态",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5000\n0 START\n2300 TICK\n2600 PAUSE\n6000 TICK\n7000 START\n9000 TICK\n10000 TICK\n11000 RESET\n",
+          "output": "RUNNING 5\nRUNNING 3\nPAUSED 3\nPAUSED 3\nRUNNING 3\nRUNNING 1\nDONE 0\nREADY 5\n"
+        },
+        {
+          "input": "0\n42 START\n43 RESET\n44 TICK\n",
+          "output": "DONE 0\nDONE 0\nDONE 0\n"
+        },
+        {
+          "input": "1\n3 START\n3 START\n4 PAUSE\n6 START\n",
+          "output": "RUNNING 1\nRUNNING 1\nDONE 0\nDONE 0\n"
+        },
+        {
+          "input": "3001\n4000 PAUSE\n6000 START\n6001 TICK\n6100 RESET\n",
+          "output": "READY 4\nRUNNING 4\nRUNNING 3\nREADY 4\n"
+        },
+        {
+          "input": "3000\n0 START\n1200 PAUSE\n4000 PAUSE\n4000 START\n5800 TICK\n",
+          "output": "RUNNING 3\nPAUSED 2\nPAUSED 2\nRUNNING 2\nDONE 0\n"
+        },
+        {
+          "input": "300\n10 TICK\n1 TICK\n",
+          "output": "READY 1\nINVALID\n"
+        },
+        {
+          "input": "100\n0 BAD\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "9223372036854775807\n0 START\n9223372036854775807 TICK\n",
+          "output": "RUNNING 9223372036854776\nDONE 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,227 @@
+{
+  "prompt": "递归调用时，为什么每一层都能记住自己进入时的局部整数，却都看到了同一个累计值？输入递归深度 0 到 5 以及初始整数。跟踪每一层的参数、局部快照与共享数组中的唯一元素。",
+  "idea": "按 JVM 的逻辑模型，每个线程有自己的虚拟机栈。方法调用建立栈帧，其中包括局部变量表、操作数栈及指向相关运行时常量池的引用。局部变量可以保存基本类型的值，也可以保存对象引用。",
+  "proof": "类实例和数组由堆承载。这里每次递归都复制一个数组引用作为形参，所以多个栈帧能够访问同一个数组。各层把当前元素值复制给局部整数 before 后，修改数组不会追溯修改已经保存的整数。",
+  "complexity": "每深入一层，局部深度减一，共享元素加一。到达 0 后逐层返回，每个栈帧用自己的 before 打印退出日志。若深度是 d，共有 d+1 次调用，时间和额外调用栈开销随 d 线性增长，示例只建一个单元素数组。",
+  "boundary": "切勿一概说基本类型都在栈上，数组里的 int 是数组对象的一部分。堆可被多个线程访问，不意味着每个对象都被多个线程共享。这里的 enter 和 leave 是程序日志，描述逻辑调用关系，不测量 JVM 栈帧的物理布局。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html#jvms-2.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static void visit(int depth, int[] total) {\n        int before = total[0];\n        System.out.println(\"enter \" + depth + \" \" + before);\n        if (depth > 0) {\n            total[0]++;\n            visit(depth - 1, total);\n        }\n        System.out.println(\"leave \" + depth + \" \" + before + \" \" + total[0]);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int depth = in.nextInt();\n        int[] total = {in.nextInt()};\n        visit(depth, total);\n        System.out.println(\"main \" + total[0]);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "在入口建立数组",
+          "text": "输入 2 5。main 的局部变量 total 保存数组引用，数组里的第一个元素初始为 5。",
+          "picture": {
+            "caption": "一份数组对象",
+            "cards": [
+              {
+                "value": "total",
+                "detail": "局部引用",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "数组元素",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "调用第一层",
+          "text": "将深度 2 和引用的值传入 visit。被调用方拥有自己的形参，引用仍指向同一个数组。",
+          "picture": {
+            "caption": "第一个 visit 栈帧",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "depth",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "数组元素",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "记录当前层的局部快照",
+          "text": "把 total[0] 的整数值 5 复制给 before。第一条日志为 enter 2 5。",
+          "picture": {
+            "caption": "保存当时读到的值",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "深度 2 的 before",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "修改共享数组",
+          "text": "数组元素变为 6，本层 before 仍为 5。局部整数和数组元素是不同的存储位置。",
+          "picture": {
+            "caption": "同一个数字出现了两份",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "before",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "数组元素",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "进入第二层",
+          "text": "深度 1 新建自己的 before，读到 6，输出 enter 1 6。上一层正在等待这个调用返回。",
+          "picture": {
+            "caption": "两层保留各自的快照",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "深度 2",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "深度 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "到达最内层",
+          "text": "第二次增加元素后数组值为 7。深度 0 读到 7，打印 enter 0 7，不再递归。",
+          "picture": {
+            "caption": "三个 visit 栈帧",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "深度 2",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "深度 1",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "深度 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "先退出最内层",
+          "text": "首先打印 leave 0 7 7。最后两个数依次是本层最初的快照与现在的数组读数。",
+          "picture": {
+            "caption": "最内层不再修改",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "before",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "当前值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "返回中间一层",
+          "text": "深度 1 的栈帧继续运行，本地保存的是 6，而数组元素已经是 7，打印 leave 1 6 7。",
+          "picture": {
+            "caption": "此前的快照仍然可读",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "before",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "当前值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "回到最初的调用",
+          "text": "深度 2 的局部快照还是 5，最终数组读数是 7，打印 leave 2 5 7。",
+          "picture": {
+            "caption": "外层快照最早",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "before",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "当前值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "返回 main",
+          "text": "三个 visit 调用结束，main 仍保有数组引用，末行打印 main 7。栈帧退出不会把数组状态回滚。",
+          "picture": {
+            "caption": "入口还能访问同一数组",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "最终值",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 5\n",
+          "output": "enter 2 5\nenter 1 6\nenter 0 7\nleave 0 7 7\nleave 1 6 7\nleave 2 5 7\nmain 7\n"
+        },
+        {
+          "input": "0 4\n",
+          "output": "enter 0 4\nleave 0 4 4\nmain 4\n"
+        },
+        {
+          "input": "1 -1\n",
+          "output": "enter 1 -1\nenter 0 0\nleave 0 0 0\nleave 1 -1 0\nmain 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "prompt": "一个网页提交表单后会异步显示回执。如何设计可重复执行的 UI 自动化，让按钮还在移动、被遮挡、页面仍展示旧回执时都不会误判通过？用一串页面快照确定何时可以点击，以及何时有证据确认成功。",
+  "idea": "挑选高价值、稳定、跨组件的主流程做端到端测试，字段组合和服务端规则尽量由更低层的测试覆盖。每例准备独立数据和请求标识，按角色、可访问名称或稳定测试标识定位元素。把页面操作和业务断言分开，结束时只清理本例数据。以 Playwright 为例，普通点击需要目标唯一、可见、稳定、能接收事件、已启用且未处于 inert 状态。框架可自动等待满足条件，避免依赖固定休眠。",
+  "proof": "点击仅触发一次，随后在有限时间内重试检查结果。核对回执标识与版本，必要时再检查后台业务记录。持续集成可把关键路径放在合并检查中，更多浏览器和视口组合放在定期回归。失败时保留脱敏后的追踪、截图、断言信息与时间线，区分定位歧义、交互超时、业务失败和数据污染。重跑要保留首次失败证据。",
+  "complexity": "输入快照数 N、点击截止时刻 T、点击后等待上限 W、目标回执编号。随后每行给时刻、按钮匹配数、五位标志、结果区版本、当前可见回执编号，空回执为短横线。五位分别是可见、稳定、能接收事件、已启用、非 inert，1 代表满足。时刻严格递增，时间和版本是零至十亿的整数，时间单位毫秒。回执编号为短单词。扫描时间 O(N)，额外空间 O(1)。",
+  "boundary": "点击前，在 T 之内匹配数大于一直接判 AMBIGUOUS，恰有一个且标志全 1 时记录首次点击与当时版本。其后仅在点击后 W 毫秒内收到版本变大且编号正确的回执才 PASS。两个时限均含端点。无点击判 NO_CLICK，点过却没等到正确回执判 NO_RECEIPT。输出结论、点击时刻和通过时刻，缺失时刻用 -1。Java 只回放离线快照，未启动浏览器。",
+  "form": "解答要点",
+  "reference": "https://playwright.dev/docs/actionability",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "分开验证可点击条件和异步提交回执",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        long limit = in.nextLong(), window = in.nextLong();\n        String expected = in.next();\n        long clicked = -1, base = -1, passed = -1;\n        String result = \"NO_CLICK\";\n        for (int i = 0; i < n; i++) {\n            long time = in.nextLong();\n            int matches = in.nextInt();\n            String flags = in.next();\n            long version = in.nextLong();\n            String receipt = in.next();\n            if (clicked < 0) {\n                if (time > limit) break;\n                if (matches > 1) {\n                    result = \"AMBIGUOUS\";\n                    break;\n                }\n                if (matches != 1 || !flags.equals(\"11111\")) continue;\n                clicked = time;\n                base = version;\n                result = \"NO_RECEIPT\";\n                continue;\n            }\n            if (time - clicked > window) break;\n            if (version <= base) continue;\n            if (!receipt.equals(expected)) continue;\n            passed = time;\n            result = \"PASS\";\n            break;\n        }\n        System.out.println(result + \" \" + clicked + \" \" + passed);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "固定业务预期",
+          "text": "本次请求编号为 Q7，最晚在 70 毫秒点击，点击之后再给结果区 80 毫秒。",
+          "picture": {
+            "caption": "固定业务预期",
+            "cards": [
+              {
+                "value": "Q7",
+                "detail": "目标",
+                "active": true
+              },
+              {
+                "value": "70",
+                "detail": "点击截止",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "回执等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "初始化为尚未点击",
+          "text": "用负数表示没有发生操作，避免把时刻 0 上的点击误作未执行。",
+          "picture": {
+            "caption": "初始化为尚未点击",
+            "cards": [
+              {
+                "value": "−1",
+                "detail": "点击",
+                "active": true
+              },
+              {
+                "value": "−1",
+                "detail": "通过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "首帧尚无按钮",
+          "text": "时刻 0 没有匹配项，先看后续快照，不把页面尚未就绪当成提交失败。",
+          "picture": {
+            "caption": "首帧尚无按钮",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "匹配数",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "结果区版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "避免点击移动中的元素",
+          "text": "时刻 20 虽有一个按钮，但第二位为 0，意味着元素尚未稳定。",
+          "picture": {
+            "caption": "避免点击移动中的元素",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "匹配数",
+                "active": false
+              },
+              {
+                "value": "10111",
+                "detail": "标志",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "等待遮挡消失",
+          "text": "时刻 40 第三位为 0。即使用户看得见按钮，点击也可能被上方浮层接收。",
+          "picture": {
+            "caption": "等待遮挡消失",
+            "cards": [
+              {
+                "value": "11011",
+                "detail": "标志",
+                "active": true
+              },
+              {
+                "value": "40",
+                "detail": "毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "仅在首次全部满足时操作",
+          "text": "时刻 70 按钮唯一且五位均为 1，正好赶上截止时间。记录结果区当前版本 4。",
+          "picture": {
+            "caption": "仅在首次全部满足时操作",
+            "cards": [
+              {
+                "value": "70",
+                "detail": "点击时刻",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "基准版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "不把点击前的回执算作成功",
+          "text": "当前快照已经显示 Q7，但这是操作之前留下的内容。切换至等待结果的状态，不再点击。",
+          "picture": {
+            "caption": "不把点击前的回执算作成功",
+            "cards": [
+              {
+                "value": "Q7",
+                "detail": "旧回执",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "旧版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "排除没有变化的结果",
+          "text": "时刻 80 即使仍显示 Q7，结果区版本也是 4，无法证明这次点击已生效。",
+          "picture": {
+            "caption": "排除没有变化的结果",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "当前版本",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "基准版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "拒绝其他请求的结果",
+          "text": "时刻 105 版本增至 5，但回执是 Q8。单纯等待任意成功提示会产生误判。",
+          "picture": {
+            "caption": "拒绝其他请求的结果",
+            "cards": [
+              {
+                "value": "Q8",
+                "detail": "其他请求",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "新版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "允许刚好到期的证据",
+          "text": "时刻 150 减点击时刻 70，等于 80，仍属于允许的等待范围。",
+          "picture": {
+            "caption": "允许刚好到期的证据",
+            "cards": [
+              {
+                "value": "80",
+                "detail": "已等待",
+                "active": true
+              },
+              {
+                "value": "80",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "核对正确回执",
+          "text": "此时版本 6 大于 4，编号 Q7 与预期一致，两项断言都满足。",
+          "picture": {
+            "caption": "核对正确回执",
+            "cards": [
+              {
+                "value": "Q7",
+                "detail": "当前回执",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "当前版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "交付可追溯的结论",
+          "text": "输出 PASS 70 150。若失败，则利用两个时刻区分没有触发动作与没有等到结果。",
+          "picture": {
+            "caption": "交付可追溯的结论",
+            "cards": [
+              {
+                "value": "PASS",
+                "detail": "结论",
+                "active": true
+              },
+              {
+                "value": "70",
+                "detail": "点击",
+                "active": false
+              },
+              {
+                "value": "150",
+                "detail": "通过",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 70 80 Q7\n0 0 00000 4 -\n20 1 10111 4 Q7\n40 1 11011 4 Q7\n70 1 11111 4 Q7\n80 1 11111 4 Q7\n105 1 11111 5 Q8\n150 0 00000 6 Q7\n",
+          "output": "PASS 70 150\n"
+        },
+        {
+          "input": "2 10 10 ok\n0 2 11111 3 -\n5 1 11111 4 ok\n",
+          "output": "AMBIGUOUS -1 -1\n"
+        },
+        {
+          "input": "3 20 100 x\n0 1 01111 0 -\n20 1 11110 0 -\n21 1 11111 0 -\n",
+          "output": "NO_CLICK -1 -1\n"
+        },
+        {
+          "input": "2 0 100 a\n0 1 11111 10 -\n101 0 00000 11 a\n",
+          "output": "NO_RECEIPT 0 -1\n"
+        },
+        {
+          "input": "3 0 50 b\n0 1 11111 0 -\n4 2 11111 1 a\n10 0 00000 2 b\n",
+          "output": "PASS 0 10\n"
+        },
+        {
+          "input": "1 5 0 x\n5 1 11111 9 x\n",
+          "output": "NO_RECEIPT 5 -1\n"
+        },
+        {
+          "input": "2 100 100 ok\n0 1 11101 1 -\n100 1 11101 1 -\n",
+          "output": "NO_CLICK -1 -1\n"
+        }
+      ]
+    }
+  ]
+}

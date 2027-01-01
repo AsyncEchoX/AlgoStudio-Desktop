@@ -1,0 +1,212 @@
+{
+  "prompt": "C++ 里写 std::move 就一定转移资源吗？先绑定一个右值引用，再调用两次重载函数，最后执行移动构造。输入 0 到 100 的编号，用 Java 标记参数类别，观察源对象在哪一步变化。",
+  "idea": "std::move 的作用是把表达式转换成可供移动操作选择的值类别。对普通对象可以理解成转换到相应的右值引用类型，表达式结果是将亡值。是否真正转移状态取决于后续选择的操作。",
+  "proof": "C++ 中具名右值引用作为普通表达式时是左值。直接传 alias 选择左值版本，传 std::move(alias) 才选择右值版本。Java 用不同参数类型表示这两次选择。两个 probe 都只读取参数类别，不改对象。",
+  "complexity": "本例让移动构造把旧编号交给目标，并将源标记为 −1，类似 C++ 的 std::exchange。标准库类型移动后的源一般处于有效但未指定状态，除非另有保证。不能把 −1 当成所有对象的移动结果。",
+  "boundary": "Java 没有 C++ 的左值引用、右值引用和移动构造规则。Rvalue 是显式教学标记，std::move 本身不会创建这样的包装对象。它也不会移除 const，转换之后仍可能发生拷贝或无法编译。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/forward",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    // Rvalue 仅标记重载选择，创建标记并不修改 Ticket。\n    record Rvalue(Ticket source) {}\n    static Rvalue asRvalue(Ticket source) { return new Rvalue(source); }\n\n    static final class Ticket {\n        int id;\n        Ticket(int id) { this.id = id; }\n        Ticket(Rvalue ref) {\n            id = ref.source().id;\n            ref.source().id = -1;\n        }\n    }\n    static void probe(Ticket a) {\n        System.out.println(\"left\");\n    }\n    static void probe(Rvalue a) {\n        System.out.println(\"right\");\n    }\n\n    public static void main(String[] args) {\n        Ticket source = new Ticket(new Scanner(System.in).nextInt());\n        Ticket alias = asRvalue(source).source();\n        System.out.println(source.id);\n        probe(alias);\n        probe(asRvalue(alias));\n        System.out.println(source.id);\n        Ticket target = new Ticket(asRvalue(source));\n        System.out.println(source.id + \" \" + target.id);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "创建有编号的源对象",
+          "text": "输入 7，source.id 为 7。此例把 −1 留作已转移的标记。",
+          "picture": {
+            "caption": "初始编号",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "source",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "只绑定引用",
+          "text": "Java 经标记取回同一个 source，模拟绑定右值引用 alias，没有创建新 Ticket，第一行仍是 7。",
+          "picture": {
+            "caption": "同一对象的另一个名字",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "源编号",
+                "active": true
+              },
+              {
+                "value": "alias",
+                "detail": "引用源对象",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "把具名引用直接传入",
+          "text": "在 C++ 中，表达式 alias 是左值。这里传入 Ticket，模拟接收 Ticket& 的版本。",
+          "picture": {
+            "caption": "第一次重载选择",
+            "cards": [
+              {
+                "value": "左值",
+                "detail": "alias",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "输出左值分支",
+          "text": "probe 打印 left，没有修改 source.id。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "left",
+                "detail": "所选重载",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "源编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "再次显式转换",
+          "text": "C++ 的 std::move(alias) 是将亡值，适用 Ticket&& 版本。Java 用 asRvalue 显式附上标记。",
+          "picture": {
+            "caption": "第二次重载选择",
+            "cards": [
+              {
+                "value": "将亡值",
+                "detail": "转换结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "输出右值分支",
+          "text": "这次打印 right。右值引用形参仍然可以只观察对象。",
+          "picture": {
+            "caption": "第三行输出",
+            "cards": [
+              {
+                "value": "right",
+                "detail": "所选重载",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "源编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "核对尚未发生转移",
+          "text": "两次 probe 后源编号仍是 7。到这里还没构造第二张票。",
+          "picture": {
+            "caption": "第四行输出",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "源编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "真正构造新对象",
+          "text": "Java 选择参数为 Rvalue 的构造器，模拟 C++ 选中 Ticket(Ticket&&)。",
+          "picture": {
+            "caption": "需要一个新对象",
+            "cards": [
+              {
+                "value": "source",
+                "detail": "来源",
+                "active": false
+              },
+              {
+                "value": "target",
+                "detail": "目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "由构造函数改变状态",
+          "text": "先复制原编号 7 到目标，再把源编号置为 −1。两个赋值演示 exchange 的效果。",
+          "picture": {
+            "caption": "发生转移的具体代码",
+            "cards": [
+              {
+                "value": "−1",
+                "detail": "源",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "打印最终状态",
+          "text": "此处能确定源为 −1，原因是自定义移动构造明确写入了这个值。",
+          "picture": {
+            "caption": "最后一行",
+            "cards": [
+              {
+                "value": "−1",
+                "detail": "source",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "target",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\n",
+          "output": "7\nleft\nright\n7\n-1 7\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0\nleft\nright\n0\n-1 0\n"
+        },
+        {
+          "input": "100\n",
+          "output": "100\nleft\nright\n100\n-1 100\n"
+        }
+      ]
+    }
+  ]
+}

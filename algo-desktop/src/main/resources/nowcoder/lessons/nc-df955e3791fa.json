@@ -1,0 +1,166 @@
+{
+  "prompt": "以 Linux 中常见的分配器为背景。输入初始可复用空间、单独映射的候选阈值、每次扩展的单位，以及连续申请的大小。单位均为 KiB，初始空间非负，其余为正，每项至多一百万。逐次输出采取的路径、本次新增空间和剩余可复用量。",
+  "idea": "malloc 提供的是 C 语言约定的分配接口，具体实现由运行库决定。分配器先有机会用线程缓存、空闲块等满足请求。若找不到合适空间，glibc 的主分配区可能通过 brk 一类机制扩展，较大的请求可能直接使用匿名 mmap。",
+  "proof": "先判断现有块够不够，再决定是否补充。此处把所有可复用空间当作一块连续区域。够用就 reuse，不够且达到题设阈值就单独 map，否则按给定单位向上取整扩展 grow。单独映射在本例中不改变原空闲区。",
+  "complexity": "真实分配有元数据、对齐、多个分配区与碎片影响。glibc 的映射阈值可动态调整，不能把某个字节数背成 C 标准要求。释放时小块往往先留作复用，独立映射通常更容易直接归还给系统。",
+  "boundary": "Java 只模拟数字，不分配对应大小的内存。Linux 进程看到的是虚拟地址，成功申请不保证已经拿到全部物理页。物理空闲不足时能否申请还取决于提交策略、地址空间与资源限制。该模型不能预测任一真实调用一定成功。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man3/malloc.3.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long free = in.nextLong(), threshold = in.nextLong(), unit = in.nextLong();\n        while (in.hasNextLong()) {\n            long request = in.nextLong();\n            long added = 0;\n            String route;\n            if (free >= request) {\n                route = \"reuse\";\n                free -= request;\n            } else if (request >= threshold) {\n                route = \"map\";\n                added = request;\n            } else {\n                route = \"grow\";\n                long gap = request - free;\n                added = (gap + unit - 1) / unit * unit;\n                free += added - request;\n            }\n            System.out.println(route + \" \" + added + \" \" + free);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "查看预算",
+          "text": "空闲 6，候选阈值 64，扩展单位 16。",
+          "picture": {
+            "caption": "查看预算",
+            "cards": [
+              {
+                "value": "空闲",
+                "detail": "6",
+                "active": true
+              },
+              {
+                "value": "单位",
+                "detail": "16",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "第一次申请",
+          "text": "只要 4，已有空间足够。",
+          "picture": {
+            "caption": "第一次申请",
+            "cards": [
+              {
+                "value": "请求",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "直接复用",
+          "text": "不再申请新空间，剩下 2。",
+          "picture": {
+            "caption": "直接复用",
+            "cards": [
+              {
+                "value": "空闲",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第二次申请",
+          "text": "申请 10，小于阈值，现有空间还缺 8。",
+          "picture": {
+            "caption": "第二次申请",
+            "cards": [
+              {
+                "value": "缺口",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "向上取整",
+          "text": "按 16 为单位，补一次得到 16。",
+          "picture": {
+            "caption": "向上取整",
+            "cards": [
+              {
+                "value": "增加",
+                "detail": "16",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "扣除本次用量",
+          "text": "原有 2 加 16 再扣 10，余下 8。",
+          "picture": {
+            "caption": "扣除本次用量",
+            "cards": [
+              {
+                "value": "空闲",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第三次申请",
+          "text": "申请 80，现有块不够，超过阈值，模型选择独立映射。",
+          "picture": {
+            "caption": "第三次申请",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "80",
+                "active": true
+              },
+              {
+                "value": "空闲",
+                "detail": "8",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "再次复用",
+          "text": "最后申请 8，刚好用尽原空闲区。",
+          "picture": {
+            "caption": "再次复用",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "reuse 0 0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 64 16 4 10 80 8\n",
+          "output": "reuse 0 2\ngrow 16 8\nmap 80 8\nreuse 0 0\n"
+        },
+        {
+          "input": "0 16 4 16\n",
+          "output": "map 16 0\n"
+        },
+        {
+          "input": "100 64 16 70\n",
+          "output": "reuse 0 30\n"
+        },
+        {
+          "input": "0 128 16 33 8\n",
+          "output": "grow 48 15\nreuse 0 7\n"
+        }
+      ]
+    }
+  ]
+}

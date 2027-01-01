@@ -1,0 +1,146 @@
+{
+  "prompt": "页面初始显示 white。输入耗时、第一种颜色、第二种颜色以及模式 same、micro 或 frame。脚本先设置第一种背景。same 表示同一任务里计算后再设置第二种颜色，micro 表示在检查点的微任务中计算并修改，frame 表示先明确给一次绘制机会，再用后续任务计算并修改。输出计算期间屏幕最近的颜色，以及本例实际绘制的颜色序列。",
+  "idea": "改写 DOM 样式会改变脚本可读到的值，但用户看到的是已经提交的画面。浏览器主线程正在执行长同步任务时，通常没有机会完成这里所需的新样式计算与绘制。若同一任务结束前已改成第二种颜色，中间值可能根本未出现在屏幕上。",
+  "proof": "把重计算塞进 Promise 回调未必解决问题，因为微任务检查点通常也在下次绘制前。要让第一种颜色确实出现，本例单独规定先有一次有效绘制。只调用一次 requestAnimationFrame 后立刻做重计算也不保证已经显示中间颜色。",
+  "complexity": "长任务超过 50 毫秒时，可用性能录制查看主线程占用，拆小任务并让出执行机会，或把适合的纯计算移交 Worker。已有图层的某些合成动画仍可能继续，不能说整个浏览器都停止工作。",
+  "boundary": "Java 使用虚拟毫秒时钟，不实际忙等。frame 是题设明确的绘制边界，忽略后台标签限速与合成延迟。耗时为非负整数，第二行列出本例安排的绘制，不含初始白色页面。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/optimize-long-tasks",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long duration = in.nextLong();\n        String first = in.next(), last = in.next(), mode = in.next();\n        String screen = \"white\";\n        String style = first;\n        var paints = new ArrayList<String>();\n        if (mode.equals(\"frame\")) {\n            screen = style;\n            paints.add(screen);\n        }\n        String during = screen;\n        long now = duration;\n        style = last;\n        screen = style;\n        paints.add(screen);\n        System.out.println(during + \" \" + now);\n        System.out.println(paints);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "建立起点",
+          "text": "初始画面已经是 white。",
+          "picture": {
+            "caption": "建立起点",
+            "cards": [
+              {
+                "value": "屏幕",
+                "detail": "white",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "修改样式",
+          "text": "脚本把背景改成 red，此刻样式值和屏幕内容不同。",
+          "picture": {
+            "caption": "修改样式",
+            "cards": [
+              {
+                "value": "样式",
+                "detail": "red",
+                "active": true
+              },
+              {
+                "value": "屏幕",
+                "detail": "white",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查绘制机会",
+          "text": "same 表示当前任务尚未结束，中间没有绘制。",
+          "picture": {
+            "caption": "检查绘制机会",
+            "cards": [
+              {
+                "value": "机会",
+                "detail": "无",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "长计算开始",
+          "text": "用户仍看到上一次提交的 white。",
+          "picture": {
+            "caption": "长计算开始",
+            "cards": [
+              {
+                "value": "屏幕",
+                "detail": "white",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "推进时间",
+          "text": "三秒后才继续执行下一句。",
+          "picture": {
+            "caption": "推进时间",
+            "cards": [
+              {
+                "value": "时间",
+                "detail": "3000",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "再写样式",
+          "text": "脚本把背景换为 green。",
+          "picture": {
+            "caption": "再写样式",
+            "cards": [
+              {
+                "value": "样式",
+                "detail": "green",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "完成本次绘制",
+          "text": "结束任务后只绘制 green。将模式换为 frame 再看两次绘制。",
+          "picture": {
+            "caption": "完成本次绘制",
+            "cards": [
+              {
+                "value": "绘制",
+                "detail": "green",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3000 red green same\n",
+          "output": "white 3000\n[green]\n"
+        },
+        {
+          "input": "3000 red green frame\n",
+          "output": "red 3000\n[red, green]\n"
+        },
+        {
+          "input": "200 blue pink micro\n",
+          "output": "white 200\n[pink]\n"
+        },
+        {
+          "input": "0 blue gray same\n",
+          "output": "white 0\n[gray]\n"
+        }
+      ]
+    }
+  ]
+}

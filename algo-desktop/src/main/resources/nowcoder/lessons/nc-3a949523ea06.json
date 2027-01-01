@@ -1,0 +1,300 @@
+{
+  "prompt": "同一用户的领券请求同时打到两台服务，又可能落到不同 Redis 节点。两个请求号并不相同。怎样选锁键和唯一约束，既保证同场活动一人一张，又不妨碍其他用户或其他活动？如果换成一人一单，规则会变吗？",
+  "idea": "凭登录身份确定领取人，把活动标识和领取人组成业务键。数据库给这两个非空字段建立联合唯一约束。同一业务键始终路由到同一权威分区，插入领取记录和条件扣减活动余量放入同一事务。这里把发券换成下单时，只要限制范围相同，就能复用这条规则。",
+  "proof": "可在入口按相同业务键加短租约，取得锁后仍应核对已有领取记录。即使租约到期或不同实例同时重入，数据库约束仍阻止重复提交。若唯一键冲突，回滚本次事务再查原凭据。请求号可以识别一次点击的重放，但无法阻止同一用户换号再来一次。",
+  "complexity": "只按用户加锁会阻塞该用户的不同活动，只按活动加锁又会让所有人排队。Java 用联合键和同一张发券表模拟已提交的领取，平均每次 O(1)，空间 O(u)。数据库中要考虑索引查找、热点行竞争和死锁重试。",
+  "boundary": "输入非负的每场活动初始张数。随后每四个字符串依次是接入节点、活动、用户、请求号。输出节点与请求号、发放结果、原凭据号或售罄，以及总发放数。这里顺序演示事务提交后的结果，节点名和请求号只用于跟踪。记录不在活动结束前清除，售罄不生成凭据。",
+  "form": "解答要点",
+  "reference": "https://dev.mysql.com/doc/refman/8.4/en/innodb-locks-set.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Claim(String campaign, String user) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int initial = in.nextInt();\n        Map<String, Integer> free = new HashMap<>();\n        Map<Claim, Integer> issued = new HashMap<>();\n        while (in.hasNext()) {\n            String server = in.next(), campaign = in.next();\n            String user = in.next(), request = in.next();\n            Claim key = new Claim(campaign, user);\n            String trace = server + \" \" + request + \" \";\n            Integer old = issued.get(key);\n            if (old != null) {\n                System.out.println(trace + \"EXISTS \" + old);\n                continue;\n            }\n            int count = free.getOrDefault(campaign, initial);\n            if (count == 0) {\n                System.out.println(trace + \"SOLD\");\n                continue;\n            }\n            int receipt = issued.size() + 1;\n            issued.put(key, receipt);\n            free.put(campaign, count - 1);\n            System.out.println(trace + \"OK \" + receipt);\n        }\n        System.out.println(\"ISSUED \" + issued.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "设定每场活动各有一张",
+          "text": "不同活动维护独立的可用量。发放表则记录所有活动的成功用户。",
+          "picture": {
+            "caption": "设定每场活动各有一张",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "每场张数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已发",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第一台服务接到申请",
+          "text": "S1 收到请求 r1，用户 U 参加活动 A。",
+          "picture": {
+            "caption": "第一台服务接到申请",
+            "cards": [
+              {
+                "value": "S1",
+                "detail": "接入节点",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "活动",
+                "active": false
+              },
+              {
+                "value": "U",
+                "detail": "用户",
+                "active": false
+              },
+              {
+                "value": "r1",
+                "detail": "请求",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "提取真正的业务键",
+          "text": "同场活动、同一用户才算同一领取。服务节点和点击产生的请求号都不会写进联合键。",
+          "picture": {
+            "caption": "提取真正的业务键",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "活动",
+                "active": true
+              },
+              {
+                "value": "U",
+                "detail": "用户",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查发放记录",
+          "text": "还没有人领走活动 A 的券，可以继续查余量。",
+          "picture": {
+            "caption": "检查发放记录",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "原凭据",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "读取活动 A 余量",
+          "text": "首次见到的活动使用初始额度，仍有一张。",
+          "picture": {
+            "caption": "读取活动 A 余量",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "活动",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "生成第一张凭据",
+          "text": "发放表增加活动 A 与用户 U 的一条记录。",
+          "picture": {
+            "caption": "生成第一张凭据",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "活动",
+                "active": false
+              },
+              {
+                "value": "U",
+                "detail": "用户",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "凭据",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "扣减对应活动",
+          "text": "只扣活动 A。生产环境中这次修改要与领取记录一起提交。",
+          "picture": {
+            "caption": "扣减对应活动",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "活动A",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "活动B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "另一台机器收到新请求",
+          "text": "S2 收到 r2。节点和请求号都不同，业务键仍是 A 和 U。直接返回凭据 1。",
+          "picture": {
+            "caption": "另一台机器收到新请求",
+            "cards": [
+              {
+                "value": "S2",
+                "detail": "接入节点",
+                "active": false
+              },
+              {
+                "value": "r2",
+                "detail": "请求",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "原凭据",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "第二个用户申请同一活动",
+          "text": "V 没领过，但 A 已经售罄。不能给 V 返回 U 的凭据。",
+          "picture": {
+            "caption": "第二个用户申请同一活动",
+            "cards": [
+              {
+                "value": "V",
+                "detail": "新用户",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "活动A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "同一用户改参加 B",
+          "text": "U 在活动 A 的历史不会阻止活动 B。新的联合键是 B 和 U。",
+          "picture": {
+            "caption": "同一用户改参加 B",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "新活动",
+                "active": true
+              },
+              {
+                "value": "U",
+                "detail": "用户",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "第二场活动成功",
+          "text": "活动 B 的名额也扣完了，U 共获得两张分别来自不同活动的券。",
+          "picture": {
+            "caption": "第二场活动成功",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "新凭据",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "活动B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "清点两条不同的领取记录",
+          "text": "四次请求只生成两个凭据。同一活动中，每个用户最多出现一次。",
+          "picture": {
+            "caption": "清点两条不同的领取记录",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A和U",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "B和U",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "发放数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 S1 A U r1 S2 A U r2 S1 A V r3 S2 B U r4\n",
+          "output": "S1 r1 OK 1\nS2 r2 EXISTS 1\nS1 r3 SOLD\nS2 r4 OK 2\nISSUED 2\n"
+        },
+        {
+          "input": "0 x a u 1\n",
+          "output": "x 1 SOLD\nISSUED 0\n"
+        },
+        {
+          "input": "2 x a u 1 y a u 1 y a v 2\n",
+          "output": "x 1 OK 1\ny 1 EXISTS 1\ny 2 OK 2\nISSUED 2\n"
+        },
+        {
+          "input": "3\n",
+          "output": "ISSUED 0\n"
+        },
+        {
+          "input": "2 x ab c 1 x a bc 2\n",
+          "output": "x 1 OK 1\nx 2 OK 2\nISSUED 2\n"
+        }
+      ]
+    }
+  ]
+}

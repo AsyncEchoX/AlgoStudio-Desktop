@@ -1,0 +1,141 @@
+{
+  "prompt": "每组输入姓名和联系邮箱两个单词，用横杠表示空值。姓名要求非空，邮箱先判必填，再按本产品的简化规则检查。输出全部错误并给出首个错误字段，全部通过则输出 submit。简化规则允许字母数字组成的本地部分及两个或更多由点分开的域名标签。",
+  "idea": "先把表单值、校验规则与错误状态按稳定字段名关联。原生表单可先用 required 与 type=email，组件库通常通过字段标识将当前值交给相应规则。必填未通过就不再追加该字段的格式错误，避免一处出现互相干扰的提示。",
+  "proof": "编辑过程中可在失焦后提示，用户修正时及时清理过期错误。提交时重新检查整表，同时展示错误并聚焦首处。跨字段约束要在关联字段改变时重算。异步校验还要丢弃过期响应，不能让旧结果覆盖新输入。",
+  "complexity": "客户端校验用于更早反馈，服务端仍要按业务规则独立验证。邮箱格式符合要求也不能证明真实存在。上线时应优先选择符合产品范围的标准校验，并将提示与对应控件关联，便于辅助技术读取。",
+  "boundary": "Java 每组独立模拟一次提交，使用确定的字段顺序，不发送数据。示例邮箱规则比合法互联网邮箱范围窄，不支持加号、国际化或其他合法写法，不等同于原生 type=email 的完整算法。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Constraint_validation",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String name = in.next(), email = in.next();\n            var errors = new LinkedHashMap<String, String>();\n            if (name.equals(\"-\")) errors.put(\"name\", \"required\");\n            if (email.equals(\"-\")) errors.put(\"email\", \"required\");\n            else if (!email.matches(\"[A-Za-z0-9]+@[A-Za-z0-9]+([.][A-Za-z0-9]+)+\")) {\n                errors.put(\"email\", \"format\");\n            }\n            if (errors.isEmpty()) {\n                System.out.println(\"submit\");\n            } else {\n                String focus = errors.keySet().iterator().next();\n                System.out.println(errors + \" focus=\" + focus);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "读取第一份",
+          "text": "姓名和邮箱都是横杠，表示两项未填写。",
+          "picture": {
+            "caption": "读取第一份",
+            "cards": [
+              {
+                "value": "输入",
+                "detail": "空 空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "校验姓名",
+          "text": "按表单顺序先记录 name=required。",
+          "picture": {
+            "caption": "校验姓名",
+            "cards": [
+              {
+                "value": "首项",
+                "detail": "name",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "邮箱必填",
+          "text": "同样缺失，记录 email=required，跳过格式检查。",
+          "picture": {
+            "caption": "邮箱必填",
+            "cards": [
+              {
+                "value": "错误数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "选择光标位置",
+          "text": "取第一处错误 name，保留两条错误一起显示。",
+          "picture": {
+            "caption": "选择光标位置",
+            "cards": [
+              {
+                "value": "聚焦",
+                "detail": "name",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "再次提交",
+          "text": "新一轮输入重新计算，不沿用上次错误。",
+          "picture": {
+            "caption": "再次提交",
+            "cards": [
+              {
+                "value": "错误数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查第二份",
+          "text": "姓名已填写，a@ 仍缺完整域名，记录格式错误。",
+          "picture": {
+            "caption": "检查第二份",
+            "cards": [
+              {
+                "value": "聚焦",
+                "detail": "email",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第三份通过",
+          "text": "两个字段都符合本例规则，触发 submit。",
+          "picture": {
+            "caption": "第三份通过",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "submit",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "- - Ann a@ Ann a@demo.test\n",
+          "output": "{name=required, email=required} focus=name\n{email=format} focus=email\nsubmit\n"
+        },
+        {
+          "input": "- x@a.test\n",
+          "output": "{name=required} focus=name\n"
+        },
+        {
+          "input": "Bo -\n",
+          "output": "{email=required} focus=email\n"
+        },
+        {
+          "input": "Li x1@a.b.test\n",
+          "output": "submit\n"
+        }
+      ]
+    }
+  ]
+}

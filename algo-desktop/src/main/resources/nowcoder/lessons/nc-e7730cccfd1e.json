@@ -1,0 +1,156 @@
+{
+  "prompt": "输入初始值 x、增量 d 和新值 y。主方法创建对象，再把引用传入另一个方法。后者先修改对象，再让形参指向新对象。分别输出新对象里的值和主方法最终读到的值。",
+  "idea": "按 JVM 规范，堆和方法区由多个线程共享。对象与数组从堆中分配，方法区保存类级结构、运行时常量池与方法信息。每个线程有自己的程序计数器和虚拟机栈，运行本地方法还可能使用本地方法栈。",
+  "proof": "方法调用创建新栈帧，栈帧含局部变量表、操作数栈等。参数传递复制引用的值。两个栈帧中的引用最初指向同一对象，经形参写入字段会修改这个对象。重新给形参赋值只改变当前帧的局部变量。",
+  "complexity": "方法返回后，它的栈帧退出。新对象在失去最后一个强可达路径后才可能被回收，原对象仍可由主方法访问。程序计数器负责跟踪当前字节码位置。",
+  "boundary": "本例按 JVM 抽象运行时说明。HotSpot 的元空间主要存放类元数据，JIT 还可能消除实际分配。这里的区域划分与规定线程可见性的 Java 内存模型属于不同问题。输入整数的绝对值均不超过一百万。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html#jvms-2.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Box {\n        int value;\n        Box(int x) { value = x; }\n    }\n\n    static int update(Box ref, int d, int y) {\n        ref.value += d;\n        ref = new Box(y);\n        return ref.value;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Box root = new Box(in.nextInt());\n        int delta = in.nextInt(), replacement = in.nextInt();\n        int local = update(root, delta, replacement);\n        System.out.println(local + \" \" + root.value);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "建立对象 A",
+          "text": "主方法的局部变量 root 保存引用，A 的字段初始值为 7。",
+          "picture": {
+            "caption": "建立对象 A",
+            "cards": [
+              {
+                "value": "root",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "7",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "创建调用帧",
+          "text": "形参 ref 得到引用的副本，它和 root 指向同一个 A。",
+          "picture": {
+            "caption": "创建调用帧",
+            "cards": [
+              {
+                "value": "root",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "ref",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "经由形参修改",
+          "text": "在 A 的字段上加 3，现在通过 root 也能读到 10。",
+          "picture": {
+            "caption": "经由形参修改",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "改变形参",
+          "text": "创建 B 保存 42，ref 改为指向 B，root 仍指向 A。",
+          "picture": {
+            "caption": "改变形参",
+            "cards": [
+              {
+                "value": "root",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "ref",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "42",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "退出调用帧",
+          "text": "方法返回基本类型值 42，ref 的生命周期在这里结束。",
+          "picture": {
+            "caption": "退出调用帧",
+            "cards": [
+              {
+                "value": "返回",
+                "detail": "42",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "10",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "读取保留对象",
+          "text": "先打印刚返回的值，再读 A 的字段。",
+          "picture": {
+            "caption": "读取保留对象",
+            "cards": [
+              {
+                "value": "返回值",
+                "detail": "42",
+                "active": true
+              },
+              {
+                "value": "原对象",
+                "detail": "10",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 3 42\n",
+          "output": "42 10\n"
+        },
+        {
+          "input": "0 0 0\n",
+          "output": "0 0\n"
+        },
+        {
+          "input": "-4 2 1\n",
+          "output": "1 -2\n"
+        },
+        {
+          "input": "9 -12 7\n",
+          "output": "7 -3\n"
+        }
+      ]
+    }
+  ]
+}

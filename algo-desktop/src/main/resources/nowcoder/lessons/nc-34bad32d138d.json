@@ -1,0 +1,259 @@
+{
+  "prompt": "两个工作线程都想给同一会话的未读数加一。共享 HashMap 时只给 get 和 put 分别上锁，能保证最后从 0 变成 2 吗？",
+  "idea": "HashMap 不提供并发更新保证。并发结构修改可能破坏表内状态，已有键的值也可能被后写覆盖。所有访问者需遵守同一同步规则，一次业务更新从读旧值到写新值都要受保护。",
+  "proof": "第一轮仍用同一把锁保护单次调用，确保表结构安全。用屏障让双方都读到 0 再分别写入 1，必然少一次累加。第二轮将整个更新放在一个临界区，后来者总能读到 1。",
+  "complexity": "单线程构建后安全发布并且只读时可以用 HashMap。更新很少可用一把外部锁。高并发的独立键更新可用 ConcurrentHashMap.merge，降低不同键互相等待的机会。",
+  "boundary": "fail-fast 迭代器能否抛出异常不能用作安全性判断。即便换成线程安全的容器，也不能把两个独立方法调用自动合成一次原子更新。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.HashMap;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static final HashMap<String, Integer> counts = new HashMap<>();\n    static final CyclicBarrier bothRead = new CyclicBarrier(2);\n\n    static int split() throws Exception {\n        int old;\n        synchronized (counts) {\n            old = counts.get(\"chat\");\n        }\n        bothRead.await(3, TimeUnit.SECONDS);\n        synchronized (counts) {\n            counts.put(\"chat\", old + 1);\n        }\n        return old + 1;\n    }\n\n    static void whole() {\n        synchronized (counts) {\n            counts.put(\"chat\", counts.get(\"chat\") + 1);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        counts.put(\"chat\", 0);\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var a = pool.submit(Main::split);\n            var b = pool.submit(Main::split);\n            a.get();\n            b.get();\n            System.out.println(counts.get(\"chat\"));\n\n            counts.put(\"chat\", 0);\n            var c = pool.submit(Main::whole);\n            var d = pool.submit(Main::whole);\n            c.get();\n            d.get();\n            System.out.println(counts.get(\"chat\"));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "初值由主线程准备",
+          "text": "后台任务提交前完成初始化，不与其他写入重叠。",
+          "picture": {
+            "caption": "一个会话的未读数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "chat",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "让两份增量到达",
+          "text": "两项任务都调用 split。假设甲先取到锁，乙随后读取。",
+          "picture": {
+            "caption": "两次独立请求",
+            "cards": [
+              {
+                "value": "+1",
+                "detail": "甲",
+                "active": true
+              },
+              {
+                "value": "+1",
+                "detail": "乙",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "甲在锁内读数",
+          "text": "甲取得旧值 0，退出同步块便释放锁。它没有把新值写回。",
+          "picture": {
+            "caption": "第一个本地副本",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "甲读到",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "表内值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "乙也取到旧值",
+          "text": "甲要等乙通过屏障，乙在同一把锁下读取时表内仍为 0。",
+          "picture": {
+            "caption": "两个相同副本",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "甲读到",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "乙读到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "确认双方都已读取",
+          "text": "屏障只用于固定这个反例。现在甲乙都持有局部变量 0。",
+          "picture": {
+            "caption": "准备各自写回",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "甲准备写",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "乙准备写",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第一项写入 1",
+          "text": "本次 put 独占访问表，把未读数从 0 改为 1。",
+          "picture": {
+            "caption": "首次写入",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "表内值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "下一项仍写入 1",
+          "text": "第二项根据自己保存的旧值 0 计算，只能再次写入 1。",
+          "picture": {
+            "caption": "后写覆盖",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧结果",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "等两项结束再看表",
+          "text": "两次加一只留下 1，表明单次调用互斥没有保护整个计算。",
+          "picture": {
+            "caption": "第一轮结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "应有",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "实际",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "重新建立相同起点",
+          "text": "此时第一轮任务都结束了，主线程安全地将计数置零。",
+          "picture": {
+            "caption": "开始对照实验",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "表内值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "提交整段同步的任务",
+          "text": "两项都用同一把锁保护读、加一和写回。这里不在持锁期间等待屏障。",
+          "picture": {
+            "caption": "第二轮锁范围",
+            "cards": [
+              {
+                "value": "读加写",
+                "detail": "同一临界区",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "第一项完整更新",
+          "text": "先获得锁的线程将值从 0 改为 1，再释放锁。",
+          "picture": {
+            "caption": "一次完整更新",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "表内值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "后一项看到新值",
+          "text": "下一线程入锁后读取到 1，写回 2。",
+          "picture": {
+            "caption": "锁串行化更新",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "读到",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "写回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "核对计数",
+          "text": "两个 Future 都结束后主线程读取，最终未读数为 2。",
+          "picture": {
+            "caption": "两种结果对照",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "分开加锁",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "整段加锁",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "1\n2\n"
+        }
+      ]
+    }
+  ]
+}

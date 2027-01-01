@@ -1,0 +1,136 @@
+{
+  "prompt": "输入明确的容器内宽 W，以及两个子项本身的宽度 A、B。三行分别模拟两项都写 flex: 1、都写 flex: auto、都写 flex: 0。每行输出两项实际宽度与剩余空白，保留两位小数。尺寸均为非负整数。",
+  "idea": "常见浏览器中这三者通常依次对应 1 1 0%、1 1 auto、0 1 0%。auto 作为基准尺寸时，先参考本例显式的 width，若主尺寸也为 auto 则可能参考内容。零基准在这个明确内宽下直接从零开始。",
+  "proof": "有正剩余时，两项 flex: auto 在各自基准上分到相等增量，两项 flex: 1 则从零均分。空间不足时本例 auto 两项的收缩因子相同，负剩余按基准大小加权分担，宽度比例保持为 A 比 B。",
+  "complexity": "flex: 0 没有增长量，本例最小宽度也设成零，所以留下全部可分空间。不要把它与 flex: none 对应的 0 0 auto 混淆。实际自动最小尺寸常常使内容占据额外空间。",
+  "boundary": "Java 只模拟横向单行、无外边距与间隔、两项均可缩至零且无最大宽度限制的配置。算法只对本题给定的相同因子成立，真实浏览器遇到上下限时还要冻结项目并重新分配。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/CSS/flex-basis",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        double w = in.nextInt(), a = in.nextInt(), b = in.nextInt();\n        for (String mode : List.of(\"1\", \"auto\", \"0\")) {\n            double x = mode.equals(\"auto\") ? a : 0;\n            double y = mode.equals(\"auto\") ? b : 0;\n            double remaining = w - x - y;\n            if (remaining < 0) {\n                double scale = w / (x + y);\n                x *= scale;\n                y *= scale;\n            } else if (!mode.equals(\"0\")) {\n                x += remaining / 2;\n                y += remaining / 2;\n            }\n            System.out.printf(Locale.ROOT, \"%.2f %.2f %.2f%n\", x, y, Math.max(0, w - x - y));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先看内容宽",
+          "text": "容器宽 400，A 宽 80，B 宽 120。",
+          "picture": {
+            "caption": "先看内容宽",
+            "cards": [
+              {
+                "value": "容器",
+                "detail": "400",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "80",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "120",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "首轮取零基准",
+          "text": "两项都写 flex: 1，起始宽度都是 0。",
+          "picture": {
+            "caption": "首轮取零基准",
+            "cards": [
+              {
+                "value": "基准",
+                "detail": "0 和 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "均分正剩余",
+          "text": "增长因子都为 1，各得 200。",
+          "picture": {
+            "caption": "均分正剩余",
+            "cards": [
+              {
+                "value": "第一行",
+                "detail": "200 200 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "第二轮取宽度",
+          "text": "auto 从显式宽度 80 和 120 开始。",
+          "picture": {
+            "caption": "第二轮取宽度",
+            "cards": [
+              {
+                "value": "基准",
+                "detail": "80 和 120",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "再算剩余",
+          "text": "剩下 200，两项各增长 100。",
+          "picture": {
+            "caption": "再算剩余",
+            "cards": [
+              {
+                "value": "第二行",
+                "detail": "180 220 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "对照数字零",
+          "text": "第三轮基准为零且没有增长，留下整行 400 的空间。",
+          "picture": {
+            "caption": "对照数字零",
+            "cards": [
+              {
+                "value": "第三行",
+                "detail": "0 0 400",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "400 80 120\n",
+          "output": "200.00 200.00 0.00\n180.00 220.00 0.00\n0.00 0.00 400.00\n"
+        },
+        {
+          "input": "100 80 120\n",
+          "output": "50.00 50.00 0.00\n40.00 60.00 0.00\n0.00 0.00 100.00\n"
+        },
+        {
+          "input": "200 100 100\n",
+          "output": "100.00 100.00 0.00\n100.00 100.00 0.00\n0.00 0.00 200.00\n"
+        },
+        {
+          "input": "300 0 0\n",
+          "output": "150.00 150.00 0.00\n150.00 150.00 0.00\n0.00 0.00 300.00\n"
+        }
+      ]
+    }
+  ]
+}

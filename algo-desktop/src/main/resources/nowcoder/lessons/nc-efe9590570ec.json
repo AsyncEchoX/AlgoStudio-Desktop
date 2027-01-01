@@ -1,0 +1,154 @@
+{
+  "prompt": "输入对象属性 const 或 mutable、成员函数属性 const 或 normal，再输入函数体操作 read、write、cache 或 call。依次表示读取普通成员、修改普通成员、修改声明为 mutable 的缓存、直接调用只提供非常量版本的成员函数。判断接收对象和函数体各自是否合法。",
+  "idea": "传统非静态成员函数参数列表末尾的 const 限定了隐式对象参数。常量对象不能调用未加此限定的普通成员函数。非常量对象则能调用常量成员函数，返回值的类型与这个限定相互独立。",
+  "proof": "常成员函数中的 this 指向具有 const 限定的当前对象。通过它可以读普通成员，通常不能修改普通成员，也不能直接调用只接受可修改对象的成员函数。标有 mutable 的成员可以被修改，例如缓存统计信息。",
+  "complexity": "程序分别输出接收检查和函数体检查的结果，ok 表示允许，blocked 表示不允许。接收者合法但函数体非法时，函数定义仍无法通过编译。一个函数同时存在两种限定版本时还可以参与重载决议。",
+  "boundary": "Java 通过布尔条件解释这组 C++ 规则。输入中的 mutable 对象表示一般可修改对象，cache 操作则针对明确带 mutable 限定的成员。const 并不自动保证所指对象深度不可变或并发访问安全。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.mfct.non.static",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean fixed = in.next().equals(\"const\");\n        boolean methodConst = in.next().equals(\"const\");\n        String op = in.next();\n        boolean receiver = !fixed || methodConst;\n        boolean safe = op.equals(\"read\") || op.equals(\"cache\");\n        boolean body = !methodConst || safe;\n        System.out.println((receiver ? \"ok\" : \"blocked\") + \" \" + (body ? \"ok\" : \"blocked\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "识别接收对象",
+          "text": "对象本身为常量。",
+          "picture": {
+            "caption": "识别接收对象",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "const",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "识别函数限定",
+          "text": "成员函数末尾也有 const。",
+          "picture": {
+            "caption": "识别函数限定",
+            "cards": [
+              {
+                "value": "方法",
+                "detail": "const",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "确认操作",
+          "text": "函数体试图修改普通成员。",
+          "picture": {
+            "caption": "确认操作",
+            "cards": [
+              {
+                "value": "操作",
+                "detail": "write",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "检查接收者",
+          "text": "常量对象允许调用常成员函数。",
+          "picture": {
+            "caption": "检查接收者",
+            "cards": [
+              {
+                "value": "接收",
+                "detail": "ok",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "区分成员",
+          "text": "write 未获得缓存成员的例外。",
+          "picture": {
+            "caption": "区分成员",
+            "cards": [
+              {
+                "value": "可只读执行",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查定义",
+          "text": "在 const 成员函数中执行普通成员写入会被拒绝。",
+          "picture": {
+            "caption": "检查定义",
+            "cards": [
+              {
+                "value": "函数体",
+                "detail": "blocked",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "核对两个结果",
+          "text": "接收者条件成立，函数定义仍有问题。",
+          "picture": {
+            "caption": "核对两个结果",
+            "cards": [
+              {
+                "value": "接收",
+                "detail": "ok",
+                "active": true
+              },
+              {
+                "value": "函数体",
+                "detail": "blocked",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "const const write\n",
+          "output": "ok blocked\n"
+        },
+        {
+          "input": "const normal read\n",
+          "output": "blocked ok\n"
+        },
+        {
+          "input": "const const cache\n",
+          "output": "ok ok\n"
+        },
+        {
+          "input": "mutable const call\n",
+          "output": "ok blocked\n"
+        },
+        {
+          "input": "mutable normal write\n",
+          "output": "ok ok\n"
+        },
+        {
+          "input": "const const read\n",
+          "output": "ok ok\n"
+        }
+      ]
+    }
+  ]
+}

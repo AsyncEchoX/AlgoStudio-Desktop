@@ -1,0 +1,247 @@
+{
+  "prompt": "给出 n 个按时间拓扑排序的提交，编号从 0 开始。每行是父提交编号 p 和一个无空格的文件值。0 号的父编号为 −1，其他提交有且仅有一个父提交，且 0 ≤ p < 当前编号。最后输入当前分支与目标分支编号。模拟默认允许快进的合并。输出状态及文件结果，冲突则输出基础值、当前值和对方值。",
+  "idea": "先找到两条历史最近的公共祖先。目标已在当前历史中时无需操作。当前在目标历史中时，只需快进。双方分叉时以共同祖先为基础，若两端相同就直接取该值，若一端等于基础值就用另一端。双方都改成不同的值时，留下冲突等待人工决定。",
+  "proof": "先标记当前提交及其所有祖先，再从目标向父节点走，首次命中即为树上的最近共同祖先。祖先关系判断优先于内容比较。分叉后即使两端文件完全相同，普通合并仍要把两条历史连起来，成功时创建一个具有两个父提交的新提交。",
+  "complexity": "忽略字符串长度，读入和找公共祖先总用时 O(n)，保存父指针、值与标记需要 O(n) 空间。三方比较需逐个检查相关文件内容，示例只有一个字段。",
+  "boundary": "切换到要接收变更的分支，确认工作区干净，再执行 git merge 来源分支。--ff-only 拒绝分叉，--no-ff 可在原本能快进时创建合并提交。冲突后核对两边的意图，解决后暂存并用 git merge --continue 完成。真实历史是有向无环图，可能有多个合并基点，真实文件还会按文本块合并。",
+  "form": "解答要点",
+  "reference": "https://git-scm.com/docs/git-merge",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        int[] parent = new int[n];\n        String[] value = new String[n];\n        for (int i = 0; i < n; i++) {\n            parent[i] = in.nextInt();\n            value[i] = in.next();\n        }\n        int ours = in.nextInt(), theirs = in.nextInt();\n        boolean[] seen = new boolean[n];\n        for (int i = ours; i >= 0; i = parent[i]) seen[i] = true;\n        int m = theirs;\n        while (!seen[m]) m = parent[m];\n        String a = value[ours], b = value[theirs], old = value[m];\n        if (m == theirs) System.out.println(\"UP_TO_DATE \" + a);\n        else if (m == ours) System.out.println(\"FAST_FORWARD \" + b);\n        else if (a.equals(b) || old.equals(b)) System.out.println(\"MERGE \" + a);\n        else if (old.equals(a)) System.out.println(\"MERGE \" + b);\n        else System.out.println(\"CONFLICT \" + old + \" \" + a + \" \" + b);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "确认方向",
+          "text": "在当前 3 上合并目标 2。",
+          "picture": {
+            "caption": "确认方向",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "标出当前历史",
+          "text": "按 3、1、0 的顺序回溯。",
+          "picture": {
+            "caption": "标出当前历史",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "父提交",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "祖先",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "回溯目标历史",
+          "text": "提交 2 未标记，它的父提交 0 在标记集合里。",
+          "picture": {
+            "caption": "回溯目标历史",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "目标",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "基点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "三份内容",
+          "text": "基点是 gray，当前改成 red，目标改成 blue。",
+          "picture": {
+            "caption": "三份内容",
+            "cards": [
+              {
+                "value": "gray",
+                "detail": "基础",
+                "active": false
+              },
+              {
+                "value": "red",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "blue",
+                "detail": "目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "目标并未合入",
+          "text": "基点 0 不等于目标 2。",
+          "picture": {
+            "caption": "目标并未合入",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "基点",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "当前也不能快进",
+          "text": "基点 0 不等于当前 3，进入三方比较。",
+          "picture": {
+            "caption": "当前也不能快进",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "基点",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "当前",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "不能直接取当前内容",
+          "text": "两端值不同，对方也改过这个位置。",
+          "picture": {
+            "caption": "不能直接取当前内容",
+            "cards": [
+              {
+                "value": "red",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "blue",
+                "detail": "目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "当前也有改动",
+          "text": "red 不等于 gray。直接接受对方会覆盖本地改动。",
+          "picture": {
+            "caption": "当前也有改动",
+            "cards": [
+              {
+                "value": "gray",
+                "detail": "基础",
+                "active": false
+              },
+              {
+                "value": "red",
+                "detail": "当前",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "报告冲突",
+          "text": "交给开发者核对，尚未生成合并提交。",
+          "picture": {
+            "caption": "报告冲突",
+            "cards": [
+              {
+                "value": "CONFLICT",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "red",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "blue",
+                "detail": "目标",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\n-1 gray\n0 red\n0 blue\n1 red\n3 2\n",
+          "output": "CONFLICT gray red blue\n"
+        },
+        {
+          "input": "1\n-1 A\n0 0\n",
+          "output": "UP_TO_DATE A\n"
+        },
+        {
+          "input": "2\n-1 A\n0 B\n1 0\n",
+          "output": "UP_TO_DATE B\n"
+        },
+        {
+          "input": "2\n-1 A\n0 A\n0 1\n",
+          "output": "FAST_FORWARD A\n"
+        },
+        {
+          "input": "3\n-1 A\n0 B\n0 B\n1 2\n",
+          "output": "MERGE B\n"
+        },
+        {
+          "input": "3\n-1 A\n0 B\n0 A\n1 2\n",
+          "output": "MERGE B\n"
+        },
+        {
+          "input": "4\n-1 root\n0 base\n1 base\n1 next\n2 3\n",
+          "output": "MERGE next\n"
+        },
+        {
+          "input": "4\n-1 root\n0 base\n1 two\n1 three\n2 3\n",
+          "output": "CONFLICT base two three\n"
+        }
+      ]
+    }
+  ]
+}

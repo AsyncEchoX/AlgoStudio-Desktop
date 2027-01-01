@@ -1,0 +1,156 @@
+{
+  "prompt": "输入若干个标签。p 是已兑现 Promise 的 then 回调，q 是 queueMicrotask，t 是 Node.js 的 process.nextTick。标签按顶层代码的登记顺序排列，每个后缀自动写入登记序号。三行分别显示浏览器、Node CommonJS 顶层和 Node ES 模块顶层的执行次序，浏览器跳过仅 Node 支持的 t。",
+  "idea": "浏览器有多种任务来源，执行栈清空后会在检查点处理微任务，还要在适当机会更新渲染。Node 以 libuv 事件循环处理定时器、I/O 等阶段，不安排网页绘制。两者的 Promise 反应和 queueMicrotask 在这里都共享微任务队列。",
+  "proof": "Node 还有独立的 nextTick 队列。普通 CommonJS 模块顶层结束后，先清空 nextTick 再处理微任务。ES 模块顶层求值已在处理微任务的上下文中，本例排入的微任务先执行，随后才轮到 nextTick。",
+  "complexity": "process.nextTick 不是等待一次完整事件循环。无限追加可能拖延 I/O。setImmediate 和零延迟定时器谁先还受上下文及运行库版本影响，不宜把这道顶层队列题的结论套到其他调用点。",
+  "boundary": "Java 用两个列表重放三种指定环境。假设没有嵌套登记、顶层 await 和其他任务，浏览器事先过滤 t，未尝试读取 process。示例对照 Node 官方 process 文档中的顶层情形，没有启动浏览器或 Node。",
+  "form": "解答要点",
+  "reference": "https://nodejs.org/api/process.html#when-to-use-queuemicrotask-vs-processnexttick",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var micro = new ArrayList<String>();\n        var ticks = new ArrayList<String>();\n        int index = 0;\n        while (in.hasNext()) {\n            String token = in.next();\n            String label = token + (++index);\n            if (token.equals(\"t\")) ticks.add(label);\n            else micro.add(label);\n        }\n        System.out.println(\"browser \" + micro);\n        var cjs = new ArrayList<>(ticks);\n        cjs.addAll(micro);\n        var esm = new ArrayList<>(micro);\n        esm.addAll(ticks);\n        System.out.println(\"cjs \" + cjs);\n        System.out.println(\"esm \" + esm);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "按顺序编号",
+          "text": "p、t、q、t 分别获得 1、2、3、4。",
+          "picture": {
+            "caption": "按顺序编号",
+            "cards": [
+              {
+                "value": "登记",
+                "detail": "p1 t2 q3 t4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "拆出专属队列",
+          "text": "t2 和 t4 归入 Node 的 nextTick 队列。",
+          "picture": {
+            "caption": "拆出专属队列",
+            "cards": [
+              {
+                "value": "队列",
+                "detail": "t2 t4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "共享微任务",
+          "text": "p1 和 q3 仍按登记顺序处理。",
+          "picture": {
+            "caption": "共享微任务",
+            "cards": [
+              {
+                "value": "队列",
+                "detail": "p1 q3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "浏览器版本",
+          "text": "跳过 t，只保留 p1 和 q3。",
+          "picture": {
+            "caption": "浏览器版本",
+            "cards": [
+              {
+                "value": "浏览器",
+                "detail": "p1 q3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "普通模块顶层",
+          "text": "从同步顶层退出，先处理 t2、t4。",
+          "picture": {
+            "caption": "普通模块顶层",
+            "cards": [
+              {
+                "value": "先执行",
+                "detail": "t2 t4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "接着清微任务",
+          "text": "CommonJS 的结果为 t2 t4 p1 q3。",
+          "picture": {
+            "caption": "接着清微任务",
+            "cards": [
+              {
+                "value": "后执行",
+                "detail": "p1 q3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "模块求值上下文",
+          "text": "ES 模块处在微任务处理中，p1、q3 先执行。",
+          "picture": {
+            "caption": "模块求值上下文",
+            "cards": [
+              {
+                "value": "先执行",
+                "detail": "p1 q3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再交给 nextTick",
+          "text": "最后一行是 p1 q3 t2 t4。",
+          "picture": {
+            "caption": "再交给 nextTick",
+            "cards": [
+              {
+                "value": "后执行",
+                "detail": "t2 t4",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "p t q t\n",
+          "output": "browser [p1, q3]\ncjs [t2, t4, p1, q3]\nesm [p1, q3, t2, t4]\n"
+        },
+        {
+          "input": "q p\n",
+          "output": "browser [q1, p2]\ncjs [q1, p2]\nesm [q1, p2]\n"
+        },
+        {
+          "input": "t p\n",
+          "output": "browser [p2]\ncjs [t1, p2]\nesm [p2, t1]\n"
+        },
+        {
+          "input": "t\n",
+          "output": "browser []\ncjs [t1]\nesm [t1]\n"
+        }
+      ]
+    }
+  ]
+}

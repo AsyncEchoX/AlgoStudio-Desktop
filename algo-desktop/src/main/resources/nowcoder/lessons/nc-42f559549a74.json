@@ -1,0 +1,250 @@
+{
+  "prompt": "Linux 上怎样查看整机内存？free -h 中 free 很小，但 available 仍有不少，两者差在哪里？给一份合成的内存快照和预计新增需求，分别用两列估算余量，并解释为什么结果可能不同。",
+  "idea": "free -h 用便于阅读的单位显示，做差前要统一单位。free -k 可按 KiB 查看。Mem 行的 total 是可用物理内存总量，free 是当前未使用的物理内存。available 估计不发生交换时能提供给新程序的内存，考虑部分可回收缓存及内核保留量。可对照 /proc/meminfo 的 MemTotal、MemFree 和 MemAvailable。",
+  "proof": "常见新版 procps 的 used 按 total 减 available 计算，旧版工具的显示口径可能不同。shared 与缓存等列可能交叠，把各列简单相加容易重复计数。Swap 行是交换区，不能把其剩余量当成等量的可用物理内存。需要判断换页压力时还要观察一段时间的换入换出速率。",
+  "complexity": "输入首行为预计新增的 KiB。第二行以 Mem: 开头，按 total used free shared buff/cache available 排列。第三行以 Swap: 开头，按 total used free 排列。均为合法快照中的非负 long。输出由总量推算的 used、显示的 used、交换区使用量，以及按 free 和 available 得出的两种剩余 KiB。只处理固定字段，时间与额外空间均为 O(1)。",
+  "boundary": "示例不会读取真实系统或申请内存。余量为负表示相应估计不足，为正也不保证分配成功。要为并发增长、不可回收内存和突发需求留出空间，在容器中还应核对本组的内存限额和使用量。若持续紧张，再进一步看进程常驻内存、缓存和交换活动。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/free.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "核对空闲与可用内存",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        long need = in.nextLong();\n        in.next(\"Mem:\");\n        long total = in.nextLong(), shown = in.nextLong();\n        long free = in.nextLong();\n        long shared = in.nextLong(), buffersAndCache = in.nextLong();\n        long available = in.nextLong();\n        in.next(\"Swap:\");\n        long swapTotal = in.nextLong(), swapShown = in.nextLong(), swapFree = in.nextLong();\n        long used = total - available;\n        long swapUsed = swapTotal - swapFree;\n        long byFree = free - need;\n        long byAvailable = available - need;\n        System.out.printf(\"used %d shown %d swap %d%n\", used, shown, swapUsed);\n        System.out.printf(\"freeMargin %d availableMargin %d%n\", byFree, byAvailable);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "统一单位",
+          "text": "假设新增工作量需要 1536 KiB，所有列也已换算为 KiB。不要直接拿带有不同单位的显示值相减。",
+          "picture": {
+            "caption": "统一单位",
+            "cards": [
+              {
+                "value": "1536",
+                "detail": "预计新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "读取总量与显示值",
+          "text": "本例总量是 8192，工具显示 used 为 6092。保留显示值便于和当前口径进行对照。",
+          "picture": {
+            "caption": "读取总量与显示值",
+            "cards": [
+              {
+                "value": "8192",
+                "detail": "总量",
+                "active": true
+              },
+              {
+                "value": "6092",
+                "detail": "显示已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "读取立即空闲的部分",
+          "text": "当前未使用的物理内存只有 200 KiB。如果只看这一列，似乎无法满足 1536 KiB 的需求。",
+          "picture": {
+            "caption": "读取立即空闲的部分",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "当前空闲",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "观察共享及缓存列",
+          "text": "shared 是 80，buff/cache 是 2700。共享部分和其他分类可能交叠，也不能把所有缓存都当成能立即释放。",
+          "picture": {
+            "caption": "观察共享及缓存列",
+            "cards": [
+              {
+                "value": "80",
+                "detail": "共享",
+                "active": false
+              },
+              {
+                "value": "2700",
+                "detail": "缓冲与缓存",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "找到核心估计值",
+          "text": "当前可用内存为 2100 KiB，超过完全空闲的 200 KiB。这个值已经考虑了可回收部分，不应再额外加上缓存。",
+          "picture": {
+            "caption": "找到核心估计值",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "完全空闲",
+                "active": false
+              },
+              {
+                "value": "2100",
+                "detail": "估计可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "区分物理内存与交换区",
+          "text": "交换区总量 2048，剩余 1800。这里不用它补足物理内存余量。",
+          "picture": {
+            "caption": "区分物理内存与交换区",
+            "cards": [
+              {
+                "value": "2048",
+                "detail": "交换区总量",
+                "active": true
+              },
+              {
+                "value": "1800",
+                "detail": "交换区剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "按当前口径复算",
+          "text": "8192 减 2100 等于 6092，恰好和本例显示的 used 一致。",
+          "picture": {
+            "caption": "按当前口径复算",
+            "cards": [
+              {
+                "value": "8192",
+                "detail": "总量",
+                "active": false
+              },
+              {
+                "value": "2100",
+                "detail": "可用",
+                "active": false
+              },
+              {
+                "value": "6092",
+                "detail": "复算已用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "单独核对交换区",
+          "text": "交换区已经使用 248 KiB。单次快照无法判断现在是否还在频繁换页。",
+          "picture": {
+            "caption": "单独核对交换区",
+            "cards": [
+              {
+                "value": "2048",
+                "detail": "总量",
+                "active": false
+              },
+              {
+                "value": "1800",
+                "detail": "剩余",
+                "active": false
+              },
+              {
+                "value": "248",
+                "detail": "已用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "只用完全空闲量预算",
+          "text": "200 减 1536 等于负 1336。这个算法没有考虑系统可以回收的部分。",
+          "picture": {
+            "caption": "只用完全空闲量预算",
+            "cards": [
+              {
+                "value": "−1336",
+                "detail": "空闲口径余量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "用可用量预算",
+          "text": "改用 available，2100 减 1536 得 564。估计可以容纳新增工作量，但剩余空间不多。",
+          "picture": {
+            "caption": "用可用量预算",
+            "cards": [
+              {
+                "value": "564",
+                "detail": "可用口径余量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "对照两个结果",
+          "text": "两种估计相差 1900 KiB。下一步还需结合内存限额、实际波动和其他任务需求判断。",
+          "picture": {
+            "caption": "对照两个结果",
+            "cards": [
+              {
+                "value": "−1336",
+                "detail": "按空闲",
+                "active": false
+              },
+              {
+                "value": "564",
+                "detail": "按可用",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1536\nMem: 8192 6092 200 80 2700 2100\nSwap: 2048 248 1800\n",
+          "output": "used 6092 shown 6092 swap 248\nfreeMargin -1336 availableMargin 564\n"
+        },
+        {
+          "input": "100\nMem: 1000 900 50 10 100 100\nSwap: 0 0 0\n",
+          "output": "used 900 shown 900 swap 0\nfreeMargin -50 availableMargin 0\n"
+        },
+        {
+          "input": "0\nMem: 2000 800 600 60 600 1100\nSwap: 128 128 0\n",
+          "output": "used 900 shown 800 swap 128\nfreeMargin 600 availableMargin 1100\n"
+        },
+        {
+          "input": "5000000000\nMem: 9000000000 5000000000 100 0 5000000000 4000000000\nSwap: 1 1 0\n",
+          "output": "used 5000000000 shown 5000000000 swap 1\nfreeMargin -4999999900 availableMargin -1000000000\n"
+        },
+        {
+          "input": "6\nMem: 20 14 7 0 1 6\nSwap: 10 0 10\n",
+          "output": "used 14 shown 14 swap 0\nfreeMargin 1 availableMargin 0\n"
+        }
+      ]
+    }
+  ]
+}

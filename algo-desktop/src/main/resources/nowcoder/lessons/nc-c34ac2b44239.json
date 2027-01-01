@@ -1,0 +1,286 @@
+{
+  "prompt": "同一缺陷有几组复测记录，不能只保留最后一次重试。先读记录数 n 和约定复测次数 k，随后每行是环境编号、随机种子、版本与结果，均为整数。版本 0 是旧版、1 是修复后的新版。结果 1 表示复现同一缺陷、0 表示本次未复现。每行是独立的一次执行。按环境、种子升序，输出这两列、旧版失败次数、新版失败次数、新版总次数与结论。新版出现过一次失败则记 RECUR，旧版从未复现记 NO_BASE，旧版能复现但新版不足 k 次记 RETRY，其余记 OBSERVED。n 非负，k 为正。",
+  "idea": "先取得复现证据。记录期望与实际结果、版本、前置数据、操作顺序、网络条件、设备、日志时间和跟踪编号。固定实验条件，一次只改变一个可疑因素。对并发问题还可以记录事件顺序和延迟，尝试重放并缩小触发窗口。这里约定环境编号封装了除版本和随机种子外的控制条件，再按环境和种子分组比较。",
+  "proof": "组内分别累计两版的失败次数以及新版的总次数。只要新版失败计数大于零，后续成功就不能把这条证据抹掉。旧版始终成功时缺少能够触发原问题的对照，单凭新版成功次数无法说明修复有效。先确认旧版可复现，再检查约定的复测次数，才能作出本次实验范围内的结论。",
+  "complexity": "设有 n 次执行，分成 g 个组合。用有序映射逐条登记，时间 O(n log(g + 1) + g)，额外空间 O(g)。分组只依赖计数，输入打乱后应该得到相同的输出。",
+  "boundary": "OBSERVED 仅表示有限次数内未再次观察到缺陷。再根据风险扩大设备和时序覆盖，补充相邻路径回归、线上监控和回退方案。若影响支付、数据完整性等关键路径，即便暂未复现也要保留工单、评估风险，和研发确认处理人及跟进条件。重复提交的同一次执行应按执行编号去重后再统计。",
+  "form": "解答要点",
+  "reference": "https://docs.junit.org/current/writing-tests/repeated-tests.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "隔离复测环境并保存每次失败",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Key(int env, int seed) {}\n    static class Runs {\n        int before, after, trials;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), k = in.nextInt();\n        Comparator<Key> order = Comparator.comparingInt(Key::env)\n                .thenComparingInt(Key::seed);\n        Map<Key, Runs> groups = new TreeMap<>(order);\n        for (int i = 0; i < n; i++) {\n            Key key = new Key(in.nextInt(), in.nextInt());\n            int version = in.nextInt(), failed = in.nextInt();\n            Runs runs = groups.computeIfAbsent(key, x -> new Runs());\n            if (version == 0) {\n                runs.before += failed;\n            } else {\n                runs.after += failed;\n                runs.trials++;\n            }\n        }\n        for (var pair : groups.entrySet()) {\n            Key key = pair.getKey();\n            Runs v = pair.getValue();\n            String state;\n            if (v.after > 0) state = \"RECUR\";\n            else if (v.before == 0) state = \"NO_BASE\";\n            else if (v.trials < k) state = \"RETRY\";\n            else state = \"OBSERVED\";\n            System.out.println(key.env() + \" \" + key.seed() + \" \" +\n                    v.before + \" \" + v.after + \" \" + v.trials + \" \" + state);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "约定复测次数",
+          "text": "记录一共 9 条，新版在同样条件下要运行至少两次。次数来自题目约定，真实项目要按风险决定。",
+          "picture": {
+            "caption": "约定复测次数",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "执行记录",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "复测次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "固定能重放的条件",
+          "text": "第一条记录来自环境 1、种子 7。比较两版时保留同样的初始数据和操作序列。",
+          "picture": {
+            "caption": "固定能重放的条件",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "环境",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "随机种子",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保存旧版失败证据",
+          "text": "旧版第一次就复现了问题，这组可以作为对照。",
+          "picture": {
+            "caption": "保存旧版失败证据",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧版失败",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新版执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "新版也失败过",
+          "text": "同一组第二条记录是新版失败。此时已经有证据说明问题仍存在。",
+          "picture": {
+            "caption": "新版也失败过",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧版失败",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新版失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "下一次成功不能覆盖上一次失败",
+          "text": "第三条记录是新版成功。新版总次数加一，失败次数依然为 1。",
+          "picture": {
+            "caption": "下一次成功不能覆盖上一次失败",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧版失败",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新版失败",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "新版执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "让不同条件分别统计",
+          "text": "余下记录中，环境 1 的种子 8 只跑过新版。环境 2 的种子 7 和 8 都复现过旧版问题。",
+          "picture": {
+            "caption": "让不同条件分别统计",
+            "cards": [
+              {
+                "value": "1，8",
+                "detail": "无旧版失败",
+                "active": true
+              },
+              {
+                "value": "2，7",
+                "detail": "有对照",
+                "active": false
+              },
+              {
+                "value": "2，8",
+                "detail": "有对照",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "识别复发",
+          "text": "环境 1、种子 7 的新版虽然最后一次成功，仍应标记 RECUR，并保留首次失败日志。",
+          "picture": {
+            "caption": "识别复发",
+            "cards": [
+              {
+                "value": "RECUR",
+                "detail": "新版曾失败",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "新版执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "判断是否存在对照",
+          "text": "环境 1、种子 8 缺少旧版复现证据，先尝试还原触发条件。",
+          "picture": {
+            "caption": "判断是否存在对照",
+            "cards": [
+              {
+                "value": "NO_BASE",
+                "detail": "缺少证据",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "旧版失败",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "检查剩余复测预算",
+          "text": "环境 2、种子 7 的新版只运行过一次，还需补测。",
+          "picture": {
+            "caption": "检查剩余复测预算",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已完成",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "约定",
+                "active": false
+              },
+              {
+                "value": "RETRY",
+                "detail": "待补测",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "报告限定范围内的结果",
+          "text": "环境 2、种子 8 的旧版出现过失败，新版两次都成功。结论只覆盖这组已观察样本。",
+          "picture": {
+            "caption": "报告限定范围内的结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧版失败",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "新版失败",
+                "active": false
+              },
+              {
+                "value": "OBSERVED",
+                "detail": "完成观察",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "按环境与种子交付明细",
+          "text": "四组记录保留了不同结论。开发者可以先重放复发的一组，再补齐证据不足的组合。",
+          "picture": {
+            "caption": "按环境与种子交付明细",
+            "cards": [
+              {
+                "value": "1，7",
+                "detail": "复发",
+                "active": true
+              },
+              {
+                "value": "1，8",
+                "detail": "缺对照",
+                "active": false
+              },
+              {
+                "value": "2，7",
+                "detail": "待补测",
+                "active": false
+              },
+              {
+                "value": "2，8",
+                "detail": "已观察",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "9 2\n1 7 0 1\n1 7 1 1\n1 7 1 0\n1 8 1 0\n2 7 0 1\n2 7 1 0\n2 8 0 1\n2 8 1 0\n2 8 1 0\n",
+          "output": "1 7 1 1 2 RECUR\n1 8 0 0 1 NO_BASE\n2 7 1 0 1 RETRY\n2 8 1 0 2 OBSERVED\n"
+        },
+        {
+          "input": "4 1\n9 2 1 1\n2 0 0 1\n2 0 0 1\n2 0 1 0\n",
+          "output": "2 0 2 0 1 OBSERVED\n9 2 0 1 1 RECUR\n"
+        },
+        {
+          "input": "2 3\n1 1 0 0\n1 2 0 1\n",
+          "output": "1 1 0 0 0 NO_BASE\n1 2 1 0 0 RETRY\n"
+        },
+        {
+          "input": "4 2\n3 3 1 0\n3 3 0 1\n3 3 0 0\n3 3 1 0\n",
+          "output": "3 3 1 0 2 OBSERVED\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "prompt": "输入一串指令。literal 读取子类的类字面量，load 通过 Class.forName 请求加载但不初始化，init 请求初始化，new 创建实例。每次打印本次新增的 P 和 C，分别表示父类、子类静态代码块执行。没有新增事件输出 -。",
+  "idea": "加载负责根据名称找到类的二进制表示并创建对应的运行时表示。链接包括验证、准备和解析，验证检查格式及约束，准备为静态字段安排存储和默认值，解析将符号引用解析到实际目标。部分解析可以推迟。",
+  "proof": "初始化阶段执行静态字段的初始化逻辑和静态代码块。首次主动使用普通子类会先初始化父类，再初始化子类。成功完成后，同一类加载器下的同一个类不会因再次创建对象而重新执行这两个静态块。",
+  "complexity": "类字面量与 initialize=false 的加载请求本身不触发这里的静态初始化。访问编译期常量也可能不触发声明类初始化。默认的单参数 Class.forName 通常同时要求初始化。",
+  "boundary": "Java 程序真实执行类初始化，使用独立记录器保存静态块事件。输出只反映初始化发生的顺序，不能据此推断 JVM 恰好在何时完成加载或解析。每个样例均从独立 Java 进程开始。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.4",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final StringBuilder trace = new StringBuilder();\n\n    static class Parent {\n        static { trace.append('P'); }\n    }\n    static class Child extends Parent {\n        static { trace.append('C'); }\n    }\n    static void request(boolean initialize) throws ClassNotFoundException {\n        Class.forName(Child.class.getName(), initialize, Main.class.getClassLoader());\n    }\n\n    public static void main(String[] args) throws ClassNotFoundException {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            int start = trace.length();\n            switch (in.next()) {\n                case \"literal\" -> Child.class.getName();\n                case \"load\" -> request(false);\n                case \"init\" -> request(true);\n                case \"new\" -> new Child();\n                default -> throw new IllegalArgumentException();\n            }\n            String added = trace.substring(start);\n            System.out.println(added.isEmpty() ? \"-\" : added);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "留下观察起点",
+          "text": "轨迹起初为空，每条指令只读这次增加的片段。",
+          "picture": {
+            "caption": "留下观察起点",
+            "cards": [
+              {
+                "value": "长度",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "取类字面量",
+          "text": "取得名称并未触发 Child 静态初始化，输出短横线。",
+          "picture": {
+            "caption": "取类字面量",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "无",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "只请求加载",
+          "text": "initialize 参数为 false，静态块仍没有执行。",
+          "picture": {
+            "caption": "只请求加载",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "无",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "主动初始化",
+          "text": "第三条指令要求真正初始化 Child。",
+          "picture": {
+            "caption": "主动初始化",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "Child",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "先初始化父类",
+          "text": "父类静态块首先记录 P。",
+          "picture": {
+            "caption": "先初始化父类",
+            "cards": [
+              {
+                "value": "轨迹",
+                "detail": "P",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "然后初始化子类",
+          "text": "子类静态块接着追加 C。",
+          "picture": {
+            "caption": "然后初始化子类",
+            "cards": [
+              {
+                "value": "轨迹",
+                "detail": "PC",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "查看本次新增",
+          "text": "本轮输出 PC，两个类已经完成初始化。",
+          "picture": {
+            "caption": "查看本次新增",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "PC",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "再创建实例",
+          "text": "new 再次使用 Child，但静态代码块只执行一次。",
+          "picture": {
+            "caption": "再创建实例",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "已初始化",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "最后一行",
+          "text": "本次创建实例未新增初始化事件。",
+          "picture": {
+            "caption": "最后一行",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "无",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "literal load init new\n",
+          "output": "-\n-\nPC\n-\n"
+        },
+        {
+          "input": "new new\n",
+          "output": "PC\n-\n"
+        },
+        {
+          "input": "load literal\n",
+          "output": "-\n-\n"
+        },
+        {
+          "input": "init load init\n",
+          "output": "PC\n-\n-\n"
+        }
+      ]
+    }
+  ]
+}

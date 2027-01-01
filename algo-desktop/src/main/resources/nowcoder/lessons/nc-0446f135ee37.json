@@ -1,0 +1,274 @@
+{
+  "prompt": "用户创建一笔付费摘要任务，服务端已写入数据库并登记计费，客户端却因超时重试。另一位用户碰巧也使用了相同的请求编号。怎样避免重复建任务或重复计费？只按输入文件内容去重有什么问题？",
+  "idea": "让客户端为一次创建意图生成稳定请求号，重试复用它。服务端以已认证租户或用户、操作类型和请求号建立唯一约束，并保存规范化参数或其指纹、任务号及必要的响应信息。同键同参数返回原任务，已有任务还在运行时也只返回进度入口。同键改参明确报冲突。",
+  "proof": "任务、幂等记录和待投递事件应一起提交，唯一键冲突的调用读取原提交结果。账单以任务号和计费动作去重，外部扣款也要传同一业务凭据并支持核对。删除旧任务再建会留下并发窗口，已发出的工作仍可能重复执行。同样内容也可能是有意第二次创建，不能只看内容。",
+  "complexity": "教学模型把一次成功登记视作一个原子动作，平均查找 O(1)，保存 n 个请求需要 O(n) 空间，参数比较还与文本长度有关。真实系统要约定幂等键保留时长，覆盖超时重试和消息补投窗口。业务要求长期唯一时，任务或账本的唯一约束不能随短期缓存一起失效。",
+  "boundary": "每次输入四个单词，依次为响应方式、用户、请求号、规范化参数。X 模拟创建已提交但响应丢失，N 正常返回。模型只有一种创建接口，创建成功登记一次计费意图，不执行真实扣款。输出超时、创建、复用或冲突，末尾给出任务数和计费意图数。",
+  "form": "解答要点",
+  "reference": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Key(String user, String request) {}\n    record Receipt(String body, int id) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Map<Key, Receipt> tasks = new HashMap<>();\n        Set<Integer> billing = new HashSet<>();\n        while (in.hasNext()) {\n            String mode = in.next();\n            Key key = new Key(in.next(), in.next());\n            String body = in.next();\n            Receipt previous = tasks.get(key);\n            if (previous != null) {\n                if (previous.body().equals(body)) {\n                    System.out.println(\"REUSE \" + previous.id());\n                } else {\n                    System.out.println(\"CONFLICT\");\n                }\n                continue;\n            }\n            int id = tasks.size() + 1;\n            tasks.put(key, new Receipt(body, id));\n            billing.add(id);\n            System.out.println(mode.equals(\"X\") ? \"TIMEOUT\" : \"NEW \" + id);\n        }\n        System.out.println(tasks.size() + \" \" + billing.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "组合调用者和请求号",
+          "text": "U 的第一次请求使用编号 7。后续重试要保留这个编号。",
+          "picture": {
+            "caption": "组合调用者和请求号",
+            "cards": [
+              {
+                "value": "U",
+                "detail": "用户",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "请求",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "记住创建意图",
+          "text": "输入参数为 docA。真实业务中还应包括文档版本、摘要配置和影响结果的其他参数。",
+          "picture": {
+            "caption": "记住创建意图",
+            "cards": [
+              {
+                "value": "docA",
+                "detail": "参数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "查找旧回执",
+          "text": "当前没有 U 与 7 对应的任务，可以新建。",
+          "picture": {
+            "caption": "查找旧回执",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "历史回执",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "登记第一份任务",
+          "text": "任务号 1 与参数一起存下来。这里的唯一键按用户划分作用域。",
+          "picture": {
+            "caption": "登记第一份任务",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "任务",
+                "active": true
+              },
+              {
+                "value": "U",
+                "detail": "用户",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "请求",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "只登记一次计费",
+          "text": "一笔任务只有一份计费意图，和任务一起提交。",
+          "picture": {
+            "caption": "只登记一次计费",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "意图数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "客户端没有收到响应",
+          "text": "网络超时不意味着这笔事务回滚，服务端的记录仍在。",
+          "picture": {
+            "caption": "客户端没有收到响应",
+            "cards": [
+              {
+                "value": "TIMEOUT",
+                "detail": "客户端",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已建任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "原参数再次到达",
+          "text": "第二次仍是 U、7、docA，已有回执可以直接使用。",
+          "picture": {
+            "caption": "原参数再次到达",
+            "cards": [
+              {
+                "value": "docA",
+                "detail": "原参数",
+                "active": true
+              },
+              {
+                "value": "docA",
+                "detail": "新参数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "返回相同任务号",
+          "text": "复用任务 1，既不新建任务，也不触发第二次计费。",
+          "picture": {
+            "caption": "返回相同任务号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原任务",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "计费意图",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "拒绝沿用旧号改参数",
+          "text": "第三次把内容改成 docB，却继续使用 7。不能擅自覆盖旧任务。",
+          "picture": {
+            "caption": "拒绝沿用旧号改参数",
+            "cards": [
+              {
+                "value": "CONFLICT",
+                "detail": "参数不一致",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "使用新请求号",
+          "text": "U 为同样的 docA 提交编号 8，表示一次新操作，因此分配任务号 2。",
+          "picture": {
+            "caption": "使用新请求号",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "新请求",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "隔离另一名用户",
+          "text": "V 的请求号也为 7，但它的身份不同，可以独立创建任务 3。",
+          "picture": {
+            "caption": "隔离另一名用户",
+            "cards": [
+              {
+                "value": "V",
+                "detail": "用户",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "请求",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "对照五次调用",
+          "text": "一次超时重试被复用，一次改参被拦截，最后三份任务各有一笔计费意图。",
+          "picture": {
+            "caption": "对照五次调用",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "任务",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "计费意图",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "X U 7 docA N U 7 docA N U 7 docB N U 8 docA N V 7 docA\n",
+          "output": "TIMEOUT\nREUSE 1\nCONFLICT\nNEW 2\nNEW 3\n3 3\n"
+        },
+        {
+          "input": "N A 1 x N A 1 x N A 1 x\n",
+          "output": "NEW 1\nREUSE 1\nREUSE 1\n1 1\n"
+        },
+        {
+          "input": "N A 1 x N B 1 x\n",
+          "output": "NEW 1\nNEW 2\n2 2\n"
+        },
+        {
+          "input": "X A 1 x N A 1 y N A 1 x\n",
+          "output": "TIMEOUT\nCONFLICT\nREUSE 1\n1 1\n"
+        },
+        {
+          "input": "N A 1 x N A 2 x\n",
+          "output": "NEW 1\nNEW 2\n2 2\n"
+        },
+        {
+          "input": "",
+          "output": "0 0\n"
+        }
+      ]
+    }
+  ]
+}

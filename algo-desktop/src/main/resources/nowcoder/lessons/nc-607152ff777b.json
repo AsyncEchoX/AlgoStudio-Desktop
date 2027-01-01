@@ -1,0 +1,260 @@
+{
+  "prompt": "实现一个不依赖界面的弹窗管理器。SHOW 样式 创建弹窗，返回递增编号。CLOSE 编号 和 ALL 分别要求关闭一个或全部。END 编号 是退出动画结束通知。ESC 操作最上层，动画退出期间不穿透到下一层。每次打印本次新建或请求关闭的编号、当前栈顶、仍占用界面的弹窗总数。没有动作写半角减号，关闭全部时用逗号分隔编号，空栈顶写 EMPTY，其余用 编号/样式/OPEN 或 EXIT。输入中样式名是一个无空格词。",
+  "idea": "每次打开分配一个唯一键，按插入顺序管理所有弹窗。编号作为回调的身份标识，避免旧动画误删新弹窗。关闭时先转换为 EXIT，发出取消回调并保留其层级，动画结束再移除。关闭全部先取当前可关闭元素的逆序列表，每个只触发一次。真实组件把内容、样式和创建及取消回调放在配置里。",
+  "proof": "新弹窗总在最上层，任意删除保持其他弹窗的相对顺序。只有 OPEN 可以发起关闭，只有 EXIT 能完成移除，重复关闭和迟到的结束消息都无副作用。遮罩在集合非空时保留。ESC 只看当前最上层，退出期间再次按键不会把下面的弹窗一起关掉。",
+  "complexity": "设在场弹窗数为 n，忽略字符串输出。使用 LinkedHashMap 的查找、插入、删除和取得末尾元素均摊 O(1)。关闭全部需要遍历 O(n) 并输出最多 n 个编号，存储为 O(n)。显示层可按顺序分配遮罩和弹窗的层级。",
+  "boundary": "React 可在统一容器维护状态并通过 Portal 渲染，Vue 可用 Teleport。把遮罩与弹窗放进统一层叠上下文，只让栈顶接收键盘和焦点。打开时把焦点移入，退出后恢复到有效触发元素。回调可能再次创建弹窗，先固定关闭名单再运行外部回调。动画被取消或用户关闭动画时也要走完成逻辑。",
+  "form": "解答要点",
+  "reference": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Dialog(String style, boolean exiting) {}\n    static final class Dialogs {\n        final LinkedHashMap<Long,Dialog> stack = new LinkedHashMap<>();\n        long serial;\n        String show(String style) {\n            long id = ++serial;\n            stack.put(id, new Dialog(style, false));\n            return Long.toString(id);\n        }\n        String close(long id) {\n            Dialog d = stack.get(id);\n            if (d == null || d.exiting()) return \"-\";\n            stack.put(id, new Dialog(d.style(), true));\n            return Long.toString(id);\n        }\n        String escape() {\n            return stack.isEmpty() ? \"-\" : close(stack.lastEntry().getKey());\n        }\n        String all() {\n            StringJoiner ids = new StringJoiner(\",\");\n            for (long id : stack.reversed().keySet()) {\n                String result = close(id);\n                if (!result.equals(\"-\")) ids.add(result);\n            }\n            return ids.length() == 0 ? \"-\" : ids.toString();\n        }\n        String end(long id) {\n            Dialog d = stack.get(id);\n            if (d != null && d.exiting()) stack.remove(id);\n            return \"-\";\n        }\n        String top() {\n            if (stack.isEmpty()) return \"EMPTY\";\n            var last = stack.lastEntry();\n            var d = last.getValue();\n            return last.getKey() + \"/\" + d.style() + \"/\" + (d.exiting() ? \"EXIT\" : \"OPEN\");\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var manager = new Dialogs();\n        while (in.hasNext()) {\n            String action = switch (in.next()) {\n                case \"SHOW\" -> manager.show(in.next());\n                case \"CLOSE\" -> manager.close(in.nextLong());\n                case \"ALL\" -> manager.all();\n                case \"END\" -> manager.end(in.nextLong());\n                case \"ESC\" -> manager.escape();\n                default -> throw new IllegalArgumentException();\n            };\n            System.out.println(action + \" \" + manager.top() + \" \" + manager.stack.size());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 45,
+          "title": "从空页面开始",
+          "text": "管理器只保存交互状态，实际页面可订阅它并渲染。",
+          "picture": {
+            "caption": "从空页面开始",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "弹窗数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "先打开设置",
+          "text": "SHOW settings 返回编号 1，显示遮罩并把焦点移入。",
+          "picture": {
+            "caption": "先打开设置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前层",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "再打开确认框",
+          "text": "SHOW confirm 得到 2，排在设置之上。",
+          "picture": {
+            "caption": "再打开确认框",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "设置",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "用户按下 ESC",
+          "text": "只将操作交给最上面的确认框。",
+          "picture": {
+            "caption": "用户按下 ESC",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "处理对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "请求关闭",
+          "text": "先将 2 标为 EXIT，并发出一次取消通知。",
+          "picture": {
+            "caption": "请求关闭",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "OPEN",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "EXIT",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "再按一次 ESC",
+          "text": "仍在退出动画中，2 已接收关闭请求，不允许操作穿透。",
+          "picture": {
+            "caption": "再按一次 ESC",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "退出中",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "仍打开",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "动画结束",
+          "text": "END 2 只移除确认框，设置重新成为顶部。",
+          "picture": {
+            "caption": "动画结束",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "顶部",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "弹窗数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "显示新的提示",
+          "text": "SHOW notice 使用新编号 3。旧通知 END 2 即使重放也不会影响 3。",
+          "picture": {
+            "caption": "显示新的提示",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "设置",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "提示",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "请求全部关闭",
+          "text": "以栈顶优先，依次标记 3 和 1。",
+          "picture": {
+            "caption": "请求全部关闭",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "先关闭",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "后关闭",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "等待两个动画",
+          "text": "两个状态均为 EXIT，遮罩还要保留。",
+          "picture": {
+            "caption": "等待两个动画",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "EXIT",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "EXIT",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "旧层率先结束",
+          "text": "END 1 不会移除仍处于栈顶的 3。",
+          "picture": {
+            "caption": "旧层率先结束",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "仍在场",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 55,
+          "title": "最后移除遮罩",
+          "text": "收到 END 3 后栈中没有弹窗，可以恢复页面焦点。",
+          "picture": {
+            "caption": "最后移除遮罩",
+            "cards": [
+              {
+                "value": "EMPTY",
+                "detail": "栈顶",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "弹窗数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "SHOW settings\nSHOW confirm\nESC\nESC\nEND 2\nSHOW notice\nALL\nEND 1\nEND 3\n",
+          "output": "1 1/settings/OPEN 1\n2 2/confirm/OPEN 2\n2 2/confirm/EXIT 2\n- 2/confirm/EXIT 2\n- 1/settings/OPEN 1\n3 3/notice/OPEN 2\n3,1 3/notice/EXIT 2\n- 3/notice/EXIT 1\n- EMPTY 0\n"
+        },
+        {
+          "input": "ESC\nCLOSE 42\nEND 7\nALL\n",
+          "output": "- EMPTY 0\n- EMPTY 0\n- EMPTY 0\n- EMPTY 0\n"
+        },
+        {
+          "input": "SHOW a\nEND 1\nCLOSE 1\nCLOSE 1\nALL\n",
+          "output": "1 1/a/OPEN 1\n- 1/a/OPEN 1\n1 1/a/EXIT 1\n- 1/a/EXIT 1\n- 1/a/EXIT 1\n"
+        },
+        {
+          "input": "SHOW a\nSHOW b\nCLOSE 1\nEND 1\nEND 1\n",
+          "output": "1 1/a/OPEN 1\n2 2/b/OPEN 2\n1 2/b/OPEN 2\n- 2/b/OPEN 1\n- 2/b/OPEN 1\n"
+        },
+        {
+          "input": "SHOW a\nALL\nSHOW b\nEND 1\n",
+          "output": "1 1/a/OPEN 1\n1 1/a/EXIT 1\n2 2/b/OPEN 2\n- 2/b/OPEN 1\n"
+        }
+      ]
+    }
+  ]
+}

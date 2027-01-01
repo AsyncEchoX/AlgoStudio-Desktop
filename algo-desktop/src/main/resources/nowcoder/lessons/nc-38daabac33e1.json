@@ -1,0 +1,164 @@
+{
+  "prompt": "如何减少模型编造订单价格或政策日期？假设已有授权并核实过时效的结构化证据。第一行输入证据数 n 和待检查的主张数 m。每条证据和主张均写成「事实键 值 来源」。每条主张按顺序输出 UNKNOWN（无证据）、DISPUTED（来源互相矛盾）、WRONG（值不一致）、BAD_CITE（未引用对应来源）或 PASS。没有主张时输出 EMPTY。n、m 各不超过 10 万，字段不含空格。",
+  "idea": "资料侧保留版本和来源，检索时限制可见范围。模型侧为缺证据的问题准备拒答示例，允许返回不确定。推理时先抽取带引用的候选事实，用可信资料检查每条主张。程序将同一键下的值和来源分组，不让模型自己决定真假。失败项要补查、改写或交人工复核。",
+  "proof": "只有当证据包含该键，所有可用来源对其值没有分歧，候选值匹配，而且引用正好指向支持此值的来源时才能放行。缺失和矛盾优先于引用验证，避免一条看似正确的出处掩盖争议。",
+  "complexity": "按定长字段计算，散列分布良好时建表和逐条校验期望 O(n+m) 时间，辅助空间 O(n)。模型生成与从自然语言提取事实的成本另计。",
+  "boundary": "PASS 表示与当前给出的证据一致。过时的资料、抽取错误及多份来源中的共同错误仍可能导致错误答案。上线要检查支持率、误拒答率和典型失败案例，尤其是无答案、数值单位、歧义指代和版本冲突等场景。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt();\n        Map<String, Map<String, Set<String>>> byKey = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            String k = in.next(), v = in.next(), source = in.next();\n            byKey.computeIfAbsent(k, x -> new HashMap<>())\n                .computeIfAbsent(v, x -> new HashSet<>()).add(source);\n        }\n        for (int i = 0; i < m; i++) {\n            String k = in.next(), v = in.next(), source = in.next();\n            var values = byKey.get(k);\n            if (values == null) System.out.println(\"UNKNOWN\");\n            else if (values.size() > 1) System.out.println(\"DISPUTED\");\n            else if (!values.containsKey(v)) System.out.println(\"WRONG\");\n            else if (!values.get(v).contains(source))\n                System.out.println(\"BAD_CITE\");\n            else System.out.println(\"PASS\");\n        }\n        if (m == 0) System.out.println(\"EMPTY\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "准备可信事实",
+          "text": "资料 D1 和 D2 对价格给出不同值，日期只有 D1 提供。",
+          "picture": {
+            "caption": "准备可信事实",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "D1 价格",
+                "active": true
+              },
+              {
+                "value": "95",
+                "detail": "D2 价格",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "D1 日期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "没有证据",
+          "text": "草稿提到地址，但没有可核对的资料。",
+          "picture": {
+            "caption": "没有证据",
+            "cards": [
+              {
+                "value": "UNKNOWN",
+                "detail": "地址",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "证据冲突",
+          "text": "D1 虽写了 90，D2 却写了 95，先交人工确认。",
+          "picture": {
+            "caption": "证据冲突",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "D1",
+                "active": true
+              },
+              {
+                "value": "95",
+                "detail": "D2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "引用正确但值错",
+          "text": "草稿引用 D1，日期却写成了 9。",
+          "picture": {
+            "caption": "引用正确但值错",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "原值",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "草稿",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "值正确但出处错",
+          "text": "把正确的日期 7 指向 D2，仍缺乏对应证据。",
+          "picture": {
+            "caption": "值正确但出处错",
+            "cards": [
+              {
+                "value": "D1",
+                "detail": "真实来源",
+                "active": false
+              },
+              {
+                "value": "D2",
+                "detail": "错误引用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "再次核对",
+          "text": "日期 7 来自 D1，所有检查通过。",
+          "picture": {
+            "caption": "再次核对",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "日期",
+                "active": true
+              },
+              {
+                "value": "D1",
+                "detail": "来源",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 5\nprice 90 D1\nprice 95 D2\nday 7 D1\ncity X D1\nprice 90 D1\nday 9 D1\nday 7 D2\nday 7 D1\n",
+          "output": "UNKNOWN\nDISPUTED\nWRONG\nBAD_CITE\nPASS\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "2 1\nid 07 A\nid 07 B\nid 07 B\n",
+          "output": "PASS\n"
+        },
+        {
+          "input": "1 2\nx 3 S\nx 3 T\nx 03 S\n",
+          "output": "BAD_CITE\nWRONG\n"
+        },
+        {
+          "input": "2 1\nx v D\nx v D\nx v D\n",
+          "output": "PASS\n"
+        },
+        {
+          "input": "0 1\nx v D\n",
+          "output": "UNKNOWN\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "prompt": "给出指针字节数 p、元素字节数 w、当前元素数 n 和容量 c。按一种常见的三指针布局，依次输出容器对象的字节数、已构造元素占用的字节数、预留区中尚未使用的字节数、对象与整个元素区的合计。再看 clear 后这四项有什么变化。",
+  "idea": "先问大小指的是哪种量。size() 是元素个数，capacity() 表示无需重新分配就能容纳的元素数，sizeof(v) 只计算 vector 对象本身。空容器的 size 为零，容量可能非零。即使没有一个元素，vector 对象仍然要保存管理信息。",
+  "proof": "一种常见实现保留起点、有效元素末尾和存储区末尾三个位置。若每个位置占 p 字节且不存在其他开销，对象占 3p。连续元素区有 c 个槽，n 个已经构造，剩下 c 减 n 个尚未用来存放活元素。",
+  "complexity": "clear 销毁现有元素，使 size 变成零，保留 capacity。局部 vector 对象通常随所在栈帧存在，也可作为成员或具有其他存储期。元素存储则由分配器负责，常见默认实现从动态存储区取得。不能把整个 vector 一概归到堆或栈。",
+  "boundary": "Java 只计算给定布局的字节预算，不测量本机 C++ 容器。标准不规定三指针布局，调试选项、分配器、对齐和 vector<bool> 特化都可能影响结果。忽略分配器元数据和元素引用的其他资源。p 为 4 或 8，w 为 1 到 1024，0 ≤ n ≤ c ≤ 一百万。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/vector.capacity",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long p = in.nextLong(), w = in.nextLong();\n        long size = in.nextLong(), capacity = in.nextLong();\n        long object = 3 * p;\n        long storage = capacity * w;\n        for (int stage = 0; stage < 2; stage++) {\n            if (stage == 1) size = 0;\n            long live = size * w;\n            long unused = storage - live;\n            System.out.println(object + \" \" + live + \" \" + unused + \" \" + (object + storage));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "统一计量单位",
+          "text": "每个指针占 8 字节，每个元素占 4 字节。",
+          "picture": {
+            "caption": "统一计量单位",
+            "cards": [
+              {
+                "value": "指针",
+                "detail": "8",
+                "active": true
+              },
+              {
+                "value": "元素",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "区分数量与容量",
+          "text": "有 3 个活元素，已为 8 个元素保留空间。",
+          "picture": {
+            "caption": "区分数量与容量",
+            "cards": [
+              {
+                "value": "size",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "capacity",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "估算管理对象",
+          "text": "在三指针假设下，容器本身占 24 字节。",
+          "picture": {
+            "caption": "估算管理对象",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "24",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "计算整个元素区",
+          "text": "8 个槽共占 32 字节，与其中放了几个元素无关。",
+          "picture": {
+            "caption": "计算整个元素区",
+            "cards": [
+              {
+                "value": "存储区",
+                "detail": "32",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "确认有效部分",
+          "text": "已构造三个元素，共占 12 字节。",
+          "picture": {
+            "caption": "确认有效部分",
+            "cards": [
+              {
+                "value": "已使用",
+                "detail": "12",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "核对空余部分",
+          "text": "32 减去 12 还剩 20 字节，合计占用 56 字节。",
+          "picture": {
+            "caption": "核对空余部分",
+            "cards": [
+              {
+                "value": "未使用",
+                "detail": "20",
+                "active": true
+              },
+              {
+                "value": "合计",
+                "detail": "56",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "模拟清空",
+          "text": "销毁所有有效元素，数量变为零，容量仍然是 8。",
+          "picture": {
+            "caption": "模拟清空",
+            "cards": [
+              {
+                "value": "size",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "capacity",
+                "detail": "8",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "核对清空后大小",
+          "text": "24 字节对象和 32 字节预留区都还在，合计不变。",
+          "picture": {
+            "caption": "核对清空后大小",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "24",
+                "active": true
+              },
+              {
+                "value": "未使用",
+                "detail": "32",
+                "active": true
+              },
+              {
+                "value": "合计",
+                "detail": "56",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 4 3 8\n",
+          "output": "24 12 20 56\n24 0 32 56\n"
+        },
+        {
+          "input": "8 8 0 0\n",
+          "output": "24 0 0 24\n24 0 0 24\n"
+        },
+        {
+          "input": "4 2 4 4\n",
+          "output": "12 8 0 20\n12 0 8 20\n"
+        },
+        {
+          "input": "8 24 0 5\n",
+          "output": "24 0 120 144\n24 0 120 144\n"
+        }
+      ]
+    }
+  ]
+}

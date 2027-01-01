@@ -1,0 +1,298 @@
+{
+  "prompt": "外卖或电商购物车如何做黑盒测试？除库存外，数量还有哪些边界？给定商品规格和一串模拟操作，逐步核对数量、勾选、库存、价格变化与结算预览，特别检查失败的修改是否污染购物车。",
+  "idea": "先按用户、商家、规格划分购物项。同款不同规格要分开，相同规格重复加入时要验证合并规则、重复点击与重试。测试数量为负、零、最小步长、限购量及前后一件、库存及前后一件，分别构造库存比限购量大、相等和更小的场景。再测不同商品种数上限、会员限制、售罄或下架、切换账号、跨端并发修改以及退出后恢复。",
+  "proof": "选择部分商品时，核对只按选中项计算小计。按店铺验证起送金额、满减门槛、优惠券叠加、运费、金额舍入和不可配送的地址。结算前再次获取库存和价格，有变化时应明确告知用户。核对预览、下单和最终扣款的一致性，以及失败后购物车是否仍可恢复。",
+  "complexity": "练习仅处理单人单店。输入商品数 N 和操作数 Q，按编号从 1 开始给每种规格的限购量、库存和单价分。购物车起初为空。SET 编号 数量 表示绝对数量，零为移除，新加的商品默认勾选。PICK 编号 0 或 1 切换勾选，CHANGE 编号 库存 单价分 模拟店铺变动，ACK 编号 表示确认新价，CHECK 只预览。N 为 1 到 200，Q 为正，数量为 int，限购量为 1 到一百万，库存非负，单价为 0 到十亿分。C 次预览共耗时 O(N + Q + CN)，空间 O(N)。",
+  "boundary": "每步输出结果。数量为负报 INVALID，先查 LIMIT 再查 STOCK，拒绝时保留原状。空项不能勾选或确认价格，报 ABSENT。其他修改报 OK。预览按编号查勾选项，先核库存再核已确认价格，遇首个问题报 STOCK 或 PRICE 加编号。无勾选报 EMPTY，否则报 READY 和总分。示例不预占库存、不真实下单，改已有项的数量并不表示接受新价格。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按规格回放限购、库存变化与勾选结算",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Item {\n        final int limit;\n        int stock, price, confirmed, qty;\n        boolean picked;\n        Item(int limit, int stock, int price) {\n            this.limit = limit;\n            this.stock = stock;\n            this.price = price;\n        }\n        String set(int value) {\n            if (value < 0) return \"INVALID\";\n            if (value > limit) return \"LIMIT\";\n            if (value > stock) return \"STOCK\";\n            if (qty == 0 && value > 0) {\n                confirmed = price;\n                picked = true;\n            }\n            qty = value;\n            if (qty == 0) picked = false;\n            return \"OK\";\n        }\n        String pick(boolean value) {\n            if (qty == 0) return \"ABSENT\";\n            picked = value;\n            return \"OK\";\n        }\n        String accept() {\n            if (qty == 0) return \"ABSENT\";\n            confirmed = price;\n            return \"OK\";\n        }\n    }\n    static String preview(Item[] cart) {\n        long sum = 0;\n        boolean any = false;\n        for (int i = 1; i < cart.length; i++) {\n            Item it = cart[i];\n            if (!it.picked) continue;\n            any = true;\n            if (it.qty > it.stock) return \"STOCK \" + i;\n            if (it.confirmed != it.price) return \"PRICE \" + i;\n            sum += (long) it.qty * it.price;\n        }\n        return any ? \"READY \" + sum : \"EMPTY\";\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), q = in.nextInt();\n        Item[] cart = new Item[n + 1];\n        for (int i = 1; i <= n; i++)\n            cart[i] = new Item(in.nextInt(), in.nextInt(), in.nextInt());\n        while (q-- > 0) {\n            String op = in.next();\n            if (op.equals(\"CHECK\")) {\n                System.out.println(preview(cart));\n                continue;\n            }\n            Item item = cart[in.nextInt()];\n            String reply = switch (op) {\n                case \"SET\" -> item.set(in.nextInt());\n                case \"PICK\" -> item.pick(in.nextInt() == 1);\n                case \"CHANGE\" -> {\n                    item.stock = in.nextInt();\n                    item.price = in.nextInt();\n                    yield \"OK\";\n                }\n                case \"ACK\" -> item.accept();\n                default -> throw new IllegalArgumentException(op);\n            };\n            System.out.println(reply);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 55,
+          "title": "准备两种规格",
+          "text": "规格 1 限购 3 件、库存 5 件、单价 125 分。规格 2 限购 2 件、库存 7 件、单价 280 分。两种库存都比限购量大。",
+          "picture": {
+            "caption": "准备两种规格",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "规格 1 上限",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "规格 2 上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "测试两个临界值",
+          "text": "分别加入 3 件和 2 件，均恰好达到各自上限。新增时保存当下单价并勾选。",
+          "picture": {
+            "caption": "测试两个临界值",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "规格 1",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "规格 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "核对首笔预览",
+          "text": "勾选项的两笔小计是 375 分和 560 分，总计 935 分。先转成 long 再相乘。",
+          "picture": {
+            "caption": "核对首笔预览",
+            "cards": [
+              {
+                "value": "375",
+                "detail": "规格 1",
+                "active": false
+              },
+              {
+                "value": "560",
+                "detail": "规格 2",
+                "active": false
+              },
+              {
+                "value": "935",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "验证库存充足时仍有限购",
+          "text": "规格 2 尝试改为 3 件，虽然库存有 7 件，仍超过限购量。返回 LIMIT，原有 2 件保留。",
+          "picture": {
+            "caption": "验证库存充足时仍有限购",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "申请",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "保留数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 67,
+          "title": "模拟店铺更新",
+          "text": "规格 1 的库存降为 2 件，单价变为 120 分。购物车仍记着原来的 3 件和 125 分。",
+          "picture": {
+            "caption": "模拟店铺更新",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "新库存",
+                "active": true
+              },
+              {
+                "value": "120",
+                "detail": "新价",
+                "active": false
+              },
+              {
+                "value": "125",
+                "detail": "确认价",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "发现结算时库存不足",
+          "text": "规格 1 的 3 件超过当前库存，预览先报告 STOCK 1。页面可以引导用户调整数量。",
+          "picture": {
+            "caption": "发现结算时库存不足",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "数量",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "可售",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "下调数量",
+          "text": "规格 1 改成 2 件，恰好等于新库存。这一步只更新数量，没有顺便确认新价格。",
+          "picture": {
+            "caption": "下调数量",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "新数量",
+                "active": true
+              },
+              {
+                "value": "125",
+                "detail": "确认价",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "再次预览发现变价",
+          "text": "购物车保留的 125 分和当前 120 分不同。按题目约定，即使降价也会提示 PRICE 1。",
+          "picture": {
+            "caption": "再次预览发现变价",
+            "cards": [
+              {
+                "value": "125",
+                "detail": "旧价",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "新价",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "明确接受报价",
+          "text": "确认新单价后，两件规格 1 小计为 240 分，规格 2 仍有两件，合计 800 分。之前被拒绝的改动没有生效。",
+          "picture": {
+            "caption": "明确接受报价",
+            "cards": [
+              {
+                "value": "240",
+                "detail": "规格 1",
+                "active": true
+              },
+              {
+                "value": "560",
+                "detail": "规格 2",
+                "active": false
+              },
+              {
+                "value": "800",
+                "detail": "合计",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "验证取消勾选",
+          "text": "取消规格 2 的勾选后，数量没有清空，预览总额只剩规格 1 的 240 分。",
+          "picture": {
+            "caption": "验证取消勾选",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "仍在购物车",
+                "active": false
+              },
+              {
+                "value": "240",
+                "detail": "计入总额",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "验证数量降到零",
+          "text": "把规格 1 的数量设为 0 会取消勾选并移除该项。规格 2 还在，但未勾选。",
+          "picture": {
+            "caption": "验证数量降到零",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "规格 1",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "规格 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "区分未选和零元",
+          "text": "最后一轮没有任何勾选项，返回 EMPTY。若勾选了一件免费商品，预览应该返回 READY 0。",
+          "picture": {
+            "caption": "区分未选和零元",
+            "cards": [
+              {
+                "value": "EMPTY",
+                "detail": "无勾选项",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 14\n3 5 125\n2 7 280\nSET 1 3\nSET 2 2\nCHECK\nSET 2 3\nCHANGE 1 2 120\nCHECK\nSET 1 2\nCHECK\nACK 1\nCHECK\nPICK 2 0\nCHECK\nSET 1 0\nCHECK\n",
+          "output": "OK\nOK\nREADY 935\nLIMIT\nOK\nSTOCK 1\nOK\nPRICE 1\nOK\nREADY 800\nOK\nREADY 240\nOK\nEMPTY\n"
+        },
+        {
+          "input": "1 6\n2 2 0\nSET 1 -1\nACK 1\nPICK 1 1\nSET 1 2\nCHECK\nSET 1 3\n",
+          "output": "INVALID\nABSENT\nABSENT\nOK\nREADY 0\nLIMIT\n"
+        },
+        {
+          "input": "1 5\n4 1 80\nSET 1 1\nSET 1 2\nCHECK\nSET 1 0\nCHECK\n",
+          "output": "OK\nSTOCK\nREADY 80\nOK\nEMPTY\n"
+        },
+        {
+          "input": "1 6\n2 0 50\nSET 1 1\nCHANGE 1 1 100\nSET 1 1\nCHANGE 1 0 100\nSET 1 0\nCHECK\n",
+          "output": "STOCK\nOK\nOK\nOK\nOK\nEMPTY\n"
+        },
+        {
+          "input": "1 7\n5 5 10\nSET 1 1\nPICK 1 0\nCHANGE 1 3 11\nCHECK\nPICK 1 1\nSET 1 2\nCHECK\n",
+          "output": "OK\nOK\nOK\nEMPTY\nOK\nOK\nPRICE 1\n"
+        },
+        {
+          "input": "1 2\n1000000 1000000 1000000000\nSET 1 1000000\nCHECK\n",
+          "output": "OK\nREADY 1000000000000000\n"
+        },
+        {
+          "input": "1 5\n2 3 42\nSET 1 1\nCHANGE 1 2 48\nSET 1 0\nSET 1 2\nCHECK\n",
+          "output": "OK\nOK\nOK\nOK\nREADY 96\n"
+        }
+      ]
+    }
+  ]
+}

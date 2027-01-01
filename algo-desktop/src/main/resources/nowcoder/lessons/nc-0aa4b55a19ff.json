@@ -1,0 +1,175 @@
+{
+  "prompt": "按顺序向 HashMap 写入键值对，然后查询一个指定键。输入第一项是写入次数，接下来每次两个词，末尾给查询键。短横线表示 null，下划线表示空字符串，其他词表示它们本身。输出写入后的大小、键是否存在、get 与 getOrDefault 的结果，再输出补值之后的结果和大小。",
+  "idea": "HashMap 接受 null 键和 null 值。所有 null 键都对应同一个键位置，多次写会覆盖原值。空字符串是另一个键。OpenJDK 21 中 null 键的内部哈希为零，但其他哈希也为零的键仍能通过相等判断区分开。",
+  "proof": "get 返回 null 既可能表示没有映射，也可能表示值就是 null。containsKey 检查映射是否存在，getOrDefault 仅在整个映射缺失时返回默认值。computeIfAbsent 则在缺失或原值为 null 时尝试计算，示例固定返回非空的 filled。",
+  "complexity": "用哪一个方法取决于业务是否把空值当作有效数据。已有空值若需要原样保留，不能用这里的补值逻辑替代 getOrDefault。通常每次查询或补入的期望代价为 O(1)，依赖良好的哈希分布。",
+  "boundary": "演示使用 Java 21 的普通 HashMap，无并发写入。Hashtable 和 ConcurrentHashMap 都不允许 null 键或 null 值。输入约定不把 missing、filled 当作普通值，写入次数可为零，最多一千次。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String decode(String word) {\n        return word.equals(\"-\") ? null : word.equals(\"_\") ? \"\" : word;\n    }\n    static String show(String value) {\n        return value == null ? \"-\" : value.isEmpty() ? \"_\" : value;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var map = new HashMap<String, String>();\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            String key = decode(in.next());\n            map.put(key, decode(in.next()));\n        }\n        String query = decode(in.next());\n        boolean exists = map.containsKey(query);\n        String value = map.get(query);\n        String fallback = map.getOrDefault(query, \"missing\");\n        System.out.println(map.size() + \" \" + exists + \" \" + show(value) + \" \" + show(fallback));\n        String filled = map.computeIfAbsent(query, k -> \"filled\");\n        System.out.println(show(filled) + \" \" + map.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "识别 null 键",
+          "text": "第一项短横线解码为 null，对应值先是 red。",
+          "picture": {
+            "caption": "识别 null 键",
+            "cards": [
+              {
+                "value": "键",
+                "detail": "null",
+                "active": true
+              },
+              {
+                "value": "值",
+                "detail": "red",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "区别空字符串",
+          "text": "下划线是空字符串键，对应 blue。第三次再写 null 把 red 换成 null。",
+          "picture": {
+            "caption": "区别空字符串",
+            "cards": [
+              {
+                "value": "空字符串",
+                "detail": "blue",
+                "active": true
+              },
+              {
+                "value": "null",
+                "detail": "null",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "选中空键",
+          "text": "最后一个短横线表示查询 null。",
+          "picture": {
+            "caption": "选中空键",
+            "cards": [
+              {
+                "value": "查询",
+                "detail": "null",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "判断映射存在",
+          "text": "共有两个键，containsKey 对 null 返回 true。",
+          "picture": {
+            "caption": "判断映射存在",
+            "cards": [
+              {
+                "value": "存在",
+                "detail": "true",
+                "active": true
+              },
+              {
+                "value": "大小",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "查看当前值",
+          "text": "已存在的 null 键没有非空值，get 返回 null。",
+          "picture": {
+            "caption": "查看当前值",
+            "cards": [
+              {
+                "value": "get",
+                "detail": "null",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "不应用缺省值",
+          "text": "因为键存在，getOrDefault 同样返回 null。",
+          "picture": {
+            "caption": "不应用缺省值",
+            "cards": [
+              {
+                "value": "默认查询",
+                "detail": "null",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "补上非空值",
+          "text": "computeIfAbsent 看到 null 值，调用函数得到 filled。",
+          "picture": {
+            "caption": "补上非空值",
+            "cards": [
+              {
+                "value": "新值",
+                "detail": "filled",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "核对总数",
+          "text": "只是替换已有映射的值，第二行输出 filled 2。",
+          "picture": {
+            "caption": "核对总数",
+            "cards": [
+              {
+                "value": "大小",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 - red _ blue - - -\n",
+          "output": "2 true - -\nfilled 2\n"
+        },
+        {
+          "input": "0 -\n",
+          "output": "0 false - missing\nfilled 1\n"
+        },
+        {
+          "input": "2 - red - green -\n",
+          "output": "1 true green green\ngreen 1\n"
+        },
+        {
+          "input": "2 - red _ _ _\n",
+          "output": "2 true _ _\n_ 2\n"
+        },
+        {
+          "input": "2 X - Y - X\n",
+          "output": "2 true - -\nfilled 2\n"
+        }
+      ]
+    }
+  ]
+}

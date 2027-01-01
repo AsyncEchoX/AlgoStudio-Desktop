@@ -1,0 +1,176 @@
+{
+  "prompt": "一台运行 Java 服务的机器报告内存接近上限。有时流量回落后用量也不降。应先检查什么？如果是堆中存活对象一直增长，如何继续定位到持有者和代码？",
+  "idea": "先区分整机、容器和单进程，核对可用内存、限额、回收压力以及最近的流量和变更。再比较同等负载下多次垃圾回收后的堆存活量和进程常驻内存。示例输入多行，每行依次是回收后堆、进程 RSS 和所处环境的可用内存，单位 MiB。",
+  "proof": "回收后堆持续增长时，先对比对象直方图和保留路径，找到增长对象、主导持有者及到 GC Roots 的引用链，再借助有分配栈的 JFR 记录回到创建位置。创建对象的代码和长期持有它的代码可能不同。如果堆稳定而 RSS 上涨，则比较直接内存、线程栈、类元数据、映射文件和本地库。",
+  "complexity": "先用低开销指标分层。启用过原生内存跟踪时，可对比 NMT 的基线与差异，它不覆盖全部第三方本地分配。对比保留路径时要控制快照成本和访问权限。最后把相同负载下的回收后基线与延迟作修复前后比较。",
+  "boundary": "这是练习数据的分诊规则。连续三个点仅用于提出假设，无法证明泄漏。RSS 与已用堆统计口径不同，不应简单相减当成精确堆外用量。只调大堆上限可能挤压其他内存预算。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Sample(long live, long rss, long available) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var data = new ArrayList<Sample>();\n        while (in.hasNextLong()) {\n            data.add(new Sample(in.nextLong(), in.nextLong(), in.nextLong()));\n        }\n        if (data.size() < 3) {\n            System.out.println(\"MORE_SAMPLES\");\n            return;\n        }\n        var last = data.getLast();\n        System.out.println(\"available=\" + last.available);\n        int n = data.size();\n        Sample a = data.get(n - 3), b = data.get(n - 2);\n        boolean heapUp = a.live < b.live && b.live < last.live;\n        boolean rssUp = a.rss < b.rss && b.rss < last.rss;\n        if (heapUp) {\n            System.out.println(\"CHECK_RETAINERS\");\n        } else if (rssUp) {\n            System.out.println(\"CHECK_RSS_COMPONENTS\");\n        } else {\n            System.out.println(\"COMPARE_LOAD_AND_LIMITS\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "对齐采样口径",
+          "text": "选取可比负载和相同回收阶段的三次观测，记录回收后存活堆、RSS 和环境可用内存。",
+          "picture": {
+            "caption": "对齐采样口径",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "采样数",
+                "active": true
+              },
+              {
+                "value": "MiB",
+                "detail": "统一单位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "先确认样本数量",
+          "text": "只有一张监控截图时不能判断变化趋势。本例至少需要三组数据。",
+          "picture": {
+            "caption": "先确认样本数量",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已取得",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "演示下限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "区分服务与环境",
+          "text": "最后一个点可用 128 MiB。继续核对机器和容器的内存限额以及是否有回收压力。",
+          "picture": {
+            "caption": "区分服务与环境",
+            "cards": [
+              {
+                "value": "512",
+                "detail": "开始",
+                "active": false
+              },
+              {
+                "value": "256",
+                "detail": "中间",
+                "active": false
+              },
+              {
+                "value": "128",
+                "detail": "当前可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "对比回收后基线",
+          "text": "三次回收后分别为 120、205、310 MiB，存活量连续上升。",
+          "picture": {
+            "caption": "对比回收后基线",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "第一次",
+                "active": false
+              },
+              {
+                "value": "205",
+                "detail": "第二次",
+                "active": false
+              },
+              {
+                "value": "310",
+                "detail": "第三次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "比较进程常驻量",
+          "text": "RSS 也在涨。若只看到 RSS 上涨而堆稳定，可换第二组输入验证另一条排查路径。",
+          "picture": {
+            "caption": "比较进程常驻量",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "开始",
+                "active": false
+              },
+              {
+                "value": "596",
+                "detail": "中间",
+                "active": false
+              },
+              {
+                "value": "708",
+                "detail": "最后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "追踪对象保留原因",
+          "text": "输出 CHECK_RETAINERS。先找增长的类型，再看谁持有它，最后对照分配栈和释放路径。缓存正常预热也可能产生相同曲线。",
+          "picture": {
+            "caption": "追踪对象保留原因",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "直方图",
+                "active": true
+              },
+              {
+                "value": "持有者",
+                "detail": "引用链",
+                "active": false
+              },
+              {
+                "value": "创建处",
+                "detail": "分配记录",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "120 500 512\n205 596 256\n310 708 128\n",
+          "output": "available=128\nCHECK_RETAINERS\n"
+        },
+        {
+          "input": "168 500 400\n160 600 300\n165 700 200\n",
+          "output": "available=200\nCHECK_RSS_COMPONENTS\n"
+        },
+        {
+          "input": "101 420 512\n221 570 363\n100 423 512\n",
+          "output": "available=512\nCOMPARE_LOAD_AND_LIMITS\n"
+        },
+        {
+          "input": "20 370 910\n",
+          "output": "MORE_SAMPLES\n"
+        }
+      ]
+    }
+  ]
+}

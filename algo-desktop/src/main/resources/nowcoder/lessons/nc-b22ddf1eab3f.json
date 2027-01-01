@@ -1,0 +1,241 @@
+{
+  "prompt": "三个工作协程同时申请一个检索额度，每个申请消耗一个单位。管理员既要知道尝试次数，又要保证剩余额度不为负、批准量与剩余量之和恒定，最后还要等本轮处理完成。一个 WaitGroup 能解决全部问题吗？",
+  "idea": "Go 中只有一个独立整数需要安全递增时可用原子计数。额度检查、扣减和批准量更新共同维持一条业务约束，适合在同一把 Mutex 下完成。WaitGroup 用来等所有申请结束，不能防止各个申请在执行期间互相覆盖结果。",
+  "proof": "每次持锁操作要么发现余额为零并退出，要么将余额减一且将批准量加一。其他遵守同一把锁的访问者看不到中间状态。只把两个字段改成独立的原子变量，仍有可能让外部读到一新一旧的组合。",
+  "complexity": "若所有变更都交给一个拥有者协程，也可以用通道排队请求。要限制并发占用数，可用容量固定的通道发放和归还凭证。要停止一组工作可传播 Context 的取消信号并在每个等待点响应。先确定所需的是互斥、计数、交付、等待还是取消。",
+  "boundary": "Java 例子以同步方法、原子整数和倒计时闩锁对照前三种职责。输入初始额度 0 到 10。只输出汇总结果，不承诺具体哪个申请先获批。尝试次数与余额没有被放进同一快照，统一读取发生在所有任务完成之后。",
+  "form": "解答要点",
+  "reference": "https://go.dev/pkg/sync/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    static final class Quota {\n        int left, approved;\n        Quota(int amount) { left = amount; }\n\n        synchronized void apply() {\n            if (left == 0) return;\n            left--;\n            approved++;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        int capacity = new Scanner(System.in).nextInt();\n        if (capacity < 0 || capacity > 10) throw new IllegalArgumentException();\n        var quota = new Quota(capacity);\n        var attempts = new AtomicInteger();\n        var done = new CountDownLatch(3);\n        for (int i = 0; i < 3; i++) {\n            Thread.startVirtualThread(() -> {\n                try {\n                    attempts.incrementAndGet();\n                    quota.apply();\n                } finally {\n                    done.countDown();\n                }\n            });\n        }\n        if (!done.await(4, TimeUnit.SECONDS)) throw new TimeoutException();\n        if (quota.left + quota.approved != capacity || quota.left < 0)\n            throw new AssertionError();\n        System.out.println(attempts.get() + \" \" + quota.approved + \" \" + quota.left);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "确认只有两个名额",
+          "text": "三个申请争两个单位，不允许第三次扣成负数。",
+          "picture": {
+            "caption": "初始约束",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "申请",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "建立一份共享额度",
+          "text": "剩余量从 2 开始，已批准量从 0 开始，两者之和始终应为 2。",
+          "picture": {
+            "caption": "共享状态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "剩余",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "批准",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "单独准备完成计数",
+          "text": "尝试计数从零递增，完成闩锁从三递减。两者分别回答做了多少次、还有多少没结束。",
+          "picture": {
+            "caption": "独立计数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "尝试",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "未完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "每个申请都算一次",
+          "text": "不论后续是否获批，执行一次原子增量。三个任务全部结束后尝试次数必为 3。",
+          "picture": {
+            "caption": "尝试记录",
+            "cards": [
+              {
+                "value": "加一",
+                "detail": "每次申请",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "在同一把锁下修改",
+          "text": "同步方法串行检查和更新。以下按取得锁的次序推演，无需知道具体线程编号。",
+          "picture": {
+            "caption": "临界区",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "同时进入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第一次获批",
+          "text": "剩余量由 2 变为 1，批准量由 0 变为 1。",
+          "picture": {
+            "caption": "第一次变更",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "剩余",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "批准",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第二次获批",
+          "text": "剩余量耗尽，两次批准恰好用完初始额度。",
+          "picture": {
+            "caption": "第二次变更",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "批准",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "最后一个申请被拒绝",
+          "text": "它在锁内看见余额为零，直接返回，不再做扣减。",
+          "picture": {
+            "caption": "余额保护",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": false
+              },
+              {
+                "value": "拒绝",
+                "detail": "第三次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "成功和拒绝都要通知",
+          "text": "每个申请都有一次完成通知，拒绝也计入完成数。",
+          "picture": {
+            "caption": "本轮收尾",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "完成通知",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "收齐通知后读取",
+          "text": "三个任务均已结束写操作，可以读取稳定的最终状态并检查总量。",
+          "picture": {
+            "caption": "总量校验",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "批准加剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "汇总三个量",
+          "text": "输出 3 2 0。若额度为 5，三个申请都获批，还剩 2 个名额。",
+          "picture": {
+            "caption": "本轮报告",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "尝试",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "批准",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n",
+          "output": "3 2 0\n"
+        },
+        {
+          "input": "0\n",
+          "output": "3 0 0\n"
+        },
+        {
+          "input": "5\n",
+          "output": "3 3 2\n"
+        },
+        {
+          "input": "3\n",
+          "output": "3 3 0\n"
+        }
+      ]
+    }
+  ]
+}

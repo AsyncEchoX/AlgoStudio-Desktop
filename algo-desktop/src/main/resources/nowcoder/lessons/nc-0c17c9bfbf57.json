@@ -1,0 +1,201 @@
+{
+  "prompt": "网页在应用内发出两类请求，toast 用来显示提示，theme 用来读取主题。输入 call 编号 方法、reply 编号 内容或 timeout 编号。每条指令输出登记结果、匹配到的方法与内容，或忽略标记。每个请求编号只分配给一次真实调用，编号与内容均为单个词。",
+  "idea": "网页先登记回调，再通过宿主提供的消息通道发送结构化请求，请求里包含唯一编号、方法名和参数。原生侧检查调用来源、方法及参数，分发到对应能力，再把编号和结果发回网页。耗时任务异步执行，界面操作遵循平台线程规则。",
+  "proof": "回包到达时按编号找到原请求。先移除回调再交付结果，重复回包就不会再次完成同一请求。超时也移除记录，迟到的回包因此会被忽略。跳转或页面销毁时应清掉对应的待处理项。",
+  "complexity": "Android WebView 可采用受来源限制的消息接口。直接注入 Java 接口时无法可靠识别调用帧的来源，不能仅信任网页传来的来源字段。只向受信内容暴露必要能力，避免把任意原生方法名开放给页面。",
+  "boundary": "Java 仅模拟方法白名单和回调表，不启动 WebView，不执行外部内容。send 与 complete 表示发送和完成，expired 表示超时，ignore 表示没有待处理项，reject 表示方法不支持或编号仍占用。维护 k 个未决回调需要 O(k) 空间。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var methods = Set.of(\"toast\", \"theme\");\n        var pending = new HashMap<String, String>();\n        while (in.hasNext()) {\n            String op = in.next(), id = in.next();\n            if (op.equals(\"call\")) {\n                String method = in.next();\n                boolean ok = methods.contains(method)\n                        && pending.putIfAbsent(id, method) == null;\n                System.out.println(ok ? \"send \" + id : \"reject\");\n            } else {\n                String data = op.equals(\"reply\") ? in.next() : \"\";\n                String method = pending.remove(id);\n                if (method == null) System.out.println(\"ignore\");\n                else if (op.equals(\"timeout\")) System.out.println(\"expired \" + id);\n                else System.out.println(\"complete \" + method + \" \" + data);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "限定开放能力",
+          "text": "页面能请求提示或主题两项能力。",
+          "picture": {
+            "caption": "限定开放能力",
+            "cards": [
+              {
+                "value": "允许",
+                "detail": "toast theme",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "建立回调表",
+          "text": "当前没有等待返回的请求。",
+          "picture": {
+            "caption": "建立回调表",
+            "cards": [
+              {
+                "value": "待处理",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "先请求提示",
+          "text": "请求 a 对应 toast。",
+          "picture": {
+            "caption": "先请求提示",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "toast",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "登记回调",
+          "text": "确认方法受支持且编号未被占用，才登记 a。",
+          "picture": {
+            "caption": "登记回调",
+            "cards": [
+              {
+                "value": "待处理",
+                "detail": "a",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "继续请求主题",
+          "text": "请求 b 登记后也发出，两个调用都在等结果。",
+          "picture": {
+            "caption": "继续请求主题",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "toast",
+                "active": false
+              },
+              {
+                "value": "b",
+                "detail": "theme",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "主题先返回",
+          "text": "reply b dark 携带编号 b，无须等 a。",
+          "picture": {
+            "caption": "主题先返回",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "dark",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "按编号取走回调",
+          "text": "从表中移除 b，留下 a。",
+          "picture": {
+            "caption": "按编号取走回调",
+            "cards": [
+              {
+                "value": "取走",
+                "detail": "b",
+                "active": true
+              },
+              {
+                "value": "待处理",
+                "detail": "a",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "交付主题值",
+          "text": "b 对应 theme，完成结果为 theme dark。",
+          "picture": {
+            "caption": "交付主题值",
+            "cards": [
+              {
+                "value": "theme",
+                "detail": "dark",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "提示请求超时",
+          "text": "timeout a 让 a 也离开回调表。",
+          "picture": {
+            "caption": "提示请求超时",
+            "cards": [
+              {
+                "value": "超时",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "待处理",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "丢弃迟到回包",
+          "text": "稍后到达的 reply a ok 已经找不到可完成的请求。",
+          "picture": {
+            "caption": "丢弃迟到回包",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "ignore",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "call a toast call b theme reply b dark timeout a reply a ok\n",
+          "output": "send a\nsend b\ncomplete theme dark\nexpired a\nignore\n"
+        },
+        {
+          "input": "reply x hi timeout x\n",
+          "output": "ignore\nignore\n"
+        },
+        {
+          "input": "call a toast reply a ok reply a ok\n",
+          "output": "send a\ncomplete toast ok\nignore\n"
+        },
+        {
+          "input": "call a unknown call b theme call b toast reply b white\n",
+          "output": "reject\nsend b\nreject\ncomplete theme white\n"
+        }
+      ]
+    }
+  ]
+}

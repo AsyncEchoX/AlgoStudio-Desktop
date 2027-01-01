@@ -1,0 +1,201 @@
+{
+  "prompt": "即时通讯系统有正在输入提示和离线通知两种事件。前者允许断线期间错过，后者要求用户重新上线后仍可处理。若现有 Redis 与热点缓存共享资源，应该怎样选择消息方案？",
+  "idea": "Redis Pub/Sub 面向在线订阅，断线错过的消息不能靠它自行补发。List 可以做简单队列，但直接弹出后处理者崩溃需要额外的处理中列表和恢复逻辑。Stream 保存条目，支持消费组、待确认记录和接管，仍需设置保留、持久化、复制、重试和异常隔离。",
+  "proof": "先用峰值到达率乘以允许消费者停止的时长，再乘每条记录的估算占用，得到这一段停顿所需的积压空间。若连估算的队列内存都放不下，继续占用缓存实例会增加淘汰和延迟风险。还要考虑历史保留、消费组元数据、碎片与副本开销。",
+  "complexity": "需要独立故障域、长时间大规模积压、复杂路由、原生死信或特定事务语义时，评估专用消息系统及其运维成本。RabbitMQ 的队列确认与 Kafka 的分区进度是不同机制。已有 Redis 只在交付语义、恢复能力和容量压测都通过时才适合复用。",
+  "boundary": "Java 先做一个容量筛查。输入是否要求离线补读、每秒消息数、完整停顿秒数、可用于该队列的 KiB 预算，每个数字为 0 到 100000。每条按 2 KiB 估计。输出只是进入下一轮评估的方案，不含真实内存测量、复制成本和停顿后的追赶时间。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/pubsub/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        boolean replay = in.nextBoolean();\n        long rate = in.nextLong(), seconds = in.nextLong(), budget = in.nextLong();\n        if (rate < 0 || rate > 100000 || seconds < 0 || seconds > 100000 ||\n                budget < 0 || budget > 100000) throw new IllegalArgumentException();\n        long count = rate * seconds;\n        long need = count * 2;\n        long gap = Math.max(0, need - budget);\n        String candidate;\n        if (!replay) candidate = \"PUBSUB\";\n        else if (gap == 0) candidate = \"STREAM\";\n        else candidate = \"ISOLATE\";\n        System.out.println(count + \" \" + need);\n        System.out.println(candidate + \" \" + (replay ? gap : 0));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "设置停顿期间的峰值",
+          "text": "输入 true 120 30 6000，需要补读，每秒 120 条，完全停顿 30 秒，可用预算 6000 KiB。",
+          "picture": {
+            "caption": "负载条件",
+            "cards": [
+              {
+                "value": "120",
+                "detail": "条每秒",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "停顿秒",
+                "active": false
+              },
+              {
+                "value": "6000",
+                "detail": "可用KiB",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "估算积压数量",
+          "text": "处理完全停止，新增 120 乘 30，得到 3600 条。",
+          "picture": {
+            "caption": "待恢复消息",
+            "cards": [
+              {
+                "value": "3600",
+                "detail": "总条数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "换算为内存需求",
+          "text": "每条估算 2 KiB，需要 7200 KiB。",
+          "picture": {
+            "caption": "容量需求",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "每条KiB",
+                "active": false
+              },
+              {
+                "value": "7200",
+                "detail": "总KiB",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "求出超过预算的部分",
+          "text": "7200 减去 6000 还差 1200 KiB，已有预算不足。",
+          "picture": {
+            "caption": "资源缺口",
+            "cards": [
+              {
+                "value": "6000",
+                "detail": "预算",
+                "active": false
+              },
+              {
+                "value": "1200",
+                "detail": "缺口KiB",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先筛交付语义",
+          "text": "需要离线补读，因此不考虑仅在线订阅的 Pub/Sub。",
+          "picture": {
+            "caption": "离线能力",
+            "cards": [
+              {
+                "value": "需要",
+                "detail": "补读",
+                "active": true
+              },
+              {
+                "value": "跳过",
+                "detail": "在线广播",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查已有实例能否容纳",
+          "text": "缺口非零，当前给 Stream 的容量连这次停顿都难以覆盖。",
+          "picture": {
+            "caption": "预算核验",
+            "cards": [
+              {
+                "value": "否",
+                "detail": "容量满足",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "进入独立资源评估",
+          "text": "输出建议 ISOLATE，评估独立实例或专用消息系统并重新测算存储和恢复速度。",
+          "picture": {
+            "caption": "候选方向",
+            "cards": [
+              {
+                "value": "ISOLATE",
+                "detail": "隔离资源",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "打印统一的估算基准",
+          "text": "第一行 3600 7200 对应条数和需要保留全部消息时的估算空间。",
+          "picture": {
+            "caption": "假设全部保留",
+            "cards": [
+              {
+                "value": "3600",
+                "detail": "消息",
+                "active": true
+              },
+              {
+                "value": "7200",
+                "detail": "KiB",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "对比两种边界",
+          "text": "当前输出 ISOLATE 1200。若预算恰好 7200 则进入 STREAM 评估。改为无需补读，在线提示可用 PUBSUB，未要求保留的空间不计缺口。",
+          "picture": {
+            "caption": "最终筛查",
+            "cards": [
+              {
+                "value": "1200",
+                "detail": "超预算KiB",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true 120 30 6000\n",
+          "output": "3600 7200\nISOLATE 1200\n"
+        },
+        {
+          "input": "true 120 30 7200\n",
+          "output": "3600 7200\nSTREAM 0\n"
+        },
+        {
+          "input": "false 120 30 6000\n",
+          "output": "3600 7200\nPUBSUB 0\n"
+        },
+        {
+          "input": "true 100000 100000 50000\n",
+          "output": "10000000000 20000000000\nISOLATE 19999950000\n"
+        }
+      ]
+    }
+  ]
+}

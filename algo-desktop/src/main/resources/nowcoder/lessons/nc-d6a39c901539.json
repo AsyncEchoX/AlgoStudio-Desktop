@@ -1,0 +1,251 @@
+{
+  "prompt": "两张票的编号相同就算同一张，标签颜色只用于展示。输入 n 组编号和颜色，最后输入要查询的编号。不同票号如果碰巧返回同一哈希，能同时加入 HashSet 吗？相同票号的新对象又会替换旧标签吗？",
+  "idea": "OpenJDK 的 HashSet 以元素为内部 HashMap 的键。add 根据内部写入结果判断是否新增。哈希先缩小候选范围，同一哈希下还要看是否为同一个对象或 equals 是否成立。已经存在相等元素时，集合保持不变。",
+  "proof": "把业务身份定义为不可变的票号。equals 只比较票号，hashCode 也只使用票号。本例故意只取最低三位构造哈希，使 1 和 9 冲突。两者不相等，所以能同时存在。新的 1 与旧的 1 相等，不会顶掉原票。",
+  "complexity": "每次输出本次是否新增和当前集合大小。最后通过 contains 判断存在性，再只为展示原标签遍历一次集合。实际需要按编号直接查票或覆盖标签时，更合适的结构是 Map<Integer, Ticket>。",
+  "boundary": "这里用简单哈希故意制造冲突，真实设计应尽量均匀分散。不能只重写 equals 就保留不相容的 hashCode，也不宜把加入集合后仍会修改的字段作为判等依据。最后的展示遍历不依赖顺序。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashSet.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Ticket(int id, String color) {\n        @Override public int hashCode() {\n            return id & 7;\n        }\n        @Override public boolean equals(Object other) {\n            return other instanceof Ticket t && id == t.id;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        Set<Ticket> tickets = new HashSet<>();\n        for (int i = 0; i < n; i++) {\n            Ticket current = new Ticket(in.nextInt(), in.next());\n            boolean added = tickets.add(current);\n            System.out.println(added + \" \" + tickets.size());\n        }\n        Ticket probe = new Ticket(in.nextInt(), \"query\");\n        boolean exists = tickets.contains(probe);\n        String label = tickets.stream().filter(probe::equals)\n                .map(Ticket::color).findFirst().orElse(\"-\");\n        System.out.println(exists + \" \" + label);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "先读入一张票",
+          "text": "首组是 1 red、9 blue、1 gold，最后查询 1。每次读入都会构造新的 Ticket。",
+          "picture": {
+            "caption": "身份只由编号决定",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "票号",
+                "active": true
+              },
+              {
+                "value": "red",
+                "detail": "标签",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "缩小候选范围",
+          "text": "哈希只看最低三位。编号 1 和 9 都得到 1，特意让它们进入相同的桶。",
+          "picture": {
+            "caption": "两个编号同哈希",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "票号一",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "票号二",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "哈希",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "加入第一张",
+          "text": "集合原来为空，1 red 加入成功，第一行打印 true 1。",
+          "picture": {
+            "caption": "第一张有效票",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "red",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "比较冲突的两个编号",
+          "text": "9 和 1 哈希相同，编号却不等。equals 为 false，这两张票可以共存。",
+          "picture": {
+            "caption": "第二张不是重复项",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "red",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "blue",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "核对第二次结果",
+          "text": "第二行打印 true 2。仅因发生哈希冲突就丢弃新元素会得到错误结果。",
+          "picture": {
+            "caption": "容纳不同的冲突键",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "本次新增",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "有效票数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "再读到编号 1",
+          "text": "新对象标签是 gold，编号却与 red 的票相同。equals 只看编号，这次判断为 true。",
+          "picture": {
+            "caption": "不同展示信息指向同一票",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "red",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "gold",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "记录重复结果",
+          "text": "第三行打印 false 2，重复项不会增加集合大小。",
+          "picture": {
+            "caption": "有效票数不变",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "没有新增",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "有效票数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "构造查询对象",
+          "text": "用 1 query 查集合。即使标签从未出现过，票号仍能正确标识目标。",
+          "picture": {
+            "caption": "只使用票号查找",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "查询编号",
+                "active": true
+              },
+              {
+                "value": "query",
+                "detail": "临时标签",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "验证能找到",
+          "text": "这次 contains 返回 true。判断存在不要求持有入集合时的同一个对象。",
+          "picture": {
+            "caption": "按业务身份命中",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "查询成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "查看实际保留的票",
+          "text": "找到集合里编号为 1 的对象，读取它的标签 red。第三条记录并未替换原对象。",
+          "picture": {
+            "caption": "验证原记录",
+            "cards": [
+              {
+                "value": "red",
+                "detail": "仍在集合中",
+                "active": true
+              },
+              {
+                "value": "gold",
+                "detail": "未替换",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "汇总结果",
+          "text": "末行 true red。同一个哈希下可以保留不同编号，相同编号只保留一份。",
+          "picture": {
+            "caption": "最终查询",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "存在",
+                "active": false
+              },
+              {
+                "value": "red",
+                "detail": "原标签",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n1 red\n9 blue\n1 gold\n1\n",
+          "output": "true 1\ntrue 2\nfalse 2\ntrue red\n"
+        },
+        {
+          "input": "3\n8 red\n8 red\n8 blue\n16\n",
+          "output": "true 1\nfalse 1\nfalse 1\nfalse -\n"
+        },
+        {
+          "input": "0\n3\n",
+          "output": "false -\n"
+        },
+        {
+          "input": "2\n2 x\n10 y\n10\n",
+          "output": "true 1\ntrue 2\ntrue y\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,370 @@
+{
+  "prompt": "给微信收发红包设计测试用例，怎样同时覆盖发送者、领取者和资金核对？这里自定一个可重复的群红包练习，金额单位为分，份额由测试数据预先给定，发送者不参加领取。规则只用于演练，不代表任何产品当前的限额、分配方式或期限。",
+  "idea": "发送端先测空输入、零分、负数、份数与总额不匹配、余额差一分、余额刚好够、连续点击和付款结果未知。成功发送应只预留一次，失败不扣余额。检查发送记录、聊天卡片、未领取数量与账务流水能否对应。真实付款超时要按原单查状态，再核对重复回执。",
+  "proof": "领取端验证成员资格、重复点击、同一账号多端请求、多人争最后一份、截止前后和退款重试。先前成功领取的人重查时应看到原金额。实验以服务端事件顺序为准，截止时刻即过期，未领金额只退一次。多人并发时要另外验证只有一个事务能取得最后一份。",
+  "complexity": "首行是发送者初始余额、红包总额、截止秒数、份数和各份金额。SEND 发送，GET 用户 秒数领取，EXPIRE 秒数处理到期。事件时间非递减，用户均为合格的其他群成员。每步检查发送者余额、已领总额与待领金额之和等于初始余额。n 份、m 个事件需期望 O(n + m) 时间与 O(n) 空间。",
+  "boundary": "Java 在内存中按固定份额复现状态。它不调用微信或支付渠道，也不生成随机金额。真实测试需使用隔离账本，核对异常重试、异步通知、失败补偿和跨端一致性。整数总和约定不溢出，按分守恒仍不能替代逐笔核对领取人和交易号。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long initial = in.nextLong(), total = in.nextLong(), deadline = in.nextLong();\n        int n = in.nextInt();\n        long[] shares = new long[n];\n        boolean valid = n > 0 && total > 0 && total <= initial && deadline > 0;\n        long sum = 0;\n        for (int i = 0; i < n; i++) {\n            shares[i] = in.nextLong();\n            sum = Math.addExact(sum, shares[i]);\n            valid &= shares[i] > 0;\n        }\n        valid &= sum == total;\n        Map<String, Long> claimed = new HashMap<>();\n        boolean sent = false, expired = false;\n        long balance = initial, paid = 0, remaining = 0;\n        while (in.hasNext()) {\n            String action = in.next();\n            if (action.equals(\"SEND\")) {\n                if (!valid) System.out.println(\"invalid\");\n                else if (sent) System.out.println(\"already sent\");\n                else {\n                    balance -= total;\n                    remaining = total;\n                    sent = true;\n                    System.out.println(\"sent\");\n                }\n            } else {\n                boolean get = action.equals(\"GET\");\n                if (!get && !action.equals(\"EXPIRE\")) throw new IllegalArgumentException();\n                String user = get ? in.next() : \"\";\n                long now = in.nextLong();\n                if (sent && !expired && now >= deadline) {\n                    expired = true;\n                    balance += remaining;\n                    if (remaining > 0) System.out.println(\"refund \" + remaining);\n                    remaining = 0;\n                }\n                if (get) {\n                    if (!sent) System.out.println(\"not sent\");\n                    else if (claimed.containsKey(user)) System.out.println(\"replay \" + claimed.get(user));\n                    else if (expired) System.out.println(\"expired\");\n                    else if (remaining == 0) System.out.println(\"empty\");\n                    else {\n                        long amount = shares[claimed.size()];\n                        claimed.put(user, amount);\n                        paid += amount;\n                        remaining -= amount;\n                        System.out.println(\"receive \" + user + \" \" + amount);\n                    }\n                }\n            }\n            if (balance + paid + remaining != initial || remaining < 0) throw new AssertionError();\n        }\n        System.out.printf(\"balance %d paid %d left %d%n\", balance, paid, remaining);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "准备可复验的初值",
+          "text": "发送者余额一千分，本次拟发六百分。约定第十秒起过期。",
+          "picture": {
+            "caption": "准备可复验的初值",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "余额",
+                "active": false
+              },
+              {
+                "value": "600",
+                "detail": "总额",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "截止秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "核对发送条件",
+          "text": "三份分别为一百、二百和三百分，全部为正，合计等于总额，余额也足够。",
+          "picture": {
+            "caption": "核对发送条件",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "第一份",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "第二份",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "第三份",
+                "active": false
+              },
+              {
+                "value": "600",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "首次发送成功",
+          "text": "预留六百分后，发送者可用余额降到四百分。待领六百，尚未产生领取。",
+          "picture": {
+            "caption": "首次发送成功",
+            "cards": [
+              {
+                "value": "400",
+                "detail": "发送者",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已领",
+                "active": false
+              },
+              {
+                "value": "600",
+                "detail": "待领",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "重发同一单",
+          "text": "再点一次 SEND 得到 already sent。发送者余额不变，待领金额也没有翻倍。",
+          "picture": {
+            "caption": "重发同一单",
+            "cards": [
+              {
+                "value": "400",
+                "detail": "余额不变",
+                "active": true
+              },
+              {
+                "value": "600",
+                "detail": "仍待领",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "分配第一份",
+          "text": "第一个领取者 a 在第一秒到达。当前没有已领取者，所以取下标零对应的一百分。",
+          "picture": {
+            "caption": "分配第一份",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "领取者",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "领取额",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "按用户记录结果",
+          "text": "将 a 与一百分绑定，再核对已领和剩余。重复请求可以直接返回原记录。",
+          "picture": {
+            "caption": "按用户记录结果",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "领取者",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "已记账",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "同一账号再点一次",
+          "text": "第二秒 a 再次领取，只显示原来的一百分，不能取走第二份。",
+          "picture": {
+            "caption": "同一账号再点一次",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "原金额",
+                "active": true
+              },
+              {
+                "value": "500",
+                "detail": "剩余不变",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "测截止时刻前一秒",
+          "text": "b 在第九秒成功领取二百分。此时已领三百，还剩三百。",
+          "picture": {
+            "caption": "测截止时刻前一秒",
+            "cards": [
+              {
+                "value": "9 秒",
+                "detail": "到达",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "这次领取",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "待领",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "测试恰好到期",
+          "text": "c 在第十秒发起领取。先根据服务端时间检查截止条件，即使定时任务还没执行也不能再领。",
+          "picture": {
+            "caption": "测试恰好到期",
+            "cards": [
+              {
+                "value": "10 秒",
+                "detail": "当前时刻",
+                "active": true
+              },
+              {
+                "value": "10 秒",
+                "detail": "截止时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "退回未领取金额",
+          "text": "三百分退回后发送者余额升至七百，待领取清零。已领两份不受影响。",
+          "picture": {
+            "caption": "退回未领取金额",
+            "cards": [
+              {
+                "value": "700",
+                "detail": "发送者",
+                "active": true
+              },
+              {
+                "value": "300",
+                "detail": "已领",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "待领",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "拒绝过期领取",
+          "text": "c 没有历史领取记录，返回 expired。重复到期检查不会再退款，原领取者仍可查看自己的领取额。",
+          "picture": {
+            "caption": "拒绝过期领取",
+            "cards": [
+              {
+                "value": "c",
+                "detail": "未曾领取",
+                "active": true
+              },
+              {
+                "value": "expired",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 56,
+          "title": "逐步检查守恒",
+          "text": "约束在每个事件后都成立。这里只给已领取者累计入账，也不会重复扣除红包总额。",
+          "picture": {
+            "caption": "逐步检查守恒",
+            "cards": [
+              {
+                "value": "700",
+                "detail": "余额",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "已领",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "待领",
+                "active": false
+              },
+              {
+                "value": "1000",
+                "detail": "总计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 58,
+          "title": "对照发送和领取双方",
+          "text": "最后核对发送者实际支出三百分，a 和 b 合计收到三百分，c 没有收到。",
+          "picture": {
+            "caption": "对照发送和领取双方",
+            "cards": [
+              {
+                "value": "300",
+                "detail": "实际支出",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "b",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "c",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1000 600 10 3 100 200 300\nSEND SEND GET a 1 GET a 2 GET b 9 GET c 10 EXPIRE 11 GET b 12\n",
+          "output": "sent\nalready sent\nreceive a 100\nreplay 100\nreceive b 200\nrefund 300\nexpired\nreplay 200\nbalance 700 paid 300 left 0\n"
+        },
+        {
+          "input": "1 1 2 1 1 SEND GET a 1 GET b 1 GET a 1\n",
+          "output": "sent\nreceive a 1\nempty\nreplay 1\nbalance 0 paid 1 left 0\n"
+        },
+        {
+          "input": "9 10 5 1 10 SEND GET a 1\n",
+          "output": "invalid\nnot sent\nbalance 9 paid 0 left 0\n"
+        },
+        {
+          "input": "10 10 5 2 5 4 SEND\n",
+          "output": "invalid\nbalance 10 paid 0 left 0\n"
+        },
+        {
+          "input": "10 10 5 2 0 10 SEND\n",
+          "output": "invalid\nbalance 10 paid 0 left 0\n"
+        },
+        {
+          "input": "10 10 3 1 10 GET a 1 SEND EXPIRE 2 EXPIRE 3 EXPIRE 4 GET b 5\n",
+          "output": "not sent\nsent\nrefund 10\nexpired\nbalance 10 paid 0 left 0\n"
+        },
+        {
+          "input": "10 6 10 2 4 2 SEND GET a 1\n",
+          "output": "sent\nreceive a 4\nbalance 4 paid 4 left 2\n"
+        },
+        {
+          "input": "5 5 3 2 -1 6 SEND\n",
+          "output": "invalid\nbalance 5 paid 0 left 0\n"
+        },
+        {
+          "input": "10 7 10 1 7 SEND GET a 1 EXPIRE 10 EXPIRE 11 GET a 11\n",
+          "output": "sent\nreceive a 7\nreplay 7\nbalance 3 paid 7 left 0\n"
+        },
+        {
+          "input": "8 0 5 0 SEND\n",
+          "output": "invalid\nbalance 8 paid 0 left 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+{
+  "prompt": "浏览器要接收名为 delta、编号为 42 的事件，正文第一行是“你”，第二行是“好”。服务端如何设置响应类型？怎样区分多行正文、两个独立事件和只有心跳的注释？",
+  "idea": "成功订阅返回 HTTP 200，响应的 Content-Type 使用 text/event-stream，以 UTF-8 编码。事件字段逐行写，最后用空行结束一个块。每行 data 承载一段正文，浏览器会在相邻 data 内容之间补一个换行。纯注释块没有 data，不触发消息回调。",
+  "proof": "event 指定分派名称，省略时使用 message。id 可更新重连时携带的最后事件编号，空 id 会清除该值。retry 用纯十进制数字表示重连等待毫秒数，不能附加单位。未知字段会被忽略。事件是否完整由空行决定，与一次写操作或一次网络收包的大小无关。",
+  "complexity": "动态正文要按实际行边界拆开，每行都加 data 前缀。即使某行正文长得像 id 字段，也只能作为数据处理。事件名与编号需要限制换行等非法输入。示例按保守白名单校验元数据。部署还应检查缓存及代理缓冲设置，使完整事件及时到达。",
+  "boundary": "Java 输入编号、事件名、重连毫秒数和无空格正文。三个元数据位置的短横线表示省略，编号位置的星号表示清空。正文用竖线代替换行，单独的星号代表空字符串。输出第一行是响应头，第二行用 ↵ 显示每个实际换行。省略 data 与发送空 data 的效果不同，后者仍会分派一次空字符串。",
+  "form": "解答要点",
+  "reference": "https://html.spec.whatwg.org/multipage/server-sent-events.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String id = in.next(), type = in.next(), retry = in.next();\n        String text = in.next();\n        if (!id.matches(\"[A-Za-z0-9_-]+|[*]\") || !type.matches(\"[A-Za-z0-9_-]+\")\n                || !(retry.equals(\"-\") || retry.matches(\"[0-9]+\"))) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        System.out.println(\"Content-Type: text/event-stream\");\n        StringBuilder frame = new StringBuilder();\n        if (id.equals(\"*\")) frame.append(\"id:\\n\");\n        else if (!id.equals(\"-\")) frame.append(\"id: \").append(id).append('\\n');\n        if (!type.equals(\"-\")) frame.append(\"event: \").append(type).append('\\n');\n        if (!retry.equals(\"-\")) frame.append(\"retry: \").append(retry).append('\\n');\n        String content = text.equals(\"*\") ? \"\" : text;\n        for (String line : content.split(\"[|]\", -1)) {\n            frame.append(\"data:\").append(line).append('\\n');\n        }\n        frame.append('\\n');\n        System.out.println(frame.toString().replace(\"\\n\", \"↵\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "准备三个可选字段",
+          "text": "这次指定编号 42、事件名 delta 和建议重连间隔 1500 毫秒。",
+          "picture": {
+            "caption": "元数据",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "delta",
+                "detail": "类型",
+                "active": false
+              },
+              {
+                "value": "1500",
+                "detail": "间隔",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "表示两行正文",
+          "text": "输入中的竖线用来演示业务正文中原有的换行，并不属于 SSE 协议。",
+          "picture": {
+            "caption": "先看业务内容",
+            "cards": [
+              {
+                "value": "你",
+                "detail": "第一行",
+                "active": true
+              },
+              {
+                "value": "好",
+                "detail": "第二行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "验证字段",
+          "text": "编号和事件名符合示例白名单，1500 全为十进制数字。若误写成 1500ms，提前拒绝。",
+          "picture": {
+            "caption": "不让错误字段直接写入流",
+            "cards": [
+              {
+                "value": "1500",
+                "detail": "合法数字",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "输出响应头",
+          "text": "告诉浏览器正文是事件流。这里单独展示关键响应头，状态码和其他 HTTP 细节已省去。",
+          "picture": {
+            "caption": "由服务器设置响应类型",
+            "cards": [
+              {
+                "value": "SSE",
+                "detail": "响应类型",
+                "active": true
+              },
+              {
+                "value": "UTF-8",
+                "detail": "字符编码",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "写入编号",
+          "text": "将 42 作为事件编号。编号是字符串，服务端可用来定位后续补发位置。",
+          "picture": {
+            "caption": "id 行",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "更新编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "选择监听器",
+          "text": "页面需要注册名为 delta 的监听器，这条事件不会发给默认的 message 监听器。",
+          "picture": {
+            "caption": "event 行",
+            "cards": [
+              {
+                "value": "delta",
+                "detail": "名称",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "写入重连建议",
+          "text": "1500 是毫秒数，只影响重新建立连接的等待逻辑，不是每条消息之间的间隔。",
+          "picture": {
+            "caption": "retry 行",
+            "cards": [
+              {
+                "value": "1500",
+                "detail": "毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保留空行",
+          "text": "按竖线分出“你”和“好”。拆分参数负一可以保留正文末尾的空白行。",
+          "picture": {
+            "caption": "一行对应一个数据字段",
+            "cards": [
+              {
+                "value": "你",
+                "detail": "首段",
+                "active": true
+              },
+              {
+                "value": "好",
+                "detail": "次段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "添加第一行",
+          "text": "写入 data 前缀和第一个汉字后只换一次行，为第二段预留位置。",
+          "picture": {
+            "caption": "这一换行尚未结束事件",
+            "cards": [
+              {
+                "value": "data:你",
+                "detail": "第一行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "添加第二行",
+          "text": "第二行也以 data 开头。接收端会在这两个字段的值之间插入一个换行。",
+          "picture": {
+            "caption": "仍属同一条事件",
+            "cards": [
+              {
+                "value": "data:你",
+                "detail": "第一行",
+                "active": false
+              },
+              {
+                "value": "data:好",
+                "detail": "第二行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "写空行提交",
+          "text": "再多写一个换行字符，才形成终止事件的空行。若直接断流，未完成的数据会被丢弃。",
+          "picture": {
+            "caption": "末尾两个换行各有用途",
+            "cards": [
+              {
+                "value": "↵",
+                "detail": "字段行结束",
+                "active": false
+              },
+              {
+                "value": "↵",
+                "detail": "事件块结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "显示可核对格式",
+          "text": "第二行的所有 ↵ 原来都是真换行。两个 data 字段加一个块边界只会生成一次正文回调。",
+          "picture": {
+            "caption": "一次回调包含两行正文",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "事件",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "正文行",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "42 delta 1500 你|好\n",
+          "output": "Content-Type: text/event-stream\nid: 42↵event: delta↵retry: 1500↵data:你↵data:好↵↵\n"
+        },
+        {
+          "input": "- - - *\n",
+          "output": "Content-Type: text/event-stream\ndata:↵↵\n"
+        },
+        {
+          "input": "* - 0 OK\n",
+          "output": "Content-Type: text/event-stream\nid:↵retry: 0↵data:OK↵↵\n"
+        },
+        {
+          "input": "ab-7 - - a||b|\n",
+          "output": "Content-Type: text/event-stream\nid: ab-7↵data:a↵data:↵data:b↵data:↵↵\n"
+        },
+        {
+          "input": "- update - id:9\n",
+          "output": "Content-Type: text/event-stream\nevent: update↵data:id:9↵↵\n"
+        },
+        {
+          "input": "42 - 2s x\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "7 bad:type - x\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

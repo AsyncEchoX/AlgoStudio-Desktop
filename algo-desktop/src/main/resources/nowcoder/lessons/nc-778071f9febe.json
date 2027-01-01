@@ -1,0 +1,234 @@
+{
+  "prompt": "广播服务有三件事要做，按照一轮开始时的监听者列表发送通知，去掉重复的事件号，并遍历一张会被更新的统计表。分别能用什么集合？",
+  "idea": "ArrayList、HashSet 和 HashMap 都不提供并发写保护。读多写少的监听者列表可用 CopyOnWriteArrayList 获取快照迭代器。事件号可以通过 ConcurrentHashMap.newKeySet 的 add 返回值判断是否首次出现。同步包装表遍历时要锁住返回的包装对象。",
+  "proof": "先取列表的迭代器再加入监听者 B，旧迭代器只访问 A。两次登记同一事件号，只有首次成功。最后在持有包装表锁期间把两个计数相加，得到 5。",
+  "complexity": "写时复制要付出复制底层数组的成本。并发集合的迭代器通常各有一致性约定，不能一概按快照解释。需要排他的整表遍历时，同一把外部锁简单直接，但会让写入等待。",
+  "boundary": "快照只固定元素引用，元素自身的修改仍需协调。遍历同步映射的 values 等视图时应锁映射本身。绕开包装器直接访问底层表会破坏同步约定。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var listeners = new CopyOnWriteArrayList<>(List.of(\"A\"));\n        var round = listeners.iterator();\n        listeners.add(\"B\");\n        round.forEachRemaining(System.out::println);\n        System.out.println(listeners.size());\n\n        var seen = ConcurrentHashMap.<Integer>newKeySet();\n        System.out.println(seen.add(17));\n        System.out.println(seen.add(17));\n\n        var stats = Collections.synchronizedMap(new HashMap<String, Integer>());\n        stats.put(\"A\", 2);\n        stats.put(\"B\", 3);\n        int total = 0;\n        synchronized (stats) {\n            for (int n : stats.values()) total += n;\n        }\n        System.out.println(total);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "监听者列表起步",
+          "text": "当前只有监听者 A，列表的写操作会发布新的底层数组。",
+          "picture": {
+            "caption": "初始列表",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已有监听者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "保存本轮迭代器",
+          "text": "迭代器保留创建时的数组引用，本轮收件人已确定。",
+          "picture": {
+            "caption": "本轮快照",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "本轮",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "添加监听者 B",
+          "text": "现在列表含 A 和 B，之前取出的迭代器仍看原来那份数组。",
+          "picture": {
+            "caption": "新旧两版",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "快照",
+                "active": false
+              },
+              {
+                "value": "AB",
+                "detail": "当前",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "按旧迭代器广播",
+          "text": "即使 B 已成功加入，这一轮也只打印 A。",
+          "picture": {
+            "caption": "本轮发送对象",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已发送",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "核对当前人数",
+          "text": "最新列表的大小为 2，B 可参与下一轮。",
+          "picture": {
+            "caption": "最新状态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "监听者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "事件号单独去重",
+          "text": "创建一个由并发表支持的集合，直接根据 add 的返回值判断是否首次加入。",
+          "picture": {
+            "caption": "去重集合",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "事件集合",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "首次登记",
+          "text": "集合中没有 17，加入成功，返回 true。",
+          "picture": {
+            "caption": "第一次登记",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "新事件",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "返回",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "收到重复事件",
+          "text": "相同事件号无法再加入，返回 false。判断与插入在一次调用中完成。",
+          "picture": {
+            "caption": "重复被识别",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "已有",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "返回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "包装统计表",
+          "text": "所有访问都走包装对象。分别放入 A 的计数 2 和 B 的计数 3。",
+          "picture": {
+            "caption": "两份统计",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "锁住包装对象",
+          "text": "对 stats 加锁，保护从获取数值视图到完成遍历的整个过程。",
+          "picture": {
+            "caption": "遍历的锁对象",
+            "cards": [
+              {
+                "value": "stats",
+                "detail": "包装表",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "逐一相加",
+          "text": "在同一临界区累加所有值，遍历先后不影响结果。",
+          "picture": {
+            "caption": "汇总两条记录",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "锁外输出",
+          "text": "汇总值已保存在局部变量中，打印无须继续持有表锁。",
+          "picture": {
+            "caption": "最后一行",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "A\n2\ntrue\nfalse\n5\n"
+        }
+      ]
+    }
+  ]
+}

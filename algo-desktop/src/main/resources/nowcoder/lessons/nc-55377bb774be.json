@@ -1,0 +1,156 @@
+{
+  "prompt": "设 Ticket 有默认构造 Ticket()、显式单参构造 explicit Ticket(int)、拷贝构造 Ticket(const Ticket&) 和移动构造 Ticket(Ticket&&)。输入 empty、number、implicit、old、move、constMove、directTemp，分别模拟无参、直接传整数、整数隐式转换、复制旧对象、从可写或只读对象移动、同类型纯右值初始化。",
+  "idea": "能不传实参调用的构造函数是默认构造函数。拷贝常用于保留原值并构建副本，移动允许从可修改的右值取得资源。explicit 限制隐式转换，直接初始化仍能使用它。分类可以交叉，例如只有带默认值的形参也可能满足默认构造条件。",
+  "proof": "常量对象经 std::move 后仍有 const 限定，无法绑定本题 Ticket&&，于是选 const Ticket&。在 C++17 起，用 Ticket(7) 这样的同类型纯右值初始化普通完整对象时，直接构造目标，没有额外的移动步骤。",
+  "complexity": "搭配场景回答比背名单更有效。已有对象之间的赋值要看赋值运算符。委托构造可复用同类中另一个构造函数的初始化逻辑。还有列表初始化等特殊重载规则，设计接口时应留意隐式转换的边界。",
+  "boundary": "Java 按固定候选和上述输入模拟 C++20 重载选择。number 与 directTemp 都只记一次 int，implicit 输出 invalid。假设所有构造可访问且未删除，不讨论聚合、初始化列表重载或命名返回值优化。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.copy.ctor",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String expr = in.next();\n            String chosen = switch (expr) {\n                case \"empty\" -> \"default\";\n                case \"number\", \"directTemp\" -> \"int\";\n                case \"implicit\" -> \"invalid\";\n                case \"old\", \"constMove\" -> \"copy\";\n                case \"move\" -> \"move\";\n                default -> throw new IllegalArgumentException(expr);\n            };\n            System.out.println(chosen);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "先定候选",
+          "text": "七个场景逐一初始化新的 Ticket，均无旧目标需要赋值。",
+          "picture": {
+            "caption": "先定候选",
+            "cards": [
+              {
+                "value": "候选",
+                "detail": "4 个",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "没有实参",
+          "text": "empty 调用默认构造函数。",
+          "picture": {
+            "caption": "没有实参",
+            "cards": [
+              {
+                "value": "构造",
+                "detail": "default",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "直接给整数",
+          "text": "number 能调用 explicit Ticket(int)。",
+          "picture": {
+            "caption": "直接给整数",
+            "cards": [
+              {
+                "value": "构造",
+                "detail": "int",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "尝试隐式转换",
+          "text": "implicit 相当于 Ticket t = 7，不能使用本题的显式构造函数。",
+          "picture": {
+            "caption": "尝试隐式转换",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "invalid",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "从旧对象建立副本",
+          "text": "old 提供一个左值，匹配拷贝。",
+          "picture": {
+            "caption": "从旧对象建立副本",
+            "cards": [
+              {
+                "value": "构造",
+                "detail": "copy",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "可修改的右值",
+          "text": "move 优先匹配移动构造。",
+          "picture": {
+            "caption": "可修改的右值",
+            "cards": [
+              {
+                "value": "构造",
+                "detail": "move",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "只读右值",
+          "text": "constMove 不能绑定普通 Ticket&&，仍可复制。",
+          "picture": {
+            "caption": "只读右值",
+            "cards": [
+              {
+                "value": "构造",
+                "detail": "copy",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "最后一项",
+          "text": "directTemp 用同类型纯右值直接构造目标，输出 int，不再多记一次 move。",
+          "picture": {
+            "caption": "最后一项",
+            "cards": [
+              {
+                "value": "构造",
+                "detail": "int",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "empty number implicit old move constMove directTemp\n",
+          "output": "default\nint\ninvalid\ncopy\nmove\ncopy\nint\n"
+        },
+        {
+          "input": "constMove move\n",
+          "output": "copy\nmove\n"
+        },
+        {
+          "input": "number implicit\n",
+          "output": "int\ninvalid\n"
+        },
+        {
+          "input": "directTemp old\n",
+          "output": "int\ncopy\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,275 @@
+{
+  "prompt": "一个主题有四个分区，一个普通消费组已有四个消费者，再增加到十个是否能把清空积压的时间缩短一半？如果大部分消息都进入同一个分区呢？",
+  "idea": "在使用常规订阅和组内分区分配的 Kafka 消费组里，分配稳定时，同一分区在同一组内归一个成员消费。一个成员可以消费多个分区。只订阅一个主题时，有分区可读的成员数最多为分区数与成员数的较小值。其他消费组有独立进度。",
+  "proof": "本例把每个成员拿到的分区工作量相加，再用最重的成员估计并行完成时间。四个分区中的一个有八条，其他各两条。即使十个成员处理能力完全相同，最重分区仍需要八拍。增加空闲成员不能分担这个分区。",
+  "complexity": "可以按业务键分布排查热点，评估增加分区、批量处理或按键分发到有界工作线程。要同步考虑同键顺序、提交位点、下游限流与再均衡成本。增加分区不会自动重新分布已在旧分区中的存量记录。",
+  "boundary": "Java 按分区编号对成员数取余，展示一种简化分配，不承诺具体分配器的结果。输入成员数 1 到 10 和零号分区消息数 1 到 100。成员互相并行、各自串行、一条一拍。本例不覆盖共享消费组按记录分派或手动指派等不同语义。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/42/design/design/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int members = in.nextInt(), hot = in.nextInt();\n        if (members < 1 || members > 10 || hot < 1 || hot > 100)\n            throw new IllegalArgumentException();\n        int[] lag = {hot, 2, 2, 2};\n        int[] load = new int[members];\n        for (int part = 0; part < lag.length; part++) {\n            int owner = part % members;\n            load[owner] += lag[part];\n        }\n        long active = Arrays.stream(load).filter(x -> x > 0).count();\n        int cost = Arrays.stream(load).max().orElse(0);\n        System.out.println(Arrays.toString(load));\n        System.out.println(active + \" \" + (members - active) + \" \" + cost);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "把组扩到十个成员",
+          "text": "输入 10 8，表示十个成员，分区零有八条消息待处理。",
+          "picture": {
+            "caption": "扩容后",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "成员",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "热点积压",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "统计四个分区的积压",
+          "text": "其他三个分区各有两条，加在一起共十四条。",
+          "picture": {
+            "caption": "分区工作量",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "分区零",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "分区一",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "分区二",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "分区三",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "为每个成员准备统计位置",
+          "text": "成员编号为 0 到 9，分配前全部负载为零。",
+          "picture": {
+            "caption": "成员队列",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "初始空闲",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "确立分配规则",
+          "text": "分区号小于成员数，本轮余数等于分区号，每个分区只会落到一个成员。",
+          "picture": {
+            "caption": "示例分配",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "分区",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "成员",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "热点整体分给首个成员",
+          "text": "分区零的八条工作全部由成员零处理，不能平均摊给十人。",
+          "picture": {
+            "caption": "热点归属",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "成员零",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第二个分区有两条",
+          "text": "分区一分给成员一，它在这个模型里可以和成员零同时工作。",
+          "picture": {
+            "caption": "当前负载",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "成员零",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "成员一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第三个成员也拿到两条",
+          "text": "分区二归成员二，当前已有三个成员分配到工作。",
+          "picture": {
+            "caption": "继续分配",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "成员二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "分完最后一个分区",
+          "text": "成员三得到两条，从成员四开始就没有剩余分区。",
+          "picture": {
+            "caption": "最后一项",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "成员三",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "仍空闲",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "数真正有活的成员",
+          "text": "负载大于零的成员有四个，其余六个在本轮不参与处理。",
+          "picture": {
+            "caption": "生效并行度",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "活跃",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "空闲",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "取最大工作量",
+          "text": "结束时刻取决于最后处理完的成员，最大工作量为八。",
+          "picture": {
+            "caption": "耗时下界",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "热点耗时",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "其余各自",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "核对分布",
+          "text": "数组前四项为 8、2、2、2，后六项全为零。",
+          "picture": {
+            "caption": "负载总和",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "任务总数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "对比四个成员",
+          "text": "输出 4 6 8。输入 4 8 会输出 4 0 8，空闲成员少了，清空时间相同。",
+          "picture": {
+            "caption": "并行结果",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "活跃",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "空闲",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "总耗时",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 8\n",
+          "output": "[8, 2, 2, 2, 0, 0, 0, 0, 0, 0]\n4 6 8\n"
+        },
+        {
+          "input": "4 8\n",
+          "output": "[8, 2, 2, 2]\n4 0 8\n"
+        },
+        {
+          "input": "2 8\n",
+          "output": "[10, 4]\n2 0 10\n"
+        },
+        {
+          "input": "1 8\n",
+          "output": "[14]\n1 0 14\n"
+        },
+        {
+          "input": "4 2\n",
+          "output": "[2, 2, 2, 2]\n4 0 2\n"
+        }
+      ]
+    }
+  ]
+}

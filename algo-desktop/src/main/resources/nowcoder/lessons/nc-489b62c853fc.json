@@ -1,0 +1,226 @@
+{
+  "prompt": "主线程一直在执行 Looper 循环，为什么页面还能响应输入？给出按到达时刻非递减排列的若干任务，每组为到达毫秒数、任务名和处理毫秒数。输出每项开始和结束时刻、排队时间以及累计空闲时长。",
+  "idea": "循环就是主线程接受新工作的机制。没有到期消息时，取下一条消息的操作可以等待，到达处理时机或收到需要唤醒的新消息时再继续。等待工作期间无需不停消耗 CPU 检查队列。",
+  "proof": "同一个 Looper 上的普通回调依次执行。当前回调没有返回，循环便不能分派下一项。长时间计算、同步等待或耗时 I/O 占用主线程，都可能导致输入和重绘排队。",
+  "complexity": "逐项计算开始时刻为到达时刻与上一项结束时刻中的较大者。开始减到达是本项排队时长，开始减前次结束是这段空闲时长。观察这两个量可以区分空闲等待和前一项执行过慢。",
+  "boundary": "示例以 Java 整数时钟模拟无优先级、无抢占的普通任务，所有时间是非负小整数，没有实际休眠、帧调度或系统事件。排队变长不等于必然触发 ANR。真实分析需结合触发类型、主线程堆栈和系统跟踪。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/reference/android/os/Looper",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long freeAt = 0, idle = 0, worst = 0;\n        while (in.hasNext()) {\n            long arrival = in.nextLong();\n            String task = in.next();\n            long cost = in.nextLong();\n            long start = Math.max(freeAt, arrival);\n            idle += start - freeAt;\n            long wait = start - arrival;\n            freeAt = start + cost;\n            worst = Math.max(worst, wait);\n            System.out.println(task + \" \" + start + \"-\" + freeAt + \" wait=\" + wait);\n        }\n        System.out.println(\"idle=\" + idle + \" maxWait=\" + worst);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "从空闲状态开始",
+          "text": "主例依次是 10 draw 2、15 parse 30、18 tap 1、50 draw 2。时间从 0 开始。",
+          "picture": {
+            "caption": "初始时钟",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "线程可用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "累计空闲",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "第一项尚未来到",
+          "text": "draw 在 10 才到达，之前没有其他工作。",
+          "picture": {
+            "caption": "空队列",
+            "cards": [
+              {
+                "value": "0 至 10",
+                "detail": "可以等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "选择更晚时刻",
+          "text": "线程从 0 可用，任务到 10 才能开始。取二者较大值 10。",
+          "picture": {
+            "caption": "第一次分派",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "线程可用",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "任务到达",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "空闲时长增加",
+          "text": "10 减 0 等于 10，任务自己没有排队。",
+          "picture": {
+            "caption": "两种等待",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "线程空闲",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "任务排队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "结束绘制",
+          "text": "耗时 2，下一次可用时刻变为 12。下一条 parse 到 15 才开始，累计空闲增至 13。",
+          "picture": {
+            "caption": "任务切换",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "绘制完成",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "开始解析",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "长回调占着线程",
+          "text": "parse 耗时 30，在时刻 45 才返回。到达时刻 18 的 tap 不能立即运行。",
+          "picture": {
+            "caption": "主线程时间段",
+            "cards": [
+              {
+                "value": "15 至 45",
+                "detail": "解析",
+                "active": true
+              },
+              {
+                "value": "18",
+                "detail": "点击到达",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "算出点击延迟",
+          "text": "tap 从 45 开始，排队了 45 减 18 等于 27 毫秒。",
+          "picture": {
+            "caption": "事件积压",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "到达",
+                "active": false
+              },
+              {
+                "value": "45",
+                "detail": "实际开始",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "更新最长排队时间",
+          "text": "记录 27。tap 只执行 1 毫秒，到 46 已完成。小任务也可能被前面的重活拖慢。",
+          "picture": {
+            "caption": "等待与执行",
+            "cards": [
+              {
+                "value": "27",
+                "detail": "排队",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "处理",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "观察下一次绘制",
+          "text": "最后一条 draw 在 50 到达并立即执行。46 到 50 新增 4 毫秒空闲，输出 draw 50-52 wait=0。",
+          "picture": {
+            "caption": "重新空闲",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "空闲间隔",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "核对合计",
+          "text": "空闲为 10 加 3 加 4 等于 17，最长排队为 27。把 parse 耗时改成 2 后，点击不再排队。",
+          "picture": {
+            "caption": "主例结果",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "累计空闲",
+                "active": true
+              },
+              {
+                "value": "27",
+                "detail": "最长排队",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 draw 2\n15 parse 30\n18 tap 1\n50 draw 2\n",
+          "output": "draw 10-12 wait=0\nparse 15-45 wait=0\ntap 45-46 wait=27\ndraw 50-52 wait=0\nidle=17 maxWait=27\n"
+        },
+        {
+          "input": "10 draw 2\n15 parse 2\n18 tap 1\n50 draw 2\n",
+          "output": "draw 10-12 wait=0\nparse 15-17 wait=0\ntap 18-19 wait=0\ndraw 50-52 wait=0\nidle=45 maxWait=0\n"
+        },
+        {
+          "input": "0 first 5\n0 second 3\n",
+          "output": "first 0-5 wait=0\nsecond 5-8 wait=5\nidle=0 maxWait=5\n"
+        },
+        {
+          "input": "20 tap 1\n",
+          "output": "tap 20-21 wait=0\nidle=20 maxWait=0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,190 @@
+{
+  "prompt": "输入页面创建总数 n、已关闭的前 k 个页面和模式 keep 或 remove，0 ≤ k ≤ n ≤ 1000。每个页面打开时向长期存活的总线登记一次。输出总线仍引用的页面数、仍有业务用途的页面数，以及已关闭却仍被总线持有的页面数。",
+  "idea": "垃圾收集器根据对象能否从根访问来识别回收候选。业务上不再需要的对象只要还有强引用路径，就仍可能存活。长寿命注册表、无限制缓存、未清理的线程上下文都可能保存这种路径。",
+  "proof": "示例让页面持有总线，总线又保留页面。关闭时 remove 模式解除总线到页面的引用，keep 则只修改关闭标志。单纯的环不会阻止整组不可达对象被回收，关键是仍有外部路径能从长期存活的总线到达页面。",
+  "complexity": "只有前 k 个页面已失效。逐个检查总线中的记录即可统计残留。若全部关闭并且全部注销，结果是三个 0。程序不请求实际垃圾收集，输出统计引用关系，不代表虚拟机实时内存占用。",
+  "boundary": "按重复操作后的存活对象数量观察趋势，再用堆快照核对到根的引用链，有助于区分缓存预热与持续滞留。修复可以在关闭时解除监听，并给缓存设置边界。长时间资源不足导致内存溢出也可能另有原因。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/gctuning/other-considerations.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Bus {\n        Map<Integer, Page> entries = new HashMap<>();\n    }\n    static class Page {\n        final Bus owner;\n        boolean closed;\n        Page(Bus bus) { owner = bus; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), k = in.nextInt();\n        boolean remove = in.next().equals(\"remove\");\n        Bus bus = new Bus();\n        for (int id = 0; id < n; id++) {\n            Page page = new Page(bus);\n            bus.entries.put(id, page);\n            if (id < k) {\n                page.closed = true;\n                if (remove) page.owner.entries.remove(id);\n            }\n        }\n        int stale = 0;\n        for (Page p : bus.entries.values()) if (p.closed) stale++;\n        System.out.println(bus.entries.size() + \" \" + (n - k) + \" \" + stale);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "读取页面数",
+          "text": "打开三个页面，前两个已关闭。",
+          "picture": {
+            "caption": "读取页面数",
+            "cards": [
+              {
+                "value": "总数",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "关闭",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "选择模式",
+          "text": "keep 表示关闭时保留注册项。",
+          "picture": {
+            "caption": "选择模式",
+            "cards": [
+              {
+                "value": "注销",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "建立事件总线",
+          "text": "当前没有任何页面登记。",
+          "picture": {
+            "caption": "建立事件总线",
+            "cards": [
+              {
+                "value": "订阅",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "登记页面 0",
+          "text": "页面与总线各自持有对方的引用。",
+          "picture": {
+            "caption": "登记页面 0",
+            "cards": [
+              {
+                "value": "订阅",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "关闭页面 0",
+          "text": "标记为关闭，业务不再需要它。",
+          "picture": {
+            "caption": "关闭页面 0",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "失效",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "检查注销路径",
+          "text": "keep 模式没有删除记录，总线仍能到达它。",
+          "picture": {
+            "caption": "检查注销路径",
+            "cards": [
+              {
+                "value": "保留",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "加入剩余页面",
+          "text": "页面 1 同样被关闭，页面 2 仍在使用。",
+          "picture": {
+            "caption": "加入剩余页面",
+            "cards": [
+              {
+                "value": "订阅",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "检查残留",
+          "text": "总线持有的三个页面中有两个已关闭。",
+          "picture": {
+            "caption": "检查残留",
+            "cards": [
+              {
+                "value": "失效",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "输出对照",
+          "text": "长期持有三个，真正需要一个，额外保留两个。",
+          "picture": {
+            "caption": "输出对照",
+            "cards": [
+              {
+                "value": "持有",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "仍需",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "残留",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 2 keep\n",
+          "output": "3 1 2\n"
+        },
+        {
+          "input": "3 2 remove\n",
+          "output": "1 1 0\n"
+        },
+        {
+          "input": "2 2 remove\n",
+          "output": "0 0 0\n"
+        },
+        {
+          "input": "2 0 keep\n",
+          "output": "2 2 0\n"
+        },
+        {
+          "input": "0 0 remove\n",
+          "output": "0 0 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,383 @@
+{
+  "prompt": "设计按新到旧展示的动态流。FOLLOW a b 和 UNFOLLOW a b 表示 a 关注或取关 b。POST a id scope 发布，编号为全站严格递增的正 long，scope 取 ALL、FRIEND 或 SELF。DEL a id 删除本人的指定动态。READ a before k 输出自己和当前关注作者中最多 k 条动态的编号，k 为非负整数。before 为 0 表示从头读，否则只看编号小于它的记录。自己总可见，别人的 FRIEND 必须互关，SELF 仅本人可见。空页输出 EMPTY。",
+  "idea": "发布时按作者维护有序索引，读取时收集自己和关注集合，为每个作者放入一条游标之前的最新动态。用大顶堆合并。弹出的动态通过当前权限检查才放进结果，无论它能否展示，都要把该作者的下一条旧动态补入候选。下页带上本页最后一条展示的编号。",
+  "proof": "堆里保存每位作者未处理的最大合格编号，堆顶自然是全局下一个待检查的编号。每次只让一位作者后退，所有候选严格变小。作者集合去重，索引中每个编号唯一。严格小于游标消除了跨页重复，新发布的更大编号也不会把旧内容挤到下一页重复显示。",
+  "complexity": "设 f 为候选作者数，m 为单个作者最大动态数，p 为实际检查数（含不可见项）。哈希操作按均摊常数估计，写入和删除各需 O(log(m+2))。本实现用树索引按编号查前驱，读一次用时 O((f+p)·(log(f+2)+log(m+2)))，临时空间 O(f+k)。若用可顺序迭代的索引，后续逐项取前驱的成本还可降低。",
+  "boundary": "实际表可分成关注关系、动态正文与可见范围、收件箱索引。普通账号异步写入粉丝收件箱，高粉账号按需拉取，读时合并并按动态号去重。缓存只存候选编号，返回前校验删除、屏蔽和当前权限。真实系统可用时间与唯一编号组成游标。示例采用实时关注关系，若要求翻页期间看到固定快照，还要约定版本和快照范围。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Post(String author, long id, String scope) {}\n    static final class Feed {\n        final Map<String,Set<String>> following = new HashMap<>();\n        final Map<String,TreeMap<Long,String>> streams = new HashMap<>();\n        Set<String> out(String a) {\n            return following.computeIfAbsent(a, key -> new HashSet<>());\n        }\n        TreeMap<Long,String> posts(String a) {\n            return streams.computeIfAbsent(a, key -> new TreeMap<>());\n        }\n        void push(PriorityQueue<Post> heap, String author, long before) {\n            var index = streams.get(author);\n            if (index == null) return;\n            var e = before == 0 ? index.lastEntry() : index.lowerEntry(before);\n            if (e != null) heap.add(new Post(author, e.getKey(), e.getValue()));\n        }\n        boolean visible(Post p, String reader) {\n            return p.author().equals(reader) || p.scope().equals(\"ALL\")\n                    || p.scope().equals(\"FRIEND\")\n                    && following.getOrDefault(p.author(), Set.of()).contains(reader);\n        }\n        String page(String reader, long before, int k) {\n            var authors = new HashSet<>(following.getOrDefault(reader, Set.of()));\n            authors.add(reader);\n            var heap = new PriorityQueue<>(Comparator.comparingLong(Post::id).reversed());\n            for (String who : authors) push(heap, who, before);\n            var ids = new StringJoiner(\" \");\n            while (k > 0 && !heap.isEmpty()) {\n                Post post = heap.remove();\n                if (visible(post, reader)) {\n                    ids.add(Long.toString(post.id()));\n                    k--;\n                }\n                push(heap, post.author(), post.id());\n            }\n            return ids.length() == 0 ? \"EMPTY\" : ids.toString();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var feed = new Feed();\n        while (in.hasNext()) {\n            String op = in.next(), a = in.next();\n            switch (op) {\n                case \"FOLLOW\" -> feed.out(a).add(in.next());\n                case \"UNFOLLOW\" -> feed.out(a).remove(in.next());\n                case \"POST\" -> feed.posts(a).put(in.nextLong(), in.next());\n                case \"DEL\" -> feed.posts(a).remove(in.nextLong());\n                case \"READ\" -> System.out.println(feed.page(a, in.nextLong(), in.nextInt()));\n                default -> throw new IllegalArgumentException(op);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 45,
+          "title": "建立时间线",
+          "text": "A 想看到自己与关注对象的最新动态。",
+          "picture": {
+            "caption": "建立时间线",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "读者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "记录关注",
+          "text": "A 关注 B、C，只有 B 也关注了 A。",
+          "picture": {
+            "caption": "记录关注",
+            "cards": [
+              {
+                "value": "A→B",
+                "detail": "关注",
+                "active": true
+              },
+              {
+                "value": "B→A",
+                "detail": "回关",
+                "active": false
+              },
+              {
+                "value": "A→C",
+                "detail": "单向",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "按作者写入动态",
+          "text": "B 发布 1 和 3，A 发布 2，C 发布 4 和 5。3 和 5 都要求互关。",
+          "picture": {
+            "caption": "按作者写入动态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "3 1",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "5 4",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "去重候选作者",
+          "text": "查询 READ A 0 2。自己加上两位关注作者，一共三人。",
+          "picture": {
+            "caption": "去重候选作者",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "自己",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "互关",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "单向",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "建立首批候选",
+          "text": "从三路索引各取最近的一条，最大的是 C 的 5。",
+          "picture": {
+            "caption": "建立首批候选",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "弹出 5",
+          "text": "5 的范围是 FRIEND，C 没有关注 A。",
+          "picture": {
+            "caption": "弹出 5",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "作者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "可见性不满足",
+          "text": "跳过 5，不占用返回名额，同时还要继续检查 C 的旧动态。",
+          "picture": {
+            "caption": "可见性不满足",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已展示",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "补入 4",
+          "text": "C 还有一条全部可见的动态 4，它比 B 的 3 更新。",
+          "picture": {
+            "caption": "补入 4",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "选中 4",
+          "text": "C 的公开动态通过检查。",
+          "picture": {
+            "caption": "选中 4",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "第 1 条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "选中 3",
+          "text": "B 与 A 互关，3 可以展示。返回 4 3，下一页的游标是 3。",
+          "picture": {
+            "caption": "选中 3",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "第 1 条",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "第 2 条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "中途出现新动态",
+          "text": "B 新发了 6。下一页只读编号小于 3 的记录。",
+          "picture": {
+            "caption": "中途出现新动态",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "新增",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "游标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "重新找候选",
+          "text": "对每个作者使用严格前驱，得到 A 的 2 和 B 的 1。",
+          "picture": {
+            "caption": "重新找候选",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "第二页仍稳定",
+          "text": "取到 2 1。新动态 6 留给刷新时再读。",
+          "picture": {
+            "caption": "第二页仍稳定",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第 1 条",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第 2 条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "改变关系",
+          "text": "B 取消对 A 的关注。A 仍关注 B，但 3 失去了可见性。",
+          "picture": {
+            "caption": "改变关系",
+            "cards": [
+              {
+                "value": "B→A",
+                "detail": "取消",
+                "active": true
+              },
+              {
+                "value": "A→B",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "删除旧记录",
+          "text": "C 删除 4。重新读取时，即使缓存中过去出现过 4，也不能继续返回。",
+          "picture": {
+            "caption": "删除旧记录",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "已删除",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "刷新",
+          "text": "6 可见，5 与 3 需要互关，2 是自己的，1 公开。结果为 6 2 1。",
+          "picture": {
+            "caption": "刷新",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "第 1 条",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "第 2 条",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "第 3 条",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "FOLLOW A B\nFOLLOW A C\nFOLLOW B A\nPOST B 1 ALL\nPOST A 2 SELF\nPOST B 3 FRIEND\nPOST C 4 ALL\nPOST C 5 FRIEND\nREAD A 0 2\nPOST B 6 ALL\nREAD A 3 2\nUNFOLLOW B A\nDEL C 4\nREAD A 0 10\n",
+          "output": "4 3\n2 1\n6 2 1\n"
+        },
+        {
+          "input": "READ a 0 3\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "FOLLOW a a\nPOST a 1 FRIEND\nPOST a 2 SELF\nREAD a 0 8\n",
+          "output": "2 1\n"
+        },
+        {
+          "input": "FOLLOW a b\nFOLLOW a b\nPOST b 1 SELF\nPOST b 2 ALL\nREAD a 0 5\nDEL a 2\nREAD b 0 5\n",
+          "output": "2\n2 1\n"
+        },
+        {
+          "input": "POST x 1 ALL\nPOST x 2 ALL\nREAD x 2 1\nREAD x 1 3\nREAD x 0 0\n",
+          "output": "1\nEMPTY\nEMPTY\n"
+        },
+        {
+          "input": "POST b 1 FRIEND\nFOLLOW a b\nREAD a 0 2\nFOLLOW b a\nREAD a 0 2\nUNFOLLOW a b\nREAD a 0 2\n",
+          "output": "EMPTY\n1\nEMPTY\n"
+        },
+        {
+          "input": "POST a 9223372036854775807 ALL\nREAD a 0 1\nREAD a 9223372036854775807 1\n",
+          "output": "9223372036854775807\nEMPTY\n"
+        }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 import re
 import sys
+from nowcoder_check import check_interviews
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "algo-library/src/main/resources"
@@ -194,6 +195,7 @@ def main():
     seen, direct, related, groups = inventory(source, published)
     samples = courses(seen)
     check_links(source, groups)
+    print(check_interviews(), file=sys.stderr if args.next else sys.stdout)
     receipt = catalog_index(parts, published, groups, seen, direct, related, samples)
     path = ROOT / "tools/installer/catalog.properties"
     if args.write_index:

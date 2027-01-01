@@ -1,0 +1,209 @@
+{
+  "prompt": "一条工作线程在空队列上等待，还没有新任务时服务准备关闭。只设置停止标志能否立即唤醒它？怎样确认线程确实处理了退出请求并完成清理？",
+  "idea": "Java 的 interrupt 是协作请求。计算循环可在安全边界检查中断标志，可中断的阻塞方法能通过 InterruptedException 提前返回。工作线程决定怎样结束本轮工作，在 finally 中清理，调用方用有上限的 join 确认退出。",
+  "proof": "后台先报告准备就绪，再从空队列做限时读取。主线程发出中断，即使请求略早于阻塞，中断标志也会被随后可中断的操作观察到。捕获异常时标志已清除，示例恢复它并退出任务。",
+  "complexity": "耗时计算应定期检查中断，阻塞调用要选择合适的超时和取消途径。若任务交给执行器，可根据需要使用 Future.cancel(true) 请求中断，仍需任务配合清理。",
+  "boundary": "中断不会强制终止任意代码，普通标志也不能直接唤醒阻塞调用。不要捕获中断后无条件继续循环。这里用布尔值记录清理完成，真实程序应在相同位置关闭对应资源。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.time.Duration;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static boolean cleared;\n    static boolean restored;\n    static boolean cleaned;\n\n    public static void main(String[] args) throws Exception {\n        var inbox = new ArrayBlockingQueue<String>(1);\n        var started = new CountDownLatch(1);\n        Thread worker = Thread.ofPlatform().start(() -> {\n            try {\n                started.countDown();\n                inbox.poll(10, TimeUnit.SECONDS);\n            } catch (InterruptedException e) {\n                cleared = !Thread.currentThread().isInterrupted();\n                Thread.currentThread().interrupt();\n                restored = Thread.currentThread().isInterrupted();\n            } finally {\n                cleaned = true;\n            }\n        });\n        try {\n            if (!started.await(3, TimeUnit.SECONDS)) throw new TimeoutException();\n        } finally {\n            worker.interrupt();\n            if (!worker.join(Duration.ofSeconds(3))) throw new TimeoutException();\n        }\n        System.out.println(cleared + \" \" + restored);\n        System.out.println(cleaned + \" \" + worker.isAlive());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "启动等待任务的线程",
+          "text": "队列为空，三个用于观察的标记都从 false 开始。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "已清理",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "报告就绪",
+          "text": "工作线程先通知主线程自己即将开始一次可中断的等待。",
+          "picture": {
+            "caption": "就绪闩锁",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "等待队列数据",
+          "text": "正常情况下等待上限为十秒。本例没有生产者，计划用中断让它提前退出。",
+          "picture": {
+            "caption": "可中断操作",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "秒上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "确认任务已开始",
+          "text": "主线程等到就绪信号，不必用睡眠猜测线程是否已经启动。",
+          "picture": {
+            "caption": "具备取消条件",
+            "cards": [
+              {
+                "value": "就绪",
+                "detail": "工作线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "发送退出请求",
+          "text": "interrupt 使等待中的线程收到中断，尚未进入等待的线程也会带着中断标志进入 poll。",
+          "picture": {
+            "caption": "取消请求已发出",
+            "cards": [
+              {
+                "value": "中断",
+                "detail": "请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "进入中断处理分支",
+          "text": "poll 抛出 InterruptedException，原有中断状态被清除。记录 cleared 为 true。",
+          "picture": {
+            "caption": "异常刚被捕获",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "当前中断位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "恢复中断状态",
+          "text": "Runnable 不能直接向外抛出受检异常，这里重新设置标志，然后自然走向退出。",
+          "picture": {
+            "caption": "保留中断信号",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "当前中断位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "执行退出清理",
+          "text": "最后执行 finally，记录清理已完成。此后不再从队列取任务。",
+          "picture": {
+            "caption": "退出前的工作",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "已清理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "等到线程真正结束",
+          "text": "主线程限时等待终止。成功后才读取工作线程写入的观察字段。",
+          "picture": {
+            "caption": "终止得到确认",
+            "cards": [
+              {
+                "value": "结束",
+                "detail": "工作线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "核对标志变化",
+          "text": "第一行的两个 true 分别说明捕获时标志已清除、随后又成功恢复。",
+          "picture": {
+            "caption": "中断处理",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "清除过",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "恢复过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "复查清理与存活",
+          "text": "cleaned 为 true，isAlive 为 false，表示工作已收尾且线程确实终止。",
+          "picture": {
+            "caption": "退出结果",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "清理完成",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "线程存活",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true true\ntrue false\n"
+        }
+      ]
+    }
+  ]
+}

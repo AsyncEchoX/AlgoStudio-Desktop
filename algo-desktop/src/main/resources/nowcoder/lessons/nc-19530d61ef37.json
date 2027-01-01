@@ -1,0 +1,294 @@
+{
+  "prompt": "怎样把接口文档变成自动化测试？以一条创建提醒的接口为例，同一请求重复发送不应新增记录，相同请求号改了内容应该报告冲突。请让脚本提交多次请求，逐次核对响应、按请求号读回的内容和记录总数。",
+  "idea": "先明确请求方法、参数类型与约束、响应结构、业务错误码及预期副作用。准备独立测试环境和固定数据，把公共请求构造、响应解析和断言分开。测试正常输入、边界、重复提交、参数冲突和依赖失败。需要前后关联时从响应提取编号再调用查询接口，核实数据确实更新，拒绝路径也要检查原记录是否完好。",
+  "proof": "Java 项目可用 JUnit 管理用例，在 Spring MVC 中用 MockMvc 模拟请求并验证控制器响应，再安排经过真实网络和存储的集成测试。持续集成按标签运行，失败时记录用例编号、脱敏请求、预期与实际结果，按套件恢复数据。异步落库要约定查询期限和状态条件。回归时需保留初次失败，避免反复重跑掩盖缺陷。",
+  "complexity": "本题启动一个空的内存服务，依次处理 N 条请求，N 为正整数。每行依次是短请求号、提醒时长、预期 HTTP 状态、预期业务码、预期读回时长和预期总数，数值均为 int。时长不在 1 到 60 分钟内返回 400 INVALID，首次有效请求返回 201 CREATED，相同请求号和时长返回 200 REPLAY，同号不同时长返回 409 CONFLICT。仅首次有效请求写入。期望时间 O(N)，额外空间 O(不同的已写入请求号数)。",
+  "boundary": "按输入顺序输出请求号、实际状态、实际业务码、实际读回时长、实际总数及 PASS 或 FAIL。未写入过的请求号读回 0，四项同时符合预期才通过。示例直接调用 Java 服务方法，没有搭建 HTTP 服务、连接数据库或设置真实提醒。状态码和幂等策略均为本题约定，固定输入中的错误期望用于检查断言是否有效。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/testing/mockmvc.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "自动提交请求并核对响应与写入结果",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Reply(int status, String code) {}\n    static class ReminderApi {\n        private final Map<String, Integer> rows = new HashMap<>();\n        Reply post(String id, int minutes) {\n            if (minutes < 1 || minutes > 60) return new Reply(400, \"INVALID\");\n            Integer old = rows.get(id);\n            if (old == null) {\n                rows.put(id, minutes);\n                return new Reply(201, \"CREATED\");\n            }\n            if (old == minutes) return new Reply(200, \"REPLAY\");\n            return new Reply(409, \"CONFLICT\");\n        }\n        int get(String id) { return rows.getOrDefault(id, 0); }\n        int size() { return rows.size(); }\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        ReminderApi api = new ReminderApi();\n        for (int i = 0; i < n; i++) {\n            String id = in.next();\n            int minutes = in.nextInt();\n            Reply expected = new Reply(in.nextInt(), in.next());\n            int wantValue = in.nextInt(), wantCount = in.nextInt();\n            Reply actual = api.post(id, minutes);\n            int value = api.get(id);\n            int count = api.size();\n            boolean pass = actual.equals(expected) && value == wantValue && count == wantCount;\n            System.out.println(id + \" \" + actual.status() + \" \" + actual.code()\n                + \" \" + value + \" \" + count + \" \" + (pass ? \"PASS\" : \"FAIL\"));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "准备干净环境",
+          "text": "一组测试从空服务开始。同组的五个步骤有意共享状态，用于复现一次提交、重复和冲突。",
+          "picture": {
+            "caption": "准备干净环境",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "初始记录数",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "请求数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "构造首次请求",
+          "text": "第一步用 A 作为请求号，设置 15 分钟。请求号标识同一次操作，重复提交要保持不变。",
+          "picture": {
+            "caption": "构造首次请求",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "请求号",
+                "active": true
+              },
+              {
+                "value": "15",
+                "detail": "分钟",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "事先写好通过条件",
+          "text": "预期首次创建返回 201 和 CREATED。查询 A 应读到 15，服务内总数应为 1。",
+          "picture": {
+            "caption": "事先写好通过条件",
+            "cards": [
+              {
+                "value": "201",
+                "detail": "预期状态",
+                "active": true
+              },
+              {
+                "value": "CREATED",
+                "detail": "业务码",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "读回",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "执行写入",
+          "text": "输入合法且之前没有 A，服务写入这条记录。测试预期不传给被测方法，防止实现照着预期生成回复。",
+          "picture": {
+            "caption": "执行写入",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "新记录",
+                "active": true
+              },
+              {
+                "value": "15",
+                "detail": "保存时长",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "用独立查询核实",
+          "text": "查询操作返回保存的 15 分钟，总数为 1。若接口只返回成功却没有写入，读回值就无法通过。",
+          "picture": {
+            "caption": "用独立查询核实",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "实际读回",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "实际总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "模拟同一请求再次到达",
+          "text": "第二次依然是 A 和 15，服务返回 200 REPLAY。回读和总数都与上次相同，没有再次创建。",
+          "picture": {
+            "caption": "模拟同一请求再次到达",
+            "cards": [
+              {
+                "value": "REPLAY",
+                "detail": "原请求",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查冲突处理",
+          "text": "第三次仍用 A，但提交 30 分钟。服务返回 409 CONFLICT，不能用新值覆盖原来的 15。",
+          "picture": {
+            "caption": "检查冲突处理",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "新请求值",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "旧值保留",
+                "active": true
+              },
+              {
+                "value": "409",
+                "detail": "冲突",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "验证拒绝路径也能通过测试",
+          "text": "第三条的预期就是拒绝修改，返回值和现有数据都正确，断言为 PASS。",
+          "picture": {
+            "caption": "验证拒绝路径也能通过测试",
+            "cards": [
+              {
+                "value": "409",
+                "detail": "状态",
+                "active": false
+              },
+              {
+                "value": "CONFLICT",
+                "detail": "业务码",
+                "active": false
+              },
+              {
+                "value": "PASS",
+                "detail": "测试通过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "检查非法时长",
+          "text": "B 提交 0 分钟，服务返回 400 INVALID。读回 0 表示没有记录，已保存的提醒仍然只有一条。",
+          "picture": {
+            "caption": "检查非法时长",
+            "cards": [
+              {
+                "value": "400",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "没有记录",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "复用未成功的请求号",
+          "text": "最后一步用 B 提交 60 分钟，恰好达到上限，允许创建。A 和 B 现各有一条记录。",
+          "picture": {
+            "caption": "复用未成功的请求号",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "合法上限",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "实际总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "发现刻意放错的期望",
+          "text": "最后一步状态、业务码和读回时长都吻合，但测试数据写的总数是 1。脚本收到 2，因此如实报告 FAIL，需核对这一步的期望。",
+          "picture": {
+            "caption": "发现刻意放错的期望",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "预期总数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "实际总数",
+                "active": false
+              },
+              {
+                "value": "FAIL",
+                "detail": "断言生效",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\nA 15 201 CREATED 15 1\nA 15 200 REPLAY 15 1\nA 30 409 CONFLICT 15 1\nB 0 400 INVALID 0 1\nB 60 201 CREATED 60 1\n",
+          "output": "A 201 CREATED 15 1 PASS\nA 200 REPLAY 15 1 PASS\nA 409 CONFLICT 15 1 PASS\nB 400 INVALID 0 1 PASS\nB 201 CREATED 60 2 FAIL\n"
+        },
+        {
+          "input": "3\nx 1 201 CREATED 1 1\nx 61 400 INVALID 1 1\nx 1 200 REPLAY 1 1\n",
+          "output": "x 201 CREATED 1 1 PASS\nx 400 INVALID 1 1 PASS\nx 200 REPLAY 1 1 PASS\n"
+        },
+        {
+          "input": "2\nu -1 400 INVALID 0 0\nu 5 201 CREATED 5 1\n",
+          "output": "u 400 INVALID 0 0 PASS\nu 201 CREATED 5 1 PASS\n"
+        },
+        {
+          "input": "3\nb 5 201 CREATED 5 1\nc 5 201 CREATED 5 2\nb 6 409 CONFLICT 6 2\n",
+          "output": "b 201 CREATED 5 1 PASS\nc 201 CREATED 5 2 PASS\nb 409 CONFLICT 5 2 FAIL\n"
+        },
+        {
+          "input": "1\nA 6 200 CREATED 6 1\n",
+          "output": "A 201 CREATED 6 1 FAIL\n"
+        },
+        {
+          "input": "1\nA 6 201 REPLAY 6 1\n",
+          "output": "A 201 CREATED 6 1 FAIL\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "prompt": "读入一个正整数表示初始库存。甲乙都要扣减一件，甲先读，乙先提交。甲继续使用旧值执行 compareAndSet 会怎样？第一次冲突后如何避免扣成负数？",
+  "idea": "CAS 在一个原子操作里比较当前位置和预期值，匹配才写入候选值。强 CAS 失败意味着比较时预期已不符。重新读取后必须重新判断库存是否够用，再计算新值并尝试提交。",
+  "proof": "用一个线程按指定顺序演算两次请求，直接调用原子类。输入 2 时，乙先把库存改成 1，甲预期的 2 不再匹配。甲重读 1 后才能成功改成 0。若输入 1，甲重读时已经没有库存。",
+  "complexity": "一次 CAS 只处理一个位置。低冲突时可免去等待锁的开销，竞争激烈时大量重试会占用处理器。例中只存在一次干扰，故演示一次重试，真实系统还需设置冲突处理策略。",
+  "boundary": "CAS 只核对当下的值，无法区分从未变化和改变后又恢复。多个字段若要一起更新，可合成一个不可变状态再原子替换，或用同一把锁。不可在重试中反复执行扣款等外部副作用。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        int initial = new Scanner(System.in).nextInt();\n        if (initial < 1) throw new IllegalArgumentException();\n        var stock = new AtomicInteger(initial);\n        int a = stock.get();\n        int b = stock.get();\n        System.out.println(stock.compareAndSet(b, b - 1));\n        boolean ok = stock.compareAndSet(a, a - 1);\n        System.out.println(ok);\n        if (!ok) {\n            int now = stock.get();\n            ok = now > 0 && stock.compareAndSet(now, now - 1);\n        }\n        System.out.println(ok);\n        System.out.println(stock.get());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "读入两件库存",
+          "text": "示例输入 2，库存由原子整数保存。甲和乙各需要一件。",
+          "picture": {
+            "caption": "起始值",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "库存",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "甲保存旧值",
+          "text": "甲读取 2，还没有执行写入，预计将其改为 1。",
+          "picture": {
+            "caption": "甲的候选更新",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "甲预期",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "甲拟写",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "乙读取同一个值",
+          "text": "乙看到的同样是 2，两份计划都基于同一份旧库存。",
+          "picture": {
+            "caption": "两份旧值",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "甲预期",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "乙预期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "乙先提交",
+          "text": "当前库存等于乙的预期，原子地从 2 改到 1，返回 true。",
+          "picture": {
+            "caption": "乙成功扣减",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "现存",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "乙成功",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "甲第一次尝试",
+          "text": "甲还在比较 2，实际只有 1，CAS 返回 false，没有写入。",
+          "picture": {
+            "caption": "拒绝过期更新",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "甲预期",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "现存",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "甲第一次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "冲突后重新读数",
+          "text": "重读结果为 1，不能沿用原来的候选新值。",
+          "picture": {
+            "caption": "甲的新计划",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "新预期",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "先检查再重试",
+          "text": "剩余库存大于零，且本次没有其他更新，甲成功把 1 改为 0。",
+          "picture": {
+            "caption": "第二次比较成功",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "预期",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "输出甲的最终状态",
+          "text": "第三行打印 true。若仅有一件库存，短路检查会让这行打印 false。",
+          "picture": {
+            "caption": "甲拿到一件",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "甲最终成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "核对最终库存",
+          "text": "两个请求一共扣掉两件，没有把中间的库存变化覆盖掉。",
+          "picture": {
+            "caption": "两次成功扣减",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "初始",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n",
+          "output": "true\nfalse\ntrue\n0\n"
+        },
+        {
+          "input": "1\n",
+          "output": "true\nfalse\nfalse\n0\n"
+        },
+        {
+          "input": "9\n",
+          "output": "true\nfalse\ntrue\n7\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+{
+  "prompt": "一台机器上有采集进程和分析进程，前者持续产生较大的数据块。什么时候值得考虑共享内存？怎样建立映射、告诉对方有效数据在哪里，并避免上一批还没处理完就被覆盖？",
+  "idea": "同机进程频繁交换图像帧或批量统计数据时，可把同一个内存对象映射进各自的地址空间，减少重复传输。以 POSIX 接口为例，创建方通过 shm_open 建立对象并用 ftruncate 确定长度，各进程通过 mmap 和 MAP_SHARED 建立共享映射。不同进程的映射基址可能不同，共享区应保存长度和相对偏移。",
+  "proof": "先设计槽位所有权。生产者取得空槽，写入有效字节和长度，再发布可读信号。消费者取得可读信号，按实际长度读完后才归还空槽。跨进程要使用支持进程共享的同步机制，例如进程共享信号量。仅仅让两个进程映射同一段内存，不能防止读取半写入的数据。",
+  "complexity": "单个长度为 n 字节的数据块，示例读写都需 O(n)，固定槽位占用与容量成正比。大块高频数据更值得评估这种方式。小消息、跨主机传输、需要重放或复杂路由时还要考虑管道、套接字或消息队列。退出时解除映射、关闭描述符，由责任方删除共享名称，并考虑持槽进程异常退出的恢复。",
+  "boundary": "输入有效载荷容量 1 至 65536 字节。W 后跟无空白文本，R 表示读取。文本按 UTF-8 计字节。Java 用一块缓冲区的两个视图顺序模拟共享内容，布尔标志只表示协议状态，没有启动独立进程。输出写入字节数、读取内容、槽位忙、块过大或空槽，最后打印是否仍有未读内容。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man7/shm_overview.7.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.nio.ByteBuffer;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int capacity = in.nextInt();\n        ByteBuffer writer = ByteBuffer.allocate(4 + capacity);\n        ByteBuffer reader = writer.asReadOnlyBuffer();\n        boolean full = false;\n        while (in.hasNext()) {\n            if (in.next().equals(\"W\")) {\n                byte[] data = in.next().getBytes(StandardCharsets.UTF_8);\n                if (full) {\n                    System.out.println(\"BUSY\");\n                } else if (data.length > capacity) {\n                    System.out.println(\"TOO_BIG\");\n                } else {\n                    writer.clear();\n                    writer.putInt(data.length).put(data);\n                    full = true;\n                    System.out.println(\"WROTE \" + data.length);\n                }\n            } else if (full) {\n                reader.rewind();\n                int length = reader.getInt();\n                byte[] data = new byte[length];\n                reader.get(data);\n                System.out.println(\"READ \" + new String(data, StandardCharsets.UTF_8));\n                full = false;\n            } else {\n                System.out.println(\"EMPTY\");\n            }\n        }\n        System.out.println(full ? \"PENDING\" : \"FREE\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "预留四个有效字节",
+          "text": "示例槽位很小，方便观察较短数据覆盖较长数据的情形。",
+          "picture": {
+            "caption": "预留四个有效字节",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "有效容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "加上长度字段",
+          "text": "前四字节用于记录有效载荷长度，所以整块缓冲区是八字节。",
+          "picture": {
+            "caption": "加上长度字段",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "长度字段",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "内容区域",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "创建另一个读取视图",
+          "text": "两个视图有独立的读取位置，却共享内容。读取视图不允许改写数据。",
+          "picture": {
+            "caption": "创建另一个读取视图",
+            "cards": [
+              {
+                "value": "写",
+                "detail": "视图1",
+                "active": false
+              },
+              {
+                "value": "只读",
+                "detail": "视图2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "将四字节内容写进去",
+          "text": "ABCD 采用 UTF-8 共占四个字节。先记录长度，再放入内容。",
+          "picture": {
+            "caption": "将四字节内容写进去",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "长度",
+                "active": false
+              },
+              {
+                "value": "ABCD",
+                "detail": "有效内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "完整写入后才发布",
+          "text": "标记为满槽，消费者可以开始读。真实的跨进程通知还要建立写入与读取的先后关系。",
+          "picture": {
+            "caption": "完整写入后才发布",
+            "cards": [
+              {
+                "value": "满",
+                "detail": "槽状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "写入者又交来一个值",
+          "text": "前一批还未消费，不能为了抢速度覆盖 ABCD。",
+          "picture": {
+            "caption": "写入者又交来一个值",
+            "cards": [
+              {
+                "value": "BUSY",
+                "detail": "拒绝写",
+                "active": true
+              },
+              {
+                "value": "ABCD",
+                "detail": "仍保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "消费者先读长度",
+          "text": "读视图回到起点，根据头部得知应读四个字节。",
+          "picture": {
+            "caption": "消费者先读长度",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "要读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "从共享内容取四字节",
+          "text": "读取过程结束前生产者不能复用槽位。",
+          "picture": {
+            "caption": "从共享内容取四字节",
+            "cards": [
+              {
+                "value": "ABCD",
+                "detail": "本次读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "归还空槽",
+          "text": "数据已经取出，新一批才可以开始写。",
+          "picture": {
+            "caption": "归还空槽",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "槽状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "识别超大块",
+          "text": "尝试写入 ABCDE，五个字节超过容量，拒绝写入且保持槽位为空。",
+          "picture": {
+            "caption": "识别超大块",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "请求长度",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "短内容不夹带旧尾部",
+          "text": "随后写入 Z 并读取。长度字段为一，即使后面还有旧字节，也只解码第一个有效字节。",
+          "picture": {
+            "caption": "短内容不夹带旧尾部",
+            "cards": [
+              {
+                "value": "Z",
+                "detail": "新内容",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "再读时没有数据",
+          "text": "没有新的发布，不能把缓冲区内残留内容又读一遍。",
+          "picture": {
+            "caption": "再读时没有数据",
+            "cards": [
+              {
+                "value": "EMPTY",
+                "detail": "无内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "槽位已可复用",
+          "text": "循环结束时没有待处理的数据块。",
+          "picture": {
+            "caption": "槽位已可复用",
+            "cards": [
+              {
+                "value": "FREE",
+                "detail": "空闲",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 W ABCD W X R W ABCDE W Z R R\n",
+          "output": "WROTE 4\nBUSY\nREAD ABCD\nTOO_BIG\nWROTE 1\nREAD Z\nEMPTY\nFREE\n"
+        },
+        {
+          "input": "3 W 你 R W 你好\n",
+          "output": "WROTE 3\nREAD 你\nTOO_BIG\nFREE\n"
+        },
+        {
+          "input": "1 R W X\n",
+          "output": "EMPTY\nWROTE 1\nPENDING\n"
+        },
+        {
+          "input": "2 W abc R\n",
+          "output": "TOO_BIG\nEMPTY\nFREE\n"
+        },
+        {
+          "input": "8 W ab W c R W cd R\n",
+          "output": "WROTE 2\nBUSY\nREAD ab\nWROTE 2\nREAD cd\nFREE\n"
+        },
+        {
+          "input": "2\n",
+          "output": "FREE\n"
+        }
+      ]
+    }
+  ]
+}

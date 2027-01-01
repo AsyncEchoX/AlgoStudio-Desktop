@@ -1,0 +1,249 @@
+{
+  "prompt": "服务有许多独立请求，每个请求大部分时间都在等外部结果。协程为何可能比为每个请求长期占用一条系统线程更合适？若工作换成持续的数值计算，结论是否相同？",
+  "idea": "常规平台线程通常由操作系统调度。支持挂起的协程运行时能保存任务状态，在等待时让承载线程继续做别的工作，条件满足后再安排恢复。这样可以降低大量等待任务对内核线程数量的需求。",
+  "proof": "用 Java 21 虚拟线程展示相似的调度思路。每项工作报告到达后等待同一个闩锁。主线程确认四项都已到达才放行，最后按提交顺序收集 1 到 4 的平方和。程序测量任务是否到达，无法据此推断载体线程数量。",
+  "complexity": "高并发且常等待的服务可能受益，数据库连接、文件句柄等有限资源仍要单独控制。计算密集任务的并行度受可用核心限制，应考虑有界并行和合理分块。",
+  "boundary": "Java 虚拟线程具有 Thread 语义，此处只类比轻量任务调度。不同协程实现的挂起点和抢占规则各异。在 JDK 21 中，某些同步块或本地方法中的阻塞还可能占住载体线程。示例不靠耗时断言性能更高。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var arrived = new CountDownLatch(4);\n        var release = new CountDownLatch(1);\n        var results = new ArrayList<Future<Integer>>();\n        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {\n            try {\n                for (int i = 1; i <= 4; i++) {\n                    int n = i;\n                    results.add(pool.submit(() -> {\n                        if (!Thread.currentThread().isVirtual()) throw new AssertionError();\n                        arrived.countDown();\n                        if (!release.await(5, TimeUnit.SECONDS)) throw new TimeoutException();\n                        return n * n;\n                    }));\n                }\n                if (!arrived.await(3, TimeUnit.SECONDS)) throw new TimeoutException();\n                System.out.println(results.stream().noneMatch(Future::isDone));\n            } finally {\n                release.countDown();\n            }\n            int total = 0;\n            for (var result : results) total += result.get();\n            System.out.println(total);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "记录四项任务到达",
+          "text": "计数器初始为 4，每项任务在开始等待之前报告一次。",
+          "picture": {
+            "caption": "还未到达",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "任务数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "单独准备放行信号",
+          "text": "release 只有一个开关，主线程统一控制等待何时结束。",
+          "picture": {
+            "caption": "等待外部事件",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "尚未放行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "每项使用一个虚拟线程",
+          "text": "执行器按任务创建虚拟线程，底层由运行时负责安排载体。",
+          "picture": {
+            "caption": "调度方式",
+            "cards": [
+              {
+                "value": "虚拟线程",
+                "detail": "逻辑任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "提交四项工作",
+          "text": "每轮固定本次输入，1 到 4 这四个任务各自保存一个 n。",
+          "picture": {
+            "caption": "四项输入",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "甲",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "乙",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "丙",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "丁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查线程种类",
+          "text": "每项都在实际执行时检查 isVirtual，不根据线程名称猜测。",
+          "picture": {
+            "caption": "任务身份",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "虚拟线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "报告到达",
+          "text": "每项工作在闩锁上递减一次。最后到达的任务把计数从 1 改成 0。",
+          "picture": {
+            "caption": "四项均已到达",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "尚未到达",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "等待统一信号",
+          "text": "任务即使已到达也不能提前做平方计算。虚拟线程在这类等待期间可以让出载体。",
+          "picture": {
+            "caption": "还未开始计算",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "待放行任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "主线程确认到齐",
+          "text": "四个任务均已执行过到达动作，这并不表示有四个核心同时执行了它们。",
+          "picture": {
+            "caption": "并发进度",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "已到达",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "验证没有提前完成",
+          "text": "放行闩锁仍然关闭，四个 Future 均未完成，第一行打印 true。",
+          "picture": {
+            "caption": "统一放行前",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "全部未完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "发送放行信号",
+          "text": "主线程在 finally 中把计数降到 0，所有任务现在都能继续。",
+          "picture": {
+            "caption": "等待条件满足",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "放行计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "分别执行计算",
+          "text": "每项根据自己的 n 计算平方，完成顺序不影响求和。",
+          "picture": {
+            "caption": "四个独立结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "甲",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "乙",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "丙",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "丁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "取回四个结果",
+          "text": "按保存 Future 的次序相加，1 加 4 加 9 加 16 得到 30。",
+          "picture": {
+            "caption": "汇总完成",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "输出确定结果",
+          "text": "该结果验证四项工作都已完成。程序没有测量调度开销或占用核心数。",
+          "picture": {
+            "caption": "最终结果",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "平方和",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true\n30\n"
+        }
+      ]
+    }
+  ]
+}

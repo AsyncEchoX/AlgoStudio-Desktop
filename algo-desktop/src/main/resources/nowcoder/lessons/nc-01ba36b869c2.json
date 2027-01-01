@@ -1,0 +1,451 @@
+{
+  "prompt": "输入三个整数 A、B、t，两只壶的容量各为 1 至 10,000 升，目标 t 为非负整数。开始时都是空壶，允许装满一只、倒空一只，或把一只倒向另一只直到倒尽或装满。请在任意一只壶里量出恰好 t 升，输出最少操作路径。每个 x,y 表示两壶的当前水量，空格分隔状态。无解输出 IMPOSSIBLE。",
+  "idea": "状态是有序对 (x,y)，每种动作构成一条边。按装满 A、装满 B、倒空 A、倒空 B、A 倒向 B、B 倒向 A 的次序扩展。队列按步数逐层取出状态。用散列表记录第一次发现每个状态时的前驱，找到目标后从终点回溯并逆转。",
+  "proof": "每条边的成本都是一次操作。零步只有 (0,0)。若距离不超过 d 的状态都按最短距离进队，则由第 d 层能首次发现的邻居一定恰好在第 d+1 层。已发现状态的更长走法可以舍弃。因此第一次取出的目标具有最少步数，顺着前驱回到起点就能复原一条合法路径。",
+  "complexity": "令 g 为两容量的最大公约数。每一步结束时至少一只壶为空或满，每壶的水量都是 g 的倍数。最多访问 O((A+B)/g) 个边界状态，每个状态只考察六种动作。以散列表的均摊成本计，时间和空间都是 O((A+B)/g)。",
+  "boundary": "本题要求单壶量出目标，不能把两只壶中的水相加后判断成功。例如 3 升与 5 升壶不能单壶装 8 升。t 为 0 时不必操作。只需要判断可行性时可用容量和最大公约数检查。要求展示最少操作时才需要保留前驱。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record State(int x, int y) {}\n    static List<State> solve(int a, int b, int t) {\n        if (t < 0 || t > Math.max(a, b)) return List.of();\n        var start = new State(0, 0);\n        var q = new ArrayDeque<State>();\n        var prev = new HashMap<State, State>();\n        prev.put(start, null);\n        q.add(start);\n        while (!q.isEmpty()) {\n            State s = q.remove();\n            int x = s.x(), y = s.y();\n            if (x == t || y == t) {\n                var path = new ArrayList<State>();\n                for (State p = s; p != null; p = prev.get(p)) {\n                    path.add(p);\n                }\n                Collections.reverse(path);\n                return path;\n            }\n            int ab = Math.min(x, b - y);\n            int ba = Math.min(y, a - x);\n            var next = List.of(new State(a, y), new State(x, b),\n                    new State(0, y), new State(x, 0),\n                    new State(x - ab, y + ab), new State(x + ba, y - ba));\n            for (State v : next) {\n                if (prev.containsKey(v)) continue;\n                prev.put(v, s);\n                q.add(v);\n            }\n        }\n        return List.of();\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int a = in.nextInt(), b = in.nextInt(), t = in.nextInt();\n        var path = solve(a, b, t);\n        if (path.isEmpty()) {\n            System.out.println(\"IMPOSSIBLE\");\n            return;\n        }\n        var answer = new StringJoiner(\" \");\n        for (var state : path) {\n            answer.add(state.x() + \",\" + state.y());\n        }\n        System.out.println(answer);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 39,
+          "title": "单壶量出 4 升",
+          "text": "A 容量 3 升，B 容量 5 升。A 装不下目标，所以终点一定在 B 中。",
+          "picture": {
+            "caption": "单壶量出 4 升",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "A 容量",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "B 容量",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "空壶入队",
+          "text": "记录起点的前驱为 null。判断是否访问过要看键是否存在，不能只看值。",
+          "picture": {
+            "caption": "空壶入队",
+            "cards": [
+              {
+                "value": "0,0",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已知状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "取出距离最小的状态",
+          "text": "起点不满足目标。围绕它试六种动作，装满 A 或装满 B 会改变状态。",
+          "picture": {
+            "caption": "取出距离最小的状态",
+            "cards": [
+              {
+                "value": "0,0",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "步数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "首次发现就记住前驱",
+          "text": "3,0 和 0,5 均来自 0,0。重复装空或空壶互倒不会产生新状态。",
+          "picture": {
+            "caption": "首次发现就记住前驱",
+            "cards": [
+              {
+                "value": "3,0",
+                "detail": "候选",
+                "active": false
+              },
+              {
+                "value": "0,5",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "0,0",
+                "detail": "前驱",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "计算能转移多少水",
+          "text": "轮到 0,5 时，B 倒向 A 的水量为 min(5, 3−0) = 3。",
+          "picture": {
+            "caption": "计算能转移多少水",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "转移量",
+                "active": true
+              },
+              {
+                "value": "3,2",
+                "detail": "新状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "标记后继续推进",
+          "text": "3,2 的前驱是 0,5。其他同层分支仍在队列里，按距离依次处理。",
+          "picture": {
+            "caption": "标记后继续推进",
+            "cards": [
+              {
+                "value": "0,5",
+                "detail": "父状态",
+                "active": false
+              },
+              {
+                "value": "3,2",
+                "detail": "新状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "取出第一个终点",
+          "text": "第六层首次取到 3,4。B 里已是 4 升，可以停止搜索。",
+          "picture": {
+            "caption": "取出第一个终点",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "A 水量",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "B 水量",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "最短步数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "从终点逆向回溯",
+          "text": "沿前驱依次回到 2,5、2,0、0,2、3,2、0,5、0,0。",
+          "picture": {
+            "caption": "从终点逆向回溯",
+            "cards": [
+              {
+                "value": "3,4",
+                "detail": "终点",
+                "active": true
+              },
+              {
+                "value": "2,5",
+                "detail": "前一步",
+                "active": false
+              },
+              {
+                "value": "0,0",
+                "detail": "起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "把路径调正",
+          "text": "起点也要保留。七个状态之间恰有六次操作。",
+          "picture": {
+            "caption": "把路径调正",
+            "cards": [
+              {
+                "value": "0,0",
+                "detail": "首状态",
+                "active": true
+              },
+              {
+                "value": "3,4",
+                "detail": "末状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "从空壶开始",
+          "text": "第 0 步，两只壶里都没有水。",
+          "picture": {
+            "caption": "从空壶开始",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "A 水量",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "B 水量",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "步数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "第一步，装满 B",
+          "text": "从水源装满 5 升壶。",
+          "picture": {
+            "caption": "第一步，装满 B",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "A 水量",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "B 水量",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "步数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "第二步，B 倒向 A",
+          "text": "A 满后停止，B 中剩 2 升。",
+          "picture": {
+            "caption": "第二步，B 倒向 A",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "A 水量",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "B 水量",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "步数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "第三步，倒空 A",
+          "text": "保留 B 中的 2 升，倒掉 A 里的水。",
+          "picture": {
+            "caption": "第三步，倒空 A",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "A 水量",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "B 水量",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "步数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "第四步，B 倒向 A",
+          "text": "B 倒尽，A 还空着 1 升。",
+          "picture": {
+            "caption": "第四步，B 倒向 A",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A 水量",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "B 水量",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "步数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "第五步，装满 B",
+          "text": "A 水量保持不变。",
+          "picture": {
+            "caption": "第五步，装满 B",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A 水量",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "B 水量",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "步数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "第六步，B 再倒向 A",
+          "text": "A 只缺 1 升，B 正好剩下 4 升。",
+          "picture": {
+            "caption": "第六步，B 再倒向 A",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "A 水量",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "B 水量",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "步数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "核对完整操作路径",
+          "text": "各状态之间都只相差一次合法操作。换成 5、6、3 可以练习另一组面试条件。",
+          "picture": {
+            "caption": "核对完整操作路径",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "路径状态数",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "最少步数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 5 4\n",
+          "output": "0,0 0,5 3,2 0,2 2,0 2,5 3,4\n"
+        },
+        {
+          "input": "5 6 3\n",
+          "output": "0,0 5,0 0,5 5,5 4,6 4,0 0,4 5,4 3,6\n"
+        },
+        {
+          "input": "6 5 3\n",
+          "output": "0,0 0,5 5,0 5,5 6,4 0,4 4,0 4,5 6,3\n"
+        },
+        {
+          "input": "5 7 6\n",
+          "output": "0,0 0,7 5,2 0,2 2,0 2,7 5,4 0,4 4,0 4,7 5,6\n"
+        },
+        {
+          "input": "2 2 2\n",
+          "output": "0,0 2,0\n"
+        },
+        {
+          "input": "4 6 5\n",
+          "output": "IMPOSSIBLE\n"
+        },
+        {
+          "input": "3 5 8\n",
+          "output": "IMPOSSIBLE\n"
+        },
+        {
+          "input": "7 3 0\n",
+          "output": "0,0\n"
+        },
+        {
+          "input": "10 2 4\n",
+          "output": "0,0 0,2 2,0 2,2 4,0\n"
+        }
+      ]
+    }
+  ]
+}

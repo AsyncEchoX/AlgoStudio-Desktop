@@ -1,0 +1,339 @@
+{
+  "prompt": "商品介绍在数据库里从版本 1 更新到 2，Redis 和本地缓存都收到失效通知。几毫秒后，进程里又出现了版本 1。仅仅删除缓存怎么会失败？怎样避免旧请求覆盖新值？通知晚到时还能保证每次读到的都是最新值吗？",
+  "idea": "写入数据库时一起保存递增版本和待发送事件。提交后重试投递，Redis 与持有副本的服务都记录这个键已知的最低有效版本，并清理更旧的值。事件乱序时只提高下界。回填时把检查下界和写入放在同一原子操作里，同时避免覆盖已有的更新版本。",
+  "proof": "如果一个慢查询先读走旧值，删除操作无法收回这个在途结果。下界即使在缓存为空时也会留下来，故版本 1 在看到版本 2 的通知后仍不能回填。实际各层各自原子检查，分别处理网络延迟。重启丢失下界时应清空不可靠副本或重新验证版本。",
+  "complexity": "示例每个事件 O(1)，真实系统按活跃键维护版本并给副本设最长有效时间。下界要保留到旧查询不再可能回填。通知到达之前仍可能读到过时内容，商品说明可容忍短暂延迟，权限撤销和资金校验应走权威读取。每天对账难以限制白天的陈旧窗口。",
+  "boundary": "以一个键演示，数据库与 Redis 初始版本都是 1，本地为空。B 开始一次回填读取，F 完成回填，W 提交下一版本，I 后跟已提交的失效版本，R 观察本地值。一次只允许一个在途结果，0 表示无值。示例为便于观察，把两层收到通知的时刻合并，输出事件及版本。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/reference/client-side-caching/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int db = 1, redis = 1, local = 0, min = 1, pending = 0;\n        while (in.hasNext()) {\n            switch (in.next()) {\n                case \"B\" -> {\n                    pending = redis == 0 ? db : redis;\n                    System.out.println(\"READ \" + pending);\n                }\n                case \"W\" -> System.out.println(\"DB \" + (++db));\n                case \"I\" -> {\n                    min = Math.max(min, in.nextInt());\n                    if (redis < min) redis = 0;\n                    if (local < min) local = 0;\n                    System.out.println(\"MIN \" + min);\n                }\n                case \"F\" -> {\n                    if (pending < min || pending < redis || pending < local) {\n                        System.out.println(\"DROP \" + pending);\n                    } else {\n                        redis = local = pending;\n                        System.out.println(\"FILL \" + pending);\n                    }\n                    pending = 0;\n                }\n                case \"R\" -> System.out.println(\"LOCAL \" + local);\n            }\n        }\n        System.out.println(db + \" \" + redis + \" \" + local);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "建立版本基线",
+          "text": "Redis 和数据库都是版本 1，进程内还没有值。",
+          "picture": {
+            "caption": "建立版本基线",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "数据库",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "Redis",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "本地",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "模拟慢请求拿走旧值",
+          "text": "读取 Redis 的结果为 1，它还没有回填到本地。",
+          "picture": {
+            "caption": "模拟慢请求拿走旧值",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "在途",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "本地",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "提交新版说明",
+          "text": "数据库已经是版本 2。通知发出后还要经过网络，缓存此时还没变。",
+          "picture": {
+            "caption": "提交新版说明",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "数据库",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "Redis",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "在途",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "接收版本 2 的通知",
+          "text": "记录最低可接受版本。即使值马上被删空，这个数字也会留下来。",
+          "picture": {
+            "caption": "接收版本 2 的通知",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "下界",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "在途",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "使共享缓存失效",
+          "text": "Redis 中的版本 1 小于下界，需要清理。",
+          "picture": {
+            "caption": "使共享缓存失效",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "Redis",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "下界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查旧请求的回填资格",
+          "text": "慢请求终于返回。它看见本地和 Redis 都空了，但自己的版本仍低于下界。",
+          "picture": {
+            "caption": "检查旧请求的回填资格",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "在途",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "下界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "丢弃迟到的旧值",
+          "text": "仅仅检查键是否存在会在这里出错。下界让旧值无法重新进入缓存。",
+          "picture": {
+            "caption": "丢弃迟到的旧值",
+            "cards": [
+              {
+                "value": "DROP",
+                "detail": "拒绝回填",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "再发起一次读取",
+          "text": "Redis 为空，这次从数据库得到版本 2。",
+          "picture": {
+            "caption": "再发起一次读取",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "在途",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "Redis",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "安全回填",
+          "text": "返回版本达到下界且未落后于现有副本。两层都记录版本 2。",
+          "picture": {
+            "caption": "安全回填",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "Redis",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "本地",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "再发生一次更新",
+          "text": "数据库变为 3，本地尚未收到本次通知。",
+          "picture": {
+            "caption": "再发生一次更新",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "数据库",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "本地",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "亲眼看到通知窗口",
+          "text": "本地仍能读到版本 2。这说明版本检查只保护已经获知的变更。",
+          "picture": {
+            "caption": "亲眼看到通知窗口",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "数据库",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "本地旧值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "清理收到通知前的副本",
+          "text": "版本 3 的通知把下界推进至 3，清空两层旧值。",
+          "picture": {
+            "caption": "清理收到通知前的副本",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "本地",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "Redis",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "下界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "忽略乱序通知",
+          "text": "先前的版本 2 又被投递一次，取最大值后下界没有倒退。",
+          "picture": {
+            "caption": "忽略乱序通知",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "迟到事件",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "下界",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "保留空值等待下一次读取",
+          "text": "两层都要等下次请求回源，不会从旧值恢复。",
+          "picture": {
+            "caption": "保留空值等待下一次读取",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "数据库",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "Redis",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "本地",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "B W I 2 F B F W R I 3 I 2\n",
+          "output": "READ 1\nDB 2\nMIN 2\nDROP 1\nREAD 2\nFILL 2\nDB 3\nLOCAL 2\nMIN 3\nMIN 3\n3 0 0\n"
+        },
+        {
+          "input": "B F R\n",
+          "output": "READ 1\nFILL 1\nLOCAL 1\n1 1 1\n"
+        },
+        {
+          "input": "B W F R I 2 R\n",
+          "output": "READ 1\nDB 2\nFILL 1\nLOCAL 1\nMIN 2\nLOCAL 0\n2 0 0\n"
+        },
+        {
+          "input": "W W I 3 B F I 2 R\n",
+          "output": "DB 2\nDB 3\nMIN 3\nREAD 3\nFILL 3\nMIN 3\nLOCAL 3\n3 3 3\n"
+        },
+        {
+          "input": "B I 1 F I 1 R\n",
+          "output": "READ 1\nMIN 1\nFILL 1\nMIN 1\nLOCAL 1\n1 1 1\n"
+        },
+        {
+          "input": "",
+          "output": "1 1 0\n"
+        }
+      ]
+    }
+  ]
+}

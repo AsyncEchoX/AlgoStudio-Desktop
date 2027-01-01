@@ -1,0 +1,251 @@
+{
+  "prompt": "个人智能体同时做关键词检索和向量检索。关键词一路必须成功，向量一路不可用时可以按零条处理。怎样注册合并逻辑，让两个前置结果就绪之后才执行？完成同一个结果两次会怎样？",
+  "idea": "CompletableFuture 同时表达可取得的结果和可串接的完成阶段。thenApply 只转换一个已完成值，thenCompose 用于后续也返回阶段的情形，thenCombine 依赖两个结果。把容错放在允许失败的那一路，可保留另一路的错误。",
+  "proof": "OpenJDK 21 使用一个可见的结果字段保存完成状态，尚未满足条件的依赖动作可挂到内部栈上。普通完成操作原子争夺首次完成权，随后处理可触发的依赖。注册时若前置结果已经就绪，也会尝试触发。依赖关系决定执行条件，不承诺所有回调按注册顺序运行。",
+  "complexity": "本例用 complete 模拟检索回调，向量失败由本分支单独恢复，再用显式执行器异步合并。没有 Async 后缀的动作可能在完成前置结果或注册阶段的线程执行。耗时任务宜明确指定受控执行器，防止占用公共池。",
+  "boundary": "代码合计两路返回条数，未按文档标识去重。示例仅把约定的向量不可用当作可降级失败。生产中应区分错误类型并记录降级。等待超时并不会自动终止外部检索，重复 complete 返回 false 也不能撤销已做的外部操作。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static class Unavailable extends RuntimeException {}\n\n    public static void main(String[] args) throws Exception {\n        int hits = new Scanner(System.in).nextInt();\n        var keywords = new CompletableFuture<Long>();\n        var vector = new CompletableFuture<Long>();\n        var usable = vector.exceptionally(error -> {\n            if (error instanceof Unavailable) return 0L;\n            throw new CompletionException(error);\n        });\n        try (var merge = Executors.newSingleThreadExecutor()) {\n            var total = keywords.thenCombineAsync(usable, Long::sum, merge);\n            var answer = total.thenApply(n -> \"hits=\" + n);\n            keywords.complete(4L);\n            System.out.println(answer.isDone());\n            if (hits < 0) {\n                vector.completeExceptionally(new Unavailable());\n            } else {\n                vector.complete((long) hits);\n            }\n            System.out.println(vector.complete(99L));\n            System.out.println(answer.get(3, TimeUnit.SECONDS));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "模拟向量服务不可用",
+          "text": "负数约定为向量分支失败。关键词分支固定返回四项。",
+          "picture": {
+            "caption": "原始事件",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "关键词",
+                "active": false
+              },
+              {
+                "value": "-1",
+                "detail": "向量失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "建立两个未完成结果",
+          "text": "创建对象本身没有启动检索。下面手动触发回调，便于观察依赖关系。",
+          "picture": {
+            "caption": "结果槽位",
+            "cards": [
+              {
+                "value": "待定",
+                "detail": "关键词",
+                "active": true
+              },
+              {
+                "value": "待定",
+                "detail": "向量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "只在可降级分支注册恢复",
+          "text": "向量正常则沿用原值。若出现约定的不可用异常，则给合并阶段提供零项。",
+          "picture": {
+            "caption": "添加恢复节点",
+            "cards": [
+              {
+                "value": "向量",
+                "detail": "可恢复",
+                "active": true
+              },
+              {
+                "value": "关键词",
+                "detail": "保留错误",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "注册双输入合并",
+          "text": "合并依赖关键词原值和向量恢复后的值，两项都正常就绪才向执行器提交加法。",
+          "picture": {
+            "caption": "合并节点",
+            "cards": [
+              {
+                "value": "待定",
+                "detail": "关键词",
+                "active": false
+              },
+              {
+                "value": "待定",
+                "detail": "向量",
+                "active": false
+              },
+              {
+                "value": "未触发",
+                "detail": "求和",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "注册输出转换",
+          "text": "只有拿到合计值才能拼接文本，此时仍不会运行格式化逻辑。",
+          "picture": {
+            "caption": "依赖延续",
+            "cards": [
+              {
+                "value": "待定",
+                "detail": "求和",
+                "active": false
+              },
+              {
+                "value": "待定",
+                "detail": "文本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第一项回调到达",
+          "text": "关键词检索返回 4，向量分支仍在等待，合并条件没有满足。",
+          "picture": {
+            "caption": "单路就绪",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "关键词",
+                "active": true
+              },
+              {
+                "value": "待定",
+                "detail": "向量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "检查末端",
+          "text": "第二项还没发生，末端的 isDone 确定为 false。",
+          "picture": {
+            "caption": "暂无答案",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "已完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "第二项报告失败",
+          "text": "原始向量结果记录 Unavailable，进入先前注册的异常处理函数。",
+          "picture": {
+            "caption": "失败被定位到单路",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "关键词",
+                "active": false
+              },
+              {
+                "value": "异常",
+                "detail": "向量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "将可接受的失败映射为零",
+          "text": "恢复后的阶段成功完成，两个前置输入已齐，可以异步求和。",
+          "picture": {
+            "caption": "合并条件成立",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "关键词",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "已恢复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "迟到的回调尝试写入",
+          "text": "原始向量阶段已经异常完成，第二次 complete 返回 false，99 不会被计入。",
+          "picture": {
+            "caption": "只接受首次完成",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "再次写入",
+                "active": true
+              },
+              {
+                "value": "99",
+                "detail": "被拒绝值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "限时拿到末端结果",
+          "text": "4 与 0 合计得到 hits=4。向量正常返回 3 项的用例则得到 hits=7。",
+          "picture": {
+            "caption": "最终文本",
+            "cards": [
+              {
+                "value": "hits=4",
+                "detail": "已降级",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "-1\n",
+          "output": "false\nfalse\nhits=4\n"
+        },
+        {
+          "input": "3\n",
+          "output": "false\nfalse\nhits=7\n"
+        },
+        {
+          "input": "0\n",
+          "output": "false\nfalse\nhits=4\n"
+        },
+        {
+          "input": "2147483647\n",
+          "output": "false\nfalse\nhits=2147483651\n"
+        }
+      ]
+    }
+  ]
+}

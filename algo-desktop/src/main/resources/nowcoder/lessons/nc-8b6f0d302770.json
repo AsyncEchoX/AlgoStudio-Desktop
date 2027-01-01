@@ -1,0 +1,326 @@
+{
+  "prompt": "手写 JavaScript 深拷贝时，遇到普通对象、数组、Date、函数和循环引用该怎么办？先约定函数的处理方式。输入 share、reject 或 data，再输入毫秒值 t 和增量 d。share 保留同一个函数，reject 遇到函数就拒绝，data 的对象图里没有函数。",
+  "idea": "把对象看成图。对每个可复制对象，先按原对象身份检查是否访问过。首次遇到普通对象或数组时建立空副本并立即登记，再复制成员。重复访问时取回已登记的副本，既能终止环，又能保留多个字段指向同一对象的关系。",
+  "proof": "Date 需要把时间值放入新的日期对象。函数还可能依赖外部闭包，靠拷贝源代码字符串无法可靠复制那些绑定。若业务接受共享，保留原函数引用并说明共享状态。若要求完全隔离，遇到函数应明确拒绝或改用纯数据描述。",
+  "complexity": "浏览器的 structuredClone 能处理 Date、循环和共享引用，但遇到需要复制的函数值会抛 DataCloneError。用 JSON 序列化往返会改变日期类型、丢失函数信息，遇到循环还会失败。遍历 n 个节点和 m 条引用，按常数时间查表估算需 O(n+m) 时间与 O(n) 额外登记空间。",
+  "boundary": "Java 用自定义 Obj、Object 数组、Date 和函数接口表示一个小型对象图，IdentityHashMap 对应按身份记忆的表。只处理示例列出的类型和普通数据字段，不覆盖原型、访问器、符号键、属性描述符或任意宿主对象。输出的 rejected 是本例的策略标志，不是浏览器错误名。",
+  "form": "解答要点",
+  "reference": "https://html.spec.whatwg.org/multipage/structured-data.html#structuredserializeinternal",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.IntSupplier;\n\npublic class Main {\n    static final class Obj {\n        final Map<String, Object> fields = new LinkedHashMap<>();\n    }\n\n    static Object copy(Object value, IdentityHashMap<Object, Object> seen, boolean share) {\n        if (value == null || value instanceof String || value instanceof Integer\n                || value instanceof Boolean) return value;\n        if (value instanceof IntSupplier) {\n            if (share) return value;\n            throw new UnsupportedOperationException(\"function\");\n        }\n        if (seen.containsKey(value)) return seen.get(value);\n        if (value instanceof Date date) {\n            Date target = new Date(date.getTime());\n            seen.put(date, target);\n            return target;\n        }\n        if (value instanceof Object[] data) {\n            Object[] result = new Object[data.length];\n            seen.put(data, result);\n            for (int i = 0; i < data.length; i++) result[i] = copy(data[i], seen, share);\n            return result;\n        }\n        if (value instanceof Obj source) {\n            Obj target = new Obj();\n            seen.put(source, target);\n            for (var e : source.fields.entrySet()) {\n                target.fields.put(e.getKey(), copy(e.getValue(), seen, share));\n            }\n            return target;\n        }\n        throw new UnsupportedOperationException(\"type\");\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        long time = in.nextLong(), delta = in.nextLong();\n        var root = new Obj();\n        var date = new Date(time);\n        Object[] items = {date, root};\n        root.fields.put(\"time\", date);\n        root.fields.put(\"items\", items);\n        int[] calls = {0};\n        IntSupplier next = () -> ++calls[0];\n        if (!mode.equals(\"data\")) root.fields.put(\"next\", next);\n\n        try {\n            Obj other = (Obj) copy(root, new IdentityHashMap<>(), mode.equals(\"share\"));\n            Object[] copied = (Object[]) other.fields.get(\"items\");\n            Date newDate = (Date) other.fields.get(\"time\");\n            System.out.println(\"new \" + (root != other) + \" \" + (items != copied)\n                    + \" \" + (date != newDate));\n            System.out.println(\"links \" + (copied[0] == newDate) + \" \" + (copied[1] == other));\n            newDate.setTime(newDate.getTime() + delta);\n            System.out.println(\"time \" + date.getTime() + \" \" + ((Date) copied[0]).getTime());\n            if (other.fields.get(\"next\") instanceof IntSupplier fn) {\n                System.out.println(\"fn \" + (next == fn) + \" \" + next.getAsInt() + \" \" + fn.getAsInt());\n            }\n        } catch (UnsupportedOperationException ex) {\n            System.out.println(\"rejected \" + ex.getMessage());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 45,
+          "title": "固定一个带环的例子",
+          "text": "输入 share 100 7。数组首项保存一个时间值为 100 的日期，第二项保存根对象。",
+          "picture": {
+            "caption": "数组内容",
+            "cards": [
+              {
+                "value": "Date",
+                "detail": "首项",
+                "active": true
+              },
+              {
+                "value": "root",
+                "detail": "第二项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "同时制造共享和环",
+          "text": "根对象的 time 也指向同一个日期，items 指向这个数组。从 root 经数组第二项能回到 root。",
+          "picture": {
+            "caption": "原始引用关系",
+            "cards": [
+              {
+                "value": "Date",
+                "detail": "两处共享",
+                "active": true
+              },
+              {
+                "value": "root",
+                "detail": "数组回指",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "为函数约定行为",
+          "text": "share 模式中放入一个捕获调用次数的函数。它和普通数据的复制策略不同。",
+          "picture": {
+            "caption": "允许显式共享函数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "闭包计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "从空记录表出发",
+          "text": "以原对象身份查表。两份内容相同但身份不同的对象不能误合成一个副本。",
+          "picture": {
+            "caption": "递归起点",
+            "cards": [
+              {
+                "value": "root",
+                "detail": "待复制",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "先登记空根对象",
+          "text": "创建新的 Obj 并立刻记录原根到新根的对应关系。先登记才能在走回根时终止递归。",
+          "picture": {
+            "caption": "第一条映射",
+            "cards": [
+              {
+                "value": "root",
+                "detail": "已有副本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "复制日期值",
+          "text": "先处理 time 字段，创建一份同样保存 100 毫秒的新日期，写入登记表。",
+          "picture": {
+            "caption": "日期身份不同",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "原日期",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "新日期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "数组也要先登记",
+          "text": "开辟长度为 2 的目标数组。先记录数组对应关系，再依次递归复制两个元素。",
+          "picture": {
+            "caption": "目前已登记",
+            "cards": [
+              {
+                "value": "root",
+                "detail": "普通对象",
+                "active": false
+              },
+              {
+                "value": "Date",
+                "detail": "日期",
+                "active": false
+              },
+              {
+                "value": "items",
+                "detail": "数组",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "两次重访各有用途",
+          "text": "数组第一项命中已登记的新日期，第二项命中已登记的新根对象。前者保留共享，后者保留回路。",
+          "picture": {
+            "caption": "两次直接取回",
+            "cards": [
+              {
+                "value": "新日期",
+                "detail": "共享引用",
+                "active": true
+              },
+              {
+                "value": "新根",
+                "detail": "回指",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "按约定处理函数",
+          "text": "share 模式直接保留原函数引用。程序没有尝试重新构造闭包。",
+          "picture": {
+            "caption": "明确的例外",
+            "cards": [
+              {
+                "value": "同一函数",
+                "detail": "共享捕获状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 57,
+          "title": "检查副本是否独立",
+          "text": "第一行 new true true true 表示根、数组和日期都已经换成新对象。",
+          "picture": {
+            "caption": "与原图分别比较",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "新根",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "新数组",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "新日期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 58,
+          "title": "检查内部关系",
+          "text": "第二行 links true true。副本中的两个日期引用仍然相同，数组的回指也已经指向副本根。",
+          "picture": {
+            "caption": "结构仍被保留",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "共享日期",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "正确回指",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 59,
+          "title": "只修改副本的日期",
+          "text": "把新日期加 7 毫秒。从复制后的数组首项也能读到这个变化。",
+          "picture": {
+            "caption": "独立对象与内部共享兼容",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "原日期",
+                "active": false
+              },
+              {
+                "value": "107",
+                "detail": "新日期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 60,
+          "title": "对照原图",
+          "text": "输出 time 100 107。修改日期并没有影响原对象图。",
+          "picture": {
+            "caption": "原图仍为 100",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "原字段",
+                "active": true
+              },
+              {
+                "value": "107",
+                "detail": "副本数组",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 62,
+          "title": "验证函数共享的后果",
+          "text": "输出 fn true 1 2。两个入口依次调用同一个闭包，计数器连续递增，不能声称所有可达状态都已隔离。",
+          "picture": {
+            "caption": "共享同一份捕获变量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原入口",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "副本入口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 65,
+          "title": "换成拒绝策略",
+          "text": "输入 reject 100 7，遇到函数便输出 rejected function。输入 data 100 7 时没有函数，只打印前三行验证结果。",
+          "picture": {
+            "caption": "由数据约定决定",
+            "cards": [
+              {
+                "value": "reject",
+                "detail": "拒绝函数",
+                "active": true
+              },
+              {
+                "value": "data",
+                "detail": "仅含数据",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "share 100 7\n",
+          "output": "new true true true\nlinks true true\ntime 100 107\nfn true 1 2\n"
+        },
+        {
+          "input": "reject 100 7\n",
+          "output": "rejected function\n"
+        },
+        {
+          "input": "data 100 7\n",
+          "output": "new true true true\nlinks true true\ntime 100 107\n"
+        },
+        {
+          "input": "share 12 -5\n",
+          "output": "new true true true\nlinks true true\ntime 12 7\nfn true 1 2\n"
+        }
+      ]
+    }
+  ]
+}

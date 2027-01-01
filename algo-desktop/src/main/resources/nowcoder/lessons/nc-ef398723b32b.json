@@ -1,0 +1,218 @@
+{
+  "prompt": "日志很大，只想看开头五行或十行，怎样避免为此遍历整个文件？给一段按行到达的文本，显示前 N 行，保留空行、行首空格和原始位置。",
+  "idea": "Linux 的 head 默认查看开头十行。head -n 5 文件名 取前五行，head -n 10 文件名 取前十行。若要看末尾可用 tail。GNU head 的 -c 按字节计数，可能把一个多字节字符切开。遇到普通文本，先确认要按行还是按字节看，再确定起点和数量。",
+  "proof": "先判断已输出行数是否达到 N，再尝试读下一行。读到空字符串代表读到一条空行，只有读到 null 才是输入结束。每读到一行立即输出并增加计数。循环每次结束后，已经展示的恰好是输入前缀，长度从未超过 N。达到上限就不再请求下一行，因此持续产生内容的输入也能及时停止。",
+  "complexity": "输入第一行是零至十亿的 N，其后为 UTF-8 文本。令 B 为读取的正文字符与行分隔符数量，L 为其中最长行的长度，处理时间 O(B + 1)，额外空间 O(L + 1)，无需保存已经打印的各行。程序使用缓冲读取，底层可能预读一小段数据。",
+  "boundary": "每条选中行输出从 1 开始的行号和方括号内的正文。最后输出 lines 与实际条数。文件不足 N 行就取已有内容，N 为零则不请求任何正文行。Java 仅从标准输入读合成材料，不访问文件。行号和总计用于核对，实际 head 默认没有这些标记。这里按 Java 文本行处理换行符，不保留原始行尾字节。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/head.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "逐行读取日志前缀并在达到上限时停止",
+      "code": "import java.io.*;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader input = new BufferedReader(\n                new InputStreamReader(System.in, StandardCharsets.UTF_8));\n        int limit = Integer.parseInt(input.readLine().trim());\n        int count = 0;\n        while (count < limit) {\n            String line = input.readLine();\n            if (line == null) break;\n            count++;\n            System.out.println(count + \" [\" + line + \"]\");\n        }\n        System.out.println(\"lines \" + count);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "建立按行读取的入口",
+          "text": "使用 UTF-8 读取模拟日志。每轮只处理一行，用完就可以释放这行文本。",
+          "picture": {
+            "caption": "建立按行读取的入口",
+            "cards": [
+              {
+                "value": "UTF-8",
+                "detail": "文本编码",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "分离参数和正文",
+          "text": "输入开头的 3 是上限，后面的 start 才是正文第一行。",
+          "picture": {
+            "caption": "分离参数和正文",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "需要的行数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "从零开始计数",
+          "text": "此时还没有输出任何正文。若请求数量为零，后面的循环一次也不会进入。",
+          "picture": {
+            "caption": "从零开始计数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "先检查剩余需求",
+          "text": "0 小于 3，确实还需要读一行。这个比较必须放在下一次读取之前。",
+          "picture": {
+            "caption": "先检查剩余需求",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已输出",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "读取首行",
+          "text": "首行的内容是 start，不带行末换行符。",
+          "picture": {
+            "caption": "读取首行",
+            "cards": [
+              {
+                "value": "start",
+                "detail": "正文",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "成功读到内容才分配行号",
+          "text": "当前计数从 0 变为 1，随后输出 1 [start]。",
+          "picture": {
+            "caption": "成功读到内容才分配行号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "行号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "正确识别空行",
+          "text": "下一行没有字符，但读取成功。空字符串与表示结束的 null 不同，这一行也要展示。",
+          "picture": {
+            "caption": "正确识别空行",
+            "cards": [
+              {
+                "value": "空字符串",
+                "detail": "读取结果",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "即将使用的行号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "保留行首空格",
+          "text": "第三行的 ok 前面有两个空格。只对上限参数去除空白，正文原样放入方括号。",
+          "picture": {
+            "caption": "保留行首空格",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "行号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "前导空格",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "达到上限立即结束",
+          "text": "计数已经等于 3。第四行 ignored 不会再交给本题的处理循环。",
+          "picture": {
+            "caption": "达到上限立即结束",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已输出",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "确认实际条数",
+          "text": "前三行都已逐行展示，最后打印 lines 3。若提前读到输入末尾，实际条数可以更小。",
+          "picture": {
+            "caption": "确认实际条数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "实际条数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\nstart\n\n  ok\nignored\n",
+          "output": "1 [start]\n2 []\n3 [  ok]\nlines 3\n"
+        },
+        {
+          "input": "5\none\ntwo\n",
+          "output": "1 [one]\n2 [two]\nlines 2\n"
+        },
+        {
+          "input": "0\nunused\n",
+          "output": "lines 0\n"
+        },
+        {
+          "input": "10\n",
+          "output": "lines 0\n"
+        },
+        {
+          "input": "1\n\nsecond\n",
+          "output": "1 []\nlines 1\n"
+        },
+        {
+          "input": "2\n日志开始\n记录 42\n下一条\n",
+          "output": "1 [日志开始]\n2 [记录 42]\nlines 2\n"
+        },
+        {
+          "input": "1000000000\nlast\n",
+          "output": "1 [last]\nlines 1\n"
+        }
+      ]
+    }
+  ]
+}

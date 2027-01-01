@@ -1,0 +1,314 @@
+{
+  "prompt": "个人智能体依次生成四段回答。普通接口等全部生成再返回 JSON，另一个接口每段完成就发 SSE。为什么两个接口的总耗时可能相近，用户体验却不同？如果代理把几段内容攒在一起再转发，收益会变成多少？",
+  "idea": "先区分首段可见时间和整份结果完成时间。一次性返回适合需要整体校验、内容小或无法提前使用部分结果的场景。长回答和任务进度可以边生成边显示。SSE 提供文本事件边界，允许浏览器在整个响应结束前消费已经到达的事件，并不会让后端模型计算得更快。",
+  "proof": "第 i 段的生成时刻等于前 i 段耗时之和。若每收齐 k 段才转发，这一批所有内容都要等到批内最后一段生成后才能显示。最后一批即使不足 k 段也要在结束时放行。若所有段都一起放行，首段显示时间与一次性返回相同。",
+  "complexity": "先测模型首段产出、应用写出、代理转发和页面绘制四个时刻，检查中间层是否缓冲。每段都立即重绘可能造成卡顿，可以按时间窗口合并界面更新。已经开始的响应遇到错误时，应用要区分未完成片段和最终结果，定义完成或错误事件，不能把连接结束直接当作成功。",
+  "boundary": "Java 输入片段数量 n、每批放行数量 k 和 n 个非负耗时。1 ≤ k ≤ n ≤ 20，每段至多 1000 毫秒。假定串行生成，传输与绘制本身不额外耗时。第一行输出一次性返回的可见时刻、流式首段可见时刻和放行次数，第二行是每段可见时刻。批次是演示中的缓冲策略，SSE 协议不要求这样分批。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), batch = in.nextInt();\n        if (n < 1 || n > 20 || batch < 1 || batch > n) throw new IllegalArgumentException();\n        int[] visible = new int[n];\n        int clock = 0, begin = 0, flushes = 0;\n        for (int i = 0; i < n; i++) {\n            int cost = in.nextInt();\n            if (cost < 0 || cost > 1000) throw new IllegalArgumentException();\n            clock += cost;\n            int ready = i + 1 - begin;\n            if (ready < batch && i + 1 < n) continue;\n            Arrays.fill(visible, begin, i + 1, clock);\n            begin = i + 1;\n            flushes++;\n        }\n        System.out.println(clock + \" \" + visible[0] + \" \" + flushes);\n        System.out.println(Arrays.toString(visible));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "约定每两段才放行",
+          "text": "输入 4 2 2 3 3 1。四段内容分别需要 2、3、3、1 毫秒，模拟中间层将每两段一起交付。",
+          "picture": {
+            "caption": "生成计划",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "总段数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "每批数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "从零时刻开始",
+          "text": "暂无片段可见，begin 指向第一段的数组下标 0。",
+          "picture": {
+            "caption": "起始状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "时刻",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "待放行起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第一段生成完毕",
+          "text": "当前时间推进到 2。内容已经由模型产生，还要检查下游能否马上看到。",
+          "picture": {
+            "caption": "产出一段",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "生成时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "暂存第一段",
+          "text": "第一批只攒到一段，而且后续还有内容。循环继续，前端仍没有显示。",
+          "picture": {
+            "caption": "首段仍不可见",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "积累段数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "放行阈值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第二段产生",
+          "text": "再消耗 3 毫秒，当前时刻为 5。现在第一批有两段，可以转发。",
+          "picture": {
+            "caption": "攒齐首批",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第一段耗时",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "第二段耗时",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "当前时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "写下两段共同的可见时刻",
+          "text": "数组下标 0 和 1 都填 5。第一段虽在时刻 2 产生，用户多等了 3 毫秒。",
+          "picture": {
+            "caption": "首次可见",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "第一段",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "第二段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "移动待放行起点",
+          "text": "begin 变为 2，下一批从第三段开始。放行次数已经是 1。",
+          "picture": {
+            "caption": "首批完成",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "下标起点",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "放行次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "等待第三段",
+          "text": "累计耗时变成 8。第三段仍未组成下一批，界面上还是前两段。",
+          "picture": {
+            "caption": "第二批积累",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "生成时刻",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "待放行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "最后一段完成",
+          "text": "再经过 1 毫秒，时刻为 9，四段都生成完毕。",
+          "picture": {
+            "caption": "生成终点",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "全部完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "处理最后一批",
+          "text": "这批恰有两段。即使不满两段，遇到末尾也会放行剩余内容。",
+          "picture": {
+            "caption": "不遗留尾批",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "待交付",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "写下最后两段的可见时刻",
+          "text": "第三、四段都在时刻 9 显示。总放行次数增加到 2。",
+          "picture": {
+            "caption": "分批可见时间",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "第一段",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "第二段",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "第三段",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "第四段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "比较用户最先看到的时间",
+          "text": "第一行输出 9 5 2。普通整包在 9 显示，攒两段的 SSE 在 5 显示首批，两者都在 9 完成。",
+          "picture": {
+            "caption": "首段提前四毫秒",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "整包",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "流式首批",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "放行次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "让缓冲策略改变结果",
+          "text": "第二行是 [5, 5, 9, 9]。改为每段放行，首段在 2 可见。整批攒齐时首段推迟到 9。",
+          "picture": {
+            "caption": "同一生成速度",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "逐段发送",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "每两段",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "攒齐全部",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 2 2 3 3 1\n",
+          "output": "9 5 2\n[5, 5, 9, 9]\n"
+        },
+        {
+          "input": "4 1 2 3 3 1\n",
+          "output": "9 2 4\n[2, 5, 8, 9]\n"
+        },
+        {
+          "input": "4 4 2 3 3 1\n",
+          "output": "9 9 1\n[9, 9, 9, 9]\n"
+        },
+        {
+          "input": "5 2 1 2 3 4 5\n",
+          "output": "15 3 3\n[3, 3, 10, 10, 15]\n"
+        },
+        {
+          "input": "1 1 7\n",
+          "output": "7 7 1\n[7]\n"
+        },
+        {
+          "input": "2 1 0 0\n",
+          "output": "0 0 2\n[0, 0]\n"
+        }
+      ]
+    }
+  ]
+}

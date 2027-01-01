@@ -1,0 +1,288 @@
+{
+  "prompt": "页面很快显示大图，但点开消息时仍然卡顿。项目的监控 SDK 要在哪些阶段收集数据？一次点击触发好几个事件，应上报几个交互耗时？",
+  "idea": "加载体验可看最大内容绘制 LCP，交互体验可看交互到下一次绘制 INP。尽早检查 PerformanceObserver 支持的条目类型。观察 largest-contentful-paint，启用缓冲回放，在可见期跟踪最新合格候选。浏览器遇到点击、滚动等输入会停止报告新的候选，不能把第一次候选直接当成最终结果。",
+  "proof": "观察 event 条目，把同一非零 interactionId 的多条记录归为一次交互，取最大的 duration。这个时长涵盖输入排队、事件处理和下一帧呈现前的等待。对完整交互按耗时降序排列，每满 50 次略过一个最慢值，取下一个作为本次访问的 INP。不同访问再分别统计分布。未发生交互时缺少该指标。",
+  "complexity": "页面进入后台时提交小型快照，可用 sendBeacon。成功入队不等于服务端已收到。对同一次访问和指标，按报告序号更新，抵抗重试和乱序。浏览器会过滤短事件，缓冲区也有限，线上不能只数收集到的事件。可借助 web-vitals 处理交互总数、后台切换和页面恢复等细节。",
+  "boundary": "Java 模拟一次前台普通导航的最终快照。输入访问号、LCP 候选数及按出现顺序给出的有效候选时间，再给事件数及各条的交互号、时长。数值单位毫秒，假定所有交互均已完整记录，交互号 0 不参与。输出访问号、LCP 与 INP，缺失记作 NA。程序不连接浏览器或服务端。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/inp",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String visit = in.next();\n        int candidates = in.nextInt();\n        String lcp = \"NA\";\n        for (int i = 0; i < candidates; i++)\n            lcp = Long.toString(in.nextLong());\n        int events = in.nextInt();\n        Map<Long, Integer> byId = new HashMap<>();\n        for (int i = 0; i < events; i++) {\n            long id = in.nextLong();\n            int duration = in.nextInt();\n            if (id == 0) continue;\n            byId.merge(id, duration, Math::max);\n        }\n        List<Integer> latency = new ArrayList<>(byId.values());\n        latency.sort(Comparator.reverseOrder());\n        int skip = latency.size() / 50;\n        String inp = latency.isEmpty() ? \"NA\" : latency.get(skip).toString();\n        System.out.println(visit + \" \" + lcp + \" \" + inp);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "对齐一次访问",
+          "text": "本次访问号 v7，共有两条符合条件的最大内容绘制候选。",
+          "picture": {
+            "caption": "固定访问",
+            "cards": [
+              {
+                "value": "v7",
+                "detail": "访问",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "候选数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "暂存首次候选",
+          "text": "首个合格内容在 610 毫秒处显示。此时仍可能出现更大的内容。",
+          "picture": {
+            "caption": "先保留候选",
+            "cards": [
+              {
+                "value": "610",
+                "detail": "候选一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "更新最终候选",
+          "text": "下一条合格候选在 1120 毫秒处出现，本例此后再无新候选。",
+          "picture": {
+            "caption": "最后一次有效更新",
+            "cards": [
+              {
+                "value": "610",
+                "detail": "旧值",
+                "active": false
+              },
+              {
+                "value": "1120",
+                "detail": "LCP",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "建立交互分组",
+          "text": "接下来共有五条事件记录，需要先判断它们涉及几次交互。",
+          "picture": {
+            "caption": "不能直接按事件计数",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "事件条数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已知交互",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "登记第一条",
+          "text": "交互 71 的首条事件持续 80 毫秒，暂时作为这一组的最大时长。",
+          "picture": {
+            "caption": "记录局部最大值",
+            "cards": [
+              {
+                "value": "71",
+                "detail": "交互号",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "耗时",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "合并同次点击",
+          "text": "同为 71 的后续事件耗时 208 毫秒。保留较大值，不能相加成 288。",
+          "picture": {
+            "caption": "交互只记一次",
+            "cards": [
+              {
+                "value": "80",
+                "detail": "旧值",
+                "active": false
+              },
+              {
+                "value": "208",
+                "detail": "更新",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "排除无关事件",
+          "text": "记录号为 0，虽然持续 800 毫秒，也不代表一次符合要求的交互。",
+          "picture": {
+            "caption": "不纳入交互",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "无交互号",
+                "active": true
+              },
+              {
+                "value": "800",
+                "detail": "忽略",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "整理其余事件",
+          "text": "交互 93 的两条记录是 104 和 56 毫秒，该组保留 104。",
+          "picture": {
+            "caption": "两次有效交互",
+            "cards": [
+              {
+                "value": "208",
+                "detail": "交互71",
+                "active": false
+              },
+              {
+                "value": "104",
+                "detail": "交互93",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "按慢到快排序",
+          "text": "把两个交互的耗时降序排列。加载候选时刻不参与这个排序。",
+          "picture": {
+            "caption": "降序耗时",
+            "cards": [
+              {
+                "value": "208",
+                "detail": "第1慢",
+                "active": true
+              },
+              {
+                "value": "104",
+                "detail": "第2慢",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "确定略过数量",
+          "text": "两次交互还不足 50 次，所以从最慢的一项开始取。",
+          "picture": {
+            "caption": "整除得到零",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "交互数",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "分组大小",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "跳过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "取本次交互指标",
+          "text": "下标 0 对应 208 毫秒。若根本没有交互，应报告缺失。",
+          "picture": {
+            "caption": "本页 INP",
+            "cards": [
+              {
+                "value": "208",
+                "detail": "毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "形成上报数据",
+          "text": "同一次访问分别记录 1120 毫秒的内容绘制与 208 毫秒的交互时长，后续按指标独立汇总。",
+          "picture": {
+            "caption": "单次访问快照",
+            "cards": [
+              {
+                "value": "v7",
+                "detail": "访问",
+                "active": false
+              },
+              {
+                "value": "1120",
+                "detail": "LCP",
+                "active": true
+              },
+              {
+                "value": "208",
+                "detail": "INP",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "v7 2 610 1120 5 71 80 71 208 0 800 93 104 93 56\n",
+          "output": "v7 1120 208\n"
+        },
+        {
+          "input": "v2 1 480 0\n",
+          "output": "v2 480 NA\n"
+        },
+        {
+          "input": "v3 0 3 12 120 12 56 12 80\n",
+          "output": "v3 NA 120\n"
+        },
+        {
+          "input": "v4 0 1 0 920\n",
+          "output": "v4 NA NA\n"
+        },
+        {
+          "input": "v8 1 620 49 1 320 2 200 3 32 4 32 5 32 6 32 7 32 8 32 9 32 10 32 11 32 12 32 13 32 14 32 15 32 16 32 17 32 18 32 19 32 20 32 21 32 22 32 23 32 24 32 25 32 26 32 27 32 28 32 29 32 30 32 31 32 32 32 33 32 34 32 35 32 36 32 37 32 38 32 39 32 40 32 41 32 42 32 43 32 44 32 45 32 46 32 47 32 48 32 49 32\n",
+          "output": "v8 620 320\n"
+        },
+        {
+          "input": "v8 1 620 50 1 320 2 200 3 32 4 32 5 32 6 32 7 32 8 32 9 32 10 32 11 32 12 32 13 32 14 32 15 32 16 32 17 32 18 32 19 32 20 32 21 32 22 32 23 32 24 32 25 32 26 32 27 32 28 32 29 32 30 32 31 32 32 32 33 32 34 32 35 32 36 32 37 32 38 32 39 32 40 32 41 32 42 32 43 32 44 32 45 32 46 32 47 32 48 32 49 32 50 32\n",
+          "output": "v8 620 200\n"
+        },
+        {
+          "input": "v8 1 620 100 1 320 2 200 3 32 4 32 5 32 6 32 7 32 8 32 9 32 10 32 11 32 12 32 13 32 14 32 15 32 16 32 17 32 18 32 19 32 20 32 21 32 22 32 23 32 24 32 25 32 26 32 27 32 28 32 29 32 30 32 31 32 32 32 33 32 34 32 35 32 36 32 37 32 38 32 39 32 40 32 41 32 42 32 43 32 44 32 45 32 46 32 47 32 48 32 49 32 50 32 51 32 52 32 53 32 54 32 55 32 56 32 57 32 58 32 59 32 60 32 61 32 62 32 63 32 64 32 65 32 66 32 67 32 68 32 69 32 70 32 71 32 72 32 73 32 74 32 75 32 76 32 77 32 78 32 79 32 80 32 81 32 82 32 83 32 84 32 85 32 86 32 87 32 88 32 89 32 90 32 91 32 92 32 93 32 94 32 95 32 96 32 97 32 98 32 99 32 100 32\n",
+          "output": "v8 620 32\n"
+        }
+      ]
+    }
+  ]
+}

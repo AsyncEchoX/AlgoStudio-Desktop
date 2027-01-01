@@ -1,0 +1,251 @@
+{
+  "prompt": "已知将向空 vector 写入 n 个元素，怎样减少重分配？输入 0 到 100 的 n 和初始容量 c。比较一次 reserve(n) 与每次尾插前调用 reserve(size()+1) 的效果。每行依次打印策略、最终长度、容量、重分配次数和旧元素迁移总数。",
+  "idea": "reserve 在所需容量超过当前容量时才会重新分配，成功后的容量至少达到请求值。它不增加 size，也不创建可按下标读写的新元素。resize 则改变长度，扩大时要真正追加元素。若准备按下标直接写 n 个元素，先保证长度已达到 n。",
+  "proof": "模拟器从长度为 0、容量为 c 的缓冲区开始，假设每次预留只给出恰好够用的容量。一次申请足以容纳最终长度，随后 n 次尾插不需要移动已有元素。每次只多预留一个位置则可能反复搬迁整个前缀。",
+  "complexity": "初始容量为 0 时，逐次精确申请共迁移 0 加 1 一直到 n−1 个旧元素，合计 n(n−1)÷2。知道可靠上界时可以一次预留。上界太大时注意峰值内存，不清楚规模时通常让容器按自身策略增长。",
+  "boundary": "Java 数组在物理上已有默认值。程序单独维护 size，模拟哪些位置在逻辑上已有元素。精确分配用于展示风险，标准并不规定每次 reserve 后的容量恰好等于参数。实际扩大容量还会使原先的迭代器、引用和指针失效。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/vector.capacity",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Buffer {\n        int[] slots;\n        int size, allocations, moves;\n        Buffer(int initial) { slots = new int[initial]; }\n\n        void reserve(int requested) {\n            if (requested <= slots.length) return;\n            slots = Arrays.copyOf(slots, requested);\n            moves += size;\n            allocations++;\n        }\n\n        void append(int value) {\n            slots[size++] = value;\n        }\n\n        void report(String name) {\n            System.out.printf(\"%s %d %d %d %d%n\",\n                    name, size, slots.length, allocations, moves);\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), initial = in.nextInt();\n        Buffer once = new Buffer(initial);\n        Buffer each = new Buffer(initial);\n        once.reserve(n);\n        for (int x = 0; x < n; x++) {\n            once.append(x);\n            each.reserve(each.size + 1);\n            each.append(x);\n        }\n        once.report(\"once\");\n        each.report(\"each\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "初始长度和容量分别看",
+          "text": "输入 5 0。两个缓冲区开始时都没有元素，也没有可利用的空位。初始建数组的动作不计入重分配。",
+          "picture": {
+            "caption": "共同起点",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "长度",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "一次申请五个位置",
+          "text": "第一组提前申请最终所需的 5 个位置。当前没有旧元素，重分配一次，迁移数为 0。",
+          "picture": {
+            "caption": "reserve 后",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "容量",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "写入第一个元素",
+          "text": "用 append 将 0 放入首个空位，然后长度加一。只调用 reserve 不会替我们完成这次插入。",
+          "picture": {
+            "caption": "只改变已用范围",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "长度",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "为另一个缓冲区只申请一个位置",
+          "text": "逐次策略第一次请求 1。旧容量 0 不够，需要换数组。第一次也没有旧元素要搬。",
+          "picture": {
+            "caption": "第二种策略开始",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "请求容量",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "迁移数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "逐次策略完成第一轮",
+          "text": "插入 0 后容量和长度都为 1，下一轮没有空位了。",
+          "picture": {
+            "caption": "第一轮结束",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "长度",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第二轮逐次请求",
+          "text": "当前长度 1，下一次请求 2。程序重新分配数组，把现有的一个元素复制过去。",
+          "picture": {
+            "caption": "第二次重分配",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "本轮迁移",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "新容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "追踪后续三次迁移",
+          "text": "请求容量 3、4、5 时，当前长度分别是 2、3、4。每次把旧长度加到 moves 上，最后累计 10。",
+          "picture": {
+            "caption": "逐次策略的迁移量",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第 1 次",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "第 2 次",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "第 3 次",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "第 4 次",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "第 5 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "先看一次申请",
+          "text": "输出 once 5 5 1 0。五个元素已经放好，中间没有任何旧元素搬迁。",
+          "picture": {
+            "caption": "一次申请结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "重分配",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "迁移",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "比较最终代价",
+          "text": "输出 each 5 5 5 10。两边最终长度与容量一致，达到这个状态的开销差异很大。",
+          "picture": {
+            "caption": "逐次申请结果",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "重分配",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "迁移",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "如果原空间本来就够",
+          "text": "改成 3 6。所有请求都不超过原容量，reserve 直接返回。两行的重分配和迁移次数全部为 0。",
+          "picture": {
+            "caption": "容量不会因请求更小而缩减",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "长度",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "保留的容量",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 0\n",
+          "output": "once 5 5 1 0\neach 5 5 5 10\n"
+        },
+        {
+          "input": "3 6\n",
+          "output": "once 3 6 0 0\neach 3 6 0 0\n"
+        },
+        {
+          "input": "4 2\n",
+          "output": "once 4 4 1 0\neach 4 4 2 5\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "once 0 0 0 0\neach 0 0 0 0\n"
+        }
+      ]
+    }
+  ]
+}

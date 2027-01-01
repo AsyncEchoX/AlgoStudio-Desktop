@@ -1,0 +1,141 @@
+{
+  "prompt": "每个标签页只有一个广播通道对象。输入通道对象数 n，接 n 组 窗口名 源 分区 频道，最后输入几个发送方窗口名。每个窗口名唯一，输出每次消息会投递给哪些窗口。按登记顺序列出集合，发送方自己的这个通道对象不接收自己的广播。",
+  "idea": "若只是跳转到详情页，可以传公开的资源编号，让目标页自己取数。已有对方窗口引用时，postMessage 支持明确指定目标源，接收方也应核对消息来源和数据结构。同源的多个标签页之间可考虑 BroadcastChannel。",
+  "proof": "广播不要求发送方手持接收窗口引用，但接收者要在同一源、同一存储分区打开同名频道。顶层站点不同的内嵌页面可能被分区隔开。发送消息的那个通道对象不接收自身消息，同一页面另开的匹配对象则另当别论。",
+  "complexity": "广播适合通知数据已变化，需要迟到页面也能恢复状态时，应配合持久化或重新查询。页面卸载时关闭通道。也可以利用同源 localStorage 的 storage 事件传递变化通知，但要考虑同步写入、配额与事件触发范围。",
+  "boundary": "Java 用四列已规范化的标签模拟接受条件，假定通道都已打开且没有被销毁。按输入次序输出是为方便检查接收集合，不保证真实跨页面调度顺序。未处理结构化克隆或浏览器隐私设置差异。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Channel(String origin, String partition, String name) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        var pages = new LinkedHashMap<String, Channel>();\n        for (int i = 0; i < n; i++) {\n            pages.put(in.next(), new Channel(in.next(), in.next(), in.next()));\n        }\n        while (in.hasNext()) {\n            String sender = in.next();\n            Channel from = pages.get(sender);\n            var receivers = new ArrayList<String>();\n            for (var item : pages.entrySet()) {\n                if (item.getKey().equals(sender)) continue;\n                Channel to = item.getValue();\n                if (!from.origin().equals(to.origin())) continue;\n                if (!from.partition().equals(to.partition())) continue;\n                if (from.name().equals(to.name())) receivers.add(item.getKey());\n            }\n            System.out.println(receivers);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "注册通道",
+          "text": "A、B 是同源同分区同频道，C、D、E 分别改变一项条件。",
+          "picture": {
+            "caption": "注册通道",
+            "cards": [
+              {
+                "value": "同组",
+                "detail": "A B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "A 发出通知",
+          "text": "A 使用 shop 源、p 分区和 cart 频道。",
+          "picture": {
+            "caption": "A 发出通知",
+            "cards": [
+              {
+                "value": "发送",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "排除自身",
+          "text": "当前页面只有一个通道对象，不会收到本次自己的广播。",
+          "picture": {
+            "caption": "排除自身",
+            "cards": [
+              {
+                "value": "排除",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "B 三项匹配",
+          "text": "加入接收列表。",
+          "picture": {
+            "caption": "B 三项匹配",
+            "cards": [
+              {
+                "value": "接收",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "D 不同源",
+          "text": "D 的源为 news，即使频道同名也跳过。",
+          "picture": {
+            "caption": "D 不同源",
+            "cards": [
+              {
+                "value": "排除",
+                "detail": "D",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "C 不同分区",
+          "text": "C 的分区为 q，不满足同一存储分区条件。",
+          "picture": {
+            "caption": "C 不同分区",
+            "cards": [
+              {
+                "value": "排除",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "输出接收者",
+          "text": "E 订阅的是 orders，最终只输出 [B]。改由 C 发送时则无人接收。",
+          "picture": {
+            "caption": "输出接收者",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 A shop p cart B shop p cart D news p cart C shop q cart E shop p orders A C\n",
+          "output": "[B]\n[]\n"
+        },
+        {
+          "input": "1 A s p x A\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "3 A s p x B s p x C s p x B A\n",
+          "output": "[A, C]\n[B, C]\n"
+        },
+        {
+          "input": "2 L a p mail R a p cart L R\n",
+          "output": "[]\n[]\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,271 @@
+{
+  "prompt": "普通 C++ 表达式 new Job 先分配内存还是先运行构造函数？如果 Job 有两个按先后声明的成员 A、B，某一步抛出异常会怎样？输入 ok、alloc、B 或 body，模拟成功、分配失败、第二个成员构造失败、构造函数体失败。",
+  "idea": "普通单对象 new 表达式会先取得足够且满足对齐要求的存储，再进行对象初始化，成功后才得到结果指针。只调用分配函数 operator new 时，作用是取得存储。不能把它等同于完整的 new 表达式。",
+  "proof": "本例假设两个成员按声明顺序构造，Job 没有基类且不使用委托构造。若 B 的构造失败，只有 A 完整构造，先销毁 A。若构造函数体抛出，B 和 A 都已完成，依次销毁 B、A。两种情况下 Job 都未成功构造，不调用 Job 自身的析构函数。",
+  "complexity": "普通 new 发生初始化异常且能找到匹配的释放函数时，清理后会释放这次分配的存储，再把异常向外传播。若分配本身抛出异常，就不会开始对象构造。成功路径中则由拥有者负责在合适的时刻销毁对象并释放存储。",
+  "boundary": "Java 用状态记录和栈显式模拟这些事件，输出中 try 表示开始构造，ready 表示完成。没有执行真实的 C++ 内存分配或制造 JVM 内存耗尽。排除数组、定位 new、自定义分配器和析构函数抛异常等场景。实际代码宜用 RAII 管理其他资源。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/expr.new",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Failure extends RuntimeException {\n        Failure(String point) { super(point); }\n    }\n\n    static final class Build {\n        boolean allocated;\n        final Deque<String> completed = new ArrayDeque<>();\n\n        void allocate(String mode) {\n            System.out.println(\"allocate\");\n            if (mode.equals(\"alloc\")) throw new Failure(\"alloc\");\n            allocated = true;\n        }\n\n        void member(String name, String mode) {\n            System.out.println(\"try \" + name);\n            if (name.equals(mode)) throw new Failure(name);\n            completed.push(name);\n            System.out.println(\"ready \" + name);\n        }\n\n        void cleanup() {\n            while (!completed.isEmpty()) System.out.println(\"destroy \" + completed.pop());\n            allocated = false;\n            System.out.println(\"release\");\n        }\n    }\n\n    public static void main(String[] args) {\n        String mode = new Scanner(System.in).next();\n        var job = new Build();\n        try {\n            job.allocate(mode);\n            try {\n                job.member(\"A\", mode);\n                job.member(\"B\", mode);\n                System.out.println(\"body\");\n                if (mode.equals(\"body\")) throw new Failure(\"body\");\n            } catch (Failure failure) {\n                job.cleanup();\n                throw failure;\n            }\n            System.out.println(\"ready Job\");\n            System.out.println(\"destroy Job\");\n            job.cleanup();\n        } catch (Failure failure) {\n            System.out.println(\"caught \" + failure.getMessage());\n        }\n        System.out.println(\"allocated \" + job.allocated);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 36,
+          "title": "模拟一次普通分配",
+          "text": "输入 B，表示第二个成员构造失败。先输出 allocate，标记已经获得存储。到这里还没有一个完整的 Job。",
+          "picture": {
+            "caption": "分配与构造是两步",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "存储已取得",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "完成的成员数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "构造第一个成员",
+          "text": "依次打印 try A 和 ready A。构造成功后才把 A 压入需要清理的成员栈。",
+          "picture": {
+            "caption": "只记录已完成成员",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已构造",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "开始构造 B",
+          "text": "打印 try B。因为参数指定 B 失败，程序不会进入外层 Job 的构造函数体。",
+          "picture": {
+            "caption": "第二个成员失败",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已完成",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "构造中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "在完成前抛出",
+          "text": "B 没有打印 ready，也没有进入清理栈。此时还未成功构造 Job 本身。",
+          "picture": {
+            "caption": "待销毁成员",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "唯一完成者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "进入异常清理",
+          "text": "开始处理已构造的成员。这里不能执行 destroy Job，也不能对未完成的 B 调用完整析构函数。",
+          "picture": {
+            "caption": "先清成员再释放",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "先销毁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "反向销毁完成的成员",
+          "text": "栈顶只有 A，打印 destroy A。若失败点在构造函数体，则 B 先出栈，再轮到 A。",
+          "picture": {
+            "caption": "仅销毁已完成的部分",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余完成成员",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "释放本次分配的空间",
+          "text": "成员清理完毕后把 allocated 改为 false 并打印 release。模拟普通 new 找到匹配的释放函数。",
+          "picture": {
+            "caption": "对象未构造成功也要归还存储",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "仍在占用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "继续传播原异常",
+          "text": "重新抛出原来的失败对象。new 表达式没有给用户提供一个成功返回的对象指针。",
+          "picture": {
+            "caption": "对外仍报告失败",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "原失败点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "外部收到异常",
+          "text": "外层打印 caught B。清理发生在调用者取得异常之前。",
+          "picture": {
+            "caption": "看异常之前的日志",
+            "cards": [
+              {
+                "value": "destroy A",
+                "detail": "成员",
+                "active": false
+              },
+              {
+                "value": "release",
+                "detail": "存储",
+                "active": false
+              },
+              {
+                "value": "caught B",
+                "detail": "调用方",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "核对最终状态",
+          "text": "末行 allocated false。若输入 alloc，分配时就失败，直接进入外层捕获，没有成员清理和 release。",
+          "picture": {
+            "caption": "分配失败无需释放未取得的存储",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "最终占用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "再试构造函数体失败",
+          "text": "输入 body。两个成员都已完成，随后构造函数体失败，日志依次出现 destroy B、destroy A、release、caught body。",
+          "picture": {
+            "caption": "逆序清理",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "先销毁",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "后销毁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "最后走成功路径",
+          "text": "输入 ok，直到看见 ready Job 才表示 Job 正常构造完成。",
+          "picture": {
+            "caption": "成员和构造函数体都已完成",
+            "cards": [
+              {
+                "value": "Job",
+                "detail": "可供使用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "模拟持有者执行 delete",
+          "text": "成功路径先打印 destroy Job，随后销毁 B 和 A 并释放存储。只有这条路径运行完整 Job 的析构逻辑。",
+          "picture": {
+            "caption": "正常销毁顺序",
+            "cards": [
+              {
+                "value": "Job",
+                "detail": "先进入析构体",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "第二个成员",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "第一个成员",
+                "active": false
+              },
+              {
+                "value": "release",
+                "detail": "最后释放",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "B\n",
+          "output": "allocate\ntry A\nready A\ntry B\ndestroy A\nrelease\ncaught B\nallocated false\n"
+        },
+        {
+          "input": "body\n",
+          "output": "allocate\ntry A\nready A\ntry B\nready B\nbody\ndestroy B\ndestroy A\nrelease\ncaught body\nallocated false\n"
+        },
+        {
+          "input": "ok\n",
+          "output": "allocate\ntry A\nready A\ntry B\nready B\nbody\nready Job\ndestroy Job\ndestroy B\ndestroy A\nrelease\nallocated false\n"
+        },
+        {
+          "input": "alloc\n",
+          "output": "allocate\ncaught alloc\nallocated false\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,231 @@
+{
+  "prompt": "未读数变化时，谁要求页面重画？若数据在页面离开后到达，重建的页面能否看到最新值？输入整数表示收到新的未读数，off 表示页面解绑，on 表示新页面绑定。程序同时运行两种写法。",
+  "idea": "MVP 常把界面操作抽象成接口。Presenter 取得业务结果，主动调用接口。MVVM 常由 ViewModel 发布可观察的界面状态，页面在生命周期允许时订阅并渲染。两者都可以把数据访问放进仓库，让界面专注于展示和上报事件。",
+  "proof": "这里的 Presenter 只转发当前更新，解绑后暂时没有目标。另一路用可重放的状态容器保存最新未读数，新订阅者立即取得最近快照。一个通过调用展示方法驱动页面，一个通过状态变化驱动页面。",
+  "complexity": "MVP 容易用假的 View 核对调用序列，要管理绑定与解绑。状态模型容易测试每次输入后的值，仍需处理生命周期、一次性事件与过期结果。若给 Presenter 添加缓存或在绑定时重查，两边完全可以显示相同数字。",
+  "boundary": "Java 用普通回调模拟单个可见页面。初始化时还没有未读数。状态容器独立管理订阅者，解绑时移除。实际 Android 可用 LiveData 或 StateFlow 配合生命周期收集，不能让 ViewModel 长期持有 Activity。这里不覆盖进程死亡后的恢复。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/topic/architecture/ui-layer",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.function.IntConsumer;\n\npublic class Main {\n    static class Presenter {\n        IntConsumer view;\n        void update(int count) {\n            if (view != null) view.accept(count);\n        }\n    }\n    static class State {\n        Integer latest;\n        IntConsumer observer;\n        void publish(int count) {\n            latest = count;\n            if (observer != null) observer.accept(count);\n        }\n        void attach(IntConsumer next) {\n            observer = next;\n            if (latest != null) observer.accept(latest);\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Presenter presenter = new Presenter();\n        State state = new State();\n        presenter.view = n -> System.out.println(\"MVP \" + n);\n        state.attach(n -> System.out.println(\"MVVM \" + n));\n        while (in.hasNext()) {\n            String token = in.next();\n            switch (token) {\n                case \"off\" -> {\n                    presenter.view = null;\n                    state.observer = null;\n                    System.out.println(\"off\");\n                }\n                case \"on\" -> {\n                    System.out.println(\"on\");\n                    presenter.view = n -> System.out.println(\"MVP \" + n);\n                    state.attach(n -> System.out.println(\"MVVM \" + n));\n                }\n                default -> {\n                    int count = Integer.parseInt(token);\n                    presenter.update(count);\n                    state.publish(count);\n                }\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 28,
+          "title": "连接界面接口",
+          "text": "输入 2 off 7 9 on 0。先给 Presenter 一个打印未读数的界面实现。",
+          "picture": {
+            "caption": "主动调用",
+            "cards": [
+              {
+                "value": "Presenter",
+                "detail": "持有接口",
+                "active": true
+              },
+              {
+                "value": "View",
+                "detail": "负责显示",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "订阅状态",
+          "text": "另一路注册订阅者。还没收到任何值，因此此时没有输出。",
+          "picture": {
+            "caption": "状态观察",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "无快照",
+                "active": true
+              },
+              {
+                "value": "View",
+                "detail": "已订阅",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "首次到达",
+          "text": "输入 2，Presenter 调用当前 View，输出 MVP 2。",
+          "picture": {
+            "caption": "可见期间",
+            "cards": [
+              {
+                "value": "MVP",
+                "detail": "显示 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "发布首个快照",
+          "text": "状态容器保存 2 并通知页面，输出 MVVM 2。",
+          "picture": {
+            "caption": "当前状态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "最新未读数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "解绑接口",
+          "text": "读到 off。旧页面不再接收 Presenter 的调用。",
+          "picture": {
+            "caption": "页面退出",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "不再调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "移除订阅",
+          "text": "界面停止观察，状态本身继续存在。程序输出 off。",
+          "picture": {
+            "caption": "订阅停止",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "保留的值",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "无订阅者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "到来两个新值",
+          "text": "输入 7 和 9 时，转发型 Presenter 没有绑定目标，两次都不会执行显示。",
+          "picture": {
+            "caption": "更新没有接收者",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "未转发",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "未转发",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "留下最新快照",
+          "text": "状态容器先保存 7，再用 9 覆盖。它没有保留一串事件。",
+          "picture": {
+            "caption": "最新状态",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "被覆盖",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "当前",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "新页面绑定",
+          "text": "on 出现时，Presenter 重新取得 View 接口。本例没有主动重查。",
+          "picture": {
+            "caption": "新接口",
+            "cards": [
+              {
+                "value": "View",
+                "detail": "等待下次更新",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "立即恢复显示",
+          "text": "新订阅者取得 9，输出 MVVM 9，不会把中间的 7 再显示一遍。",
+          "picture": {
+            "caption": "重放最新状态",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "显示最新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "下一次更新",
+          "text": "输入 0，两种方式都重新可见，依次输出 MVP 0 与 MVVM 0。",
+          "picture": {
+            "caption": "结果一致",
+            "cards": [
+              {
+                "value": "MVP",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "MVVM",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 off 7 9 on 0\n",
+          "output": "MVP 2\nMVVM 2\noff\non\nMVVM 9\nMVP 0\nMVVM 0\n"
+        },
+        {
+          "input": "off on 3\n",
+          "output": "off\non\nMVP 3\nMVVM 3\n"
+        },
+        {
+          "input": "1 5\n",
+          "output": "MVP 1\nMVVM 1\nMVP 5\nMVVM 5\n"
+        },
+        {
+          "input": "4 off on\n",
+          "output": "MVP 4\nMVVM 4\noff\non\nMVVM 4\n"
+        }
+      ]
+    }
+  ]
+}

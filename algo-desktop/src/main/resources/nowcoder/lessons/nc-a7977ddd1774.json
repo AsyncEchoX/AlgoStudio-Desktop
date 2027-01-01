@@ -1,0 +1,191 @@
+{
+  "prompt": "一个 final 类继承了父类的 final 方法，内部又有一个 final 列表。输入篮子标签、首个单词和操作。标签为减号时保存 null。操作 add 或 set 后另给一个单词，clear 则清空列表。输出修改前后标题与列表、两处引用是否相同，以及类、方法和字段是否有 final 修饰。",
+  "idea": "final 限制变量的赋值。引用一旦赋值就不能再指向另一个对象，但允许修改可变对象的内容。实例字段可以暂时不写初值，在构造器的每条正常完成路径上恰好赋值一次。引用类型可以赋 null，赋过 null 后也不能再改绑。",
+  "proof": "父类 Header 的 final 方法固定标题格式，里面调用抽象方法 count。子类 Basket 实现 count，却不能重写 title。添加一个元素会使同一个 title 方法得到不同结果。Basket 自己是 final 类，可以继承 Header，但不能继续派生子类。",
+  "complexity": "把 final 写在局部变量或形参上也只约束该变量，别名仍然可以访问同一个对象。希望调用方看不到后续修改时，可在合适的边界上复制数据。仅把成员声明为 final 不能证明对象深度不可变或线程安全。",
+  "boundary": "示例实际调用 Java 21 的反射 API 核对声明，不执行会编译失败的重写或重新赋值。操作前列表有一个元素，set 替换下标 0 的内容。标签和单词都不含空格。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.4",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.lang.reflect.Modifier;\n\npublic class Main {\n    abstract static class Header {\n        abstract int count();\n        final String title() { return \"count=\" + count(); }\n    }\n    static final class Basket extends Header {\n        final String label;\n        final List<String> items = new ArrayList<>();\n        Basket(final String name) { label = name; }\n        @Override int count() { return items.size(); }\n    }\n\n    public static void main(String[] args) throws ReflectiveOperationException {\n        var in = new Scanner(System.in);\n        String name = in.next();\n        final Basket basket = new Basket(name.equals(\"-\") ? null : name);\n        var same = basket.items;\n        basket.items.add(in.next());\n        System.out.println(basket.label + \" \" + basket.title() + \" \" + basket.items);\n        switch (in.next()) {\n            case \"add\" -> same.add(in.next());\n            case \"set\" -> same.set(0, in.next());\n            case \"clear\" -> same.clear();\n            default -> throw new IllegalArgumentException();\n        }\n        System.out.println(basket.label + \" \" + basket.title() + \" \" + basket.items);\n        System.out.println(same == basket.items);\n        var title = Header.class.getDeclaredMethod(\"title\");\n        var field = Basket.class.getDeclaredField(\"items\");\n        boolean fixedClass = Modifier.isFinal(Basket.class.getModifiers());\n        boolean fixedMethod = Modifier.isFinal(title.getModifiers());\n        boolean fixedField = Modifier.isFinal(field.getModifiers());\n        System.out.println(fixedClass + \" \" + fixedMethod + \" \" + fixedField);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "创建篮子",
+          "text": "标签 fruit 在构造器中赋给 final 字段 label。",
+          "picture": {
+            "caption": "创建篮子",
+            "cards": [
+              {
+                "value": "标签",
+                "detail": "fruit",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保留第二个引用",
+          "text": "same 和 items 指向同一个空列表。",
+          "picture": {
+            "caption": "保留第二个引用",
+            "cards": [
+              {
+                "value": "items",
+                "detail": "列表 L",
+                "active": true
+              },
+              {
+                "value": "same",
+                "detail": "列表 L",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "放入首项",
+          "text": "添加 red 只修改列表内容，items 仍指向 L。",
+          "picture": {
+            "caption": "放入首项",
+            "cards": [
+              {
+                "value": "L",
+                "detail": "red",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "调用继承的方法",
+          "text": "title 内部调用 Basket.count，标题为 count=1。",
+          "picture": {
+            "caption": "调用继承的方法",
+            "cards": [
+              {
+                "value": "标题",
+                "detail": "count=1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "通过别名追加",
+          "text": "用 same 添加 blue，原列表也能看到这项。",
+          "picture": {
+            "caption": "通过别名追加",
+            "cards": [
+              {
+                "value": "L",
+                "detail": "red blue",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "再次计算标题",
+          "text": "title 本身没有被重写，count 却能读到新的数量。",
+          "picture": {
+            "caption": "再次计算标题",
+            "cards": [
+              {
+                "value": "标题",
+                "detail": "count=2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "验证身份",
+          "text": "引用比较为 true，变化发生在对象内部。",
+          "picture": {
+            "caption": "验证身份",
+            "cards": [
+              {
+                "value": "同一列表",
+                "detail": "true",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "检查类",
+          "text": "Basket 继承 Header，自己则不能再被继承。",
+          "picture": {
+            "caption": "检查类",
+            "cards": [
+              {
+                "value": "类",
+                "detail": "final",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "检查方法",
+          "text": "禁止重写的是 title，数量由子类的 count 提供。",
+          "picture": {
+            "caption": "检查方法",
+            "cards": [
+              {
+                "value": "title",
+                "detail": "final",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "检查成员",
+          "text": "列表字段有 final，最后一行三个修饰符检查都返回 true。",
+          "picture": {
+            "caption": "检查成员",
+            "cards": [
+              {
+                "value": "items",
+                "detail": "final",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "fruit red add blue\n",
+          "output": "fruit count=1 [red]\nfruit count=2 [red, blue]\ntrue\ntrue true true\n"
+        },
+        {
+          "input": "box paper set pen\n",
+          "output": "box count=1 [paper]\nbox count=1 [pen]\ntrue\ntrue true true\n"
+        },
+        {
+          "input": "- x clear\n",
+          "output": "null count=1 [x]\nnull count=0 []\ntrue\ntrue true true\n"
+        },
+        {
+          "input": "box a add a\n",
+          "output": "box count=1 [a]\nbox count=2 [a, a]\ntrue\ntrue true true\n"
+        }
+      ]
+    }
+  ]
+}

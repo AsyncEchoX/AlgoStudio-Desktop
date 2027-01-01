@@ -1,0 +1,181 @@
+{
+  "prompt": "输入视口高度、提示框高度和初始顶部坐标。要求提示框完全落在视口内。分别用 layout 和 passive 两条路径模拟布局副作用与一次在绘制后执行的普通副作用，打印每条路径屏幕上依次出现的顶部坐标。",
+  "idea": "组件先提交 DOM，这时才能测量。useLayoutEffect 可以在浏览器重新绘制前读取尺寸、修正坐标，React 也会在绘制前处理其中触发的同步状态更新。它适合用户不应看到中间位置的布局校正。",
+  "proof": "useEffect 常用于订阅、连接和与外部系统同步。由非交互更新触发时，浏览器通常会先绘制。若先画出越界位置，再执行定位逻辑，就要经历两次可见位置。由交互触发时 useEffect 也可能在绘制前运行，不能依赖它保证已经画过一帧。",
+  "complexity": "布局副作用会延后首个可见结果，因此只做必要测量。如果两个钩子同时注册，布局副作用先处理，布局阶段触发的同步更新也可能让剩余副作用提前执行。依赖变化前应清理上一轮资源，卸载也要清理。开发环境严格模式会额外检查挂载和清理。",
+  "boundary": "Java 独立演算两条路径，采用给定尺寸和指定的绘制先后，未启动 React 或浏览器。这些副作用只在客户端执行。视口和提示框高度为正整数，提示框不高于视口，输入绝对值不超过一百万。",
+  "form": "解答要点",
+  "reference": "https://react.dev/reference/react/useLayoutEffect",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int height = in.nextInt(), box = in.nextInt(), initial = in.nextInt();\n        for (String mode : List.of(\"layout\", \"passive\")) {\n            int domTop = initial;\n            var paints = new ArrayList<Integer>();\n            if (mode.equals(\"passive\")) paints.add(domTop);\n            int limit = height - box;\n            int target = Math.max(0, Math.min(domTop, limit));\n            if (domTop != target) domTop = target;\n            if (paints.isEmpty() || paints.getLast() != domTop) {\n                paints.add(domTop);\n            }\n            System.out.println(mode + \" \" + paints);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "看清约束",
+          "text": "视口高 300，提示框高 80，原先准备从 270 开始画。",
+          "picture": {
+            "caption": "看清约束",
+            "cards": [
+              {
+                "value": "视口",
+                "detail": "300",
+                "active": false
+              },
+              {
+                "value": "框高",
+                "detail": "80",
+                "active": false
+              },
+              {
+                "value": "原位置",
+                "detail": "270",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "提交初始节点",
+          "text": "在布局路径上 DOM 坐标已经是 270，用户还没看见它。",
+          "picture": {
+            "caption": "提交初始节点",
+            "cards": [
+              {
+                "value": "DOM",
+                "detail": "270",
+                "active": true
+              },
+              {
+                "value": "已绘制",
+                "detail": "无",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "测出尺寸",
+          "text": "最靠下也只能从 300 减 80 的位置开始。",
+          "picture": {
+            "caption": "测出尺寸",
+            "cards": [
+              {
+                "value": "上限",
+                "detail": "220",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "调整到边界",
+          "text": "把 270 压回 220，底边恰好贴到 300。",
+          "picture": {
+            "caption": "调整到边界",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "220",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第一条路径",
+          "text": "首次绘制就显示 220。",
+          "picture": {
+            "caption": "第一条路径",
+            "cards": [
+              {
+                "value": "layout",
+                "detail": "220",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "换成普通副作用",
+          "text": "模拟浏览器先画一帧，用户会先看到从 270 开始的提示框。",
+          "picture": {
+            "caption": "换成普通副作用",
+            "cards": [
+              {
+                "value": "首次",
+                "detail": "270",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "再校正",
+          "text": "测量后更新 DOM，让提示框回到 220。",
+          "picture": {
+            "caption": "再校正",
+            "cards": [
+              {
+                "value": "首次",
+                "detail": "270",
+                "active": false
+              },
+              {
+                "value": "DOM",
+                "detail": "220",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "对照可见路径",
+          "text": "第二行的两个位置解释了闪动发生的条件。",
+          "picture": {
+            "caption": "对照可见路径",
+            "cards": [
+              {
+                "value": "layout",
+                "detail": "220",
+                "active": false
+              },
+              {
+                "value": "passive",
+                "detail": "270→220",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "300 80 270\n",
+          "output": "layout [220]\npassive [270, 220]\n"
+        },
+        {
+          "input": "300 80 120\n",
+          "output": "layout [120]\npassive [120]\n"
+        },
+        {
+          "input": "50 10 -8\n",
+          "output": "layout [0]\npassive [-8, 0]\n"
+        },
+        {
+          "input": "90 90 90\n",
+          "output": "layout [0]\npassive [90, 0]\n"
+        }
+      ]
+    }
+  ]
+}

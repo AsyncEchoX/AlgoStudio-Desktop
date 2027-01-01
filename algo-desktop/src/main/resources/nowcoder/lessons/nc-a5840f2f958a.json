@@ -1,0 +1,249 @@
+{
+  "prompt": "有一个无法预先知道行数的文本流。Linux 上如何只看最后 100 行？若文件只有两行、包含空行或要求最后零行，又应该得到什么？用 Java 从标准输入流取得最后 N 行，并保留它们在原文中的行号。",
+  "idea": "常用 tail -n 100 文件名 输出末尾最多 100 行，不给行数时通常取 10 行。tail -n +100 文件名 表示从第 100 行开始，含义不同。按字节取末尾可用 -c，可能截断多字节字符。只看一次与持续跟踪新增内容也要区分。",
+  "proof": "输入第一行是非负整数 N，其余每一行都是文本，行号从 1 开始，空行也计入。维护一个先进先出队列。若队列已经有 N 行，新行到来时先移除最早的一行，再追加新行。N 为 0 时直接跳过。读完前 i 行后，队列恰好保留最后 min(i,N) 行，顺序也与输入一致。",
+  "complexity": "第一行输出 lines 与实际留下的行数，再逐行输出原始行号和方括号包围的正文，空行用 [] 表示。总输入字符数和行数之和为 B，最多同时保留的文本量为 W，最长单行长度为 L。扫描和输出合计 O(B)，空间为 O(W + L + min(N,总行数))。",
+  "boundary": "示例只读取合成输入，没有打开文件。Java 按常见文本换行读取，额外显示行号和边界符，不能当成逐字节复制工具。普通可寻址文件可以从末尾寻找分隔符，而管道必须处理从前到来的数据。即使 N 很小，也要考虑单行极长的内存开销。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/tail.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "流式保留最后若干行",
+      "code": "import java.io.*;\nimport java.util.*;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    record Line(long number, String text) {}\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));\n        int n = Integer.parseInt(in.readLine().trim());\n        Deque<Line> tail = new ArrayDeque<>();\n        long number = 0;\n        String text;\n        while ((text = in.readLine()) != null) {\n            number++;\n            if (n == 0) continue;\n            if (tail.size() == n) tail.removeFirst();\n            tail.addLast(new Line(number, text));\n        }\n        System.out.println(\"lines \" + tail.size());\n        for (Line row : tail) {\n            System.out.println(row.number() + \" [\" + row.text() + \"]\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "设置上限",
+          "text": "第一行的 3 只表示保留三行，不能把它算进正文。读取时还不知道最终会有多少行。",
+          "picture": {
+            "caption": "设置上限",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "保留上限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "建立空队列",
+          "text": "队头保存当前最早的一行，队尾接收新行，暂时没有正文。",
+          "picture": {
+            "caption": "建立空队列",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "读到第一行",
+          "text": "第一条正文为 start，保存行号 1 和原始文字。后续不需要重新扫描文件。",
+          "picture": {
+            "caption": "读到第一行",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "start",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "装满窗口",
+          "text": "第二条是 check，第三条是 ready。现在队列恰好包含三行，还没有发生移除。",
+          "picture": {
+            "caption": "装满窗口",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "start",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "check",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "ready",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "空行也有行号",
+          "text": "第四行为空串，只有读到文件结束才得到 null。这里必须继续处理并分配行号 4。",
+          "picture": {
+            "caption": "空行也有行号",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "空行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "窗口向右移动",
+          "text": "第四行加入前先移除 1 号记录。队列当前为 2、3、4，空行占一个位置。",
+          "picture": {
+            "caption": "窗口向右移动",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "check",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "ready",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "空行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "处理最后一条正文",
+          "text": "第五行包含空格，整行保留。读完后移除最早的 2，最后三条原行号为 3、4、5。",
+          "picture": {
+            "caption": "处理最后一条正文",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "ready",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "空行",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "job done",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "确认返回条数",
+          "text": "当前需要三条且已有五条，结果条数为 3。若文件短于 N，就只输出实际行数。",
+          "picture": {
+            "caption": "确认返回条数",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "总行数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "结果数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "保持输入顺序",
+          "text": "从队头向队尾依次查看，最先输出 ready，最后输出 job done。若从尾部弹出会得到逆序。",
+          "picture": {
+            "caption": "保持输入顺序",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "最早保留",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "中间",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "最晚保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对空行处的位置",
+          "text": "输出行号 4 后跟空方括号。只按空格切分会误删空行，还会把最后一行拆成两个词。",
+          "picture": {
+            "caption": "核对空行处的位置",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "ready",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "[]",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "job done",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\nstart\ncheck\nready\n\njob done\n",
+          "output": "lines 3\n3 [ready]\n4 []\n5 [job done]\n"
+        },
+        {
+          "input": "0\nstart\nend\n",
+          "output": "lines 0\n"
+        },
+        {
+          "input": "100\none\ntwo\n",
+          "output": "lines 2\n1 [one]\n2 [two]\n"
+        },
+        {
+          "input": "4\n",
+          "output": "lines 0\n"
+        },
+        {
+          "input": "2\none\n  two words  \n末行\n",
+          "output": "lines 2\n2 [  two words  ]\n3 [末行]\n"
+        },
+        {
+          "input": "1\nsame\nsame\n",
+          "output": "lines 1\n2 [same]\n"
+        }
+      ]
+    }
+  ]
+}

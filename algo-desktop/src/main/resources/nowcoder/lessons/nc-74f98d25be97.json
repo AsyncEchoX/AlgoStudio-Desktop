@@ -1,0 +1,190 @@
+{
+  "prompt": "一个服务是否公开业务接口？容器倾向类代理吗？类允许继承吗？输入 framework、boot 或 bootFalse，再输入 api、plain、finalApi 或 finalPlain，推导普通 Bean 的代理方案和调用端能依赖的类型。",
+  "idea": "先区分默认配置。在这个简化场景下，Spring Framework 默认优先使用合适的业务接口，Spring Boot 的 AOP 自动配置默认偏向类代理。把 spring.aop.proxy-target-class 设为 false 会取消这种强制倾向。",
+  "proof": "有业务接口而且未强制类代理时，普通服务可以走 JDK 代理。没有可用业务接口时，即使允许 JDK 代理也需要试走子类路径。CGLIB 基于继承，目标具体类若为 final，这条路不能成立。",
+  "complexity": "代理类型同时影响使用方。基于接口的代理可以赋给接口类型，不能当作具体实现类注入。可继承的类代理兼容目标类型，但 final 方法仍无法通过重写增强。",
+  "boundary": "示例只读取 Java 类型信息并执行决策规则，没有启动 Spring。假定已启用 AOP、有适用切面、普通具体目标类、只有所列业务接口。忽略标记接口、已有代理、特殊目标、逐 Bean 设置及多个配置合并。真实项目还需核对实际版本和生效配置。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-boot/reference/features/aop.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.lang.reflect.Modifier;\n\npublic class Main {\n    interface Listing { int size(); }\n    static class Catalog implements Listing { public int size() { return 3; } }\n    static final class FixedCatalog implements Listing { public int size() { return 1; } }\n    static class Helper { public int version() { return 2; } }\n    static final class FixedHelper { public int version() { return 1; } }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean force = switch (in.next()) {\n            case \"boot\" -> true;\n            case \"framework\", \"bootFalse\" -> false;\n            default -> throw new IllegalArgumentException();\n        };\n        Class<?> type = switch (in.next()) {\n            case \"api\" -> Catalog.class;\n            case \"plain\" -> Helper.class;\n            case \"finalApi\" -> FixedCatalog.class;\n            case \"finalPlain\" -> FixedHelper.class;\n            default -> throw new IllegalArgumentException();\n        };\n        boolean api = Listing.class.isAssignableFrom(type);\n        boolean fixed = Modifier.isFinal(type.getModifiers());\n        System.out.println(\"force=\" + force + \" api=\" + api + \" final=\" + fixed);\n        if (!force && api) {\n            System.out.println(\"JDK interface\");\n        } else if (fixed) {\n            System.out.println(\"blocked final\");\n        } else {\n            System.out.println(\"CGLIB class\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "分辨默认配置",
+          "text": "输入 boot finalApi。这里 boot 表示使用 Spring Boot 的 AOP 自动配置默认值，force 为 true。",
+          "picture": {
+            "caption": "偏向类代理",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "force",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "选择服务类型",
+          "text": "finalApi 选中 FixedCatalog，它实现 Listing，同时被声明为 final。",
+          "picture": {
+            "caption": "目标类型",
+            "cards": [
+              {
+                "value": "FixedCatalog",
+                "detail": "本次目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "检查接口",
+          "text": "判断 Listing 类型能否接收该具体类的实例。返回 true，表明它提供了这个业务接口。",
+          "picture": {
+            "caption": "接口条件",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "有业务接口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "检查继承限制",
+          "text": "从类修饰符读取 final 标记，结果也为 true。",
+          "picture": {
+            "caption": "子类条件",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "禁止继承",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "整理事实",
+          "text": "输出 force=true api=true final=true。不要只看到第二项就决定使用 JDK。",
+          "picture": {
+            "caption": "第一行",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "偏向类",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "有接口",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "不可继承",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "计算接口路径",
+          "text": "条件要求同时满足不强制类代理、有接口。首例不满足第一项。",
+          "picture": {
+            "caption": "是否可走 JDK",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "条件不成立",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "判断失败原因",
+          "text": "类无法被继承，第二行输出 blocked final。模型不会悄悄把强制的类代理换成接口代理。",
+          "picture": {
+            "caption": "失败路径",
+            "cards": [
+              {
+                "value": "blocked",
+                "detail": "类受限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "改用框架默认",
+          "text": "framework finalApi 和 bootFalse finalApi 都选 JDK interface。接口路径并不继承 FixedCatalog。",
+          "picture": {
+            "caption": "接口可用",
+            "cards": [
+              {
+                "value": "Listing",
+                "detail": "注入类型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "去掉接口再测",
+          "text": "bootFalse plain 没有接口，类可以继承，输出 CGLIB class。boot api 也选择这一侧，原因是强制配置。",
+          "picture": {
+            "caption": "两条子类路径",
+            "cards": [
+              {
+                "value": "plain",
+                "detail": "没有接口",
+                "active": true
+              },
+              {
+                "value": "api",
+                "detail": "强制类代理",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "boot finalApi\n",
+          "output": "force=true api=true final=true\nblocked final\n"
+        },
+        {
+          "input": "framework finalApi\n",
+          "output": "force=false api=true final=true\nJDK interface\n"
+        },
+        {
+          "input": "bootFalse plain\n",
+          "output": "force=false api=false final=false\nCGLIB class\n"
+        },
+        {
+          "input": "boot api\n",
+          "output": "force=true api=true final=false\nCGLIB class\n"
+        },
+        {
+          "input": "bootFalse finalPlain\n",
+          "output": "force=false api=false final=true\nblocked final\n"
+        }
+      ]
+    }
+  ]
+}

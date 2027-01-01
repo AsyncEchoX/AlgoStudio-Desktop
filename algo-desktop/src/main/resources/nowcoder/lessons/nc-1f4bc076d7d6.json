@@ -1,0 +1,206 @@
+{
+  "prompt": "输入若干条指令，add x 添加编号 x 的任务，take 处理一个任务。三套调度使用相同输入，每次 take 依次输出按到达顺序、按最近加入顺序和按最大编号优先取出的任务。没有任务时输出短横线。",
+  "idea": "先进先出的通知队列适合 queue。最近动作优先的撤销历史适合 stack。总是取最高优先级适合 priority_queue。这些适配器把底层容器的操作限制在所需接口上，三者都不能代替任意按键查找。",
+  "proof": "C++ 默认 queue 和 stack 底层用 deque，分别从前端和后端取出。默认 priority_queue 常以 vector 维护最大堆，堆顶是按比较规则排在最末的元素。堆只保证局部优先关系，整个存储区未必排好序。",
+  "complexity": "队列、栈在默认容器上插入和取出都是常数时间。堆读顶为 O(1)，调整堆的比较次数为 O(log(n+1))，底层动态数组偶尔需要扩容。本例三套状态互相独立，空间 O(n)。",
+  "boundary": "Java PriorityQueue 默认最小值在前，因此显式传入反向比较器。C++ 常先读取 front 或 top 再调用 pop，取之前要先检查是否为空。本例编号是整数，重复编号保留多次，输入至少有一次 take。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/container.adaptors",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String label(Integer value) {\n        return value == null ? \"-\" : value.toString();\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Deque<Integer> fifo = new ArrayDeque<>();\n        Deque<Integer> undo = new ArrayDeque<>();\n        var urgent = new PriorityQueue<Integer>(Comparator.reverseOrder());\n        while (in.hasNext()) {\n            if (in.next().equals(\"add\")) {\n                int x = in.nextInt();\n                fifo.addLast(x);\n                undo.push(x);\n                urgent.add(x);\n            } else {\n                String a = label(fifo.pollFirst());\n                String b = label(undo.pollFirst());\n                String c = label(urgent.poll());\n                System.out.println(a + \" \" + b + \" \" + c);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "选择最大堆",
+          "text": "反转自然顺序，编号大的任务先被取走。",
+          "picture": {
+            "caption": "选择最大堆",
+            "cards": [
+              {
+                "value": "堆顶",
+                "detail": "最大编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "收到三项任务",
+          "text": "输入指令依次加入 4、9 和 2。",
+          "picture": {
+            "caption": "收到三项任务",
+            "cards": [
+              {
+                "value": "到达",
+                "detail": "4 9 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "按到达顺序排队",
+          "text": "2 从尾部入队，队首一直是 4。",
+          "picture": {
+            "caption": "按到达顺序排队",
+            "cards": [
+              {
+                "value": "队首",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "其余",
+                "detail": "9 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "用栈保存最近动作",
+          "text": "每次都压在最前端，栈顶变为最新加入的 2。",
+          "picture": {
+            "caption": "用栈保存最近动作",
+            "cards": [
+              {
+                "value": "栈顶",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "下面",
+                "detail": "9 4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "保持最高优先级",
+          "text": "2 小于 9，加入后堆顶仍然是 9。",
+          "picture": {
+            "caption": "保持最高优先级",
+            "cards": [
+              {
+                "value": "堆顶",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "取队首",
+          "text": "第一个 take 从通知队列取走最早到达的 4。",
+          "picture": {
+            "caption": "取队首",
+            "cards": [
+              {
+                "value": "取走",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "剩余",
+                "detail": "9 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "取栈顶",
+          "text": "撤销最近加入的 2。",
+          "picture": {
+            "caption": "取栈顶",
+            "cards": [
+              {
+                "value": "取走",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "剩余",
+                "detail": "9 4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "取堆顶",
+          "text": "优先处理 9，接下来堆顶是 4。",
+          "picture": {
+            "caption": "取堆顶",
+            "cards": [
+              {
+                "value": "取走",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "新堆顶",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "比较第二次选择",
+          "text": "第一行是 4 2 9，第二次 take 时三者分别取 9、9、4。",
+          "picture": {
+            "caption": "比较第二次选择",
+            "cards": [
+              {
+                "value": "队列",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "栈",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "堆",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "add 4 add 9 add 2 take take\n",
+          "output": "4 2 9\n9 9 4\n"
+        },
+        {
+          "input": "take\n",
+          "output": "- - -\n"
+        },
+        {
+          "input": "add 7 add 7 take take take\n",
+          "output": "7 7 7\n7 7 7\n- - -\n"
+        },
+        {
+          "input": "add -4 take add 0 add -3 take\n",
+          "output": "-4 -4 -4\n0 -3 0\n"
+        }
+      ]
+    }
+  ]
+}

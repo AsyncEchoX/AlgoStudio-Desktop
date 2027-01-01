@@ -1,0 +1,353 @@
+{
+  "prompt": "客户端向五个独立 Redis 主节点申请同一把锁。有节点已写入却没返回，有节点正被别人占用。怎样决定是否进入临界区？失败时只清理明确回复成功的节点够吗？",
+  "idea": "先生成本轮独有的随机标识，记录单调时钟起点。对同一资源向独立节点分别发起附过期时间的条件写入，尽量并发，给每个节点设置远短于租期的超时。只统计明确成功的回复，超时无法证明对方没有写入。",
+  "proof": "五个节点至少三个明确成功。用租期减去本轮总耗时和预留的漂移余量，只有余量为正且票数足够才进入。业务还必须在有效窗口内完成，临界区耗时不确定时要额外评估续期和资源端校验。网络请求并发进行时，不能把五个响应耗时相加当作本轮历时。",
+  "complexity": "失败时立即向全部节点尝试按本轮标识条件解锁，防止遗漏丢失回复的节点。成功也要在业务结束后做同样的清理。断网或者迟到的请求仍可能留下残余记录，依靠有限租期回收，重试要换新标识并随机退避。这里复现算法步骤，不推荐直接以此替代生产协调服务。",
+  "boundary": "Java 输入租期、实测总耗时、漂移余量及五个结果字符，单位毫秒。Y 成功，B 已被他人占用，L 本次写入成功但回复丢失，U 同样丢失且清理时不可达，X 未联系到且未写入。输出肯定回复数、可用毫秒、决定和清理后的状态串。A 是本轮标识，短横线为空。假设总耗时小于租期，获准后业务立即完成，用内存模拟节点。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static class Node {\n        final char status;\n        char holder;\n        Node(char status) {\n            this.status = status;\n            holder = status == 'B' ? 'B' : '-';\n        }\n        boolean request(char token) {\n            if (status == 'X' || holder != '-') return false;\n            holder = token;\n            return status == 'Y';\n        }\n        void release(char token) {\n            if (status != 'X' && status != 'U' && holder == token) holder = '-';\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int ttl = in.nextInt(), elapsed = in.nextInt(), drift = in.nextInt();\n        String replies = in.next();\n        Node[] nodes = new Node[5];\n        int needed = nodes.length / 2 + 1;\n        int yes = 0;\n        for (int i = 0; i < nodes.length; i++) {\n            nodes[i] = new Node(replies.charAt(i));\n            if (nodes[i].request('A')) yes++;\n        }\n        int remaining = Math.max(0, ttl - elapsed - drift);\n        boolean enter = yes >= needed && remaining > 0;\n        String decision = enter ? \"ENTER\" : \"ABORT\";\n        StringBuilder after = new StringBuilder();\n        for (Node node : nodes) {\n            node.release('A');\n            after.append(node.holder);\n        }\n        System.out.println(yes + \" \" + remaining + \" \" + decision + \" \" + after);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "定义一次获取",
+          "text": "租期 100 毫秒，本轮总耗时 24，预留 6。五个节点的状态依次是 Y、Y、L、B、X。",
+          "picture": {
+            "caption": "输入五个结果",
+            "cards": [
+              {
+                "value": "Y",
+                "detail": "节点1",
+                "active": true
+              },
+              {
+                "value": "Y",
+                "detail": "节点2",
+                "active": false
+              },
+              {
+                "value": "L",
+                "detail": "节点3",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "节点4",
+                "active": false
+              },
+              {
+                "value": "X",
+                "detail": "节点5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "计算门槛",
+          "text": "只有明确成功的节点能计入多数。五个独立主节点需要三份确定回复。",
+          "picture": {
+            "caption": "成功门槛",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "独立节点",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "最少票数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "记录肯定回复",
+          "text": "节点 1 和 2 都写入 A 且回复成功，累计两票。",
+          "picture": {
+            "caption": "两票已确认",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "节点1",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "节点2",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "成功数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "区分写入和回复",
+          "text": "节点 3 也写入了 A，客户端却没收到确认，不得把它算成第三票。",
+          "picture": {
+            "caption": "未知结果",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "实际持有",
+                "active": false
+              },
+              {
+                "value": "L",
+                "detail": "回复丢失",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "票数不变",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "处理冲突和不可达",
+          "text": "节点 4 上是 B，不能覆盖。节点 5 根本没写入。肯定回复仍然只有两个。",
+          "picture": {
+            "caption": "节点实际状态",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "-",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "计算剩余租期",
+          "text": "一百减去本轮总历时 24 和安全余量 6，可用时间还有 70 毫秒。",
+          "picture": {
+            "caption": "保守时间预算",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "租期",
+                "active": false
+              },
+              {
+                "value": "24",
+                "detail": "历时",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "余量",
+                "active": false
+              },
+              {
+                "value": "70",
+                "detail": "剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "放弃进入",
+          "text": "时间足够，但两票小于三票。客户端无法确认自己获得多数。",
+          "picture": {
+            "caption": "两条件须同时满足",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "成功票",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "要求",
+                "active": false
+              },
+              {
+                "value": "70",
+                "detail": "剩余",
+                "active": false
+              },
+              {
+                "value": "ABORT",
+                "detail": "决定",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "尝试全部释放",
+          "text": "不只处理节点 1 和 2。节点 3 的回复虽然丢失，清理仍要抵达它。",
+          "picture": {
+            "caption": "向五个节点发送",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "释放",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "释放",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "也释放",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "校验",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "不可达",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "比较标识再删除",
+          "text": "前三个节点持有 A 并能联系，逐个删除。节点 4 属于 B，不能误删。",
+          "picture": {
+            "caption": "保留其他持有者",
+            "cards": [
+              {
+                "value": "-",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "-",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "-",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "-",
+                "detail": "5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "观察清理后的节点",
+          "text": "把各节点最终持有者写入状态串。真实客户端无法直接看见不可达节点的内部状态。",
+          "picture": {
+            "caption": "本地模拟的最终状态",
+            "cards": [
+              {
+                "value": "---B-",
+                "detail": "五个节点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "对照另一种失联",
+          "text": "本次清理没有残留 A。若第三个结果改为 U，它还会保留 A，直到到期或后续清理。",
+          "picture": {
+            "caption": "回复丢失与持续不可达",
+            "cards": [
+              {
+                "value": "---B-",
+                "detail": "回复丢失",
+                "active": true
+              },
+              {
+                "value": "--AB-",
+                "detail": "持续不可达",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "100 24 6 YYLBX\n",
+          "output": "2 70 ABORT ---B-\n"
+        },
+        {
+          "input": "100 24 6 YYUBX\n",
+          "output": "2 70 ABORT --AB-\n"
+        },
+        {
+          "input": "100 24 6 YYYBX\n",
+          "output": "3 70 ENTER ---B-\n"
+        },
+        {
+          "input": "100 94 6 YYYYY\n",
+          "output": "5 0 ABORT -----\n"
+        },
+        {
+          "input": "100 93 6 YYYXX\n",
+          "output": "3 1 ENTER -----\n"
+        },
+        {
+          "input": "100 12 4 LLBBB\n",
+          "output": "0 84 ABORT --BBB\n"
+        },
+        {
+          "input": "100 12 4 YYYUB\n",
+          "output": "3 84 ENTER ---AB\n"
+        }
+      ]
+    }
+  ]
+}

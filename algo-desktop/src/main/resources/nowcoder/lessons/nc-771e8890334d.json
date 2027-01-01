@@ -1,0 +1,286 @@
+{
+  "prompt": "有个 ThreadPoolExecutor，核心线程数为 1，最大线程数为 2。先处理 A 的线程最早创建，执行 B 的线程由扩容产生。如果 A 先做完，线程池会一直保留它吗？",
+  "idea": "核心线程数决定创建和空闲保留的门槛。正常提交时，当前工作线程数少于核心数就尝试新建，达到门槛后优先入队，排不进队再尝试扩容到最大数。工作线程通常按需创建，也可预启动核心数量的线程。创建顺序不赋予线程永久身份。",
+  "proof": "OpenJDK 21 的 getTask 每轮检查当前数量。工作线程数大于核心数，或开启了核心线程超时，便用限时 poll 取任务，否则用 take 等待。超时后还要重新检查线程数、队列等条件，成功扣减计数才能退出。先创建的线程也能先退出，扩容的线程也能留下。",
+  "complexity": "核心数影响空闲时的资源保留和后续请求的启动成本。开启 allowCoreThreadTimeOut 需要正的空闲存活时间。这个时间约束等任务的阶段，线程执行中途不会因这项设置被强行终止。不能用线程名、编号或当前忙闲状态判断谁是核心线程。",
+  "boundary": "用两个闩锁分别控制 A、B 的完成时刻。输入先放行的任务名和是否允许核心超时，输出最先退出的线程所执行的任务、另一个任务仍在运行时的池大小及两份任务结束后保留的线程数。默认模式观察池关闭前的保留量，开启超时时先核实两个线程均已终止。实验依赖 OpenJDK 21 的回收机制。",
+  "form": "解答要点",
+  "reference": "https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/util/concurrent/ThreadPoolExecutor.java",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.time.Duration;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int first = switch (in.next()) {\n            case \"A\" -> 0;\n            case \"B\" -> 1;\n            default -> throw new IllegalArgumentException();\n        };\n        boolean timeout = in.nextBoolean();\n        var pool = new ThreadPoolExecutor(1, 2, 1, TimeUnit.MILLISECONDS,\n                new SynchronousQueue<>());\n        pool.allowCoreThreadTimeOut(timeout);\n        Thread[] seen = new Thread[2];\n        var both = new CountDownLatch(2);\n        var gates = new CountDownLatch[]{new CountDownLatch(1), new CountDownLatch(1)};\n        List<Future<Boolean>> jobs = new ArrayList<>();\n        try {\n            for (int i = 0; i < 2; i++) {\n                int slot = i;\n                jobs.add(pool.submit(() -> {\n                    seen[slot] = Thread.currentThread();\n                    both.countDown();\n                    return gates[slot].await(6, TimeUnit.SECONDS);\n                }));\n            }\n            if (!both.await(2, TimeUnit.SECONDS)) throw new TimeoutException();\n            gates[first].countDown();\n            if (!jobs.get(first).get(2, TimeUnit.SECONDS)\n                    || !seen[first].join(Duration.ofSeconds(2))) throw new TimeoutException();\n            int middle = pool.getPoolSize();\n            int other = 1 - first;\n            gates[other].countDown();\n            if (!jobs.get(other).get(2, TimeUnit.SECONDS)) throw new TimeoutException();\n            if (timeout && !seen[other].join(Duration.ofSeconds(2))) throw new TimeoutException();\n            System.out.println(\"AB\".charAt(first) + \" \" + middle + \" \" + pool.getPoolSize());\n        } finally {\n            for (var gate : gates) gate.countDown();\n            pool.shutdownNow();\n            if (!pool.awaitTermination(2, TimeUnit.SECONDS)) throw new TimeoutException();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "选先结束的任务",
+          "text": "输入 A false。先允许执行 A 的线程完成工作，另一个任务继续等待。",
+          "picture": {
+            "caption": "两个实验条件",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "先放行",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "核心超时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "让提交有机会触发扩容",
+          "text": "核心数为 1，最多两个线程。同步移交队列没有缓存位置，不能把 B 留在队列中慢慢等。",
+          "picture": {
+            "caption": "池的设置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "核心",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "最大",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "队列容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "保留默认超时范围",
+          "text": "一毫秒只用于允许限时取任务的线程。正在等待放行许可的任务仍属于执行状态。",
+          "picture": {
+            "caption": "空闲才计时",
+            "cards": [
+              {
+                "value": "1ms",
+                "detail": "空闲存活",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "核心超时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "提交 A",
+          "text": "当前数量小于核心数，创建首个工作线程。A 必须等自己的许可才能完成。",
+          "picture": {
+            "caption": "早创建的线程",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "占用",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "线程数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "提交 B",
+          "text": "没有空闲线程接收移交，扩容后由第二个工作线程执行 B。",
+          "picture": {
+            "caption": "达到最大数",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "占用",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "占用",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "线程数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "确认两个任务都已开始",
+          "text": "两次倒计时让主线程获得两个真实的线程句柄。此时还没有放行任何一个任务。",
+          "picture": {
+            "caption": "保存线程引用",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已有句柄",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "已有句柄",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "未就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "只让 A 完成",
+          "text": "A 所在线程开始找下一份任务。此时工作线程数为 2，超过门槛 1，因此会限时取任务。",
+          "picture": {
+            "caption": "先空闲的线程",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "允许超时",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "仍执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "核实第一条线程已退出",
+          "text": "没有新任务到来。通过 Future 检查任务成功，再用限时 join 确认 A 对应的线程已经终止。",
+          "picture": {
+            "caption": "先创建也能先退出",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已终止",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "仍执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "读出池大小",
+          "text": "只剩后来创建的线程在执行 B。最早创建的线程没有获得永久保留资格。",
+          "picture": {
+            "caption": "首次回收后",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "池大小",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "放行 B",
+          "text": "等 B 完成后，线程数等于核心数，核心超时关闭，取下一项工作时将进入普通等待。",
+          "picture": {
+            "caption": "回到核心数量",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "可保留",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "核心",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "比较超时配置",
+          "text": "本例不要求 B 对应的线程终止。若改成 true，就要等待它也完成超时回收。",
+          "picture": {
+            "caption": "关闭池前的观察",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "不等退出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "查看实际保留结果",
+          "text": "输出 A 1 1。改为 B true 会得到 B 1 0，此时空闲线程可以全部退出。",
+          "picture": {
+            "caption": "三项观测值",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "先退出",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "中途数量",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "保留数量",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A false\n",
+          "output": "A 1 1\n"
+        },
+        {
+          "input": "B false\n",
+          "output": "B 1 1\n"
+        },
+        {
+          "input": "A true\n",
+          "output": "A 1 0\n"
+        },
+        {
+          "input": "B true\n",
+          "output": "B 1 0\n"
+        }
+      ]
+    }
+  ]
+}

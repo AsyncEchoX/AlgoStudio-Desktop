@@ -1,0 +1,273 @@
+{
+  "prompt": "输入非负十进制数 x 和保留位数 n，不使用开方库函数。按四舍五入输出 √x，不足 n 位补零。练习中 x 用普通十进制表示，总数字数最多 200，0 ≤ n ≤ 100。比如 0.3 的平方根保留四位得到 0.5477。",
+  "idea": "取 A = x × 10^(2n)。要找的整数部分是 y = ⌊√A⌋。在 [0, 2^m) 内二分最大的 y 使 y² ≤ A，m 由 ⌊A⌋ 的二进制位数给出。最后比较 4A 和 (2y + 1)²，达到半个末位就进一。全程用十进制和整数精确比较，最后移动小数点。",
+  "proof": "⌊A⌋ 有 b 位时 A 小于 2^b（A 小于 1 时 b 为 0），故取 m = ⌈b/2⌉ 即可。循环保持 lo² ≤ A < hi²。相邻时 lo 就是 y。因为平方在非负数上单调，进位条件等价于 √A ≥ y + 0.5，半数正好相等也会进位。",
+  "complexity": "设放大后参与比较的整数和小数共 O(L) 位，每次比较含大整数平方，记其代价为 M(L)。二分最多 O(L) 次，用时 O(L·M(L))，保存的数占 O(L) 位，另计乘法工作区。仅求近似值时可直接对浮点区间二分并限制次数。",
+  "boundary": "若用浮点二分，0 < x < 1 时右端至少取 1。固定精度要约定舍入方式，不能先把 x 转为 double 再要求每一位严格正确。负数没有实数平方根。本练习不接收负数或科学记数法。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.math.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var sc = new Scanner(System.in);\n        BigDecimal x = new BigDecimal(sc.next());\n        int n = sc.nextInt();\n        if (x.signum() < 0 || n < 0 || n > 100) throw new IllegalArgumentException();\n        BigDecimal a = x.movePointRight(2 * n);\n        BigInteger lo = BigInteger.ZERO;\n        int b = a.toBigInteger().bitLength();\n        BigInteger hi = BigInteger.ONE.shiftLeft((b + 1) / 2);\n        while (hi.subtract(lo).compareTo(BigInteger.ONE) > 0) {\n            BigInteger mid = lo.add(hi).shiftRight(1);\n            if (new BigDecimal(mid.multiply(mid)).compareTo(a) <= 0) {\n                lo = mid;\n            } else {\n                hi = mid;\n            }\n        }\n        BigInteger odd = lo.shiftLeft(1).add(BigInteger.ONE);\n        if (a.multiply(BigDecimal.valueOf(4)).compareTo(new BigDecimal(odd.pow(2))) >= 0) {\n            lo = lo.add(BigInteger.ONE);\n        }\n        System.out.println(new BigDecimal(lo, n).toPlainString());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "读入 0.3 和 2",
+          "text": "求平方根并四舍五入到两位。",
+          "picture": {
+            "caption": "读入 0.3 和 2",
+            "cards": [
+              {
+                "value": "0.3",
+                "detail": "x",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "n",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "位数翻倍再放大",
+          "text": "平方根放大一百倍，平方就要放大一万倍。",
+          "picture": {
+            "caption": "位数翻倍再放大",
+            "cards": [
+              {
+                "value": "3000",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "建立可行与不可行边界",
+          "text": "3000 有 12 个二进制位。64 的平方是 4096，超过上界。",
+          "picture": {
+            "caption": "建立可行与不可行边界",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "lo",
+                "active": true
+              },
+              {
+                "value": "64",
+                "detail": "hi",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "试区间中点",
+          "text": "第一次试 32。",
+          "picture": {
+            "caption": "试区间中点",
+            "cards": [
+              {
+                "value": "32",
+                "detail": "mid",
+                "active": true
+              },
+              {
+                "value": "1024",
+                "detail": "平方",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "左端移到 32",
+          "text": "32 和下一次的 48 都满足条件。",
+          "picture": {
+            "caption": "左端移到 32",
+            "cards": [
+              {
+                "value": "32→48",
+                "detail": "lo",
+                "active": true
+              },
+              {
+                "value": "64",
+                "detail": "hi",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "排除 56",
+          "text": "56 的平方为 3136，大于 3000。",
+          "picture": {
+            "caption": "排除 56",
+            "cards": [
+              {
+                "value": "48",
+                "detail": "lo",
+                "active": false
+              },
+              {
+                "value": "56",
+                "detail": "hi",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "收窄到 54",
+          "text": "52² 为 2704，54² 为 2916，都可行。",
+          "picture": {
+            "caption": "收窄到 54",
+            "cards": [
+              {
+                "value": "54",
+                "detail": "lo",
+                "active": true
+              },
+              {
+                "value": "56",
+                "detail": "hi",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再试 55",
+          "text": "55² 为 3025，超过 3000，区间只剩相邻两项。",
+          "picture": {
+            "caption": "再试 55",
+            "cards": [
+              {
+                "value": "54",
+                "detail": "lo",
+                "active": false
+              },
+              {
+                "value": "55",
+                "detail": "hi",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "检查半个末位",
+          "text": "比较 4A 和 109 的平方，决定该不该进位。",
+          "picture": {
+            "caption": "检查半个末位",
+            "cards": [
+              {
+                "value": "12000",
+                "detail": "4A",
+                "active": true
+              },
+              {
+                "value": "11881",
+                "detail": "阈值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "进到 55",
+          "text": "54.5 小于精确平方根放大后的值，向上取整。",
+          "picture": {
+            "caption": "进到 55",
+            "cards": [
+              {
+                "value": "55",
+                "detail": "取整后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "写回小数点",
+          "text": "把整数 55 解释为以分为单位的数。",
+          "picture": {
+            "caption": "写回小数点",
+            "cards": [
+              {
+                "value": "0.55",
+                "detail": "答案",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "0.3 2\n",
+          "output": "0.55\n"
+        },
+        {
+          "input": "0.3 4\n",
+          "output": "0.5477\n"
+        },
+        {
+          "input": "10 4\n",
+          "output": "3.1623\n"
+        },
+        {
+          "input": "0 3\n",
+          "output": "0.000\n"
+        },
+        {
+          "input": "0.25 0\n",
+          "output": "1\n"
+        },
+        {
+          "input": "2.24999 0\n",
+          "output": "1\n"
+        },
+        {
+          "input": "2.25 0\n",
+          "output": "2\n"
+        },
+        {
+          "input": "1.010025 2\n",
+          "output": "1.01\n"
+        },
+        {
+          "input": "0.00000001 5\n",
+          "output": "0.00010\n"
+        },
+        {
+          "input": "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 2\n",
+          "output": "100000000000000000000000000000000000000000000000000.00\n"
+        },
+        {
+          "input": "0.00000000000000000001 10\n",
+          "output": "0.0000000001\n"
+        },
+        {
+          "input": "4 0\n",
+          "output": "2\n"
+        }
+      ]
+    }
+  ]
+}

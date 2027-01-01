@@ -1,0 +1,240 @@
+{
+  "prompt": "给归档方法标记一个运行时注解。外部调用、自调用、直接拿目标和拆分服务，分别执行几次通知？输入 external、self、raw、split 或 plain，再给一个不含空格的文档名。",
+  "idea": "先问对象从哪里来，调用是否经过代理，切点是否命中，方法能否被所选代理拦截。普通 Spring AOP 中用 new 自己创建的对象不会自动获得容器代理，目标内部通过 this 调用也不会再次经过外部代理。",
+  "proof": "例中只有 archive 的接口方法带标记。外部直接请求它会匹配。submit 在目标内部调用 archive，业务仍能完成，但通知次数为零。把归档能力拆成独立协作者，并把代理交给调用端，就会重新经过拦截器。",
+  "complexity": "实际排查时先检查切面是否被注册、通知是否启用、切点表达式和注解位置，再看调用对象及代理类型。JDK 代理关注暴露的接口，子类代理无法重写 private 或 final 方法。单看业务返回值无法确认通知是否运行。",
+  "boundary": "示例用真正的 JDK 代理并显式检查接口注解，没有实现 Spring 的注解解析、Bean 扫描或 AspectJ 编织。自调用结论限定为此处目标转发式代理。优先拆出独立依赖，不必让业务层主动查找当前代理。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/aop/proxying.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.lang.annotation.*;\nimport java.lang.reflect.Proxy;\n\npublic class Main {\n    @Retention(RetentionPolicy.RUNTIME)\n    @Target(ElementType.METHOD)\n    @interface Counted {}\n\n    public interface Archive {\n        @Counted String archive(String name);\n        String submit(String name);\n        String title(String name);\n    }\n\n    static final class Local implements Archive {\n        public String archive(String name) { return \"saved:\" + name; }\n        public String submit(String name) { return this.archive(name); }\n        public String title(String name) { return \"title:\" + name; }\n    }\n\n    record Job(Archive archive) {\n        String run(String name) { return archive.archive(name); }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String route = in.next(), name = in.next();\n        Archive target = new Local();\n        int[] count = {0};\n        Archive proxy = (Archive) Proxy.newProxyInstance(\n                Archive.class.getClassLoader(), new Class<?>[]{Archive.class},\n                (p, method, values) -> {\n                    if (method.isAnnotationPresent(Counted.class)) count[0]++;\n                    return method.invoke(target, values);\n                });\n        String result = switch (route) {\n            case \"external\" -> proxy.archive(name);\n            case \"self\" -> proxy.submit(name);\n            case \"raw\" -> target.archive(name);\n            case \"split\" -> new Job(proxy).run(name);\n            case \"plain\" -> proxy.title(name);\n            default -> throw new IllegalArgumentException();\n        };\n        System.out.println(result + \" advice=\" + count[0]);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "建立目标与通知计数",
+          "text": "主例输入 self map。Local 实施归档，通知计数初值是 0。",
+          "picture": {
+            "caption": "两个观察点",
+            "cards": [
+              {
+                "value": "Local",
+                "detail": "执行归档",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "通知次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "选择路径",
+          "text": "五种调用方式复用同一套入口规则。先追踪自调用。",
+          "picture": {
+            "caption": "当前路线",
+            "cards": [
+              {
+                "value": "self",
+                "detail": "自调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "通过代理提交",
+          "text": "第一次调用的接口方法是 submit，代理确实收到了调用。",
+          "picture": {
+            "caption": "外层入口",
+            "cards": [
+              {
+                "value": "submit",
+                "detail": "经代理调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "检查匹配条件",
+          "text": "submit 没有 Counted，计数不变。只有 archive 具备该标记。",
+          "picture": {
+            "caption": "切点规则",
+            "cards": [
+              {
+                "value": "submit",
+                "detail": "没有标记",
+                "active": true
+              },
+              {
+                "value": "archive",
+                "detail": "有标记",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "转交目标",
+          "text": "method.invoke 在 target 上执行 submit，这时业务代码看到的 this 是 Local。",
+          "picture": {
+            "caption": "实际接收者",
+            "cards": [
+              {
+                "value": "代理",
+                "detail": "转发",
+                "active": false
+              },
+              {
+                "value": "Local",
+                "detail": "接手",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "目标直接归档",
+          "text": "目标直接调用自己的 archive，未再经过处理器。归档返回 saved:map。",
+          "picture": {
+            "caption": "缺失的通知",
+            "cards": [
+              {
+                "value": "this",
+                "detail": "直接调用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "未增加",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "分开判断两个结果",
+          "text": "输出 saved:map advice=0。业务和通知要分别验证。",
+          "picture": {
+            "caption": "主例结果",
+            "cards": [
+              {
+                "value": "saved:map",
+                "detail": "业务成功",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "增强未发生",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "改为外部调用",
+          "text": "external map 由代理直接进入带标记的 archive，输出 saved:map advice=1。",
+          "picture": {
+            "caption": "外部命中",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "通知次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "对照原始对象",
+          "text": "raw map 连代理都没有进入，仍能成功归档。",
+          "picture": {
+            "caption": "无代理",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "通知次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "注入独立协作者",
+          "text": "split map 把代理交给 Job。Job 通过持有的接口调用 archive，得到 saved:map advice=1。",
+          "picture": {
+            "caption": "调整依赖关系",
+            "cards": [
+              {
+                "value": "Job",
+                "detail": "调用方",
+                "active": false
+              },
+              {
+                "value": "代理",
+                "detail": "通知一次",
+                "active": true
+              },
+              {
+                "value": "Local",
+                "detail": "执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "排除另一类误判",
+          "text": "plain map 返回 title:map advice=0。调用经过了代理，但本来就不匹配。",
+          "picture": {
+            "caption": "检查注解",
+            "cards": [
+              {
+                "value": "title",
+                "detail": "不在切点内",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "self map\n",
+          "output": "saved:map advice=0\n"
+        },
+        {
+          "input": "external map\n",
+          "output": "saved:map advice=1\n"
+        },
+        {
+          "input": "raw note\n",
+          "output": "saved:note advice=0\n"
+        },
+        {
+          "input": "split note\n",
+          "output": "saved:note advice=1\n"
+        },
+        {
+          "input": "plain map\n",
+          "output": "title:map advice=0\n"
+        }
+      ]
+    }
+  ]
+}

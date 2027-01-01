@@ -1,0 +1,334 @@
+{
+  "prompt": "核心数为 1、最大数为 2，先进先出队列只能放一个任务。依次提交 A、B、C、D，A 和 C 都要等主线程放行。哪些任务会排队或被拒绝？为什么 C 可以先于 B 执行业务操作？",
+  "idea": "正常运行的池先看工作线程总数。少于核心数时尝试新建线程接任务，否则尝试入队。入队失败时尝试增至最大数，仍无法接收就调用拒绝策略。OpenJDK 21 入队后还会复查运行状态。若池已关闭且能移除刚入队的任务，就走拒绝流程。否则发现工作线程数为零时，会尝试补一个线程取任务。",
+  "proof": "A 占住首个线程，B 占满队列。C 由新增线程直接执行，D 触发默认拒绝。主线程只放行 C，等 B 实际写完日志后再放行 A。日志由任务自己写入，顺序必为 CBA。",
+  "complexity": "先进先出只约束队列里的取出次序。要求同一会话的消息严格有序时，可把同一会话路由到同一个串行执行器，或按序号处理乱序。不同会话仍可并发。",
+  "boundary": "不要根据提交次序推断完成次序。这里没有依赖休眠时长，也没有把主线程读取 Future 的次序当成任务顺序。线上读取队列大小只能看到一个瞬间，无法据此保留队列位置。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var allowA = new CountDownLatch(1);\n        var allowC = new CountDownLatch(1);\n        var log = new ConcurrentLinkedQueue<String>();\n        try (var pool = new ThreadPoolExecutor(1, 2, 30, TimeUnit.SECONDS,\n                new ArrayBlockingQueue<>(1))) {\n            try {\n                var a = pool.submit(() -> {\n                    allowA.await();\n                    return log.add(\"A\");\n                });\n                var b = pool.submit(() -> log.add(\"B\"));\n                System.out.println(pool.getQueue().size());\n                var c = pool.submit(() -> {\n                    allowC.await();\n                    return log.add(\"C\");\n                });\n                System.out.println(pool.getPoolSize());\n                try {\n                    pool.execute(() -> log.add(\"D\"));\n                } catch (RejectedExecutionException e) {\n                    System.out.println(\"D rejected\");\n                }\n                allowC.countDown();\n                c.get(3, TimeUnit.SECONDS);\n                b.get(3, TimeUnit.SECONDS);\n                allowA.countDown();\n                a.get(3, TimeUnit.SECONDS);\n                System.out.println(String.join(\"\", log));\n            } finally {\n                allowA.countDown();\n                allowC.countDown();\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "搭好实验环境",
+          "text": "两个闩锁分别控制 A 和 C。工作线程最多两个，等待区只有一个位置。",
+          "picture": {
+            "caption": "工作线程和等待区",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "线程一",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "线程二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "A 占用第一个线程",
+          "text": "工作线程数还未达到核心数，池创建线程直接接手 A。只有主线程能打开 A 的闩锁。",
+          "picture": {
+            "caption": "首项绕过队列",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待放行",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "线程二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "轮到 B 尝试入队",
+          "text": "线程数已达核心数，B 先进入空队列。此时还没有第二个线程。",
+          "picture": {
+            "caption": "先用等待位",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待放行",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "队列",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "线程二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查唯一的等待位",
+          "text": "A 未获放行，无法来取 B。队列大小稳定为 1。",
+          "picture": {
+            "caption": "任务 B 还在队列里",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "线程一",
+                "active": false
+              },
+              {
+                "value": "1/1",
+                "detail": "队列占用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "C 遇到满队列",
+          "text": "B 还在等待。池将 C 作为新增线程的首个任务，C 无需进入队列。",
+          "picture": {
+            "caption": "第二条线程直接接手 C",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "线程一",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "队列",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "线程二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "两个线程都被占用",
+          "text": "读取工作线程数得到 2。只要两个闩锁都没放行，A 和 C 就无法结束。",
+          "picture": {
+            "caption": "当前没有空位",
+            "cards": [
+              {
+                "value": "2/2",
+                "detail": "线程数",
+                "active": true
+              },
+              {
+                "value": "1/1",
+                "detail": "队列占用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "D 无处可去",
+          "text": "队列满且已经达到最大线程数，默认处理器抛出拒绝异常。D 没有写日志。",
+          "picture": {
+            "caption": "默认处理器抛出异常",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "线程一",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "队列",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "线程二",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "被拒绝",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "单独放行 C",
+          "text": "主线程只打开第二个闩锁。首个线程仍在等 A 的信号。",
+          "picture": {
+            "caption": "仅改变第二条线程的状态",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待放行",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "已放行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "C 先留下记录",
+          "text": "第二个线程必须先执行自己的首个任务，写下 C 后才能回队列取 B。",
+          "picture": {
+            "caption": "第一条记录来自 C",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "日志",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "仍在队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "等 B 写完",
+          "text": "A 仍被拦住，只有第二个线程能取走 B。主线程等到 B 的 Future 完成。",
+          "picture": {
+            "caption": "第二条记录来自 B",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待放行",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": false
+              },
+              {
+                "value": "CB",
+                "detail": "日志",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "最后放行 A",
+          "text": "前两条记录已经写好，现在打开第一个闩锁。",
+          "picture": {
+            "caption": "只剩 A 尚未记录",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已放行",
+                "active": true
+              },
+              {
+                "value": "CB",
+                "detail": "已有记录",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "追加 A",
+          "text": "A 将自己的标记写入同一条并发安全的日志。",
+          "picture": {
+            "caption": "日志最后一次更新",
+            "cards": [
+              {
+                "value": "CB",
+                "detail": "此前记录",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "末尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "还原实际执行顺序",
+          "text": "日志内容为 CBA。这里记录的是任务内的写入次序，D 从未执行。",
+          "picture": {
+            "caption": "三个写入与一次拒绝",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "第一条",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "第二条",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "第三条",
+                "active": true
+              },
+              {
+                "value": "D",
+                "detail": "无记录",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "1\n2\nD rejected\nCBA\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,294 @@
+{
+  "prompt": "外卖只剩一份。用户准备支付时，另一人也提交订单。如果等到支付后才扣库存，两个人都可能付了钱。怎样决定预占与下单的次序？超时关闭与支付成功几乎同时到达时，谁可以修改库存？",
+  "idea": "在同一个数据库内，可把条件预占与创建待支付订单放进同一事务，任一步失败就回滚。跨系统时先生成稳定订单号，先预占再异步建单能拦住大量售罄请求。也可先存待预占的申请，但要明确它尚无支付资格，失败必须关闭。开放支付前应拿到有效预占并保存可追溯的订单状态。",
+  "proof": "将可用量转入预占时只减一次。确认把预占变为成交，不再减可用量。取消只有从预占转到关闭成功时才能释放。支付和超时都以当前仍在预占为条件修改同一记录，只有一个能赢。关闭后才收到支付成功，需要查询渠道结果并按规则退款或转人工。",
+  "complexity": "每个事件平均 O(1)，保存 n 个订单需 O(n) 空间。过期释放要靠可重试的定时检查，同时扫描缺少正式订单的孤立预占。异步通知可能重复或晚到，不能仅靠设置键过期就期待库存自动加回。",
+  "boundary": "输入非负初始库存，其后每个事件由动作字母和订单号组成。H 表示建立一件商品的预占，P 是核实过的支付成功，X 是取消或超时。一次失败的抢购请求不占名额，已关闭的订单号不能再次使用。输出逐次决策和末尾余量。未知订单的支付也要转入核查。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int free = in.nextInt();\n        Map<String, String> orders = new HashMap<>();\n        while (in.hasNext()) {\n            String event = in.next();\n            String id = event.substring(1);\n            String state = orders.getOrDefault(id, \"NEW\");\n            String result = \"IGNORE\";\n            switch (event.charAt(0)) {\n                case 'H' -> {\n                    if (state.equals(\"NEW\") && free > 0) {\n                        free--;\n                        orders.put(id, \"HELD\");\n                        result = \"HOLD\";\n                    } else if (state.equals(\"NEW\")) {\n                        result = \"SOLD\";\n                    }\n                }\n                case 'P' -> {\n                    if (state.equals(\"HELD\")) {\n                        orders.put(id, \"PAID\");\n                        result = \"PAID\";\n                    } else if (!state.equals(\"PAID\")) {\n                        result = \"CHECK_PAYMENT\";\n                    }\n                }\n                case 'X' -> {\n                    if (state.equals(\"HELD\")) {\n                        orders.put(id, \"CLOSED\");\n                        free++;\n                        result = \"RELEASE\";\n                    }\n                }\n            }\n            System.out.println(result);\n        }\n        System.out.println(\"FREE \" + free);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先分清可用和预占",
+          "text": "最后一份还没分配，当前可用量为一。",
+          "picture": {
+            "caption": "先分清可用和预占",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "预占",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "读取 A 的申请",
+          "text": "先分配订单标识，H 表示请求取得支付资格。",
+          "picture": {
+            "caption": "读取 A 的申请",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "请求预占",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "读取权威状态",
+          "text": "A 之前没有登记。若已预占或关闭，就不能从这里再扣第二份。",
+          "picture": {
+            "caption": "读取权威状态",
+            "cards": [
+              {
+                "value": "NEW",
+                "detail": "A状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查唯一名额",
+          "text": "A 是新申请，且可用量为一。真实事务要原子地检查并修改。",
+          "picture": {
+            "caption": "检查唯一名额",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "记录待支付",
+          "text": "A 等待付款。此时还没有成交，可用量已经变为零。",
+          "picture": {
+            "caption": "记录待支付",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "预占",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "B 的申请暂时失败",
+          "text": "B 是新申请，但不能占用已分给 A 的份额。此时不开放支付。",
+          "picture": {
+            "caption": "B 的申请暂时失败",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "售罄",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "预占",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "检查 A 是否仍在等待",
+          "text": "超时检查读取到 HELD。若支付先完成就不会进入释放分支。",
+          "picture": {
+            "caption": "检查 A 是否仍在等待",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "仍在预占",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "关闭 A 并归还名额",
+          "text": "A 的终态已保存，再来一次超时通知也不会重复归还。",
+          "picture": {
+            "caption": "关闭 A 并归还名额",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已关闭",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "C 占用释放的最后一份",
+          "text": "允许另一张订单重新申请。C 的预占与 A 的历史状态可以同时查询。",
+          "picture": {
+            "caption": "C 占用释放的最后一份",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已关闭",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "预占",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "收到 A 的迟到付款",
+          "text": "A 已关闭，不能用 C 的库存去履约。记录支付待核查，后续对账处理。",
+          "picture": {
+            "caption": "收到 A 的迟到付款",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待查款",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "预占",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "C 的支付先赢得转换",
+          "text": "预占转为成交，扣减在 H 时已完成，支付回调无需再次扣减。",
+          "picture": {
+            "caption": "C 的支付先赢得转换",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "已支付",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "忽略 C 的迟到超时",
+          "text": "只有 HELD 能释放，PAID 不满足条件。",
+          "picture": {
+            "caption": "忽略 C 的迟到超时",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "已支付",
+                "active": false
+              },
+              {
+                "value": "IGNORE",
+                "detail": "取消",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "核对最后一份的去向",
+          "text": "C 成交一份，未支付的预占为零。初始数量恰好等于成交加可用加预占。",
+          "picture": {
+            "caption": "核对最后一份的去向",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "预占",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "成交",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 HA HB XA HC PA PC XC\n",
+          "output": "HOLD\nSOLD\nRELEASE\nHOLD\nCHECK_PAYMENT\nPAID\nIGNORE\nFREE 0\n"
+        },
+        {
+          "input": "1 HA HA XA XA HA\n",
+          "output": "HOLD\nIGNORE\nRELEASE\nIGNORE\nIGNORE\nFREE 1\n"
+        },
+        {
+          "input": "2 HA PA PA XA\n",
+          "output": "HOLD\nPAID\nIGNORE\nIGNORE\nFREE 1\n"
+        },
+        {
+          "input": "0 HA PA XB\n",
+          "output": "SOLD\nCHECK_PAYMENT\nIGNORE\nFREE 0\n"
+        },
+        {
+          "input": "1 XA HA\n",
+          "output": "IGNORE\nHOLD\nFREE 0\n"
+        },
+        {
+          "input": "5\n",
+          "output": "FREE 5\n"
+        }
+      ]
+    }
+  ]
+}

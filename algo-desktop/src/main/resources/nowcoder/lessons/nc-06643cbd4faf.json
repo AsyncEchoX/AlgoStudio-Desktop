@@ -1,0 +1,324 @@
+{
+  "prompt": "一个接口偶尔很慢，失败时又经常立即返回。怎样同时说明处理量、用户实际等候时间、错误比例和资源压力？请从一段离线请求记录计算成功请求的延迟分位数、失败和超时数、每秒按时成功量以及观察到的最大排队数。",
+  "idea": "先说清业务操作、成功标准、采样窗口和计数单位。每秒请求数、每秒完成的事务数和并发在途数含义不同，一笔交易可能发出多次请求。记录发起速率与完成速率，分开业务失败、传输错误和超时。按端点和操作类型比较成功与失败的延迟分布，避免快速报错把整体均值拉低。",
+  "proof": "检查 CPU、内存与回收、磁盘和网络、线程池与连接池的余量，同时对照排队增长和后端耗时。练习按客户端结束时间收集记录。把成功耗时排好序后，百分位 p 取从 1 开始计数的第 ceil(p × 成功数 ÷ 100) 个值，不对相邻值插值。按时成功量仅计入成功且耗时不超过目标的请求，超时保留在失败数中。",
+  "complexity": "首行为记录数 N、窗口秒数、目标毫秒数，再给 N 组结果 OK、ERR 或 TIMEOUT、耗时毫秒数、采样时的队列长度。N 不超过 100000，窗口为正整数，其他数值为非负 int。依次输出总数、失败数及其中超时数，成功 p50、p95、p99，每秒按时成功量保留两位小数及队列峰值。排序耗时 O(N log(N + 1))，额外空间 O(N)。",
+  "boundary": "没有成功请求时分位数为 NA，没有任何采样时队列峰值也为 NA。超时只给出客户端停止等待的时刻，不代表服务端实际完成时间。记录较少时 p99 可能就是最大值，不能据此声称长期稳定。正式报告应列出样本量、错误占比和失败耗时，按相同条件重复测量。示例不向服务器发请求。",
+  "form": "解答要点",
+  "reference": "https://sre.google/sre-book/monitoring-distributed-systems/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "分开统计成功延迟与按时吞吐量",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String quantile(int[] values, int n, int p) {\n        if (n == 0) return \"NA\";\n        int rank = (n * p + 99) / 100;\n        return Integer.toString(values[rank - 1]);\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), seconds = in.nextInt(), target = in.nextInt();\n        int[] latencies = new int[n];\n        int ok = 0, timely = 0, timeout = 0, peak = -1;\n        for (int i = 0; i < n; i++) {\n            String result = in.next();\n            int ms = in.nextInt(), queue = in.nextInt();\n            peak = Math.max(peak, queue);\n            if (result.equals(\"OK\")) {\n                latencies[ok++] = ms;\n                if (ms <= target) timely++;\n            } else if (result.equals(\"TIMEOUT\")) timeout++;\n        }\n        System.out.println(\"total \" + n + \" failed \" + (n - ok) + \" timeout \" + timeout);\n        Arrays.sort(latencies, 0, ok);\n        System.out.println(\"p50 \" + quantile(latencies, ok, 50)\n            + \" p95 \" + quantile(latencies, ok, 95) + \" p99 \" + quantile(latencies, ok, 99));\n        System.out.printf(Locale.ROOT, \"timelyQps %.2f peak %s%n\",\n            (double) timely / seconds, peak < 0 ? \"NA\" : Integer.toString(peak));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "确定窗口与目标",
+          "text": "这段 3 秒窗口内有 7 个结束记录，目标耗时是 100 毫秒。未结束的请求不在这批记录中。",
+          "picture": {
+            "caption": "确定窗口与目标",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "总数",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "秒数",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "分开记四个量",
+          "text": "成功、按时成功、超时都从零开始。队列峰值先设为负数，用来区分没有采样和确实没有排队。",
+          "picture": {
+            "caption": "分开记四个量",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "成功",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "按时",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "超时",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "未采样",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保留慢成功",
+          "text": "第一条请求成功，用了 160 毫秒。它会影响成功延迟分布，却不能计入目标内的成功量。",
+          "picture": {
+            "caption": "保留慢成功",
+            "cards": [
+              {
+                "value": "160",
+                "detail": "成功耗时",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "按时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "验证恰好达标",
+          "text": "第二条恰好需要 100 毫秒，比较时包含等号，此时成功两次、按时一次。",
+          "picture": {
+            "caption": "验证恰好达标",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "成功",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "按时",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "区分快速失败",
+          "text": "第三条 ERR 只用 1 毫秒，跳过写成功数组的分支。否则中位延迟可能被低估。",
+          "picture": {
+            "caption": "区分快速失败",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "失败耗时",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "成功数未变",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "记录失败时的压力",
+          "text": "第五条是超时请求，采样队列长度为 9。资源观测要涵盖失败场景。",
+          "picture": {
+            "caption": "记录失败时的压力",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "当前峰值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "拆出超时",
+          "text": "客户端等到 500 毫秒超时。它只增加超时计数，不把 500 当成成功耗时录入。",
+          "picture": {
+            "caption": "拆出超时",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "超时",
+                "active": true
+              },
+              {
+                "value": "500",
+                "detail": "客户端等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "复核计数关系",
+          "text": "窗口结束共有 5 次成功，7 减 5 得到 2 次失败，其中 1 次超时。",
+          "picture": {
+            "caption": "复核计数关系",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "总数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "失败",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "其中超时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "仅给有值的部分排序",
+          "text": "五个成功耗时排为 20、40、60、100、160。数组后面两个尚未使用的位置不能参与排序。",
+          "picture": {
+            "caption": "仅给有值的部分排序",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "第一",
+                "active": true
+              },
+              {
+                "value": "40",
+                "detail": "第二",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "第三",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "第四",
+                "active": false
+              },
+              {
+                "value": "160",
+                "detail": "第五",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "找中位数",
+          "text": "五个数乘 50% 得 2.5，向上取整到第 3 位，再转成数组下标 2，返回 60 毫秒。",
+          "picture": {
+            "caption": "找中位数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "名次",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "下标",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "p50",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "观察尾部",
+          "text": "p95 和 p99 都落在第五位，两者都是 160 毫秒。小样本使这两个指标无法进一步区分。",
+          "picture": {
+            "caption": "观察尾部",
+            "cards": [
+              {
+                "value": "160",
+                "detail": "p95",
+                "active": true
+              },
+              {
+                "value": "160",
+                "detail": "p99",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "计算按时成功量",
+          "text": "在五次成功里有四次没有超过目标。4 除以 3 约为每秒 1.33 次，同时列出队列峰值 9。",
+          "picture": {
+            "caption": "计算按时成功量",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "按时成功",
+                "active": false
+              },
+              {
+                "value": "1.33",
+                "detail": "每秒",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "队列峰值",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 3 100\nOK 160 2\nOK 100 3\nERR 1 1\nOK 40 1\nTIMEOUT 500 9\nOK 20 2\nOK 60 0\n",
+          "output": "total 7 failed 2 timeout 1\np50 60 p95 160 p99 160\ntimelyQps 1.33 peak 9\n"
+        },
+        {
+          "input": "0 5 0\n",
+          "output": "total 0 failed 0 timeout 0\np50 NA p95 NA p99 NA\ntimelyQps 0.00 peak NA\n"
+        },
+        {
+          "input": "2 1 50\nTIMEOUT 70 0\nERR 3 0\n",
+          "output": "total 2 failed 2 timeout 1\np50 NA p95 NA p99 NA\ntimelyQps 0.00 peak 0\n"
+        },
+        {
+          "input": "2 8 0\nOK 200 0\nOK 0 1\n",
+          "output": "total 2 failed 0 timeout 0\np50 0 p95 200 p99 200\ntimelyQps 0.13 peak 1\n"
+        },
+        {
+          "input": "1 1 2147483647\nOK 2147483647 3\n",
+          "output": "total 1 failed 0 timeout 0\np50 2147483647 p95 2147483647 p99 2147483647\ntimelyQps 1.00 peak 3\n"
+        },
+        {
+          "input": "20 4 19\nOK 20 2\nOK 19 2\nOK 18 2\nOK 17 2\nOK 16 2\nOK 15 2\nOK 14 2\nOK 13 2\nOK 12 2\nOK 11 2\nOK 10 2\nOK 9 2\nOK 8 2\nOK 7 2\nOK 6 2\nOK 5 2\nOK 4 2\nOK 3 2\nOK 2 2\nOK 1 2\n",
+          "output": "total 20 failed 0 timeout 0\np50 10 p95 19 p99 20\ntimelyQps 4.75 peak 2\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "prompt": "ArrayList 刚建好就一定有十个存储位置吗？输入初始容量和追加次数。第一项为 −1 代表无参构造，为 0 代表显式指定零容量，其余可取 1 到 100。第二项取 0 到 100。",
+  "idea": "OpenJDK 21 中，无参构造先共用空数组，第一次单个追加通常分配 10 个位置。显式指定 0 也以空数组开始，但首次单个追加只需要 1 个位置。size 记录元素数，容量表示最多可以存放多少个引用。",
+  "proof": "本例只逐个追加小规模数据。空间不足时，优先增加旧容量的一半，向下取整，同时要装得下新元素。容量为 1 时，一半取整得到 0，实际也要至少增长到 2。",
+  "complexity": "程序对真实列表执行 add，另用变量推演 OpenJDK 21 的容量变化。每次增长输出当前元素数、前后容量，最后给出实际 size 和推演容量。几何扩容使单次尾插均摊 O(1)，一次搬移仍可能是 O(n)。已知规模时可提前预留。",
+  "boundary": "公开 API 没有承诺固定增长倍数。示例没有访问 JDK 私有字段。addAll 一次加很多元素、超大数组和显式调整容量都可能改变增长过程。new ArrayList<>(10) 之后 size 仍为 0。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int initial = in.nextInt(), n = in.nextInt();\n        var list = initial < 0 ? new ArrayList<Integer>()\n                               : new ArrayList<Integer>(initial);\n        int capacity = Math.max(0, initial);\n        for (int i = 1; i <= n; i++) {\n            list.add(i);\n            if (list.size() > capacity) {\n                int old = capacity;\n                if (initial < 0 && old == 0) {\n                    capacity = 10;\n                } else {\n                    capacity = Math.max(i, old + old / 2);\n                }\n                System.out.println(i + \" \" + old + \" -> \" + capacity);\n            }\n        }\n        System.out.println(\"size \" + list.size() + \" capacity \" + capacity);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "起点有多大",
+          "text": "输入 −1 和 16，选用无参构造。OpenJDK 21 先用空数组，容量模型从 0 起步。",
+          "picture": {
+            "caption": "尚未添加元素",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "实际大小",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "推演容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "加入第一个数",
+          "text": "真实列表加入整数 1，size 变为 1。接下来补算这一步触发的分配。",
+          "picture": {
+            "caption": "需要一个位置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "所需位置",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "原容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "走无参构造的首次分配",
+          "text": "新容量为 10。若把输入改成 0 16，第一次会走普通增长分支，仅分配 1 个位置。",
+          "picture": {
+            "caption": "两种起点",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "无参首次",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "显式零首次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "放满十个元素",
+          "text": "第 10 次追加后 size 等于容量，仍能放下。第 11 次才超出旧容量。",
+          "picture": {
+            "caption": "临界位置",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "恰好放满",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "触发扩容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "第二次分配",
+          "text": "旧容量 10，增加 5，新容量 15 足以容纳第 11 个元素。",
+          "picture": {
+            "caption": "首次按比例增长",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "旧容量",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "增量",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "新容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再次越界",
+          "text": "第 16 个元素到来时，15 的一半向下取整为 7。这次输出 16 和 15 到 22 的变化。",
+          "picture": {
+            "caption": "奇数容量的增长",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "旧容量",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "增量",
+                "active": false
+              },
+              {
+                "value": "22",
+                "detail": "新容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对元素数和容量",
+          "text": "一共存入 16 个数，推演得到 22 个位置，还可继续放 6 个元素。",
+          "picture": {
+            "caption": "最终状态",
+            "cards": [
+              {
+                "value": "16",
+                "detail": "实际元素",
+                "active": true
+              },
+              {
+                "value": "22",
+                "detail": "推演容量",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "余量",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "-1 16\n",
+          "output": "1 0 -> 10\n11 10 -> 15\n16 15 -> 22\nsize 16 capacity 22\n"
+        },
+        {
+          "input": "0 5\n",
+          "output": "1 0 -> 1\n2 1 -> 2\n3 2 -> 3\n4 3 -> 4\n5 4 -> 6\nsize 5 capacity 6\n"
+        },
+        {
+          "input": "5 5\n",
+          "output": "size 5 capacity 5\n"
+        },
+        {
+          "input": "-1 0\n",
+          "output": "size 0 capacity 0\n"
+        },
+        {
+          "input": "3 4\n",
+          "output": "4 3 -> 4\nsize 4 capacity 4\n"
+        }
+      ]
+    }
+  ]
+}

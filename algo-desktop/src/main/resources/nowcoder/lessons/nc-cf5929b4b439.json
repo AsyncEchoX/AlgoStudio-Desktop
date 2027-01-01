@@ -1,0 +1,312 @@
+{
+  "prompt": "设计一个把知识库中的停机通知发到指定群的助手。要求只引用有权限的文档，内容经人确认后再操作，重试不能多发。用离线程序演示一次成功执行、审批拒绝、信息不足、权限变化和重复提交。",
+  "idea": "把模型负责的提议和应用负责的执行分开。用请求编号串联计划与观测，把群、公告正文和依据版本一起交给用户确认。校验时先检查证据，再检查调用预算。执行前复核权限，核对的必须是原样批准的动作。",
+  "proof": "此例的计划是固定的有向无环图。任何模拟写入前都要通过最新权限与审批内容检查。每个请求号只保留一份模拟投递记录，重复提交相同内容返回历史结果，换内容则报冲突。检索失败在两步后结束。",
+  "complexity": "生产中独立检索可并行，校验和审批依赖上游结果。用持久化检查点恢复，审批态不占工作线程。记录耗时、工具调用、失败原因和费用，不记录原始敏感内容。外部系统也要支持幂等键或对账。",
+  "boundary": "这是可重复的单进程模拟，不调用模型，不连接聊天系统。示例用短字符串表示权限和文档状态，按输入 read、retry、deny、changed、revoked、empty、repeat、conflict 切换分支。真实场景还要验证操作者、审批有效期、文档访问范围及来源。",
+  "form": "解答要点",
+  "reference": "https://java.agentscope.io/v1/en/docs/quickstart/agent",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Action(String group, String body, int version) {}\n\n    static String search(String mode, int attempt) {\n        if (mode.equals(\"empty\") || mode.equals(\"retry\") && attempt == 1)\n            return null;\n        return \"maintenance 20:00\";\n    }\n\n    // 仅模拟下游收件表。生产环境需持久化，并为请求编号添加唯一约束。\n    static class Sink {\n        final Map<String,Action> outbox = new HashMap<>();\n\n        synchronized String put(String job, Action action, Action approval, boolean allowed) {\n            if (!allowed || !action.equals(approval)) return \"BLOCKED\";\n            Action old = outbox.putIfAbsent(job, action);\n            if (old == null) return \"QUEUED\";\n            return old.equals(action) ? \"REPLAY\" : \"CONFLICT\";\n        }\n    }\n\n    public static void main(String[] args) {\n        String mode = new Scanner(System.in).next();\n        String job = \"notice-7\";\n        var sink = new Sink();\n        String text = null;\n        for (int i = 1; i <= 2; ++i) {\n            text = search(mode, i);\n            if (text != null) break;\n        }\n        if (text == null) { System.out.println(\"NEED_SOURCE\"); return; }\n        if (mode.equals(\"read\")) { System.out.println(text); return; }\n        var plan = new Action(\"team\", text, 3);\n        Action approved = mode.equals(\"deny\") ? null : plan;\n        if (approved == null) { System.out.println(\"DENIED\"); return; }\n        var sending = mode.equals(\"changed\")\n                ? new Action(\"other\", text, 3) : plan;\n        boolean allowed = !mode.equals(\"revoked\");\n        System.out.println(sink.put(job, sending, approved, allowed));\n        if (mode.equals(\"repeat\") || mode.equals(\"conflict\")) {\n            // 模拟收到同一请求的重试，或同一个编号被用于另一份已确认的公告\n            var retry = mode.equals(\"repeat\") ? plan : new Action(\"team\", \"new\", 4);\n            System.out.println(sink.put(job, retry, retry, true));\n        }\n        System.out.println(sink.outbox.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 25,
+          "title": "目标是发布一条有依据的公告",
+          "text": "输入 repeat 表示提交完成后，上游因未收到响应再次提交。同一个任务始终使用同一请求号。",
+          "picture": {
+            "caption": "目标是发布一条有依据的公告",
+            "cards": [
+              {
+                "value": "notice-7",
+                "detail": "任务",
+                "active": true
+              },
+              {
+                "value": "repeat",
+                "detail": "重放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "确定执行边界",
+          "text": "用内存收件表模拟投递方。真实模型没有直接发消息的权限，只能提出建议。",
+          "picture": {
+            "caption": "确定执行边界",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "公告记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "限制最多两轮检索",
+          "text": "首次检索不到可访问文档时可以补查一次。仍没有依据，就要求补充资料。",
+          "picture": {
+            "caption": "限制最多两轮检索",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "本轮",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "在可见范围内检索",
+          "text": "本例有一条可读的第 3 版通知，内容为 20:00 维护。",
+          "picture": {
+            "caption": "在可见范围内检索",
+            "cards": [
+              {
+                "value": "v3",
+                "detail": "依据",
+                "active": true
+              },
+              {
+                "value": "20:00",
+                "detail": "维护时间",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "先看观测结果",
+          "text": "本次已有依据，结束查找。换成 empty 会在第二次查询后转到 NEED_SOURCE。",
+          "picture": {
+            "caption": "先看观测结果",
+            "cards": [
+              {
+                "value": "可用",
+                "detail": "检索结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "产生待确认的完整动作",
+          "text": "要确认的是哪条消息发到哪个群，并绑定来源版本。",
+          "picture": {
+            "caption": "产生待确认的完整动作",
+            "cards": [
+              {
+                "value": "team",
+                "detail": "群",
+                "active": true
+              },
+              {
+                "value": "20:00",
+                "detail": "内容",
+                "active": false
+              },
+              {
+                "value": "v3",
+                "detail": "来源",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "等待用户决定",
+          "text": "本地分支模拟用户批准。拒绝时直接结束，不创建待发记录。",
+          "picture": {
+            "caption": "等待用户决定",
+            "cards": [
+              {
+                "value": "已批准",
+                "detail": "本次动作",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "得到实际待执行动作",
+          "text": "模型若在审批后改动目标群，下一道校验会拒绝继续。",
+          "picture": {
+            "caption": "得到实际待执行动作",
+            "cards": [
+              {
+                "value": "team",
+                "detail": "执行目标",
+                "active": true
+              },
+              {
+                "value": "team",
+                "detail": "批准目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "调用受控工具",
+          "text": "执行层重新检查权限和动作一致性。此时仍可能因权限被撤回而失败。",
+          "picture": {
+            "caption": "调用受控工具",
+            "cards": [
+              {
+                "value": "允许",
+                "detail": "权限",
+                "active": true
+              },
+              {
+                "value": "匹配",
+                "detail": "动作",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "按请求号占一个位置",
+          "text": "当前还没有 notice-7，第一个写入成功。本地模型用映射表表示外部系统已接受请求。",
+          "picture": {
+            "caption": "按请求号占一个位置",
+            "cards": [
+              {
+                "value": "notice-7",
+                "detail": "写入",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "条数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "返回首次结果",
+          "text": "第一次返回 QUEUED，但模拟上游丢失了响应。",
+          "picture": {
+            "caption": "返回首次结果",
+            "cards": [
+              {
+                "value": "QUEUED",
+                "detail": "已接收",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "用原编号重试",
+          "text": "新生成请求号会失去去重能力。相同编号、相同内容才能当作同一次操作。",
+          "picture": {
+            "caption": "用原编号重试",
+            "cards": [
+              {
+                "value": "notice-7",
+                "detail": "重试",
+                "active": true
+              },
+              {
+                "value": "v3",
+                "detail": "内容版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "查询之前的结果",
+          "text": "已存在相同动作，不再新增，返回 REPLAY。若编号相同但内容不同则报 CONFLICT。",
+          "picture": {
+            "caption": "查询之前的结果",
+            "cards": [
+              {
+                "value": "REPLAY",
+                "detail": "复用结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "审计最终状态",
+          "text": "两次提交只留下 1 条有效记录。程序没有向任何人发送消息。",
+          "picture": {
+            "caption": "审计最终状态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "提交次数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "已接收",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "repeat\n",
+          "output": "QUEUED\nREPLAY\n1\n"
+        },
+        {
+          "input": "read\n",
+          "output": "maintenance 20:00\n"
+        },
+        {
+          "input": "retry\n",
+          "output": "QUEUED\n1\n"
+        },
+        {
+          "input": "empty\n",
+          "output": "NEED_SOURCE\n"
+        },
+        {
+          "input": "changed\n",
+          "output": "BLOCKED\n0\n"
+        },
+        {
+          "input": "revoked\n",
+          "output": "BLOCKED\n0\n"
+        },
+        {
+          "input": "deny\n",
+          "output": "DENIED\n"
+        },
+        {
+          "input": "conflict\n",
+          "output": "QUEUED\nCONFLICT\n1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,254 @@
+{
+  "prompt": "即时通讯服务已把一条离线通知记入本地待发表。如果发件进程、消息队列连接或消费者在交接中断开，恢复后还能否找到该通知并写入收件箱？",
+  "idea": "按三个环节留证据。业务状态与待发事件在同一数据库事务提交，发送端保留事件直至确认目标队列已接收。消息服务按故障模型配置持久化、复制和保留策略。消费端把写入收件箱和记录事件号放在同一事务中，成功后才发消费确认。",
+  "proof": "发布确认丢失时，队列也许已有消息，因此用原事件号重发。业务提交后消费确认丢失，原消息仍可能重投。两条路径都需要消费端识别已处理事件。反过来，先确认再写收件箱，一旦中间崩溃，队列和发送端可能都不再重试。",
+  "complexity": "以 RabbitMQ 为例，发布确认与消费确认分开。还要检查消息路由，例如启用强制路由并处理退回。重要消息可用持久消息配合仲裁队列，监控复制健康、待发年龄、过期和死信，并用业务来源与收件箱定期对账。故障超出副本容忍范围时还要依赖备份或重建。",
+  "boundary": "Java 用一个事件的记录位与仍可重投的消息份数模拟单次故障。只要队列保留未确认消息，重试最终成功且去重记录仍在，就能恢复。示例包括错误的提前确认作对照，不连接真实中间件，不承诺任意灾难下都零丢失。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/reliability",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String fault = new Scanner(System.in).next();\n        if (!Set.of(\"send\", \"reply\", \"before\", \"after\", \"early\", \"none\").contains(fault))\n            throw new IllegalArgumentException();\n        int copies = fault.equals(\"send\") ? 0 : 1;\n        boolean sent = copies == 1 && !fault.equals(\"reply\");\n        int attempts = 0, inbox = 0;\n        if (sent) {\n            attempts++;\n            boolean early = fault.equals(\"early\");\n            if (!early && !fault.equals(\"before\")) inbox = 1;\n            if (early || (inbox == 1 && !fault.equals(\"after\"))) copies--;\n        }\n        System.out.println((sent ? 1 : 0) + \" \" + copies + \" \" + inbox);\n        if (!sent) copies++;\n        while (copies > 0) {\n            attempts++;\n            if (inbox == 0) inbox = 1;\n            copies--;\n        }\n        System.out.println(attempts + \" \" + inbox + (inbox == 1 ? \" OK\" : \" GAP\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "选择业务提交后断线",
+          "text": "输入 after，收件箱写入已经成功，但消费确认未送到队列。",
+          "picture": {
+            "caption": "故障位置",
+            "cards": [
+              {
+                "value": "提交后",
+                "detail": "断开",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "队列已经保存消息",
+          "text": "本次发布到达目标队列，保留一份可恢复的消息。",
+          "picture": {
+            "caption": "可恢复数据",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "消息份数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "发送端收到确认",
+          "text": "待发表可以标记已发送，恢复时不会主动再发布。",
+          "picture": {
+            "caption": "发布结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "消费端第一次领取",
+          "text": "开始处理一次。模型把正在处理且尚未确认的那份也计入可恢复数量。",
+          "picture": {
+            "caption": "本轮领取",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "处理尝试",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "尚可重投",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先提交收件箱",
+          "text": "离线通知与事件去重记录一起生效，收件箱已有一条通知。",
+          "picture": {
+            "caption": "业务状态",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "收件箱",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "消费确认未到达",
+          "text": "after 让未确认条数保持不变，队列无法依据自己的状态判断业务已经成功。",
+          "picture": {
+            "caption": "交接中断",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "待确认",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已入箱",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "观察恢复前的状态",
+          "text": "第一行 1 1 1 依次表示发布确认、可恢复消息数、收件箱记录数。",
+          "picture": {
+            "caption": "恢复依据",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已发布",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "可恢复",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已入箱",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "判断是否由发送端补发",
+          "text": "发布已确认，本次不补发。若故障是 reply，发布确认丢失，补发后可能有两份相同事件。",
+          "picture": {
+            "caption": "本轮再发布",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "新增消息",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "队列重新交付",
+          "text": "连接恢复后再次处理未确认消息，尝试次数升到 2。",
+          "picture": {
+            "caption": "第二次领取",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "尝试",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "识别已经完成的通知",
+          "text": "收件箱已有同一事件号，因此跳过再次写入。",
+          "picture": {
+            "caption": "去重结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "仍只有一条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "完成消费确认",
+          "text": "此次确认到达，未确认数量降到零。",
+          "picture": {
+            "caption": "队列收尾",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "核对最终交付",
+          "text": "输出 2 1 OK。改为 early，先确认后崩溃，输出 1 0 GAP，业务对账能发现缺口。",
+          "picture": {
+            "caption": "业务结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "尝试",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "已入箱",
+                "active": true
+              },
+              {
+                "value": "OK",
+                "detail": "无缺口",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "after\n",
+          "output": "1 1 1\n2 1 OK\n"
+        },
+        {
+          "input": "before\n",
+          "output": "1 1 0\n2 1 OK\n"
+        },
+        {
+          "input": "reply\n",
+          "output": "0 1 0\n2 1 OK\n"
+        },
+        {
+          "input": "send\n",
+          "output": "0 0 0\n1 1 OK\n"
+        },
+        {
+          "input": "early\n",
+          "output": "1 0 0\n1 0 GAP\n"
+        },
+        {
+          "input": "none\n",
+          "output": "1 0 1\n1 1 OK\n"
+        }
+      ]
+    }
+  ]
+}

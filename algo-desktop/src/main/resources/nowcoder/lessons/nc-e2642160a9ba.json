@@ -1,0 +1,503 @@
+{
+  "prompt": "先在父线程设好请求 A 并启动单线程池的第一个任务，随后父线程切换到请求 B。工作线程的普通 ThreadLocal 和 InheritableThreadLocal 各会读到什么？怎样保证任务拿到 B？如果要手写一个创建异步线程的工具，如何把同样的原则封装起来？",
+  "idea": "普通 ThreadLocal 的绑定留在原线程。启用继承时，InheritableThreadLocal 在创建子线程时初始化子线程的绑定。线程池可以多次复用这个子线程，提交新任务并不会自动重做继承。第二种实现用普通 ThreadLocal，在准备线程或包装任务时复制当前字符串，实际执行时才安装它。",
+  "proof": "用第一项的结果确认工作线程已经创建。父线程更新后再提交第二项，工作线程仍可读到 A。提交第三项前捕获不可变字符串 B，任务执行时暂时安装这个值，并在 finally 中恢复先前的绑定。嵌套任务即使在执行中抛出异常，也要让外层恢复到进入前的值。主线程在子线程终止后再读取执行记录。",
+  "complexity": "跨执行器传递少量上下文时，优先显式传参。若已有下游代码依赖线程局部变量，可在统一的任务包装层设置和恢复上下文。无须继承的线程池还可在建线程时关闭继承。只传播明确允许的字段，避免在线程结束之前无意中持有用户对象。",
+  "boundary": "此例的绑定只允许非空字符串，故旧值为 null 视为无有效绑定。快照若是可变对象，应先复制所需字段。工作线程原有的 A 仅为展示旧状态，生产中应避免在创建池线程时带入请求身份。工具版读入父线程准备任务时的标识和嵌套任务是否抛错。短横线表示没有标识。创建后父线程改为 NEXT，子线程的外层临时设置 LOCAL。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/InheritableThreadLocal.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "继承与复用",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    static final ThreadLocal<String> plain = new ThreadLocal<>();\n    static final InheritableThreadLocal<String> context = new InheritableThreadLocal<>();\n\n    static String runWith(String current) {\n        String old = context.get();\n        try {\n            context.set(current);\n            return context.get();\n        } finally {\n            if (old == null) context.remove();\n            else context.set(old);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        plain.set(\"A\");\n        context.set(\"A\");\n        var factory = Thread.ofPlatform().inheritInheritableThreadLocals(true).factory();\n        try (var pool = Executors.newSingleThreadExecutor(factory)) {\n            var first = pool.submit(() -> plain.get() + \" \" + context.get());\n            System.out.println(first.get());\n            context.set(\"B\");\n            System.out.println(pool.submit(context::get).get());\n\n            String snapshot = context.get();\n            System.out.println(pool.submit(() -> runWith(snapshot)).get());\n            System.out.println(pool.submit(context::get).get());\n        } finally {\n            plain.remove();\n            context.remove();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "父线程写入两处",
+          "text": "普通键和可继承键在父线程中都绑定到 A，此时还没有工作线程。",
+          "picture": {
+            "caption": "父线程初值",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "普通键",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "可继承键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "首次提交触发建线程",
+          "text": "工厂明确开启继承。子线程在创建时继承可继承键的值，普通键没有被复制。",
+          "picture": {
+            "caption": "工作线程初值",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "普通键",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "可继承键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "等待第一项完成",
+          "text": "主线程等到 null A 后再改变请求，确保工作线程早已创建。",
+          "picture": {
+            "caption": "第一项读数",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "普通读取",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "继承读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "父线程切到 B",
+          "text": "父线程更改自己的可继承键。长期存活的工作线程仍持有之前的绑定。",
+          "picture": {
+            "caption": "绑定从这里分开",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "父线程",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "工作线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "复用工作线程",
+          "text": "第二个任务没有再次创建线程，读取的还是 A。这次提交没有传播 B。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "期望",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "实际",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "捕获本次任务的值",
+          "text": "在父线程调用 get，把不可变字符串 B 存在局部变量中交给任务。",
+          "picture": {
+            "caption": "明确携带的请求",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "快照",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "包装第三项",
+          "text": "工作线程开始执行包装方法。这次会先安装快照，再进入下游读取逻辑。",
+          "picture": {
+            "caption": "工作线程收到参数",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "入参",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "原绑定",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "保存原绑定",
+          "text": "记录工作线程进入方法前的 A，让嵌套调用也能恢复外层上下文。",
+          "picture": {
+            "caption": "操作前保存",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "原值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "安装并读取 B",
+          "text": "设置后下游代码通过同一个键读到 B，返回表达式先保存结果。",
+          "picture": {
+            "caption": "本次任务的身份",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "工作线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "恢复工作线程",
+          "text": "返回之前执行 finally。工作线程恢复 A，本次结果仍是 B。",
+          "picture": {
+            "caption": "结果与后续状态",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "第三行",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "已恢复",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "再次检查",
+          "text": "后续任务读到 A，验证临时安装的 B 没有继续保留。",
+          "picture": {
+            "caption": "第四行输出",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "恢复结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "清理父线程",
+          "text": "单线程执行器已关闭，父线程分别移除自己的两个绑定。",
+          "picture": {
+            "caption": "本次使用结束",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "父线程绑定",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "null A\nA\nB\nA\n"
+        }
+      ]
+    },
+    {
+      "language": "JAVA",
+      "variant": "封装异步任务",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final ThreadLocal<String> tag = new ThreadLocal<>();\n\n    static void apply(String value) {\n        if (value == null) tag.remove();\n        else tag.set(value);\n    }\n\n    static Runnable wrap(Runnable task) {\n        String captured = tag.get();\n        return () -> {\n            String previous = tag.get();\n            try {\n                apply(captured);\n                task.run();\n            } finally {\n                apply(previous);\n            }\n        };\n    }\n\n    static Thread prepare(Runnable task) {\n        return Thread.ofPlatform().inheritInheritableThreadLocals(false)\n                .unstarted(wrap(task));\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String request = in.next();\n        boolean fail = in.nextBoolean();\n        List<String> trace = new ArrayList<>();\n        if (!request.equals(\"-\")) tag.set(request);\n        try {\n            Thread child = prepare(() -> {\n                trace.add(\"outer=\" + tag.get());\n                Runnable nested = wrap(() -> {\n                    trace.add(\"inner=\" + tag.get());\n                    if (fail) throw new IllegalStateException(\"demo\");\n                });\n                tag.set(\"LOCAL\");\n                try {\n                    nested.run();\n                } catch (IllegalStateException e) {\n                    trace.add(\"caught\");\n                }\n                trace.add(\"restored=\" + tag.get());\n            });\n            tag.set(\"NEXT\");\n            child.start();\n            child.join();\n            System.out.println(trace + \" parent=\" + tag.get());\n        } finally {\n            tag.remove();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 32,
+          "title": "指定请求与异常",
+          "text": "请求标识为 A，输入 true 让嵌套任务在读取后抛出异常。",
+          "picture": {
+            "caption": "本轮要验证恢复",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "请求",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "抛错",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "建立父线程上下文",
+          "text": "设置普通线程局部变量。它不会自动复制到新线程。",
+          "picture": {
+            "caption": "初始绑定",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "父线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "包装再建线程",
+          "text": "prepare 返回尚未启动的线程。wrap 在调用方捕获 A，后续读取不再依赖父线程的实时值。",
+          "picture": {
+            "caption": "捕获和执行分离",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "快照",
+                "active": true
+              },
+              {
+                "value": "未启动",
+                "detail": "子线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "切换父线程",
+          "text": "主线程更新为 NEXT。已经保存的不可变字符串仍是 A。",
+          "picture": {
+            "caption": "当前与快照分离",
+            "cards": [
+              {
+                "value": "NEXT",
+                "detail": "父线程",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "快照",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "启动子线程",
+          "text": "进入包装器，它先保存旧绑定再安装快照。此时子线程的原绑定为空。",
+          "picture": {
+            "caption": "只安装捕获的值",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "原绑定",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "临时值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "检查第一层",
+          "text": "外层任务记录 A。随后创建嵌套任务时再次捕获 A。",
+          "picture": {
+            "caption": "第二份快照",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "外层",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "嵌套捕获",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "改变工作线程本地值",
+          "text": "外层先切到 LOCAL。执行嵌套任务时，LOCAL 就是需要保留的旧值。",
+          "picture": {
+            "caption": "进入内层前",
+            "cards": [
+              {
+                "value": "LOCAL",
+                "detail": "外层现值",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "内层快照",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "内层读取自己的值",
+          "text": "内层包装器暂时将 LOCAL 替换为 A，读取结果为 A。",
+          "picture": {
+            "caption": "任务上下文生效",
+            "cards": [
+              {
+                "value": "LOCAL",
+                "detail": "保存",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "内层发生异常",
+          "text": "抛错后控制流仍然会经过包装器的 finally，恢复外层绑定。",
+          "picture": {
+            "caption": "退出内层",
+            "cards": [
+              {
+                "value": "异常",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "LOCAL",
+                "detail": "待恢复",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "捕获后继续",
+          "text": "外层捕获这次演示异常。恢复动作在它收到异常之前已经执行。",
+          "picture": {
+            "caption": "外层能够继续工作",
+            "cards": [
+              {
+                "value": "caught",
+                "detail": "已捕获",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "核对恢复",
+          "text": "再读得到 LOCAL。外层返回时自身的包装器也会执行清理，移除原本不存在的绑定。",
+          "picture": {
+            "caption": "恢复而非一律删除",
+            "cards": [
+              {
+                "value": "LOCAL",
+                "detail": "外层",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "外层结束后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "等待终止再检查",
+          "text": "join 后统一输出。子线程中的替换没有影响父线程，最后由主线程清理 NEXT。",
+          "picture": {
+            "caption": "主线程仍有自己的值",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "内层",
+                "active": false
+              },
+              {
+                "value": "LOCAL",
+                "detail": "外层",
+                "active": false
+              },
+              {
+                "value": "NEXT",
+                "detail": "父线程",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A true\n",
+          "output": "[outer=A, inner=A, caught, restored=LOCAL] parent=NEXT\n"
+        },
+        {
+          "input": "B false\n",
+          "output": "[outer=B, inner=B, restored=LOCAL] parent=NEXT\n"
+        },
+        {
+          "input": "- true\n",
+          "output": "[outer=null, inner=null, caught, restored=LOCAL] parent=NEXT\n"
+        },
+        {
+          "input": "- false\n",
+          "output": "[outer=null, inner=null, restored=LOCAL] parent=NEXT\n"
+        },
+        {
+          "input": "NEXT true\n",
+          "output": "[outer=NEXT, inner=NEXT, caught, restored=LOCAL] parent=NEXT\n"
+        }
+      ]
+    }
+  ]
+}

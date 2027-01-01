@@ -1,0 +1,308 @@
+{
+  "prompt": "即时通讯客户端断线前已保存到第 3 条。重连时实时推送先送到第 7 条，历史拉取再返回第 4、6、5 条。客户端现在应该上报哪个序号？如果 7 又来了一遍，怎样避免重复渲染？一段时间没有新推送时，怎样知道末尾还有缺失？",
+  "idea": "服务端按会话保存可重放记录，向客户端提供稳定的会话内顺序和当前可读末尾。客户端按会话和设备持久化连续确认游标，先接入实时订阅再从旧游标补拉，允许两个通道有重叠。用会话与序号去重，把还不能连续显示的消息暂存起来。",
+  "proof": "收到的最大序号不代表前面的都已保存。只有游标后一条已经持久化，才可以把游标向前推进。推进经过的每一条都已存在，所以确认不会跨过缺口。游标和本地记录应一起提交，收到确认不等于用户已读。对照服务端末尾可以发现没有后续推送提示的尾部缺失。",
+  "complexity": "示例用集合缓存未衔接的序号，n 次接收平均总时间 O(n)，空间 O(g)，g 为待衔接条目数。真实系统要限制缓冲并分页重放。若所需记录已超保留期，应走快照重建。仅依赖实时连接而没有可追溯历史时，重连无法找回掉线期间的内容。",
+  "boundary": "输入上次连续游标、服务端当前末尾和按到达顺序排列的消息号，均不超过十亿。会话内从 1 连续编号，撤回或删除也保留占位。假设本地持久化都成功。输出每次重复、暂存或新增的连续可显示范围，末尾打印确认位置与补拉起点，全部补齐时输出 OK。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int cursor = in.nextInt(), end = in.nextInt();\n        Set<Integer> waiting = new HashSet<>();\n        while (in.hasNextInt()) {\n            int id = in.nextInt();\n            if (id <= cursor || !waiting.add(id)) {\n                System.out.println(\"DUP \" + id);\n                continue;\n            }\n            int before = cursor;\n            while (waiting.remove(cursor + 1)) {\n                cursor++;\n            }\n            if (cursor == before) {\n                System.out.println(\"BUFFER \" + id);\n            } else {\n                System.out.println(\"SHOW \" + (before + 1) + \" \" + cursor);\n            }\n        }\n        System.out.println(\"ACK \" + cursor);\n        System.out.println(cursor < end ? \"FETCH \" + (cursor + 1) : \"OK\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "从最后连续记录恢复",
+          "text": "本地保存到 3，服务端末尾是 9。推送和补拉会交错抵达。",
+          "picture": {
+            "caption": "从最后连续记录恢复",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已确认",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "末尾",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "区分连续段和待衔接段",
+          "text": "旧游标之前的消息无需重显，等待集合只存更大的离散序号。",
+          "picture": {
+            "caption": "区分连续段和待衔接段",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "游标",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "先收到实时推送 7",
+          "text": "这条消息还没见过，可以先保存，但 4、5、6 都没有到达。",
+          "picture": {
+            "caption": "先收到实时推送 7",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "刚到",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "期望",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "只缓存不越过缺口",
+          "text": "下一条应该是 4，不能拿最大值 7 向服务器确认。",
+          "picture": {
+            "caption": "只缓存不越过缺口",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "游标",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "再次收到 7",
+          "text": "集合中已经有同一序号，避免从补拉通道再显示一份。",
+          "picture": {
+            "caption": "再次收到 7",
+            "cards": [
+              {
+                "value": "DUP",
+                "detail": "重复7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "历史补回 4",
+          "text": "正好填上第一个缺口，游标从 3 变成 4，7 仍然留在等待区。",
+          "picture": {
+            "caption": "历史补回 4",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "游标",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "收到 6 又遇到缺口",
+          "text": "下一条要等 5，先把 6 和 7 一起保存。",
+          "picture": {
+            "caption": "收到 6 又遇到缺口",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "游标",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "等待",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "终于收到 5",
+          "text": "从 5 开始逐个查找。5、6、7 都能从等待集合取出，8 暂时没有。",
+          "picture": {
+            "caption": "终于收到 5",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "已到",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "已到",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "一次释放连续三条",
+          "text": "这轮可以按 5、6、7 的顺序渲染并确认到 7。",
+          "picture": {
+            "caption": "一次释放连续三条",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "终点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "重放过的 4 再到达",
+          "text": "4 已经小于游标，不需要再放进等待集合。",
+          "picture": {
+            "caption": "重放过的 4 再到达",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "旧序号",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "游标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "末尾 9 已经到达",
+          "text": "8 仍然缺少。尽管两边见过的最大值都是 9，连续位置只有 7。",
+          "picture": {
+            "caption": "末尾 9 已经到达",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "游标",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "向服务器上报连续位置",
+          "text": "确认到 7 只说明设备保存了这一段，不能推断用户已经阅读。",
+          "picture": {
+            "caption": "向服务器上报连续位置",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "继续补拉缺口",
+          "text": "7 小于服务端末尾，从 8 开始拉取。8 到达后已经缓存的 9 也可以一起显示。",
+          "picture": {
+            "caption": "继续补拉缺口",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "补拉起点",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "末尾",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 9 7 7 4 6 5 4 9\n",
+          "output": "BUFFER 7\nDUP 7\nSHOW 4 4\nBUFFER 6\nSHOW 5 7\nDUP 4\nBUFFER 9\nACK 7\nFETCH 8\n"
+        },
+        {
+          "input": "0 3 3 2 1\n",
+          "output": "BUFFER 3\nBUFFER 2\nSHOW 1 3\nACK 3\nOK\n"
+        },
+        {
+          "input": "3 5\n",
+          "output": "ACK 3\nFETCH 4\n"
+        },
+        {
+          "input": "3 3 2 3\n",
+          "output": "DUP 2\nDUP 3\nACK 3\nOK\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "ACK 0\nOK\n"
+        },
+        {
+          "input": "1 4 2 3 4 4\n",
+          "output": "SHOW 2 2\nSHOW 3 3\nSHOW 4 4\nDUP 4\nACK 4\nOK\n"
+        },
+        {
+          "input": "999999999 1000000000 1000000000\n",
+          "output": "SHOW 1000000000 1000000000\nACK 1000000000\nOK\n"
+        }
+      ]
+    }
+  ]
+}

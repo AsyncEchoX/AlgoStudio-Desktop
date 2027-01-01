@@ -1,0 +1,229 @@
+{
+  "prompt": "面试官问 Java 线程和系统线程是否一一对应，怎样回答才严谨？用 JDK 21 运行。输入一个包含 P、V 的序列（至多 32 个字符），P 代表平台线程，V 代表虚拟线程，单独的减号代表空序列。按创建顺序输出任务自报的种类，下一行输出平台、虚拟任务数。",
+  "idea": "常见 JVM 的平台线程通常一对一映射到操作系统内核线程，由系统调度。虚拟线程是 Java 线程，运行时把许多虚拟线程调度到一组作为载体的平台线程上。任务从内部调用 Thread.currentThread().isVirtual()，再由主线程按编号读取报告。",
+  "proof": "每个任务只写自己的格子。虚拟线程执行期间，currentThread() 返回当前虚拟线程，因此即使底层需要载体，这个任务仍报告 V。主线程等待所有任务结束后再读取，观测顺序不受调度顺序影响。",
+  "complexity": "处理 n 个任务需 O(n) 次创建、等待和读取，数组额外空间 O(n)。这段程序测量线程类型，无法从两个计数推算实际使用的系统线程总数。",
+  "boundary": "线程标识 threadId() 在 Java 层分配，不应视为系统线程号。虚拟线程适用于大量等待型并发，不能凭空增加 CPU 算力或数据库连接数。载体的数量、是否发生卸载以及如何调度取决于执行情况和 JDK 实现。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String s = new Scanner(System.in).next();\n        if (s.equals(\"-\")) s = \"\";\n        char[] seen = new char[s.length()];\n        Thread[] tasks = new Thread[seen.length];\n        for (int i = 0; i < tasks.length; i++) {\n            int index = i;\n            Runnable work = () -> {\n                Thread self = Thread.currentThread();\n                seen[index] = self.isVirtual() ? 'V' : 'P';\n            };\n            tasks[i] = switch (s.charAt(i)) {\n                case 'P' -> Thread.ofPlatform().start(work);\n                case 'V' -> Thread.ofVirtual().start(work);\n                default -> throw new IllegalArgumentException();\n            };\n        }\n        for (Thread task : tasks) task.join();\n        int virtual = 0;\n        for (char kind : seen) if (kind == 'V') virtual++;\n        System.out.println(seen.length == 0 ? \"-\" : new String(seen));\n        System.out.println((seen.length - virtual) + \" \" + virtual);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "固定观察位置",
+          "text": "为 PVV 三个任务分配各自的结果格子。",
+          "picture": {
+            "caption": "固定观察位置",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "任务 P",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "任务 V",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "任务 V",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "创建平台线程",
+          "text": "启动第一个任务。在通常实现中，内核线程负责执行它。",
+          "picture": {
+            "caption": "创建平台线程",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "任务 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "在任务里取线程身份",
+          "text": "演示一种可能的调度顺序，先观察任务 0。",
+          "picture": {
+            "caption": "在任务里取线程身份",
+            "cards": [
+              {
+                "value": "T0",
+                "detail": "当前线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "记录平台类型",
+          "text": "该线程的 isVirtual() 返回 false。",
+          "picture": {
+            "caption": "记录平台类型",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "槽 0",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "槽 1",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "槽 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "启动两个虚拟线程",
+          "text": "它们可能在相同或不同的载体上运行。",
+          "picture": {
+            "caption": "启动两个虚拟线程",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "槽 0",
+                "active": false
+              },
+              {
+                "value": "V",
+                "detail": "新任务",
+                "active": true
+              },
+              {
+                "value": "V",
+                "detail": "新任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "从虚拟线程内部报告",
+          "text": "两者读到的都是自己的虚拟线程身份。",
+          "picture": {
+            "caption": "从虚拟线程内部报告",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "槽 0",
+                "active": false
+              },
+              {
+                "value": "V",
+                "detail": "槽 1",
+                "active": true
+              },
+              {
+                "value": "V",
+                "detail": "槽 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "等待全部报告",
+          "text": "若任务 2 先完成，输出顺序仍是 PVV。",
+          "picture": {
+            "caption": "等待全部报告",
+            "cards": [
+              {
+                "value": "PVV",
+                "detail": "按输入顺序",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "汇总两类任务",
+          "text": "计数时看任务实际记录的值。",
+          "picture": {
+            "caption": "汇总两类任务",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "总数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "虚拟",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "避免推断载体数量",
+          "text": "已知 1 个平台任务与 2 个虚拟任务，未统计调度器线程。",
+          "picture": {
+            "caption": "避免推断载体数量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "平台",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "虚拟",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "PVV\n",
+          "output": "PVV\n1 2\n"
+        },
+        {
+          "input": "-\n",
+          "output": "-\n0 0\n"
+        },
+        {
+          "input": "P\n",
+          "output": "P\n1 0\n"
+        },
+        {
+          "input": "V\n",
+          "output": "V\n0 1\n"
+        },
+        {
+          "input": "VPPVPVV\n",
+          "output": "VPPVPVV\n3 4\n"
+        },
+        {
+          "input": "VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV\n",
+          "output": "VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV\n0 32\n"
+        }
+      ]
+    }
+  ]
+}

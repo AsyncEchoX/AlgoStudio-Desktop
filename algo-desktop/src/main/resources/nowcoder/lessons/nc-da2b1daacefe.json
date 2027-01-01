@@ -1,0 +1,230 @@
+{
+  "prompt": "在 Linux 某个目录里查找名为 report.txt 的普通文件，再找出所有 TXT 文件。如果只看目录第一层、扩展名不分大小写、文件名里有空格，应该怎样限定条件？",
+  "idea": "GNU find ./reports -type f -name 'report.txt' 从给定目录递归按文件名查找。将条件改成 -iname '*.txt' 可忽略大小写匹配后缀。模式用引号包住以防被当前 Shell 提前展开。若只要第一层，在起点之后加 -maxdepth 1。-type f 排除目录，默认不跟随符号链接。",
+  "proof": "Java 演示读取手工列出的目录清单。首行是深度上限，-1 表示本题不设上限。第二行用 NAME 加空格和完整文件名做区分大小写的字面量匹配，或用 TXT 搜索 .txt 后缀。后面每行用 f、d、l 加单个空格和相对路径表示普通文件、目录、符号链接。",
+  "complexity": "相对路径从直接子项开始，层数为斜杠个数加一。只把最后一段交给名称规则，避免因为父目录名含 .txt 而误判。保留输入顺序。总路径长度为 B，扫描时间 O(B)，额外空间与最长单行成正比。",
+  "boundary": "清单采用规范相对路径，不含换行、空段与点目录。TXT 按 ASCII 后缀处理。实际 find -name 接受模式，输入含星号或问号等字符时要先确定是否要按字面量查找。需要把含特殊字符的文件名交给后续工具时可用 -print0 和兼容零字节分隔的读取方式。示例不遍历真实目录。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/find.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int limit = Integer.parseInt(in.nextLine());\n        String rule = in.nextLine();\n        boolean txt = rule.equals(\"TXT\");\n        String target = txt ? \"\" : rule.substring(5);\n        int count = 0;\n        while (in.hasNextLine()) {\n            String entry = in.nextLine();\n            if (!entry.startsWith(\"f \")) continue;\n            String path = entry.substring(2);\n            long depth = 1 + path.chars().filter(c -> c == '/').count();\n            if (limit >= 0 && depth > limit) continue;\n            String name = path.substring(path.lastIndexOf('/') + 1);\n            boolean hit = txt ? name.toLowerCase(Locale.ROOT).endsWith(\".txt\") : name.equals(target);\n            if (hit) {\n                System.out.println(path);\n                count++;\n            }\n        }\n        System.out.println(\"files \" + count);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确定搜索范围",
+          "text": "上限是二，直接子项算一层，允许进入一层子目录继续找普通文件。",
+          "picture": {
+            "caption": "确定搜索范围",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "最大层数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "选择后缀模式",
+          "text": "TXT 接受 .TXT、.txt 等大小写组合。NAME 规则则检查完整文件名。",
+          "picture": {
+            "caption": "选择后缀模式",
+            "cards": [
+              {
+                "value": "TXT",
+                "detail": "后缀规则",
+                "active": true
+              },
+              {
+                "value": "NAME",
+                "detail": "全名规则",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "先核对文件类型",
+          "text": "第一条 f 是普通文件。稍后的 d old.txt 是目录，l latest.txt 是符号链接，它们都不计入。",
+          "picture": {
+            "caption": "先核对文件类型",
+            "cards": [
+              {
+                "value": "f",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "d",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "l",
+                "detail": "跳过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "保留路径中的空格",
+          "text": "移除类型和紧随的一个空格，剩下的整段仍是文件路径。",
+          "picture": {
+            "caption": "保留路径中的空格",
+            "cards": [
+              {
+                "value": "my report.TXT",
+                "detail": "完整名称",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "计算层数",
+          "text": "my report.TXT 没有斜杠，位于第一层。logs/a.txt 含一个斜杠，位于第二层。",
+          "picture": {
+            "caption": "计算层数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "根目录下的文件",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "子目录里的文件",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检查扩展名",
+          "text": "第一条匹配成功，第二个普通文件 logs/a.txt 也会命中。输出仍保留原来的大小写。",
+          "picture": {
+            "caption": "检查扩展名",
+            "cards": [
+              {
+                "value": "my report.TXT",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "logs/a.txt",
+                "detail": "命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "输出完整相对路径",
+          "text": "仅当类型、层数与文件名全部通过时才输出原路径，避免同名文件失去目录信息。",
+          "picture": {
+            "caption": "输出完整相对路径",
+            "cards": [
+              {
+                "value": "logs/a.txt",
+                "detail": "保留路径",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "排除更深的文件",
+          "text": "logs/old/b.txt 有两个斜杠，深度为三，即使后缀正确也跳过。",
+          "picture": {
+            "caption": "排除更深的文件",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "路径层数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "允许上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "只看末级名字",
+          "text": "data.txt/c.log 的目录名符合后缀条件，真正的文件名却是 c.log。",
+          "picture": {
+            "caption": "只看末级名字",
+            "cards": [
+              {
+                "value": "data.txt",
+                "detail": "父目录",
+                "active": false
+              },
+              {
+                "value": "c.log",
+                "detail": "待判断名称",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "核对最终数量",
+          "text": "六条目录记录中，两个满足要求，另四个分别因类型、深度或名称被排除。",
+          "picture": {
+            "caption": "核对最终数量",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "输入项",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "匹配文件",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\nTXT\nf my report.TXT\nd old.txt\nl latest.txt\nf logs/a.txt\nf logs/old/b.txt\nf data.txt/c.log\n",
+          "output": "my report.TXT\nlogs/a.txt\nfiles 2\n"
+        },
+        {
+          "input": "-1\nNAME report.txt\nf Report.txt\nf a/b/report.txt\nf report.txt.bak\n",
+          "output": "a/b/report.txt\nfiles 1\n"
+        },
+        {
+          "input": "1\nTXT\nf x/a.txt\nf .notes.Txt\n",
+          "output": ".notes.Txt\nfiles 1\n"
+        },
+        {
+          "input": "0\nTXT\nf a.txt\n",
+          "output": "files 0\n"
+        },
+        {
+          "input": "-1\nNAME my report.txt\nf a/my report.txt\nf my report.txt\n",
+          "output": "a/my report.txt\nmy report.txt\nfiles 2\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "prompt": "输入若干整数和 F。每个正整数代表一次普通任务，任务尾部的微任务调用 requestAnimationFrame，安排总共指定次数的回调。F 表示浏览器选择在此处进行一次渲染更新。逐行输出任务与微任务、每轮执行的回调编号以及尚未执行的登记数。",
+  "idea": "普通脚本当前调用结束后，微任务检查点会处理已排队的微任务。浏览器会根据刷新节奏、页面可见性等决定何时有渲染机会。requestAnimationFrame 登记的是下一次合适的渲染更新中的回调，适合在浏览器绘制前计算动画位置。",
+  "proof": "每次登记只运行一次。同一轮开始处理动画帧回调时，先确定本轮待处理的集合。回调里重新登记的后续回调留到之后的渲染机会。排在同一轮的多个回调可以拿到相同时间戳，按时间差推进比假设每次固定前进一格更稳妥。",
+  "complexity": "不要用固定 16 毫秒作为保证，后台页面还可能暂停。回调中进行大量同步工作会推迟绘制，应把不影响当前帧的工作移出关键路径。组件退出时可根据保存的请求编号取消待执行的动画。",
+  "boundary": "Java 根据输入指定渲染机会，未调用浏览器或真实计时器。普通任务各只有一个微任务，动画回调不再添加微任务、不取消同轮回调。F 只记录回调批次，不能据此断言屏幕已实际绘制。任务数与单个整数不超过一千。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Request(int id, int remaining) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var frames = new ArrayDeque<Request>();\n        int jobs = 0, frame = 0;\n        while (in.hasNext()) {\n            String token = in.next();\n            if (!token.equals(\"F\")) {\n                int times = Integer.parseInt(token);\n                int id = ++jobs;\n                System.out.println(\"task \" + id);\n                frames.add(new Request(id, times));\n                System.out.println(\"micro \" + id);\n                continue;\n            }\n            int ready = frames.size();\n            var ran = new ArrayList<Integer>();\n            for (int i = 0; i < ready; i++) {\n                var callback = frames.remove();\n                ran.add(callback.id());\n                if (callback.remaining() > 1) {\n                    frames.add(new Request(callback.id(), callback.remaining() - 1));\n                }\n            }\n            System.out.println(\"frame \" + (++frame) + \" \" + ran);\n        }\n        System.out.println(\"pending \" + frames.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "第一个任务",
+          "text": "输入 2，希望任务 1 的动画得到两次回调。",
+          "picture": {
+            "caption": "第一个任务",
+            "cards": [
+              {
+                "value": "任务 1",
+                "detail": "需 2 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "微任务安排回调",
+          "text": "任务 1 后面只登记一次。任务 2 也完成自己的登记，尚未遇到 F。",
+          "picture": {
+            "caption": "微任务安排回调",
+            "cards": [
+              {
+                "value": "等待",
+                "detail": "1 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "拍下首轮名单",
+          "text": "浏览器有第一次渲染机会。此轮只处理已经排好的两个登记。",
+          "picture": {
+            "caption": "拍下首轮名单",
+            "cards": [
+              {
+                "value": "本轮",
+                "detail": "2 项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "处理任务 1",
+          "text": "取出第一项，记录编号 1。任务 2 仍在等待。",
+          "picture": {
+            "caption": "处理任务 1",
+            "cards": [
+              {
+                "value": "已运行",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "队列",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "登记下一帧",
+          "text": "任务 1 还需一次回调，新登记排到后面，不增加本轮上限。",
+          "picture": {
+            "caption": "登记下一帧",
+            "cards": [
+              {
+                "value": "本轮剩余",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "下次",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "核对第一帧",
+          "text": "任务 2 只需运行一次，第一轮输出 frame 1 [1, 2]。",
+          "picture": {
+            "caption": "核对第一帧",
+            "cards": [
+              {
+                "value": "本轮",
+                "detail": "1 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第二次渲染机会",
+          "text": "这时名单只剩重新登记的 1。",
+          "picture": {
+            "caption": "第二次渲染机会",
+            "cards": [
+              {
+                "value": "本轮",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "检查队列",
+          "text": "任务 1 完成第二次回调，最后输出 pending 0。",
+          "picture": {
+            "caption": "检查队列",
+            "cards": [
+              {
+                "value": "剩余",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 1 F F\n",
+          "output": "task 1\nmicro 1\ntask 2\nmicro 2\nframe 1 [1, 2]\nframe 2 [1]\npending 0\n"
+        },
+        {
+          "input": "1 F 1 F\n",
+          "output": "task 1\nmicro 1\nframe 1 [1]\ntask 2\nmicro 2\nframe 2 [2]\npending 0\n"
+        },
+        {
+          "input": "F 3 F\n",
+          "output": "frame 1 []\ntask 1\nmicro 1\nframe 2 [1]\npending 1\n"
+        },
+        {
+          "input": "2 2\n",
+          "output": "task 1\nmicro 1\ntask 2\nmicro 2\npending 2\n"
+        }
+      ]
+    }
+  ]
+}

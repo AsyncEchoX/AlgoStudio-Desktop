@@ -1,0 +1,306 @@
+{
+  "prompt": "一个系统要记录出现过的编号、每个编号出现的次数，以及不小于某个阈值的最小编号。C++ 的 set、map、unordered_set 与 unordered_map 各适合做什么？输入编号个数 n、阈值 q 和 n 个整数，n 可以为 0。",
+  "idea": "先选数据含义。set 类容器只需要键，可用于判重和成员查询。map 类容器还要保存和更新每个键的关联值，适合计频。再选是否需要顺序。普通 set 和 map 按比较规则有序，无序版本按哈希和相等规则定位。",
+  "proof": "对同一串编号分别维护两种集合和两种映射。遇到重复键，两个集合都不再增加元素，两个映射按我们的计数规则加一。有序集合可以直接找首个不小于阈值的键，精确查找则四种容器都能完成。",
+  "complexity": "在整数比较、散列开销视为常数时，有序版本按键查找、单次常规插入与按键删除通常为 O(log n)。无序版本同类操作平均 O(1)，最坏 O(n)。遍历所有元素都需要线性时间。不要从一次运行的遍历次序推断无序容器有排序保证。",
+  "boundary": "Java 用 TreeSet、TreeMap、HashSet、HashMap 演示这两个选择维度。ceiling 对应 C++ 有序集合的 lower_bound 所解决的问题。代码只按有序容器显示内容，再按键核实哈希容器的结果。Java 的哈希冲突策略与 C++ 实现可能不同。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/containers",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), q = in.nextInt();\n        var keys = new TreeSet<Integer>();\n        var counts = new TreeMap<Integer, Integer>();\n        var fastKeys = new HashSet<Integer>();\n        var fastCounts = new HashMap<Integer, Integer>();\n        int repeats = 0;\n        for (int i = 0; i < n; i++) {\n            int id = in.nextInt();\n            boolean added = keys.add(id);\n            if (!added) repeats++;\n            counts.merge(id, 1, Integer::sum);\n            fastKeys.add(id);\n            fastCounts.merge(id, 1, Integer::sum);\n        }\n        System.out.println(\"keys \" + keys + \" repeat \" + repeats);\n        System.out.println(\"counts \" + counts);\n        System.out.println(\"same \" + keys.equals(fastKeys) + \" \" + counts.equals(fastCounts));\n        System.out.println(\"exact \" + fastKeys.contains(q) + \" \" + fastCounts.getOrDefault(q, 0));\n        Integer candidate = keys.ceiling(q);\n        System.out.println(\"ceiling \" + (candidate == null ? \"none\" : candidate));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "明确查询需求",
+          "text": "输入 5 4 8 2 8 5 2。后五项是编号，阈值为 4，既要查 4 本身，也要找大于等于 4 的最小编号。",
+          "picture": {
+            "caption": "两类查询",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "阈值",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "输入数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "准备有序容器",
+          "text": "集合记录是否出现过，映射记录出现次数。二者按整数自然顺序排列键。",
+          "picture": {
+            "caption": "是否需要关联值",
+            "cards": [
+              {
+                "value": "set",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "map",
+                "detail": "编号与次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "再准备无序容器",
+          "text": "哈希版本也分集合和映射。这里不会用它们的遍历顺序判断谁最接近阈值。",
+          "picture": {
+            "caption": "精确定位用哈希",
+            "cards": [
+              {
+                "value": "unordered_set",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "unordered_map",
+                "detail": "编号与次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先加入 8 和 2",
+          "text": "两个键第一次出现，集合插入均成功。有序集合展示时将按 2、8 排列。",
+          "picture": {
+            "caption": "两个唯一键",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第二个输入",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "第一个输入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第三次读到 8",
+          "text": "8 已在集合中，插入返回 false。重复次数加一，但集合大小不变。",
+          "picture": {
+            "caption": "判重",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "重复次数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "不同键数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "更新同一个键的值",
+          "text": "映射里给 8 的原有次数加一，变成 2。这个加法是调用者定义的规则。",
+          "picture": {
+            "caption": "映射保留额外信息",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "编号 2",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "编号 8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "在无序版本上执行相同统计",
+          "text": "无序映射里的 8 也出现两次。继续处理最后的 5、2，编号 2 的次数也变为 2。",
+          "picture": {
+            "caption": "只按键取值",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "编号 2",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "编号 5",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "编号 8",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "只看集合结果",
+          "text": "第一行 keys [2, 5, 8] repeat 2。重复的 8 和 2 各被拒绝过一次。",
+          "picture": {
+            "caption": "按键有序",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "最小",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "中间",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "最大",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "再看映射结果",
+          "text": "第二行 counts {2=2, 5=1, 8=2}。三个键的次数相加正好是五次输入。",
+          "picture": {
+            "caption": "次数合计",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "输入总数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对两套容器",
+          "text": "输出 same true true。集合的成员相同，映射的键值也相同。内容一致不要求遍历顺序一致。",
+          "picture": {
+            "caption": "交叉验证",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "集合",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "映射",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "精确查询 4",
+          "text": "哈希集合中不存在键 4，映射按约定返回默认计数 0。结果是 exact false 0。",
+          "picture": {
+            "caption": "看这个键本身",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "出现过",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "改做有序查询",
+          "text": "在 2、5、8 里找首个不小于 4 的键。跳过 2，得到 5。",
+          "picture": {
+            "caption": "下界查询",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "过小",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "首个合适值",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "也合适但更大",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "没有候选时怎么办",
+          "text": "首组末行是 ceiling 5。若容器为空或全部键小于阈值，Java 返回 null，示例输出 none。C++ 的 lower_bound 此时返回 end()。",
+          "picture": {
+            "caption": "空结果也有明确约定",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "本次下界",
+                "active": true
+              },
+              {
+                "value": "none",
+                "detail": "无匹配时",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 4 8 2 8 5 2\n",
+          "output": "keys [2, 5, 8] repeat 2\ncounts {2=2, 5=1, 8=2}\nsame true true\nexact false 0\nceiling 5\n"
+        },
+        {
+          "input": "3 2 2 2 2\n",
+          "output": "keys [2] repeat 2\ncounts {2=3}\nsame true true\nexact true 3\nceiling 2\n"
+        },
+        {
+          "input": "0 4\n",
+          "output": "keys [] repeat 0\ncounts {}\nsame true true\nexact false 0\nceiling none\n"
+        },
+        {
+          "input": "2 7 2 -1\n",
+          "output": "keys [-1, 2] repeat 0\ncounts {-1=1, 2=1}\nsame true true\nexact false 0\nceiling none\n"
+        }
+      ]
+    }
+  ]
+}

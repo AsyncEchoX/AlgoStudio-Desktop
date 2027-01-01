@@ -1,0 +1,281 @@
+{
+  "prompt": "已有一个打包好的 Java 21 服务 app.jar 和不含秘密的默认配置 settings.properties。怎样写一份 Dockerfile 并构建镜像？如果只换了程序包，哪些构建步骤可复用？",
+  "idea": "在包含这两个文件和 Dockerfile 的目录中，构建命令的写法是 docker build -t im:demo .。最后的点表示构建上下文，-t 指定镜像名称与标签。用 .dockerignore 排除不必要的文件，确保两个待复制文件没有被排除。此例假定基础镜像提供 Java 21 运行环境，普通运行用户有权读取复制的文件。",
+  "proof": "FROM 选定基础镜像，WORKDIR 设置工作目录，两个 COPY 分别复制变动较少的配置和频繁更新的程序包。USER 设置数字用户与组，ENTRYPOINT 用参数数组指定启动命令，在启动容器时执行。构建时需要执行的命令才用 RUN。若要从源码编译，可在独立构建阶段使用 JDK，再把产物复制到运行阶段。",
+  "complexity": "Java 程序只生成 Dockerfile 文本并比较同一线性构建中相邻版本的缓存条件。两行输入各给出基础镜像标识、配置内容版本、程序包内容版本。假设旧步骤都有缓存，检查指令和相关输入是否一致，第一次变化之后的步骤统一重新计算。比较 k 个固定长度步骤的时间和空间为 O(k)。",
+  "boundary": "这是一份离线推演。镜像标识假设指向固定内容，真实标签可能改变。COPY 的判断会涉及文件内容与相关元数据，仅改修改时间通常不会使其失效。实际构建还受平台、构建参数及缓存来源影响。示例不访问 Docker，不读取文件，不构建或运行镜像。",
+  "form": "解答要点",
+  "reference": "https://docs.docker.com/build/cache/invalidation/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Step(String instruction, String inputVersion) {}\n    static List<Step> recipe(String base, String config, String jar) {\n        return List.of(\n            new Step(\"FROM \" + base, base),\n            new Step(\"WORKDIR /app\", \"\"),\n            new Step(\"COPY settings.properties ./\", config),\n            new Step(\"COPY app.jar ./\", jar),\n            new Step(\"USER 10001:10001\", \"\"),\n            new Step(\"ENTRYPOINT [\\\"java\\\",\\\"-jar\\\",\\\"app.jar\\\"]\", \"\")\n        );\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        List<Step> before = recipe(in.next(), in.next(), in.next());\n        List<Step> after = recipe(in.next(), in.next(), in.next());\n        int prefix = 0;\n        while (prefix < after.size() && before.get(prefix).equals(after.get(prefix))) {\n            prefix++;\n        }\n        for (Step step : after) System.out.println(step.instruction());\n        System.out.printf(\"# reused=%d remaining=%d%n\", prefix, after.size() - prefix);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "确定旧构建输入",
+          "text": "第一行的基础镜像、配置版本 c1 和程序包版本 j1 决定旧步骤。版本号只用来比较，不写入镜像。",
+          "picture": {
+            "caption": "确定旧构建输入",
+            "cards": [
+              {
+                "value": "21",
+                "detail": "Java 版本",
+                "active": false
+              },
+              {
+                "value": "c1",
+                "detail": "配置",
+                "active": false
+              },
+              {
+                "value": "j1",
+                "detail": "程序包",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "只改变一个因素",
+          "text": "第二行沿用同一个基础镜像和配置，把程序包换成 j2。",
+          "picture": {
+            "caption": "只改变一个因素",
+            "cards": [
+              {
+                "value": "c1",
+                "detail": "配置相同",
+                "active": false
+              },
+              {
+                "value": "j2",
+                "detail": "新程序包",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "选择运行环境",
+          "text": "服务已经打包，因此使用 Java 运行环境作为基础。构建输入还要包含 app.jar 本身。",
+          "picture": {
+            "caption": "选择运行环境",
+            "cards": [
+              {
+                "value": "FROM",
+                "detail": "选镜像",
+                "active": true
+              },
+              {
+                "value": "21",
+                "detail": "运行版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "定义工作目录",
+          "text": "后续相对目标路径都相对于 /app。",
+          "picture": {
+            "caption": "定义工作目录",
+            "cards": [
+              {
+                "value": "WORKDIR",
+                "detail": "指令",
+                "active": true
+              },
+              {
+                "value": "/app",
+                "detail": "工作目录",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "先复制稳定文件",
+          "text": "配置版本相同，且它之前没有步骤变化，因此这一步也满足缓存复用条件。",
+          "picture": {
+            "caption": "先复制稳定文件",
+            "cards": [
+              {
+                "value": "c1",
+                "detail": "配置版本",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "步骤序号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "核对程序包内容",
+          "text": "两版的 COPY 指令文本相同，输入却从 j1 改为 j2。仅比较指令文本会漏掉这次变化。",
+          "picture": {
+            "caption": "核对程序包内容",
+            "cards": [
+              {
+                "value": "j1",
+                "detail": "旧内容",
+                "active": false
+              },
+              {
+                "value": "j2",
+                "detail": "新内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "设置运行用户",
+          "text": "使用数字用户与组，避免依赖示例镜像是否创建了特定名字的用户。文件权限需要另行核对。",
+          "picture": {
+            "caption": "设置运行用户",
+            "cards": [
+              {
+                "value": "10001",
+                "detail": "用户",
+                "active": true
+              },
+              {
+                "value": "10001",
+                "detail": "组",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "指定启动命令",
+          "text": "Java 可执行文件、启动选项和包名分别作为数组元素。构建阶段不会执行服务启动命令。",
+          "picture": {
+            "caption": "指定启动命令",
+            "cards": [
+              {
+                "value": "java",
+                "detail": "程序",
+                "active": true
+              },
+              {
+                "value": "-jar",
+                "detail": "选项",
+                "active": false
+              },
+              {
+                "value": "app.jar",
+                "detail": "产物",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "逐步确认公共前缀",
+          "text": "基础镜像、工作目录和配置三步都一致，计数器增至三。",
+          "picture": {
+            "caption": "逐步确认公共前缀",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "可复用前缀",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "总步骤",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "在首个差异处停止",
+          "text": "第四步的输入变化。后两条指令虽然文字相同，在这个单阶段模型中也不再复用原先的结果。",
+          "picture": {
+            "caption": "在首个差异处停止",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "首次变化",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "剩余步骤",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "输出可读的构建描述",
+          "text": "只打印每条 Dockerfile 指令，内部比较用的内容版本不混入指令中。",
+          "picture": {
+            "caption": "输出可读的构建描述",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "输出指令数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "写入说明性注释",
+          "text": "末行以井号开头，说明模拟有三步可复用，三步需重新计算。它没有调用构建器。",
+          "picture": {
+            "caption": "写入说明性注释",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "复用",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "需重新计算",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "eclipse-temurin:21-jre c1 j1\neclipse-temurin:21-jre c1 j2\n",
+          "output": "FROM eclipse-temurin:21-jre\nWORKDIR /app\nCOPY settings.properties ./\nCOPY app.jar ./\nUSER 10001:10001\nENTRYPOINT [\"java\",\"-jar\",\"app.jar\"]\n# reused=3 remaining=3\n"
+        },
+        {
+          "input": "eclipse-temurin:21-jre c1 j1\neclipse-temurin:21-jre c2 j1\n",
+          "output": "FROM eclipse-temurin:21-jre\nWORKDIR /app\nCOPY settings.properties ./\nCOPY app.jar ./\nUSER 10001:10001\nENTRYPOINT [\"java\",\"-jar\",\"app.jar\"]\n# reused=2 remaining=4\n"
+        },
+        {
+          "input": "eclipse-temurin:21-jre c1 j1\neclipse-temurin:21-jre c1 j1\n",
+          "output": "FROM eclipse-temurin:21-jre\nWORKDIR /app\nCOPY settings.properties ./\nCOPY app.jar ./\nUSER 10001:10001\nENTRYPOINT [\"java\",\"-jar\",\"app.jar\"]\n# reused=6 remaining=0\n"
+        },
+        {
+          "input": "eclipse-temurin:21-jre-alpine c1 j1\neclipse-temurin:21-jre c1 j1\n",
+          "output": "FROM eclipse-temurin:21-jre\nWORKDIR /app\nCOPY settings.properties ./\nCOPY app.jar ./\nUSER 10001:10001\nENTRYPOINT [\"java\",\"-jar\",\"app.jar\"]\n# reused=0 remaining=6\n"
+        }
+      ]
+    }
+  ]
+}

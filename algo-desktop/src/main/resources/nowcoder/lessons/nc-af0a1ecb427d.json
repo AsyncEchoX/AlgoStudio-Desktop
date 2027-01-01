@@ -1,0 +1,335 @@
+{
+  "prompt": "给一棵嵌套数据树，为每个叶子输出「路径 空格 值」，按输入顺序深度优先遍历。根路径为 $，属性追加 .键名，数组元素追加 [下标]，从 0 开始。键里的点、方括号和反斜线前面加一个反斜线。为免依赖 JSON 库，用空白分隔的前缀形式输入。O n 后跟 n 对「属性名 子树」，A n 后跟 n 棵子树，V x 表示值为 x 的字符串，N 表示空值。非空属性名和字符串都不含空白，同一对象内键名唯一。普通值输出 V x，空值输出 null，空对象与空数组输出 {} 和 []。输入为有效树，深度不超过 100。",
+  "idea": "先读成 Java 的 LinkedHashMap、List、String 和 null。遍历时只维护一条可修改的路径，进入每个孩子前记住长度，返回时截断，避免上一项的键泄漏到下一项。JavaScript 中通常用 Array.isArray 单独判数组，用 Object.keys 枚举自身可枚举的字符串键，还要先区分 null。这里对象顺序以输入为准。",
+  "proof": "进入 walk 时路径准确指向当前结点。属性段带点，下标段带方括号，键内部的特殊符号又全部转义，因此不会混淆真实键 a.b 与嵌套的 a、b。内部结点把任务按输入顺序分给所有孩子，叶子只输出一次。空容器本身也算叶子，故没有分支会消失。",
+  "complexity": "设输入总长度为 n、输出总长度为 L、树高为 h。哈希表操作均摊常数，解析并遍历的时间为 O(n+L)。除输入树和输出外，递归栈与路径缓冲区共用 O(h+最长路径字符数) 空间。",
+  "boundary": "样例规则专门保留 null、空容器和名为 null 的普通字符串。输入不含循环引用、稀疏数组和访问器。若要支持可能有环的对象图，需要在当前递归路径上按对象身份判环，退出路径时撤销。全局去重会让多个属性引用的同一个子对象少输出一些路径。",
+  "form": "解法",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/keys",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static Object read(Scanner in) {\n        return switch (in.next()) {\n            case \"O\" -> {\n                var m = new LinkedHashMap<String, Object>();\n                for (int n = in.nextInt(); n > 0; --n) {\n                    String key = in.next();\n                    m.put(key, read(in));\n                }\n                yield m;\n            }\n            case \"A\" -> {\n                var a = new ArrayList<>();\n                for (int n = in.nextInt(); n > 0; --n) a.add(read(in));\n                yield a;\n            }\n            case \"N\" -> null;\n            case \"V\" -> in.next();\n            default -> throw new IllegalArgumentException();\n        };\n    }\n    static String escaped(String key) {\n        return key.replace(\"\\\\\", \"\\\\\\\\\").replace(\".\", \"\\\\.\")\n                  .replace(\"[\", \"\\\\[\").replace(\"]\", \"\\\\]\");\n    }\n    static void walk(Object node, StringBuilder path, StringBuilder out) {\n        int len = path.length();\n        if (node instanceof Map<?,?> obj && !obj.isEmpty()) {\n            for (var entry : obj.entrySet()) {\n                path.append('.').append(escaped((String) entry.getKey()));\n                walk(entry.getValue(), path, out);\n                path.setLength(len);\n            }\n        } else if (node instanceof List<?> a && !a.isEmpty()) {\n            for (int i = 0; i < a.size(); i++) {\n                path.append('[').append(i).append(']');\n                walk(a.get(i), path, out);\n                path.setLength(len);\n            }\n        } else {\n            String text = node instanceof String ? \"V \" + node : String.valueOf(node);\n            out.append(path).append(' ').append(text).append('\\n');\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var input = new Scanner(System.in);\n        Object root = read(input);\n        var out = new StringBuilder();\n        walk(root, new StringBuilder(\"$\"), out);\n        System.out.print(out);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 50,
+          "title": "读出两个属性",
+          "text": "a 对应含两个元素的数组，a.b 是一个完整的属性名。",
+          "picture": {
+            "caption": "读出两个属性",
+            "cards": [
+              {
+                "value": "O 2",
+                "detail": "根对象",
+                "active": true
+              },
+              {
+                "value": "a",
+                "detail": "数组",
+                "active": false
+              },
+              {
+                "value": "a.b",
+                "detail": "属性",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "从根路径开始",
+          "text": "路径缓冲区只有 $。",
+          "picture": {
+            "caption": "从根路径开始",
+            "cards": [
+              {
+                "value": "$",
+                "detail": "当前路径",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "识别非空对象",
+          "text": "第一对键值的键名是 a，输入顺序得以保留。",
+          "picture": {
+            "caption": "识别非空对象",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "属性",
+                "active": true
+              },
+              {
+                "value": "a.b",
+                "detail": "下一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "接上对象键",
+          "text": "记住之前长度 1。点号表示进入对象内的属性。",
+          "picture": {
+            "caption": "接上对象键",
+            "cards": [
+              {
+                "value": "$.a",
+                "detail": "路径",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "回退到",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "数组有两项",
+          "text": "第 0 项是字符串，下一项是一个对象。",
+          "picture": {
+            "caption": "数组有两项",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "长度",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "下标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "下标与属性分开",
+          "text": "在 $.a 后面追加 [0]，调用 walk 处理字符串。",
+          "picture": {
+            "caption": "下标与属性分开",
+            "cards": [
+              {
+                "value": "$.a[0]",
+                "detail": "路径",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "写出第一个值",
+          "text": "写出路径和 V x，不在路径后追加别的内容。",
+          "picture": {
+            "caption": "写出第一个值",
+            "cards": [
+              {
+                "value": "$.a[0]",
+                "detail": "位置",
+                "active": false
+              },
+              {
+                "value": "V x",
+                "detail": "值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "回到数组",
+          "text": "截断到 3 个字符。第二个元素的下标不会接在 [0] 之后。",
+          "picture": {
+            "caption": "回到数组",
+            "cards": [
+              {
+                "value": "$.a",
+                "detail": "恢复",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "进入第二项",
+          "text": "现在指向一个只含属性 b 的对象。",
+          "picture": {
+            "caption": "进入第二项",
+            "cards": [
+              {
+                "value": "$.a[1]",
+                "detail": "路径",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "再深入一层",
+          "text": "追加 .b。这个键对应空值。",
+          "picture": {
+            "caption": "再深入一层",
+            "cards": [
+              {
+                "value": "$.a[1].b",
+                "detail": "路径",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "明确保留空值",
+          "text": "输出 null。完成对象、数组后逐层回到根。",
+          "picture": {
+            "caption": "明确保留空值",
+            "cards": [
+              {
+                "value": "$.a[1].b",
+                "detail": "位置",
+                "active": false
+              },
+              {
+                "value": "null",
+                "detail": "值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "返回根对象",
+          "text": "第一个属性的内容全部写出，现在清理 .a。",
+          "picture": {
+            "caption": "返回根对象",
+            "cards": [
+              {
+                "value": "$",
+                "detail": "当前路径",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已输出",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "转义键里的点",
+          "text": "把键名 a.b 的点写成反斜线和点。这是一个属性，不是两层。",
+          "picture": {
+            "caption": "转义键里的点",
+            "cards": [
+              {
+                "value": "a\\.b",
+                "detail": "转义键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "保留空数组",
+          "text": "根的第二个属性没有孩子，它的值直接记为 []。",
+          "picture": {
+            "caption": "保留空数组",
+            "cards": [
+              {
+                "value": "$.a\\.b",
+                "detail": "路径",
+                "active": false
+              },
+              {
+                "value": "[]",
+                "detail": "值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "输出全部路径",
+          "text": "共三个叶子，按深度优先顺序写出。",
+          "picture": {
+            "caption": "输出全部路径",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "路径数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "O 2 a A 2 V x O 1 b N a.b A 0\n",
+          "output": "$.a[0] V x\n$.a[1].b null\n$.a\\.b []\n"
+        },
+        {
+          "input": "N\n",
+          "output": "$ null\n"
+        },
+        {
+          "input": "V null\n",
+          "output": "$ V null\n"
+        },
+        {
+          "input": "O 0\n",
+          "output": "$ {}\n"
+        },
+        {
+          "input": "A 0\n",
+          "output": "$ []\n"
+        },
+        {
+          "input": "O 2 a O 1 b V 1 a.b V 2\n",
+          "output": "$.a.b V 1\n$.a\\.b V 2\n"
+        },
+        {
+          "input": "O 2 b A 1 V 1 b[0] V 2\n",
+          "output": "$.b[0] V 1\n$.b\\[0\\] V 2\n"
+        },
+        {
+          "input": "A 3 O 0 O 1 中文 V 值 V []\n",
+          "output": "$[0] {}\n$[1].中文 V 值\n$[2] V []\n"
+        },
+        {
+          "input": "O 1 a\\b V c\n",
+          "output": "$.a\\\\b V c\n"
+        },
+        {
+          "input": "O 2 z V x a V y\n",
+          "output": "$.z V x\n$.a V y\n"
+        }
+      ]
+    }
+  ]
+}

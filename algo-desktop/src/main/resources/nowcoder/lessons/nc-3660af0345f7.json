@@ -1,0 +1,150 @@
+{
+  "prompt": "比较同一负载下不同收集器的压测记录。先输入允许的 P99 回收停顿毫秒数和内存峰值上限，再依次给出名称、实际 P99 停顿、峰值内存和每秒完成请求数。输出满足两项上限且吞吐最高的名称，并列取先出现者，无合适记录输出 NONE。",
+  "idea": "以 JDK 21 的 HotSpot 为例。Serial 用一条回收线程，适合较小负载或资源很少的环境。Parallel 在停顿阶段使用多条回收线程，适合重视吞吐的批处理。G1 把堆分成区域，分批回收并尝试满足停顿目标。",
+  "proof": "ZGC 将许多回收工作与应用并发执行，面向低延迟需求。并发回收仍需要处理器时间和足够的分配余量。历史版本中的 CMS 并发标记和清扫老年代时通常不搬移存活对象，可能留下内存碎片。G1 会疏散所选区域中的存活对象并回收整片空间。JDK 21 已无 CMS，选型应结合实际负载测量。",
+  "complexity": "扫描时先过滤超出停顿或内存限制的记录，再和当前最优吞吐比较。每个前缀都保留其中已达标的最高吞吐候选，严格大于才更新便能维持首次出现的优先级。时间 O(n)，额外状态 O(1)。",
+  "boundary": "输入指标都是非负整数，内存统一用 MiB。本例数值为教学假设，不代表真实压测结果或固定性能排名。不要直接用不同负载、不同预热期或不同内存限制得到的数字比较。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/gctuning/available-collectors.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int pauseLimit = in.nextInt(), memoryLimit = in.nextInt();\n        String winner = \"NONE\";\n        long best = -1;\n        while (in.hasNext()) {\n            String name = in.next();\n            int pause = in.nextInt(), peak = in.nextInt();\n            long rate = in.nextLong();\n            if (pause > pauseLimit || peak > memoryLimit) continue;\n            if (rate > best) {\n                winner = name;\n                best = rate;\n            }\n        }\n        System.out.println(winner);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "规定硬条件",
+          "text": "停顿至多 20 毫秒，内存峰值至多 512 MiB。",
+          "picture": {
+            "caption": "规定硬条件",
+            "cards": [
+              {
+                "value": "停顿",
+                "detail": "20",
+                "active": true
+              },
+              {
+                "value": "内存",
+                "detail": "512",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "阅读首组假设数据",
+          "text": "Parallel 每秒完成 900 项，但 P99 停顿为 26 毫秒。",
+          "picture": {
+            "caption": "阅读首组假设数据",
+            "cards": [
+              {
+                "value": "候选",
+                "detail": "Parallel",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "排除慢停顿",
+          "text": "26 大于 20，不能只凭吞吐保留这个候选。",
+          "picture": {
+            "caption": "排除慢停顿",
+            "cards": [
+              {
+                "value": "淘汰",
+                "detail": "Parallel",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "比较第二组",
+          "text": "G1 停顿为 14，内存为 480，吞吐 780。",
+          "picture": {
+            "caption": "比较第二组",
+            "cards": [
+              {
+                "value": "吞吐",
+                "detail": "780",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "记录可用方案",
+          "text": "前两组里只有 G1 满足所有上限。",
+          "picture": {
+            "caption": "记录可用方案",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "G1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查第三组",
+          "text": "ZGC 停顿更短，但本组内存 540 MiB 超出上限。",
+          "picture": {
+            "caption": "检查第三组",
+            "cards": [
+              {
+                "value": "淘汰",
+                "detail": "ZGC",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "返回名称",
+          "text": "在给定样例中只有 G1 同时满足两个限制。",
+          "picture": {
+            "caption": "返回名称",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "G1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "20 512 Parallel 26 430 900 G1 14 480 780 ZGC 1 540 850\n",
+          "output": "G1\n"
+        },
+        {
+          "input": "1 8\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "5 90 Serial 5 90 0\n",
+          "output": "Serial\n"
+        },
+        {
+          "input": "20 100 G1 2 80 10 ZGC 1 90 10\n",
+          "output": "G1\n"
+        },
+        {
+          "input": "1 99 G1 4 10 12 Parallel 9 2 99\n",
+          "output": "NONE\n"
+        }
+      ]
+    }
+  ]
+}

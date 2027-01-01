@@ -1,0 +1,244 @@
+{
+  "prompt": "主线和功能分支从 A 分叉。输入主线独有的提交数 m 与功能分支独有的提交数 n，范围 0 到 12。只讨论没有冲突、没有合并提交、补丁互不重复且非空的分支。分别打印把功能分支并回主线，以及把功能分支变基到主线时的新历史形状。",
+  "idea": "用 A 表示共同祖先，M1、M2 表示主线上的提交，F1、F2 表示功能分支上的提交。merge 允许快进。真正分叉时需要一个含两个父节点的合并提交。rebase 把功能分支独有的补丁按原顺序重放到主线顶部，产生 F1'、F2' 等新提交。",
+  "proof": "合并保留了原提交的父子关系。变基时除第一个重放提交接到新基点外，后一个都接到前一个新提交。即使最终文件相同，只要父节点不同，生成的提交对象也不同。变基结束后主线仍需按约定接纳功能分支。",
+  "complexity": "演示遍历两段线性历史，构造 m+n 个标签，时间和输出量成正比。真实操作还会扫描文件差异、查共同祖先并处理冲突。",
+  "boundary": "没有新功能提交时无须合并，对落后的功能分支变基可以快进。未分叉时普通 merge 也可以直接快进。已共享历史优先遵循团队约定，谨慎重写。只想整理本地数个提交时可在交互式变基中选 squash 或 fixup。这里不会执行实际 Git 操作。",
+  "form": "解答要点",
+  "reference": "https://git-scm.com/docs/git-rebase",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String path(String prefix, int n, String mark) {\n        var result = new StringBuilder();\n        for (int i = 1; i <= n; i++) result.append('-').append(prefix).append(i).append(mark);\n        return result.toString();\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int m = in.nextInt(), n = in.nextInt();\n        if (m < 0 || n < 0 || m > 12 || n > 12) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        String main = \"A\" + path(\"M\", m, \"\");\n        String feature = \"A\" + path(\"F\", n, \"\");\n        if (n == 0) {\n            System.out.println(\"merge \" + main);\n            System.out.println(\"rebase \" + main);\n        } else if (m == 0) {\n            System.out.println(\"merge \" + feature);\n            System.out.println(\"rebase \" + feature);\n        } else {\n            String parents = \"(M\" + m + \",F\" + n + \")\";\n            System.out.println(\"merge \" + main + \" | \" + feature + \" -> G\" + parents);\n            String replay = path(\"F\", n, \"'\");\n            System.out.println(\"rebase \" + main + replay);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "共同起点",
+          "text": "输入 1 2。主线有一个独有提交，功能分支有两个。",
+          "picture": {
+            "caption": "共同起点",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "共同祖先",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "主线新增",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "功能新增",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "走过主线",
+          "text": "A 的下一步是 M1，主线当前指向 M1。",
+          "picture": {
+            "caption": "走过主线",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "M1",
+                "detail": "主线",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "还原功能分支",
+          "text": "F1 也从 A 出发，F2 的父节点是 F1。",
+          "picture": {
+            "caption": "还原功能分支",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "F1",
+                "detail": "第一步",
+                "active": false
+              },
+              {
+                "value": "F2",
+                "detail": "功能分支",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "判断功能是否已包含",
+          "text": "若 n 等于 0 就没有待合并的功能提交。本例 n 等于 2。",
+          "picture": {
+            "caption": "判断功能是否已包含",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "有新功能",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "检查能否直接快进",
+          "text": "主线也有新提交。M1 不在 F2 的祖先链上，不能只移动主线指针。",
+          "picture": {
+            "caption": "检查能否直接快进",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "主线",
+                "active": true
+              },
+              {
+                "value": "F2",
+                "detail": "功能",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "记录两个父节点",
+          "text": "合并到主线时，第一父节点是 M1，第二父节点是 F2。",
+          "picture": {
+            "caption": "记录两个父节点",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "第一父节点",
+                "active": true
+              },
+              {
+                "value": "F2",
+                "detail": "第二父节点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "看合并的结果",
+          "text": "G 保留两条路径。没有修改 A、M1、F1 或 F2。",
+          "picture": {
+            "caption": "看合并的结果",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "主线",
+                "active": false
+              },
+              {
+                "value": "F2",
+                "detail": "功能",
+                "active": false
+              },
+              {
+                "value": "G",
+                "detail": "合并提交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "回到原图试变基",
+          "text": "重新从未合并的两条分支开始。按 F1、F2 的次序逐个应用补丁，得到两个新提交。",
+          "picture": {
+            "caption": "回到原图试变基",
+            "cards": [
+              {
+                "value": "F1'",
+                "detail": "先重放",
+                "active": true
+              },
+              {
+                "value": "F2'",
+                "detail": "再重放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "比较历史",
+          "text": "变基后的功能分支是一条直线。主线仍停在 M1，可以在验证后快进。",
+          "picture": {
+            "caption": "比较历史",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "祖先",
+                "active": false
+              },
+              {
+                "value": "M1",
+                "detail": "主线",
+                "active": false
+              },
+              {
+                "value": "F1'",
+                "detail": "新提交",
+                "active": false
+              },
+              {
+                "value": "F2'",
+                "detail": "功能",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 2\n",
+          "output": "merge A-M1 | A-F1-F2 -> G(M1,F2)\nrebase A-M1-F1'-F2'\n"
+        },
+        {
+          "input": "0 2\n",
+          "output": "merge A-F1-F2\nrebase A-F1-F2\n"
+        },
+        {
+          "input": "2 0\n",
+          "output": "merge A-M1-M2\nrebase A-M1-M2\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "merge A\nrebase A\n"
+        },
+        {
+          "input": "2 1\n",
+          "output": "merge A-M1-M2 | A-F1 -> G(M2,F1)\nrebase A-M1-M2-F1'\n"
+        },
+        {
+          "input": "13 2\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

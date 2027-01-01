@@ -1,0 +1,305 @@
+{
+  "prompt": "客服助手准备压缩一笔订单的历史消息。已从可信记录得到该订单必须保留的事实，每份摘要也已抽取成结构化字段。输入事实数 n、摘要数 m，再读 n 对键和值。随后每份摘要先给字段数量，再给相应的键值对。同一份记录内键唯一，键值均为不含空白的字符串。逐份按键的自然字典序输出 MISS(键)、CONFLICT(键) 或 EXTRA(键)，分别表示缺失、值冲突、没有依据的额外字段。多项用空格分隔，完全相符输出 OK。",
+  "idea": "先区分事实与闲聊。订单号、金额与币种、用户明确要求和待确认事项等会改变后续决策，适合单独保存来源、有效版本和核实状态。金额按约定的最小货币单位表示，编号保留前导零。对每份摘要都重新读取同一可信基准，不能拿上一份摘要充当下一轮的事实来源。",
+  "proof": "对可信键和摘要键的并集逐项核对。只有可信侧有值时是遗漏，只有摘要侧有值时是未经证实的新增项，两侧都有值但不一致时是冲突。因为键唯一且不允许空值，这三类互斥，所有差异都能恰好报告一次。把键放入有序集合还保证输入行顺序不会影响结果。",
+  "complexity": "若一份摘要有 k 个字段，构造有序键集合并查询哈希映射的期望时间为 O((n + k) log(n + k + 1))，额外空间 O(n + k)。逐份核验可复用基准映射，无须同时保存所有摘要。这里按字段长度有上界估算。",
+  "boundary": "真实系统应先按用户、订单、时间和权限找到对应记录，统一金额精度与币种。EXTRA 表示尚无依据，不能直接判定为虚假。遗漏或冲突时按来源回查，确实无法确认再向用户澄清。在涉及付款等操作前重新读取业务状态。OK 只证明指定字段一致，不能证明自然语言摘要完整。演示仅打印异常键名，避免在报告里重复展示敏感值。",
+  "form": "解答要点",
+  "reference": "https://java.agentscope.io/v2.0.5/en/docs/harness/memory",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "逐份核对可信键值",
+      "code": "import java.util.*;\n\npublic class Main {\n    static Map<String, String> read(Scanner in, int n) {\n        Map<String, String> row = new HashMap<>();\n        for (int i = 0; i < n; i++) row.put(in.next(), in.next());\n        return row;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt();\n        Map<String, String> facts = read(in, n);\n        for (int i = 0; i < m; i++) {\n            Map<String, String> draft = read(in, in.nextInt());\n            Set<String> keys = new TreeSet<>(facts.keySet());\n            keys.addAll(draft.keySet());\n            StringJoiner issues = new StringJoiner(\" \");\n            for (String key : keys) {\n                if (!draft.containsKey(key)) {\n                    issues.add(\"MISS(\" + key + \")\");\n                } else if (!facts.containsKey(key)) {\n                    issues.add(\"EXTRA(\" + key + \")\");\n                } else if (!facts.get(key).equals(draft.get(key))) {\n                    issues.add(\"CONFLICT(\" + key + \")\");\n                }\n            }\n            System.out.println(issues.length() == 0 ? \"OK\" : issues);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "锁定可信版本",
+          "text": "已确认订单号 A17，金额字段为 50000 分，币种为 CNY。这三个字段来自同一笔订单。",
+          "picture": {
+            "caption": "锁定可信版本",
+            "cards": [
+              {
+                "value": "A17",
+                "detail": "订单",
+                "active": false
+              },
+              {
+                "value": "50000",
+                "detail": "金额分",
+                "active": true
+              },
+              {
+                "value": "CNY",
+                "detail": "币种",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查第一份摘要",
+          "text": "这份摘要只保留订单号和币种，没有提供金额。",
+          "picture": {
+            "caption": "检查第一份摘要",
+            "cards": [
+              {
+                "value": "A17",
+                "detail": "订单",
+                "active": true
+              },
+              {
+                "value": "CNY",
+                "detail": "币种",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "不能只遍历摘要",
+          "text": "从可信记录开始列出所有键，才能找出完全没有提及的金额字段。",
+          "picture": {
+            "caption": "不能只遍历摘要",
+            "cards": [
+              {
+                "value": "amount",
+                "detail": "金额",
+                "active": true
+              },
+              {
+                "value": "currency",
+                "detail": "币种",
+                "active": false
+              },
+              {
+                "value": "order",
+                "detail": "编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "发现必需字段缺失",
+          "text": "第一份摘要没有 amount。记录 MISS(amount)，后续不能把未知金额当作零。",
+          "picture": {
+            "caption": "发现必需字段缺失",
+            "cards": [
+              {
+                "value": "MISS",
+                "detail": "类型",
+                "active": true
+              },
+              {
+                "value": "amount",
+                "detail": "字段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "首次报告不改变事实源",
+          "text": "输出第一份摘要的差异。可信记录中的原始金额仍保留，下一次核验继续使用它。",
+          "picture": {
+            "caption": "首次报告不改变事实源",
+            "cards": [
+              {
+                "value": "MISS(amount)",
+                "detail": "第一份",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "单独读取第二份摘要",
+          "text": "金额和币种已经补齐，但这次写成了订单 A71，并且增加了一个商家标签。",
+          "picture": {
+            "caption": "单独读取第二份摘要",
+            "cards": [
+              {
+                "value": "50000",
+                "detail": "金额分",
+                "active": false
+              },
+              {
+                "value": "CNY",
+                "detail": "币种",
+                "active": false
+              },
+              {
+                "value": "A71",
+                "detail": "订单",
+                "active": true
+              },
+              {
+                "value": "VIP",
+                "detail": "新增标签",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "收集两侧的全部键",
+          "text": "把摘要里的 shop 加入集合。若只看可信键，这个额外字段就会漏报。",
+          "picture": {
+            "caption": "收集两侧的全部键",
+            "cards": [
+              {
+                "value": "amount",
+                "detail": "原有",
+                "active": false
+              },
+              {
+                "value": "currency",
+                "detail": "原有",
+                "active": false
+              },
+              {
+                "value": "order",
+                "detail": "原有",
+                "active": false
+              },
+              {
+                "value": "shop",
+                "detail": "新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "比较同名字段",
+          "text": "可信记录是 A17，摘要却是 A71。订单号仅两位互换也不能通过校验。",
+          "picture": {
+            "caption": "比较同名字段",
+            "cards": [
+              {
+                "value": "A17",
+                "detail": "可信值",
+                "active": false
+              },
+              {
+                "value": "A71",
+                "detail": "摘要值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "找出没有来源的字段",
+          "text": "基准里没有 shop。它需要另行核实，不能写回可信事实。",
+          "picture": {
+            "caption": "找出没有来源的字段",
+            "cards": [
+              {
+                "value": "EXTRA",
+                "detail": "类型",
+                "active": true
+              },
+              {
+                "value": "shop",
+                "detail": "字段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "核对第二份报告的次序",
+          "text": "order 在 shop 前面。输出两个异常键，不打印实际订单内容。",
+          "picture": {
+            "caption": "核对第二份报告的次序",
+            "cards": [
+              {
+                "value": "CONFLICT(order)",
+                "detail": "冲突",
+                "active": true
+              },
+              {
+                "value": "EXTRA(shop)",
+                "detail": "待核实",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "最后一份打乱了字段顺序",
+          "text": "同一组业务事实以不同顺序出现，按键比较可以消除排列差异。",
+          "picture": {
+            "caption": "最后一份打乱了字段顺序",
+            "cards": [
+              {
+                "value": "CNY",
+                "detail": "币种",
+                "active": false
+              },
+              {
+                "value": "A17",
+                "detail": "订单",
+                "active": false
+              },
+              {
+                "value": "50000",
+                "detail": "金额分",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "分清校验范围",
+          "text": "第三份摘要的三个指定字段都一致，输出 OK。还需要独立评估自由文本部分的语义。",
+          "picture": {
+            "caption": "分清校验范围",
+            "cards": [
+              {
+                "value": "OK",
+                "detail": "指定字段一致",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 3\namount 50000\norder A17\ncurrency CNY\n2 order A17 currency CNY\n4 order A71 currency CNY amount 50000 shop VIP\n3 currency CNY order A17 amount 50000\n",
+          "output": "MISS(amount)\nCONFLICT(order) EXTRA(shop)\nOK\n"
+        },
+        {
+          "input": "2 2\nz 1 a 002\n3 q 0 a 2 b 3\n0\n",
+          "output": "CONFLICT(a) EXTRA(b) EXTRA(q) MISS(z)\nMISS(a) MISS(z)\n"
+        },
+        {
+          "input": "0 2\n0\n2 x yes a no\n",
+          "output": "OK\nEXTRA(a) EXTRA(x)\n"
+        },
+        {
+          "input": "1 3\nid 0001\n1 id 1\n1 id 0001\n0\n",
+          "output": "CONFLICT(id)\nOK\nMISS(id)\n"
+        },
+        {
+          "input": "2 1\ncurrency USD amount 100\n2 currency CNY amount 100\n",
+          "output": "CONFLICT(currency)\n"
+        }
+      ]
+    }
+  ]
+}

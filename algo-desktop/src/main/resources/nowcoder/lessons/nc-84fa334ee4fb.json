@@ -1,0 +1,237 @@
+{
+  "prompt": "C++ 为记录中的成员创建一个共享所有权的 shared_ptr<int>，再清空原来的记录指针。成员指针还可用吗？输入绝对值不超过 100 的整数，用 Java 显式跟踪强计数、记录释放与观察者过期。",
+  "idea": "共享指针通常用控制块记录所有权，包括强计数、弱观察状态和释放资源所需的信息。别名构造能让一个指针指向记录的成员，同时共享整条记录的所有权。计数按共享的所有权统计。",
+  "proof": "复制共享所有权增加强计数，移动转交已有份额。最后一个强持有人退出时执行资源释放逻辑。示例用 Field 代表访问成员的别名指针，用 Block.strong 表示整条记录的强计数，计数归零后清空记录值。",
+  "complexity": "典型实现中，最后的弱引用消失后才回收剩余控制信息。make_shared 常把控制块与对象放在一次分配中，对象析构和这块存储归还可能发生在不同时刻。本例用析构打印验证对象寿命，不测堆分配次数。",
+  "boundary": "Java 的 close 模拟交还一份所有权，destroy 日志表示模型中的资源清理，不能用来确定 JVM 何时回收对象。示例只在单线程中计数。C++ 不要从 owner.get() 独立建立另一组所有权，也不能用 use_count 代替并发同步。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/util.smartptr.shared.const",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Block {\n        int strong;\n        Integer value;\n        Block(int value) { this.value = value; }\n        void release() {\n            if (--strong == 0) {\n                System.out.println(\"destroy \" + value);\n                value = null;\n            }\n        }\n    }\n    static class Owner implements AutoCloseable {\n        private Block block;\n        Owner(Block block) { this.block = block; block.strong++; }\n        Block current() { return Objects.requireNonNull(block); }\n        int count() { return current().strong; }\n        @Override public void close() {\n            if (block != null) {\n                block.release();\n                block = null;\n            }\n        }\n    }\n    // 只开放更新字段的业务操作，所有权与原记录共享。\n    static final class Field extends Owner {\n        Field(Block block) { super(block); }\n        int increment() { return ++current().value; }\n    }\n    record Watch(Block block) {\n        boolean expired() { return block.strong == 0; }\n        Owner lock() { return expired() ? null : new Owner(block); }\n    }\n\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        Block block = new Block(n);\n        Owner owner = new Owner(block);\n        Watch watch = new Watch(block);\n        System.out.println(owner.count());\n        Field field = new Field(block);\n        System.out.println(owner.count() + \" \" + field.count());\n        try (Owner temporary = watch.lock()) {\n            if (temporary != null) System.out.println(temporary.count());\n        }\n        System.out.println(field.count());\n        owner.close();\n        int value = field.increment();\n        System.out.println(field.count() + \" \" + value);\n        field.close();\n        System.out.println(watch.expired() + \" \" + block.strong);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 40,
+          "title": "创建记录",
+          "text": "输入 7，owner 负责管理整条记录，Java 的 Block 保存值和计数。",
+          "picture": {
+            "caption": "初始所有权",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "强计数",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "记录值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "添加弱观察者",
+          "text": "watch 能观察这组所有权，第一行仍打印 1。",
+          "picture": {
+            "caption": "弱观察者不增加强计数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "强计数",
+                "active": true
+              },
+              {
+                "value": "watch",
+                "detail": "可以尝试 lock",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "让成员指针共享所有权",
+          "text": "field 表示 C++ 中访问 int 成员的别名指针，它和 owner 共享整条记录的寿命。两次读数都是 2。",
+          "picture": {
+            "caption": "两个指针观察同一个计数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "owner 所见",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "field 所见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "获取临时持有人",
+          "text": "watch.lock() 成功，临时指针 temporary 成为第三个强所有者。",
+          "picture": {
+            "caption": "内层作用域",
+            "cards": [
+              {
+                "value": "owner",
+                "detail": "记录",
+                "active": false
+              },
+              {
+                "value": "field",
+                "detail": "成员",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "临时持有后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "让临时指针退出",
+          "text": "temporary 的 close 已执行，field 读到 2。值能降下来是因为 watch 自身不算强所有者。",
+          "picture": {
+            "caption": "临时访问结束",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "进入内层时",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "返回外层时",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "清空原指针",
+          "text": "owner 放弃所有权。field 的份额还在，记录的释放逻辑尚未执行。",
+          "picture": {
+            "caption": "只剩别名指针",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "强计数",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "记录值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "通过成员地址写入",
+          "text": "完整对象仍然存活，因此成员仍有效。把 7 加一得到 8，打印 1 8。",
+          "picture": {
+            "caption": "验证成员可用",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "强计数",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "记录值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "归还最后一份所有权",
+          "text": "field.close() 模拟 C++ 的 reset，使强计数归零，在这次调用中释放受管对象。",
+          "picture": {
+            "caption": "触发资源释放",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "强计数",
+                "active": true
+              },
+              {
+                "value": "watch",
+                "detail": "仍保留观察状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "观察析构输出",
+          "text": "释放逻辑打印 destroy 8，表示 C++ 的析构时刻。它处理的是整条记录，不会对其中的 int 单独调用 delete。",
+          "picture": {
+            "caption": "释放对象与读取成员的指针不同",
+            "cards": [
+              {
+                "value": "整条记录",
+                "detail": "被释放的资源",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "最后的记录值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "检查过期状态",
+          "text": "最后一行是 true 0。watch 此时不能再锁住有效对象，随后它自己也离开作用域。",
+          "picture": {
+            "caption": "受管对象寿命已结束",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "已过期",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "强计数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\n",
+          "output": "1\n2 2\n3\n2\n1 8\ndestroy 8\ntrue 0\n"
+        },
+        {
+          "input": "-1\n",
+          "output": "1\n2 2\n3\n2\n1 0\ndestroy 0\ntrue 0\n"
+        },
+        {
+          "input": "0\n",
+          "output": "1\n2 2\n3\n2\n1 1\ndestroy 1\ntrue 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,239 @@
+{
+  "prompt": "应用部署两台实例，共用一台 Redis 和一套数据库。两台都可能抢到同一任务，单机锁只能管住自己的线程。Redis 只有一台是否就不用跨实例协调？如果任务耗时超过租期，最初的工作线程恢复后还能发布旧结果吗？",
+  "idea": "关键看是否有多个独立执行者争用同一业务资源。锁键应对应要互斥的任务号、订单号或其他具体资源。只有一个带条件的数据库更新或一条原子 Redis 命令时，优先让存储本身裁决。跨多步的高成本操作可用租约减少并发执行，但多了网络依赖、等待和租约管理。",
+  "proof": "旧持有者暂停时租约可能过期，新执行者会获得更大的授权序号。示例要求每次授权只发布一个最终结果。下游在同一原子更新中比较资源已接受的最大序号并保存结果，序号更小的写入不能覆盖已发布的新结果。同序号同内容可识别重放，改内容则拒绝。",
+  "complexity": "示例按资源查表，平均每次 O(1)，存储 O(k)。递增序号必须由可靠的协调方签发，普通解锁用的随机标识无法比较先后。只检查下游已见最大号不能识别尚未送达的新授权，若需立即撤销旧写，要把授权推进与写入校验放到同一权威存储中。",
+  "boundary": "输入每四个单词依次是实例、资源、正整数授权序号、最终结果。按到达顺序输出 ACCEPT、STALE、REPLAY 或 CONFLICT 及资源当前结果，最后输出已写资源数。本地代码模拟一个串行下游，没有实现租约服务。协调方故障转移、旧锁误删和外部副作用还需分别处理。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Result(long token, String value) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Map<String, Result> stored = new HashMap<>();\n        while (in.hasNext()) {\n            String server = in.next(), resource = in.next();\n            long token = in.nextLong();\n            String value = in.next();\n            Result last = stored.get(resource);\n            String action;\n            if (last == null || token > last.token()) {\n                stored.put(resource, new Result(token, value));\n                action = \"ACCEPT\";\n            } else if (token < last.token()) {\n                action = \"STALE\";\n            } else {\n                action = last.value().equals(value) ? \"REPLAY\" : \"CONFLICT\";\n            }\n            System.out.println(server + \" \" + action + \" \" + stored.get(resource).value());\n        }\n        System.out.println(\"RESOURCES \" + stored.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "每种资源单独记进度",
+          "text": "下游保存每个任务已接受的最新授权与结果，初始没有记录。",
+          "picture": {
+            "caption": "每种资源单独记进度",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "资源数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "B 先交付任务结果",
+          "text": "A 的第 1 次授权已过期。B 持有较新的第 2 次授权并率先提交任务 T。",
+          "picture": {
+            "caption": "B 先交付任务结果",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "实例",
+                "active": true
+              },
+              {
+                "value": "T",
+                "detail": "资源",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "序号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "按任务查询旧记录",
+          "text": "查询对象是任务 T。若按实例查询，A 和 B 就会拿到两套互不约束的记录。",
+          "picture": {
+            "caption": "按任务查询旧记录",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "T历史",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "接受首个可见结果",
+          "text": "下游保存序号 2 与结果 new。记录序号和写入内容必须一起完成。",
+          "picture": {
+            "caption": "接受首个可见结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "T序号",
+                "active": true
+              },
+              {
+                "value": "new",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "拒绝 A 的迟到写",
+          "text": "A 恢复后携带序号 1 提交 old。因为下游已经接收过序号 2，所以拒绝覆盖。",
+          "picture": {
+            "caption": "拒绝 A 的迟到写",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "迟到序号",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "已接受",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "返回当前权威结果",
+          "text": "A 收到的是 STALE 和已保存的 new，不能把本地计算完成误当成提交成功。",
+          "picture": {
+            "caption": "返回当前权威结果",
+            "cards": [
+              {
+                "value": "STALE",
+                "detail": "拒绝",
+                "active": true
+              },
+              {
+                "value": "new",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "B 重试同一次发布",
+          "text": "序号仍为 2，内容也没有变化，可安全返回原结果。",
+          "picture": {
+            "caption": "B 重试同一次发布",
+            "cards": [
+              {
+                "value": "REPLAY",
+                "detail": "重复",
+                "active": true
+              },
+              {
+                "value": "new",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "同一授权却换了内容",
+          "text": "每次授权只许发布一个结果，序号相同却把内容改成 other 应该报告冲突。",
+          "picture": {
+            "caption": "同一授权却换了内容",
+            "cards": [
+              {
+                "value": "CONFLICT",
+                "detail": "拒绝改写",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "换一个资源独立比较",
+          "text": "A 给任务 U 提交序号 1。U 还没有记录，T 的序号 2 不会挡住它。",
+          "picture": {
+            "caption": "换一个资源独立比较",
+            "cards": [
+              {
+                "value": "U",
+                "detail": "资源",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "自己的序号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "核对两项独立发布",
+          "text": "T 保留较新结果，U 也能正常完成。互斥范围与业务对象保持一致。",
+          "picture": {
+            "caption": "核对两项独立发布",
+            "cards": [
+              {
+                "value": "T",
+                "detail": "结果new",
+                "active": false
+              },
+              {
+                "value": "U",
+                "detail": "结果ok",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "资源",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "B T 2 new A T 1 old B T 2 new B T 2 other A U 1 ok\n",
+          "output": "B ACCEPT new\nA STALE new\nB REPLAY new\nB CONFLICT new\nA ACCEPT ok\nRESOURCES 2\n"
+        },
+        {
+          "input": "A T 1 a B T 2 b\n",
+          "output": "A ACCEPT a\nB ACCEPT b\nRESOURCES 1\n"
+        },
+        {
+          "input": "A U 3 a A U 2 b\n",
+          "output": "A ACCEPT a\nA STALE a\nRESOURCES 1\n"
+        },
+        {
+          "input": "A X 1 x B Y 1 y\n",
+          "output": "A ACCEPT x\nB ACCEPT y\nRESOURCES 2\n"
+        },
+        {
+          "input": "A X 9223372036854775807 x B X 1 y\n",
+          "output": "A ACCEPT x\nB STALE x\nRESOURCES 1\n"
+        },
+        {
+          "input": "",
+          "output": "RESOURCES 0\n"
+        }
+      ]
+    }
+  ]
+}

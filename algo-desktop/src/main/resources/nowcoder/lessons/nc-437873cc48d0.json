@@ -1,0 +1,245 @@
+{
+  "prompt": "两个服务实例都读到导出任务没有被占用。它们各自再写入持有标识，能保证只有一个实例开始导出吗？Redis 的 SET 命令加上 NX 改变了哪一步？",
+  "idea": "资源共用一个键，每次申请带不同的随机标识。常见命令是 SET lock:export token NX PX 5000，表示仅在键不存在时写入，同时设置五秒有效期。未用 GET 选项时，执行成功收到 OK，条件不满足返回空回复。应用只有确认成功后才能进入。",
+  "proof": "读命令和普通写命令分开时，两方都可能先看到空值，然后分别收到写入成功。虽然最终键只有一份，两个导出任务却都可能开始。NX 让是否存在的判断发生在实际写入时，第二个请求看到首个请求留下的记录便会失败。",
+  "complexity": "旧的 SETNX 命令也有不存在才写入的语义，返回 1 或 0，但不能同时指定租期。新实现优先使用带 NX 和过期参数的 SET。网络超时意味着结果未知，不能当作成功。重复使用同一标识也不会让 NX 自动变成可重入锁。",
+  "boundary": "Java 读取初始标识和两个申请者的实际写入顺序 AB 或 BA。短横线代表空键，X 代表其他持有者，A 代表同一标识再次申请。两方先完成查询，再依次写入，整个实验不发生过期。分别输出拆分方案与条件写入方案中自认为成功的数量及最终持有标识。内存 Map 只模拟单节点命令顺序。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/set/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String initial = in.next(), order = in.next();\n        Map<String, String> split = new HashMap<>();\n        if (!initial.equals(\"-\")) split.put(\"job\", initial);\n        Map<String, String> atomic = new HashMap<>(split);\n        boolean aSawEmpty = !split.containsKey(\"job\");\n        boolean bSawEmpty = !split.containsKey(\"job\");\n        int accepted = 0, winners = 0;\n        for (char c : order.toCharArray()) {\n            String token = String.valueOf(c);\n            if (c == 'A' ? aSawEmpty : bSawEmpty) {\n                split.put(\"job\", token);\n                accepted++;\n            }\n            if (atomic.putIfAbsent(\"job\", token) == null) winners++;\n        }\n        System.out.println(accepted + \" \" + split.get(\"job\"));\n        System.out.println(winners + \" \" + atomic.get(\"job\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "固定交错次序",
+          "text": "两个客户端都先查询资源，再让 A 先写入，B 后写入。",
+          "picture": {
+            "caption": "初始锁为空",
+            "cards": [
+              {
+                "value": "-",
+                "detail": "初始",
+                "active": true
+              },
+              {
+                "value": "AB",
+                "detail": "写入顺序",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "准备两份相同状态",
+          "text": "两个映射互不影响，分别重放普通写入和条件写入。",
+          "picture": {
+            "caption": "同一资源键",
+            "cards": [
+              {
+                "value": "job",
+                "detail": "普通",
+                "active": true
+              },
+              {
+                "value": "job",
+                "detail": "带NX",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "A 检查",
+          "text": "当前没有记录，A 保存了可以申请的判断，但还未写入。",
+          "picture": {
+            "caption": "A 的早期观察",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "A看到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "B 也检查",
+          "text": "由于 A 尚未实际写入，B 同样看到空键。",
+          "picture": {
+            "caption": "两个过早的判断",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "A看到",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "B看到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "先执行普通写入",
+          "text": "A 使用旧判断，写入标识 A 并准备开始工作。",
+          "picture": {
+            "caption": "普通方案",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "成功数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "条件写入也成功",
+          "text": "另一份状态里，A 在写入当下检查到空键，因此获得锁。",
+          "picture": {
+            "caption": "NX 方案",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "成功数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "B 覆盖旧记录",
+          "text": "B 仍然相信先前的空值。普通写入覆盖 A，B 也自认为成功。",
+          "picture": {
+            "caption": "普通写入缺少复核",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "先写",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "覆盖",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "成功数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "B 的条件被拒绝",
+          "text": "另一份状态仍由 A 占用，条件写入返回旧值，程序不会增加成功数。",
+          "picture": {
+            "caption": "写入时检查",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "拒绝",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "成功数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对错误方案",
+          "text": "最后只看到一个 B，无法据此断言只有 B 执行过导出。",
+          "picture": {
+            "caption": "两人获准",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "成功数",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "最后记录",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对条件方案",
+          "text": "只有 A 成功。交换顺序会换成 B 先取得，但获准者仍然只有一人。",
+          "picture": {
+            "caption": "一人获准",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "成功数",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "持有者",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "- AB\n",
+          "output": "2 B\n1 A\n"
+        },
+        {
+          "input": "- BA\n",
+          "output": "2 A\n1 B\n"
+        },
+        {
+          "input": "X AB\n",
+          "output": "0 X\n0 X\n"
+        },
+        {
+          "input": "X BA\n",
+          "output": "0 X\n0 X\n"
+        },
+        {
+          "input": "A AB\n",
+          "output": "0 A\n0 A\n"
+        }
+      ]
+    }
+  ]
+}

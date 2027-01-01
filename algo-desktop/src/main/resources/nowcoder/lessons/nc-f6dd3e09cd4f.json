@@ -1,0 +1,228 @@
+{
+  "prompt": "怎样用 C++ 让调用方通过统一入口取得同一个实例？进一步考虑多个线程首次访问和构造失败这两种情况，如何避免重复构造，下一次访问还能否重试？",
+  "idea": "C++11 起的常用写法是把构造函数设为私有，禁止复制与赋值，需要时也明确禁用移动。公开静态获取函数，在函数体内定义该类的局部静态对象，返回对它的引用。并发进入声明时，由语言保证动态初始化只成功完成一次，其他线程等待初始化结果。",
+  "proof": "局部静态对象初始化若抛出异常，本次初始化未完成，下次经过声明时会再尝试。另一种办法是用共享的一次性标记配合标准库 call_once，成功执行后其他调用复用结果。只在判空后加锁却不在锁内重查，仍可能重复创建。手写双重检查还涉及安全发布和内存序。",
+  "complexity": "调用方不写锁，不代表底层算法满足无锁进展保证。对象内部可变数据仍需同步。构造中递归进入同一局部静态初始化在 C++ 中有未定义行为。还要考虑退出时静态对象的析构次序，不能让后台线程继续访问已析构对象。",
+  "boundary": "Java 第一组用同步方法模拟 C++ 局部静态初始化失败后可重试的语义。第二组实际使用 Java 静态持有类，若初始化失败，在同一类加载器下再次主动使用会失败。输入是否让每组第一次构造抛异常。没有编译 C++，第一组的同步方法每次都会取锁，仅用于行为对照。",
+  "form": "解答要点",
+  "reference": "https://en.cppreference.com/w/cpp/language/storage_duration.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static boolean fail;\n    static final class Item {\n        final String label;\n        private Item(boolean reject) {\n            if (reject) throw new IllegalStateException(\"unavailable\");\n            label = \"READY\";\n        }\n    }\n    static final class RetryCell {\n        private static Item value;\n        private static int tries;\n        static synchronized Item instance() {\n            if (value == null) {\n                tries++;\n                value = new Item(fail && tries == 1);\n            }\n            return value;\n        }\n    }\n    static final class Holder {\n        static final Item INSTANCE = new Item(fail);\n    }\n\n    public static void main(String[] args) throws Exception {\n        fail = new Scanner(System.in).nextBoolean();\n        var tasks = new ArrayList<FutureTask<Item>>();\n        for (int i = 0; i < 4; i++) {\n            var job = new FutureTask<Item>(RetryCell::instance);\n            tasks.add(job);\n            Thread.startVirtualThread(job);\n        }\n        Set<Item> seen = Collections.newSetFromMap(new IdentityHashMap<>());\n        int errors = 0;\n        for (var job : tasks) {\n            try {\n                seen.add(job.get(4, TimeUnit.SECONDS));\n            } catch (ExecutionException ex) {\n                if (!(ex.getCause() instanceof IllegalStateException)) throw ex;\n                errors++;\n            }\n        }\n        System.out.println(RetryCell.tries + \" \" + errors + \" \" + seen.size());\n        for (int i = 0; i < 2; i++) {\n            try {\n                System.out.println(Holder.INSTANCE.label);\n            } catch (ExceptionInInitializerError ex) {\n                System.out.println(\"INIT_ERROR\");\n            } catch (NoClassDefFoundError ex) {\n                System.out.println(\"CLASS_ERROR\");\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "选择首次构造失败",
+          "text": "输入 true，两组各自第一次初始化都会故意抛出异常。",
+          "picture": {
+            "caption": "实验设置",
+            "cards": [
+              {
+                "value": "失败",
+                "detail": "第一次",
+                "active": true
+              },
+              {
+                "value": "可成功",
+                "detail": "以后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "四个调用者共享同一入口",
+          "text": "每项任务都调用同一个静态获取方法，不能为每个调用者另建一份同步状态。",
+          "picture": {
+            "caption": "请求数量",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "调用者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "允许并发首次访问",
+          "text": "启动虚拟线程。哪一位先进入不固定，但进入顺序不会改变总的成功与失败数量。",
+          "picture": {
+            "caption": "初始化竞争",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "同时进入",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "总调用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "在锁内尝试构造",
+          "text": "第一位发现缓存为空，尝试数变成一。构造函数抛异常，赋值未发生。",
+          "picture": {
+            "caption": "第一次尝试",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "尝试数",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "已发布实例",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "下一位仍可重试",
+          "text": "进入方法时缓存仍为空，第二次构造成功，缓存保存唯一对象，后来的调用者直接返回它。",
+          "picture": {
+            "caption": "再次进入",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "尝试数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "成功对象",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "收集成功引用",
+          "text": "主线程按任务列表取回结果，用对象身份去重。成功的是哪三个调用者无需预先知道。",
+          "picture": {
+            "caption": "结果汇总",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "成功返回",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "不同引用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "检查唯一一次失败",
+          "text": "一个任务用执行异常报告构造失败，核实原始原因后记一次错误。此处按分支汇总。",
+          "picture": {
+            "caption": "失败统计",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "构造错误",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "核对可重试模型",
+          "text": "输出 2 1 1，表示两次构造尝试、一次失败、只有一个成功发布的实例。",
+          "picture": {
+            "caption": "第一组",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "尝试",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "错误",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "实例",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "对照 Java 静态持有类",
+          "text": "首次读取 Holder 的非常量字段，触发该类的初始化。",
+          "picture": {
+            "caption": "第二组",
+            "cards": [
+              {
+                "value": "首次访问",
+                "detail": "持有类",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "第一次初始化失败",
+          "text": "静态字段构造抛出运行时异常，Java 用类初始化错误报告，输出 INIT_ERROR。",
+          "picture": {
+            "caption": "类初始化状态",
+            "cards": [
+              {
+                "value": "失败",
+                "detail": "首次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "第二次不能重新初始化",
+          "text": "再次使用同一个失败的类，输出 CLASS_ERROR。若输入 false，两次都会读取同一个已成功构造的对象。",
+          "picture": {
+            "caption": "后续访问",
+            "cards": [
+              {
+                "value": "不可用",
+                "detail": "同一持有类",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true\n",
+          "output": "2 1 1\nINIT_ERROR\nCLASS_ERROR\n"
+        },
+        {
+          "input": "false\n",
+          "output": "1 0 1\nREADY\nREADY\n"
+        }
+      ]
+    }
+  ]
+}

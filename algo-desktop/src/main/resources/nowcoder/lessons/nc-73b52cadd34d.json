@@ -1,0 +1,593 @@
+{
+  "prompt": "日志第一行给出非负整数 K，此后每行首列为一个规范化 IP 地址。按访问次数从高到低输出前 K 个不同地址及次数，并列时地址文本较小者排在前面。没有结果时输出 EMPTY。若文件有 10 GB，而内存只有 1 GB，要怎样得到精确结果？",
+  "idea": "地址种类少时用散列表在线计数，计完再维护大小为 K 的堆。若不同地址放不进内存，把相同地址按相同规则分到临时文件，逐个文件计数并更新同一个榜单。桶仍太大时继续分割或使用外排序。也可以先按地址外排，使用有序流版本逐段结算。Java 示例手写了堆。",
+  "proof": "处理完一组不同地址后，堆始终保留其中排名最高的至多 K 项。堆满时，排名不及堆顶的候选已经落后于 K 个地址。更好的候选恰好替换掉最差的一项。各地址的出现记录必须先完整合并，不能直接拼接任意切分的日志各自的前 K 名。",
+  "complexity": "若有 N 行、U 个地址、M = min(K, U)，平均计数和选取共 O(N + U log(M+1))，输出排序 O(M log(M+1))。散列表占 O(U) 空间。预排好序后，流式计数和堆只需 O(M+1) 空间。外排序另计磁盘空间和归并开销。",
+  "boundary": "计数需用足够宽的整数。示例假设地址文本已标准化，且按 ASCII 比较。不同拼法的 IPv6 地址应先规范化。有序流版本要求相同地址连续。内存预算要为进程、行缓冲和堆预留余量。",
+  "form": "解法",
+  "reference": "https://man7.org/linux/man-pages/man1/sort.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "散列表计数",
+      "code": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    record Hit(String ip, long count) {}\n    static boolean better(Hit a, Hit b) {\n        return a.count != b.count ? a.count > b.count\n                : a.ip.compareTo(b.ip) < 0;\n    }\n\n    // 小根堆，堆顶是榜内排名最低者\n    static class Top {\n        final int k;\n        final List<Hit> h = new ArrayList<>();\n        Top(int k) { this.k = k; }\n\n        void offer(Hit x) {\n            if (k == 0) return;\n            if (h.size() < k) {\n                int i = h.size();\n                h.add(x);\n                while (i > 0) {\n                    int p = (i - 1) / 2;\n                    if (!better(h.get(p), x)) break;\n                    h.set(i, h.get(p));\n                    i = p;\n                }\n                h.set(i, x);\n                return;\n            }\n            if (!better(x, h.get(0))) return;\n            int i = 0;\n            while (i < h.size() / 2) {\n                int c = 2 * i + 1;\n                if (c + 1 < h.size() && better(h.get(c), h.get(c + 1))) c++;\n                if (!better(x, h.get(c))) break;\n                h.set(i, h.get(c));\n                i = c;\n            }\n            h.set(i, x);\n        }\n        void report() {\n            if (h.isEmpty()) System.out.println(\"EMPTY\");\n            h.sort((a,b) -> better(a,b) ? -1 : better(b,a) ? 1 : 0);\n            for (Hit e : h) System.out.println(e.ip + \" \" + e.count);\n        }\n    }\n\n    public static void main(String[] args) throws IOException {\n        var in = new BufferedReader(new InputStreamReader(System.in));\n        int k = Integer.parseInt(in.readLine().trim());\n        var best = new Top(k);\n        if (k <= 0) { best.report(); return; }\n        String line;\n        Map<String,Long> count = new LinkedHashMap<>();\n        while ((line = in.readLine()) != null) {\n            var parts = new StringTokenizer(line);\n            if (parts.hasMoreTokens()) count.merge(parts.nextToken(), 1L, Long::sum);\n        }\n        for (var e : count.entrySet()) best.offer(new Hit(e.getKey(), e.getValue()));\n        best.report();\n    }\n}\n",
+      "steps": [
+        {
+          "line": 52,
+          "title": "建立容量为二的榜单",
+          "text": "输入第一行是 K。示例只保留前两名，后面用末段数字指代 192.0.2.x。",
+          "picture": {
+            "caption": "建立容量为二的榜单",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "保留名额",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "榜内",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 56,
+          "title": "每行只取第一个字段",
+          "text": "同一个地址可能带不同的请求路径，统计时将它们归到一起，跳过空白行。",
+          "picture": {
+            "caption": "每行只取第一个字段",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一行",
+                "active": true
+              },
+              {
+                "value": "GET",
+                "detail": "忽略",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 58,
+          "title": "先把同一地址计完",
+          "text": "逐行累加，得到四个地址的完整次数。",
+          "picture": {
+            "caption": "先把同一地址计完",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "2 次",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "1 次",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "3 次",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "2 次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 60,
+          "title": "按首次出现次序处理",
+          "text": "让每个不同的地址只参加一次比较。",
+          "picture": {
+            "caption": "按首次出现次序处理",
+            "cards": [
+              {
+                "value": "1 × 2",
+                "detail": "首个候选",
+                "active": true
+              },
+              {
+                "value": "2 × 1",
+                "detail": "下一候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "未满时直接加入",
+          "text": "前两项入堆，出现次数更低的地址 2 位于堆顶。",
+          "picture": {
+            "caption": "未满时直接加入",
+            "cards": [
+              {
+                "value": "2 × 1",
+                "detail": "堆顶",
+                "active": true
+              },
+              {
+                "value": "1 × 2",
+                "detail": "另一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "只要和堆顶比较",
+          "text": "地址 3 的次数大于堆顶。用它替换排名最低的 2。",
+          "picture": {
+            "caption": "只要和堆顶比较",
+            "cards": [
+              {
+                "value": "2 × 1",
+                "detail": "堆顶",
+                "active": false
+              },
+              {
+                "value": "3 × 3",
+                "detail": "挑战者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "恢复堆的次序",
+          "text": "排名更低的一项移到堆顶，此时入榜门槛变成两次。",
+          "picture": {
+            "caption": "恢复堆的次序",
+            "cards": [
+              {
+                "value": "1 × 2",
+                "detail": "新堆顶",
+                "active": true
+              },
+              {
+                "value": "3 × 3",
+                "detail": "另一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "次数相同怎样选",
+          "text": "地址 4 和 1 都访问了两次。约定比较规范化文本，字典序较小的排在前面。",
+          "picture": {
+            "caption": "次数相同怎样选",
+            "cards": [
+              {
+                "value": "1 × 2",
+                "detail": "在前",
+                "active": true
+              },
+              {
+                "value": "4 × 2",
+                "detail": "在后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "拒绝未达到门槛的地址",
+          "text": "4 无法替换堆顶的 1。输入顺序不会改变并列时的选择。",
+          "picture": {
+            "caption": "拒绝未达到门槛的地址",
+            "cards": [
+              {
+                "value": "3 × 3",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "1 × 2",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "4 × 2",
+                "detail": "淘汰",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "从高到低排好",
+          "text": "优先队列先拿出榜内最低名次。输出时按目标顺序排列，不能直接遍历底层数组。",
+          "picture": {
+            "caption": "从高到低排好",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一名",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第二名",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "输出地址与次数",
+          "text": "地址 3 访问三次，地址 1 访问两次。地址不足 K 个时只输出已有项。",
+          "picture": {
+            "caption": "输出地址与次数",
+            "cards": [
+              {
+                "value": "192.0.2.3",
+                "detail": "3 次",
+                "active": true
+              },
+              {
+                "value": "192.0.2.1",
+                "detail": "2 次",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n192.0.2.1 GET\n192.0.2.2 GET\n192.0.2.1 GET\n192.0.2.3 GET\n192.0.2.3 GET\n192.0.2.3 GET\n192.0.2.4 GET\n192.0.2.4 GET\n",
+          "output": "192.0.2.3 3\n192.0.2.1 2\n"
+        },
+        {
+          "input": "1\n192.0.2.1 GET\n192.0.2.10 GET\n192.0.2.2 GET\n192.0.2.2 GET\n192.0.2.10 GET\n",
+          "output": "192.0.2.10 2\n"
+        },
+        {
+          "input": "0\n192.0.2.1 GET\n192.0.2.3 GET\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "3\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "5\n192.0.2.9 GET\n192.0.2.9 GET\n",
+          "output": "192.0.2.9 2\n"
+        },
+        {
+          "input": "1\n192.0.2.1 GET\n192.0.2.2 GET\n192.0.2.3 GET\n192.0.2.4 GET\n192.0.2.4 GET\n192.0.2.4 GET\n192.0.2.4 GET\n",
+          "output": "192.0.2.4 4\n"
+        },
+        {
+          "input": "3\n192.0.2.1 GET\n192.0.2.1 GET\n192.0.2.2 GET\n192.0.2.2 GET\n192.0.2.3 GET\n192.0.2.3 GET\n192.0.2.4 GET\n192.0.2.4 GET\n",
+          "output": "192.0.2.1 2\n192.0.2.2 2\n192.0.2.3 2\n"
+        },
+        {
+          "input": "1\n  2001:db8::1 ok\n\n2001:db8::1\n 203.0.113.1   a\n",
+          "output": "2001:db8::1 2\n"
+        }
+      ]
+    },
+    {
+      "language": "JAVA",
+      "variant": "有序流计数",
+      "code": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    record Hit(String ip, long count) {}\n    static boolean better(Hit a, Hit b) {\n        return a.count != b.count ? a.count > b.count\n                : a.ip.compareTo(b.ip) < 0;\n    }\n\n    // 小根堆，堆顶是榜内排名最低者\n    static class Top {\n        final int k;\n        final List<Hit> h = new ArrayList<>();\n        Top(int k) { this.k = k; }\n\n        void offer(Hit x) {\n            if (k == 0) return;\n            if (h.size() < k) {\n                int i = h.size();\n                h.add(x);\n                while (i > 0) {\n                    int p = (i - 1) / 2;\n                    if (!better(h.get(p), x)) break;\n                    h.set(i, h.get(p));\n                    i = p;\n                }\n                h.set(i, x);\n                return;\n            }\n            if (!better(x, h.get(0))) return;\n            int i = 0;\n            while (i < h.size() / 2) {\n                int c = 2 * i + 1;\n                if (c + 1 < h.size() && better(h.get(c), h.get(c + 1))) c++;\n                if (!better(x, h.get(c))) break;\n                h.set(i, h.get(c));\n                i = c;\n            }\n            h.set(i, x);\n        }\n        void report() {\n            if (h.isEmpty()) System.out.println(\"EMPTY\");\n            h.sort((a,b) -> better(a,b) ? -1 : better(b,a) ? 1 : 0);\n            for (Hit e : h) System.out.println(e.ip + \" \" + e.count);\n        }\n    }\n\n    public static void main(String[] args) throws IOException {\n        var in = new BufferedReader(new InputStreamReader(System.in));\n        int k = Integer.parseInt(in.readLine().trim());\n        var best = new Top(k);\n        if (k <= 0) { best.report(); return; }\n        String line;\n        String previous = null;\n        long n = 0;\n        while ((line = in.readLine()) != null) {\n            var parts = new StringTokenizer(line);\n            if (!parts.hasMoreTokens()) continue;\n            String ip = parts.nextToken();\n            if (previous != null && !previous.equals(ip)) {\n                best.offer(new Hit(previous, n));\n                n = 0;\n            }\n            previous = ip;\n            n++;\n        }\n        if (previous != null) best.offer(new Hit(previous, n));\n        best.report();\n    }\n}\n",
+      "steps": [
+        {
+          "line": 52,
+          "title": "建立容量为二的榜单",
+          "text": "输入第一行是 K。示例只保留前两名，后面用末段数字指代 192.0.2.x。",
+          "picture": {
+            "caption": "建立容量为二的榜单",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "保留名额",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "榜内",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 57,
+          "title": "每行只取第一个字段",
+          "text": "同一个地址可能带不同的请求路径，统计时将它们归到一起，跳过空白行。",
+          "picture": {
+            "caption": "每行只取第一个字段",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一行",
+                "active": true
+              },
+              {
+                "value": "GET",
+                "detail": "忽略",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 66,
+          "title": "一段相同地址只用一个计数器",
+          "text": "日志已经按地址排序。先连续读到两个 1，无需为其他地址分配计数。",
+          "picture": {
+            "caption": "一段相同地址只用一个计数器",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前地址",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已见次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 61,
+          "title": "看到不同地址时结算",
+          "text": "读到 2。由于相同地址一定相邻，此后就不会再出现 1。",
+          "picture": {
+            "caption": "看到不同地址时结算",
+            "cards": [
+              {
+                "value": "1 × 2",
+                "detail": "计数完成",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "新地址",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 62,
+          "title": "插入已结算的地址",
+          "text": "推送完成后为下一段归零，新读到的 2 仍需计入下一段。",
+          "picture": {
+            "caption": "插入已结算的地址",
+            "cards": [
+              {
+                "value": "1 × 2",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "2 × 1",
+                "detail": "下一段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "前两项填满榜单",
+          "text": "地址 3 开始出现时，地址 2 也完成了计数。",
+          "picture": {
+            "caption": "前两项填满榜单",
+            "cards": [
+              {
+                "value": "2 × 1",
+                "detail": "堆顶",
+                "active": true
+              },
+              {
+                "value": "1 × 2",
+                "detail": "另一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "第三段结算",
+          "text": "读到 4 时第三段已结束。3 的三次访问超过了堆顶。",
+          "picture": {
+            "caption": "第三段结算",
+            "cards": [
+              {
+                "value": "2 × 1",
+                "detail": "堆顶",
+                "active": false
+              },
+              {
+                "value": "3 × 3",
+                "detail": "候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "维护最差候选",
+          "text": "淘汰 2，将 1 留在堆顶。",
+          "picture": {
+            "caption": "维护最差候选",
+            "cards": [
+              {
+                "value": "1 × 2",
+                "detail": "新堆顶",
+                "active": true
+              },
+              {
+                "value": "3 × 3",
+                "detail": "另一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 68,
+          "title": "文件末尾也要结算",
+          "text": "最后一个地址不会遇到不同的下一行。循环结束后再提交 4 的两次访问。",
+          "picture": {
+            "caption": "文件末尾也要结算",
+            "cards": [
+              {
+                "value": "4 × 2",
+                "detail": "最后一段",
+                "active": true
+              },
+              {
+                "value": "结束",
+                "detail": "没有下一行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "次数相同怎样选",
+          "text": "地址 4 和 1 都访问了两次。约定比较规范化文本，字典序较小的排在前面。",
+          "picture": {
+            "caption": "次数相同怎样选",
+            "cards": [
+              {
+                "value": "1 × 2",
+                "detail": "在前",
+                "active": true
+              },
+              {
+                "value": "4 × 2",
+                "detail": "在后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "拒绝未达到门槛的地址",
+          "text": "4 无法替换堆顶的 1。输入顺序不会改变并列时的选择。",
+          "picture": {
+            "caption": "拒绝未达到门槛的地址",
+            "cards": [
+              {
+                "value": "3 × 3",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "1 × 2",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "4 × 2",
+                "detail": "淘汰",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "从高到低排好",
+          "text": "优先队列先拿出榜内最低名次。输出时按目标顺序排列，不能直接遍历底层数组。",
+          "picture": {
+            "caption": "从高到低排好",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一名",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第二名",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "输出地址与次数",
+          "text": "地址 3 访问三次，地址 1 访问两次。地址不足 K 个时只输出已有项。",
+          "picture": {
+            "caption": "输出地址与次数",
+            "cards": [
+              {
+                "value": "192.0.2.3",
+                "detail": "3 次",
+                "active": true
+              },
+              {
+                "value": "192.0.2.1",
+                "detail": "2 次",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n192.0.2.1 GET\n192.0.2.1 GET\n192.0.2.2 GET\n192.0.2.3 GET\n192.0.2.3 GET\n192.0.2.3 GET\n192.0.2.4 GET\n192.0.2.4 GET\n",
+          "output": "192.0.2.3 3\n192.0.2.1 2\n"
+        },
+        {
+          "input": "1\n192.0.2.1 GET\n192.0.2.10 GET\n192.0.2.10 GET\n192.0.2.2 GET\n192.0.2.2 GET\n",
+          "output": "192.0.2.10 2\n"
+        },
+        {
+          "input": "0\n192.0.2.1 GET\n192.0.2.3 GET\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "3\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "5\n192.0.2.9 GET\n192.0.2.9 GET\n",
+          "output": "192.0.2.9 2\n"
+        },
+        {
+          "input": "1\n192.0.2.1 GET\n192.0.2.2 GET\n192.0.2.3 GET\n192.0.2.4 GET\n192.0.2.4 GET\n192.0.2.4 GET\n192.0.2.4 GET\n",
+          "output": "192.0.2.4 4\n"
+        },
+        {
+          "input": "3\n192.0.2.1 GET\n192.0.2.1 GET\n192.0.2.2 GET\n192.0.2.2 GET\n192.0.2.3 GET\n192.0.2.3 GET\n192.0.2.4 GET\n192.0.2.4 GET\n",
+          "output": "192.0.2.1 2\n192.0.2.2 2\n192.0.2.3 2\n"
+        },
+        {
+          "input": "1\n  2001:db8::1 ok\n\n2001:db8::1\n 203.0.113.1   a\n",
+          "output": "2001:db8::1 2\n"
+        }
+      ]
+    }
+  ]
+}

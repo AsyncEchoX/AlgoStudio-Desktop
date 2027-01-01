@@ -1,0 +1,313 @@
+{
+  "prompt": "后台任务的执行时间不固定，锁的有效期只有 12 秒。怎样避免任务还在执行时锁就失效？定时任务明明启动了，为什么仍然可能丢锁？",
+  "idea": "给每次持有分配唯一标识。持锁期间提前触发续期，在存储端原子检查标识仍匹配、租约尚有效，才把剩余时间重设为一段完整租期。到期后不能直接把旧锁补回来，此时可能已有新的持有者。正常结束应主动按所有权释放。",
+  "proof": "Redisson 普通 RLock 未显式指定固定租期时，可以用看门狗自动延长有效期。显式给出正的 leaseTime 时按约定到期，waitTime 则是争抢锁愿意等多久。续期成功后，新的到期点为本次生效时刻加租期，不是在上一次到期点后继续累加。",
+  "complexity": "提前量要容纳调度延迟、网络往返和进程停顿。客户端安排了定时器，不代表服务端按时执行了续期。失败或结果未知时要在保守的有效期内停止依赖旧租约，关键写入再由资源端校验持有代次。监控续期延迟、失败率及超长持有，避免任务卡死后长期占锁。",
+  "boundary": "Java 输入 auto 或 fixed、租期、业务结束时刻、候选续期次数，每次再给服务端处理时刻与看到的持有标识。时间有序，单位秒。初始 A 于 0 秒获锁，遇到过期或标识不符便停止本轮续期。输出成功次数、最后已知到期点与结束时能否依赖原租约。fixed 下忽略续期计划，示例不连接 Redis。",
+  "form": "解答要点",
+  "reference": "https://redisson.pro/docs/data-and-services/locks-and-synchronizers/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean auto = in.next().equals(\"auto\");\n        long ttl = in.nextLong(), finish = in.nextLong();\n        int n = in.nextInt(), renewed = 0;\n        long deadline = ttl;\n        boolean owns = true;\n        for (int i = 0; i < n; i++) {\n            long at = in.nextLong();\n            String owner = in.next();\n            if (!auto || !owns || at >= finish) continue;\n            if (at >= deadline || !owner.equals(\"A\")) {\n                owns = false;\n                continue;\n            }\n            deadline = Math.addExact(at, ttl);\n            renewed++;\n        }\n        boolean valid = owns && finish < deadline;\n        System.out.println(renewed + \" \" + deadline + \" \" + (valid ? \"OK\" : \"LOST\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "设定时间线",
+          "text": "自动续期，初始租期 12 秒，业务到第 31 秒才结束。服务端共收到三次续期尝试。",
+          "picture": {
+            "caption": "三次到达",
+            "cards": [
+              {
+                "value": "auto",
+                "detail": "自动",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "租期",
+                "active": false
+              },
+              {
+                "value": "31",
+                "detail": "业务结束",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "定下首次到期点",
+          "text": "0 秒持锁，到期点为 12。有效区间不含右端点。",
+          "picture": {
+            "caption": "初始租期",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "持有者",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "开始",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第一次续期到达",
+          "text": "服务端在第 4 秒处理请求，锁上记录的持有标识仍为 A。",
+          "picture": {
+            "caption": "读取当前记录",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "处理时刻",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "持有者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "确认是否续期",
+          "text": "当前启用了自动续期，业务尚未结束，也没有发现丢锁。",
+          "picture": {
+            "caption": "允许检查租约",
+            "cards": [
+              {
+                "value": "auto",
+                "detail": "策略",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "31",
+                "detail": "结束",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "核验旧授权",
+          "text": "4 小于 12 且持有者相同，可以在同一次原子操作中刷新租期。",
+          "picture": {
+            "caption": "两项成立",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "标识匹配",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "处理",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "原到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "重置剩余时间",
+          "text": "本次生效时间 4 加上 12 秒租期，新的到期点是 16。",
+          "picture": {
+            "caption": "从当前时刻起算",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "现在",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "租期",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "登记成功",
+          "text": "记录一次成功续期。无论计划执行几次，都只认已生效的更新。",
+          "picture": {
+            "caption": "已成功一次",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "成功次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第二次成功",
+          "text": "第 9 秒仍由 A 持有，且 9 小于 16。新的到期点为 21，成功次数为 2。",
+          "picture": {
+            "caption": "重新计算",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "处理",
+                "active": false
+              },
+              {
+                "value": "21",
+                "detail": "到期",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "成功次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第三次恰好迟到",
+          "text": "到第 21 秒才处理，已经不在有效区间。即使请求里仍写着 A，也不能延长旧租约。",
+          "picture": {
+            "caption": "严格早于截止点",
+            "cards": [
+              {
+                "value": "21",
+                "detail": "处理",
+                "active": true
+              },
+              {
+                "value": "21",
+                "detail": "已到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "停止自动延长",
+          "text": "不再使用原租约，也不让迟到请求复活过期记录。",
+          "picture": {
+            "caption": "结束本次持有",
+            "cards": [
+              {
+                "value": "LOST",
+                "detail": "丢失",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对业务结束时刻",
+          "text": "业务到第 31 秒才结束，早已超过最后确认的到期点。",
+          "picture": {
+            "caption": "不能依赖旧锁",
+            "cards": [
+              {
+                "value": "21",
+                "detail": "过期",
+                "active": false
+              },
+              {
+                "value": "31",
+                "detail": "业务结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "报告续期结果",
+          "text": "两次成功，最后到期点 21，最终状态为 LOST。把第三次提前至 20，就能延长到 32。",
+          "picture": {
+            "caption": "只差一秒",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "成功次数",
+                "active": true
+              },
+              {
+                "value": "21",
+                "detail": "到期",
+                "active": false
+              },
+              {
+                "value": "LOST",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "auto 12 31 3 4 A 9 A 21 -\n",
+          "output": "2 21 LOST\n"
+        },
+        {
+          "input": "auto 12 31 3 4 A 9 A 20 A\n",
+          "output": "3 32 OK\n"
+        },
+        {
+          "input": "fixed 12 31 3 4 A 9 A 20 A\n",
+          "output": "0 12 LOST\n"
+        },
+        {
+          "input": "auto 12 8 2 3 B 7 A\n",
+          "output": "0 12 LOST\n"
+        },
+        {
+          "input": "fixed 12 10 0\n",
+          "output": "0 12 OK\n"
+        },
+        {
+          "input": "auto 12 12 0\n",
+          "output": "0 12 LOST\n"
+        },
+        {
+          "input": "auto 12 12 2 5 A 12 A\n",
+          "output": "1 17 OK\n"
+        }
+      ]
+    }
+  ]
+}

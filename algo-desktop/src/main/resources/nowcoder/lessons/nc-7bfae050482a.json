@@ -1,0 +1,271 @@
+{
+  "prompt": "主线程正处理请求，向一个已经达到最大线程数且队列已满的线程池再提交任务。采用 CallerRunsPolicy 时，如果主线程自己也很忙，新任务会在哪里运行？提交方何时才能继续原来的工作？",
+  "idea": "这次提交已经触发拒绝处理。若处理器检查时线程池尚未关闭，就直接在调用 execute 的线程上调用任务的 run。主线程正执行的操作就是提交，它可以继续进入下一层方法调用，无须空闲或另起线程。任务正常返回后，提交者才能执行 execute 之后的语句。",
+  "proof": "让提交者自己做一份工作会减慢它的提交速度，但多个提交者仍能同时执行回退任务，最大线程数并未限制系统中所有执行该业务的线程。阻塞调用可能拖住界面、事件循环或请求线程。若调用者持有其他任务需要的资源，再等待那些任务完成，还会形成循环等待。",
+  "complexity": "直接交给 execute 的任务若在回退时抛出运行时异常，异常可沿调用栈到达提交者。submit 封装的 FutureTask 通常把任务异常存入结果。若线程池已关闭，默认 CallerRunsPolicy 直接丢弃任务，submit 返回的 Future 可能永远没有完成信号。重要任务宜使用明确失败通知和可恢复的提交记录。",
+  "boundary": "输入两个布尔值，依次控制是否先调用 shutdown、回退任务执行时是否抛错。用闩锁让工作线程一直忙，第二个任务占据唯一的队列位置。输出第三次提交的执行路径和第二个任务的结果。shutdown 允许已接收的工作排空，演示结束会解除闩锁并回收线程。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.CallerRunsPolicy.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean close = in.nextBoolean(), fail = in.nextBoolean();\n        Thread caller = Thread.currentThread();\n        var path = new StringBuilder(\"enter\");\n        var pool = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,\n                new ArrayBlockingQueue<>(1), new ThreadPoolExecutor.CallerRunsPolicy());\n        var busy = new CountDownLatch(1);\n        var release = new CountDownLatch(1);\n        try {\n            Future<Boolean> active = pool.submit(() -> {\n                busy.countDown();\n                return release.await(6, TimeUnit.SECONDS);\n            });\n            if (!busy.await(2, TimeUnit.SECONDS)) throw new TimeoutException();\n            Future<Integer> queued = pool.submit(() -> 42);\n            if (close) pool.shutdown();\n            try {\n                pool.execute(() -> {\n                    path.append(Thread.currentThread() == caller ? \">caller\" : \">worker\");\n                    if (fail) throw new IllegalStateException(\"task failed\");\n                });\n                path.append(\">return\");\n            } catch (IllegalStateException ex) {\n                path.append(\">catch\");\n            }\n            release.countDown();\n            if (!active.get(2, TimeUnit.SECONDS)) throw new TimeoutException();\n            System.out.println(path + \" \" + queued.get(2, TimeUnit.SECONDS));\n        } finally {\n            release.countDown();\n            pool.shutdownNow();\n            if (!pool.awaitTermination(2, TimeUnit.SECONDS)) throw new TimeoutException();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "选择饱和但未关闭的分支",
+          "text": "输入 false false。提交前不关池，新任务运行时也不抛错。",
+          "picture": {
+            "caption": "实验开关",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "先关闭",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "任务抛错",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "记录提交者身份",
+          "text": "保留当前线程的实际引用。比较对象身份就能判断稍后执行任务的是谁。",
+          "picture": {
+            "caption": "提交者",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "保存引用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "设定容量边界",
+          "text": "线程数最多为 1，队列也只有 1 个位置。拒绝处理器选用 CallerRunsPolicy。",
+          "picture": {
+            "caption": "两个位置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "执行上限",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "排队上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "让第一个任务留在工作线程",
+          "text": "主线程等到该任务已启动。只要收尾许可未发出，正常路径下它就不会取下一份工作。",
+          "picture": {
+            "caption": "正在执行",
+            "cards": [
+              {
+                "value": "任务一",
+                "detail": "占工作线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第二个任务进入队列",
+          "text": "队列已经满。这个任务将来返回 42，用来验证第三次提交没有把它挤掉。",
+          "picture": {
+            "caption": "饱和现场",
+            "cards": [
+              {
+                "value": "任务一",
+                "detail": "执行中",
+                "active": false
+              },
+              {
+                "value": "任务二",
+                "detail": "排队",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "保持池可运行",
+          "text": "close 为假。若在这里关池，拒绝处理器会丢弃第三个任务，也不会调用它的 run。",
+          "picture": {
+            "caption": "检查关闭条件",
+            "cards": [
+              {
+                "value": "运行中",
+                "detail": "允许回退",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "提交第三个任务",
+          "text": "入队失败，也无法再扩容。线程池把任务交给拒绝处理器，此时 execute 尚未返回。",
+          "picture": {
+            "caption": "触发拒绝",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已在执行",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "已排队",
+                "active": false
+              },
+              {
+                "value": "任务三",
+                "detail": "交处理器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "直接进入第三个任务",
+          "text": "当前线程就是保存的提交者，路径追加 caller。它仍在执行提交调用，无须先变成空闲线程。",
+          "picture": {
+            "caption": "同一调用栈",
+            "cards": [
+              {
+                "value": "enter",
+                "detail": "正在提交",
+                "active": false
+              },
+              {
+                "value": "caller",
+                "detail": "同步执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "观察异常会传到哪里",
+          "text": "本例运行成功。如果让任务抛错，控制流会进入外层 catch，跳过后面的 return 标记。",
+          "picture": {
+            "caption": "正常返回分支",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "没有抛错",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "现在才能继续提交后的语句",
+          "text": "此处才追加 return。回退任务的耗时已经计入提交方这一次调用。",
+          "picture": {
+            "caption": "先执行后返回",
+            "cards": [
+              {
+                "value": "enter",
+                "detail": "进入",
+                "active": false
+              },
+              {
+                "value": "caller",
+                "detail": "执行",
+                "active": false
+              },
+              {
+                "value": "return",
+                "detail": "返回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "恢复原来的工作线程",
+          "text": "第一个任务结束，线程池从队列取出第二个任务。处理器没有驱逐排队中的旧任务。",
+          "picture": {
+            "caption": "排空原有任务",
+            "cards": [
+              {
+                "value": "任务一",
+                "detail": "结束",
+                "active": false
+              },
+              {
+                "value": "任务二",
+                "detail": "执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "对照三种结果",
+          "text": "输出 enter>caller>return 42。改为 false true 会出现 catch，改为 true true 时第三个任务根本没有执行。",
+          "picture": {
+            "caption": "任务二仍有结果",
+            "cards": [
+              {
+                "value": "caller",
+                "detail": "回退过",
+                "active": false
+              },
+              {
+                "value": "return",
+                "detail": "正常返回",
+                "active": false
+              },
+              {
+                "value": "42",
+                "detail": "队列结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "false false\n",
+          "output": "enter>caller>return 42\n"
+        },
+        {
+          "input": "false true\n",
+          "output": "enter>caller>catch 42\n"
+        },
+        {
+          "input": "true false\n",
+          "output": "enter>return 42\n"
+        },
+        {
+          "input": "true true\n",
+          "output": "enter>return 42\n"
+        }
+      ]
+    }
+  ]
+}

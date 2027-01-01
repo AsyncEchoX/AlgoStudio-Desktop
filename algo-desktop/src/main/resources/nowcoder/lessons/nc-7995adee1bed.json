@@ -1,0 +1,200 @@
+{
+  "prompt": "外卖下单十分钟或商城下单三十分钟仍未付款，怎样自动关单并释放名额？如果提醒提前、重复或丢失，支付通知又恰好迟到，该听谁的？",
+  "idea": "创建订单时持久化待支付状态、截止时间和待发送事件。用 RabbitMQ 时可按时长设等待队列，消息到期经死信交换机转入关单队列。消费者核对订单和数据库时间，提前到达就重排。定期按状态与截止时间的联合索引补扫漏单，按最老逾期时长告警。",
+  "proof": "到点先核实支付渠道。已付款按支付成功处理，结果未知就重试，确认未付并关闭渠道后才执行带待支付状态和截止条件的更新。仅更新成功的事务释放名额或写入待补偿事件。支付回调也条件更新，晚到且确已扣款的异常单按支付流水去重后退款或人工核对。",
+  "complexity": "输入截止分钟，接着给出按时间排序的“分钟 指令”。C 为已确认未付且可关闭，U 为渠道结果未知，P 为确认扣款。每步输出处理结果和当前状态。单订单模拟每步 O(1)，额外空间 O(1)。线上索引找 M 条逾期订单约 O(log N + M)，另计锁等待和外部调用。",
+  "boundary": "消息只负责提醒，混用不同单条 TTL 时短任务可能排在长任务后。示例只跟踪一笔支付，退款计数表示登记任务，未对接资金渠道。关单事务提交后才确认消费，跨服务释放库存要传唯一事件号并重试。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/ttl",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Order {\n        String state = \"OPEN\";\n        int released, refunds;\n\n        synchronized String apply(int now, int deadline, String event) {\n            if (event.equals(\"P\")) {\n                if (state.equals(\"OPEN\")) {\n                    state = \"PAID\";\n                    return \"CONFIRM\";\n                }\n                if (state.equals(\"CLOSED\") && refunds == 0) {\n                    refunds++;\n                    return \"REFUND\";\n                }\n                return \"IGNORED\";\n            }\n            if (!state.equals(\"OPEN\")) return \"IGNORED\";\n            if (now < deadline) return \"EARLY\";\n            if (event.equals(\"U\")) return \"RETRY\";\n            if (!event.equals(\"C\")) throw new IllegalArgumentException();\n            state = \"CLOSED\";\n            released++;\n            return \"RELEASE\";\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int deadline = in.nextInt();\n        Order order = new Order();\n        while (in.hasNextInt()) {\n            int now = in.nextInt();\n            String event = in.next();\n            String result = order.apply(now, deadline, event);\n            System.out.println(result + \" \" + order.state);\n        }\n        System.out.println(order.released + \" \" + order.refunds);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 32,
+          "title": "记录截止时间",
+          "text": "第一组订单到第 10 分钟才到期，名额由订单占用。",
+          "picture": {
+            "caption": "记录截止时间",
+            "cards": [
+              {
+                "value": "10 分",
+                "detail": "截止",
+                "active": true
+              },
+              {
+                "value": "待付款",
+                "detail": "当前状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "提醒比截止早",
+          "text": "第 8 分钟即使收到 C，也应重新安排检查，不能先释放库存。",
+          "picture": {
+            "caption": "提醒比截止早",
+            "cards": [
+              {
+                "value": "8 分",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "2 分",
+                "detail": "还需等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "不能确定渠道结果",
+          "text": "第 10 分钟查不到确定结果，记为重试，保留待付款状态。",
+          "picture": {
+            "caption": "不能确定渠道结果",
+            "cards": [
+              {
+                "value": "U",
+                "detail": "待核实",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已释放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "第 11 分钟确认未付",
+          "text": "C 使待支付转为关闭。真实系统只有条件更新影响一行时才可以释放。",
+          "picture": {
+            "caption": "第 11 分钟确认未付",
+            "cards": [
+              {
+                "value": "关闭",
+                "detail": "订单状态",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "释放次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "同一提醒重复到达",
+          "text": "第 12 分钟已不处于待支付状态，关闭逻辑不会再次执行。",
+          "picture": {
+            "caption": "同一提醒重复到达",
+            "cards": [
+              {
+                "value": "忽略",
+                "detail": "重复提醒",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "释放次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "已关闭却收到扣款确认",
+          "text": "第 13 分钟模拟渠道对账发现异常扣款，登记一笔退款任务，不把已释放的名额重新占用。",
+          "picture": {
+            "caption": "已关闭却收到扣款确认",
+            "cards": [
+              {
+                "value": "关闭",
+                "detail": "订单状态",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "退款任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "过滤同一笔重复扣款通知",
+          "text": "第 14 分钟报文重复到达，保留已有退款记录，输出 IGNORED CLOSED。",
+          "picture": {
+            "caption": "过滤同一笔重复扣款通知",
+            "cards": [
+              {
+                "value": "忽略",
+                "detail": "重复通知",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "退款任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "复核两个副作用",
+          "text": "第一组只释放一次，只登记一次补偿。第二组若支付先成功，两个计数都为零。",
+          "picture": {
+            "caption": "复核两个副作用",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "释放次数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "退款任务",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 8 C 10 U 11 C 12 C 13 P 14 P\n",
+          "output": "EARLY OPEN\nRETRY OPEN\nRELEASE CLOSED\nIGNORED CLOSED\nREFUND CLOSED\nIGNORED CLOSED\n1 1\n"
+        },
+        {
+          "input": "30 27 P 30 C 31 P\n",
+          "output": "CONFIRM PAID\nIGNORED PAID\nIGNORED PAID\n0 0\n"
+        },
+        {
+          "input": "30 30 C 30 C\n",
+          "output": "RELEASE CLOSED\nIGNORED CLOSED\n1 0\n"
+        },
+        {
+          "input": "10 10 U 11 P 12 C\n",
+          "output": "RETRY OPEN\nCONFIRM PAID\nIGNORED PAID\n0 0\n"
+        },
+        {
+          "input": "10 9 C\n",
+          "output": "EARLY OPEN\n0 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,376 @@
+{
+  "prompt": "两批无序数据都可能超出内存。找出两边都出现的不同键，可用于 ID、网址或任意逐行记录。示例按 Java 的字符串自然顺序输出。首行输入每个初始有序段的最大行数 B 和左右行数 n、m，空格分隔，接着先给左边 n 行，再给右边 m 行。每行原样作为一个键，大小写、前后空白都有意义。每个结果单独一行，最后输出 COUNT 和交集大小。B≥1，每边至多一亿行，假定 B 行可以容纳在内存中。程序需要可用的临时目录，结束时清理本次文件。",
+  "idea": "如果可以估计分布，将两边用相同规则分桶、在内存中对同号桶的小侧建集合、扫描大侧，通常可用接近线性的读写量求交。命中要按原键确认，命中后从集合中移除可消除重复。遇到单桶仍过大时需要再次分桶或外排。本例实现对数据倾斜更稳定的外部排序方案。每次只读 B 行，排序去重写成有序段，随后两两归并去重。两边各剩一个段时用双指针求交。",
+  "proof": "初始段由有序集合生成。合并时总取两个当前键中较小的一个，相等则同时前进，所以每层输出都升序且无重复。求交时如果左键较小，右侧后续只可能更大，左键可以丢弃。相等时只输出一次。任意一侧结束后不可能有新的共同键。",
+  "complexity": "令 N=n+m，取一次比较为单位，排序总时间 O(N log(N+1))。每轮顺序读写 O(N) 行，归并轮数至多 ⌈log₂(max(1,⌈N/B⌉))⌉。内存用 O(B) 行外加固定数量的读写缓冲，临时磁盘为 O(N) 行。长字符串要另计实际字节数和比较的公共前缀长度。程序按编号构造段路径，无需在内存中保留所有文件名。",
+  "boundary": "两边可为空，同一键出现任意多次也只输出一次。空格会保留，空行表示空字符串。真实场景按字节预算切段并限制单条最大长度，明确大小写、编码和排序规则。若要求返回重复行的配对数，应分别累计相同键的出现次数。示例使用本机临时文件，仅适合练习，海量记录应在数据所在环境中运行。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.io.*;\nimport java.nio.file.*;\nimport java.util.*;\n\npublic class Main {\n    interface Output { void add(String key) throws IOException; }\n\n    static long combine(Path a, Path b, boolean common, Output out) throws IOException {\n        try (var left = Files.newBufferedReader(a);\n             var right = Files.newBufferedReader(b)) {\n            String x = left.readLine(), y = right.readLine();\n            long count = 0;\n            while (x != null || y != null) {\n                if (common && (x == null || y == null)) break;\n                int cmp = x == null ? 1 : y == null ? -1 : x.compareTo(y);\n                if (cmp == 0) {\n                    out.add(x);\n                    count++;\n                    x = left.readLine();\n                    y = right.readLine();\n                } else if (cmp < 0) {\n                    if (!common) out.add(x);\n                    x = left.readLine();\n                } else {\n                    if (!common) out.add(y);\n                    y = right.readLine();\n                }\n            }\n            return count;\n        }\n    }\n    static Path sorted(BufferedReader in, int n, int size, Path dir, String label)\n            throws IOException {\n        int runs = 0, layer = 0;\n        do {\n            var batch = new TreeSet<String>();\n            int take = Math.min(n, size);\n            for (int i = 0; i < take; ++i) {\n                batch.add(Objects.requireNonNull(in.readLine()));\n            }\n            Files.write(dir.resolve(label + \"0-\" + runs), batch);\n            runs++;\n            n -= take;\n        } while (n > 0);\n        while (runs > 1) {\n            for (int i = 0; i < runs; i += 2) {\n                Path a = dir.resolve(label + layer + \"-\" + i);\n                Path b = dir.resolve(label + layer + \"-\" + (i + 1));\n                Path dest = dir.resolve(label + (layer + 1) + \"-\" + (i / 2));\n                if (i + 1 == runs) {\n                    Files.move(a, dest);\n                    continue;\n                }\n                try (var w = Files.newBufferedWriter(dest)) {\n                    combine(a, b, false, key -> { w.write(key); w.newLine(); });\n                }\n                Files.delete(a);\n                Files.delete(b);\n            }\n            runs = (runs + 1) / 2;\n            layer++;\n        }\n        return dir.resolve(label + layer + \"-0\");\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new BufferedReader(new InputStreamReader(System.in));\n        String[] header = in.readLine().trim().split(\"\\\\s+\");\n        int b = Integer.parseInt(header[0]);\n        int n = Integer.parseInt(header[1]), m = Integer.parseInt(header[2]);\n        if (b < 1 || n < 0 || m < 0) throw new IllegalArgumentException();\n        Path dir = Files.createTempDirectory(\"common-lines-\");\n        try {\n            Path a = sorted(in, n, b, dir, \"A\");\n            Path y = sorted(in, m, b, dir, \"B\");\n            long total = combine(a, y, true, System.out::println);\n            System.out.println(\"COUNT \" + total);\n        } finally {\n            try (var files = Files.newDirectoryStream(dir)) {\n                for (Path f : files) Files.deleteIfExists(f);\n            }\n            Files.deleteIfExists(dir);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 69,
+          "title": "分批处理",
+          "text": "本例每次可容纳两行。左侧有 5 行，右侧有 4 行。",
+          "picture": {
+            "caption": "分批处理",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "批大小",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "左",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "右",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 72,
+          "title": "创建独立临时目录",
+          "text": "这个目录只存本次生成的有序段。",
+          "picture": {
+            "caption": "创建独立临时目录",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已有段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 74,
+          "title": "先处理左侧",
+          "text": "左侧按顺序读到 c、a、b、a、d。",
+          "picture": {
+            "caption": "先处理左侧",
+            "cards": [
+              {
+                "value": "c a",
+                "detail": "第1段",
+                "active": true
+              },
+              {
+                "value": "b a",
+                "detail": "第2段",
+                "active": false
+              },
+              {
+                "value": "d",
+                "detail": "第3段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "批内排序去重",
+          "text": "每次最多读两行，在内存中对键排序。",
+          "picture": {
+            "caption": "批内排序去重",
+            "cards": [
+              {
+                "value": "a c",
+                "detail": "第1段",
+                "active": true
+              },
+              {
+                "value": "a b",
+                "detail": "第2段",
+                "active": false
+              },
+              {
+                "value": "d",
+                "detail": "第3段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "写出三个有序段",
+          "text": "阶段 0 的三个文件都按升序排列。",
+          "picture": {
+            "caption": "写出三个有序段",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "段数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 55,
+          "title": "两两合并",
+          "text": "前两段都有 a，写一次。然后写入 b、c。",
+          "picture": {
+            "caption": "两两合并",
+            "cards": [
+              {
+                "value": "a b c",
+                "detail": "合并结果",
+                "active": true
+              },
+              {
+                "value": "d",
+                "detail": "余段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "单独一段留到下轮",
+          "text": "第三段没有搭档，直接改成本轮的输出名。",
+          "picture": {
+            "caption": "单独一段留到下轮",
+            "cards": [
+              {
+                "value": "a b c",
+                "detail": "段0",
+                "active": false
+              },
+              {
+                "value": "d",
+                "detail": "段1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 55,
+          "title": "左侧合并结束",
+          "text": "两个有序段归成 a、b、c、d，原数据里第二个 a 不会重复。",
+          "picture": {
+            "caption": "左侧合并结束",
+            "cards": [
+              {
+                "value": "a b c d",
+                "detail": "左侧",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 75,
+          "title": "再处理右侧",
+          "text": "右侧原来依次为 e、b、d、b。两两归并后只剩 b、d、e。",
+          "picture": {
+            "caption": "再处理右侧",
+            "cards": [
+              {
+                "value": "b d e",
+                "detail": "右侧",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 76,
+          "title": "从两边的首键开始",
+          "text": "a 小于 b，右边剩余部分不可能含 a。",
+          "picture": {
+            "caption": "从两边的首键开始",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "左",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "右",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "左边前进",
+          "text": "在求交阶段，较小的单侧键不输出。",
+          "picture": {
+            "caption": "左边前进",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "新的左键",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "右键",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "第一次匹配",
+          "text": "输出 b 并让两个指针一起前进。",
+          "picture": {
+            "caption": "第一次匹配",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "输出",
+                "active": true
+              },
+              {
+                "value": "c",
+                "detail": "下一左键",
+                "active": false
+              },
+              {
+                "value": "d",
+                "detail": "下一右键",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "跳过只在左边的 c",
+          "text": "右键已到 d，不会再遇到 c。",
+          "picture": {
+            "caption": "跳过只在左边的 c",
+            "cards": [
+              {
+                "value": "d",
+                "detail": "新的左键",
+                "active": true
+              },
+              {
+                "value": "d",
+                "detail": "右键",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "第二次匹配",
+          "text": "输出 d，左侧耗尽，右侧的 e 无法再匹配。",
+          "picture": {
+            "caption": "第二次匹配",
+            "cards": [
+              {
+                "value": "d",
+                "detail": "输出",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "累计",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 77,
+          "title": "输出总数",
+          "text": "两个共同键是 b 和 d。",
+          "picture": {
+            "caption": "输出总数",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "第一个",
+                "active": false
+              },
+              {
+                "value": "d",
+                "detail": "第二个",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "总数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 80,
+          "title": "回收临时文件",
+          "text": "回收最后两个段，再移除空目录。",
+          "picture": {
+            "caption": "回收临时文件",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余文件",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 5 4\nc\na\nb\na\nd\ne\nb\nd\nb\n",
+          "output": "b\nd\nCOUNT 2\n"
+        },
+        {
+          "input": "1 0 0\n",
+          "output": "COUNT 0\n"
+        },
+        {
+          "input": "3 0 3\nx\ny\nz\n",
+          "output": "COUNT 0\n"
+        },
+        {
+          "input": "1 3 0\nx\ny\nz\n",
+          "output": "COUNT 0\n"
+        },
+        {
+          "input": "1 4 3\nz\nz\nz\nz\nz\nz\nz\n",
+          "output": "z\nCOUNT 1\n"
+        },
+        {
+          "input": "9 3 3\nx\nX\nn\nm\nX\nx\n",
+          "output": "X\nx\nCOUNT 2\n"
+        },
+        {
+          "input": "2 3 3\na\nc\nb\nd\nf\ne\n",
+          "output": "COUNT 0\n"
+        },
+        {
+          "input": "2 2 3\n文件 一\n文件 二\n文件 二\nb\n文件 一\n",
+          "output": "文件 一\n文件 二\nCOUNT 2\n"
+        },
+        {
+          "input": "1 3 5\n11\n2\n33\n33\n2\n1\n11\n0\n",
+          "output": "11\n2\n33\nCOUNT 3\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "prompt": "每条消息含业务键和正整数序号。每个键的序号从 1 连续递增，上限 10⁹。传输可能乱序或重试。按可交付顺序打印 键:序号，最后输出仍在等待前驱的不同消息数。若要求全局有序，所有消息应使用同一键和统一的序号来源。",
+  "idea": "先明确顺序由谁定义。通常用业务事务版本给事件编号，同一业务键路由到同一队列或分区，每个键由一个串行执行者处理。对每个键维护下一个应交付的序号和待处理集合。小于游标的是已成功的重复项，较大的先缓存，等于游标时从这里连续交付，直到下一处缺口。",
+  "proof": "每个键已交付的序号始终恰好是 [1, next)。集合中同一序号只有一份。只有从集合拿到 next 才能向前推进，所以重复不会重复生效，缺口也不会被跳过。不同键的游标互不影响，一个订单缺消息不必阻塞另一个订单。",
+  "complexity": "每条消息至多进入一次等待集合，成功交付一次。哈希表操作平均为常数时间，n 次输入总期望 O(n)，额外空间为业务键数加仍在等待的消息数。",
+  "boundary": "同一键和序号应唯一对应一条事件。这里模拟单个消费者，不模拟服务崩溃。生产环境要把业务效果、去重记录和进度持久化在同一个事务中，成功后再确认消息。缺口要有等待上限、补发与告警策略。若先确认乱序消息，等待区也必须可靠落盘。并行提交或重投递都可能改变完成顺序。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/queues#message-ordering",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Lane {\n        int next = 1;\n        Set<Integer> waiting = new HashSet<>();\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Map<String, Lane> lanes = new HashMap<>();\n        int pending = 0;\n        while (in.hasNext()) {\n            String key = in.next();\n            int seq = in.nextInt();\n            if (seq < 1 || seq > 1_000_000_000) {\n                System.out.println(\"INVALID\");\n                return;\n            }\n            Lane lane = lanes.computeIfAbsent(key, ignored -> new Lane());\n            if (seq < lane.next || !lane.waiting.add(seq)) continue;\n            pending++;\n            while (lane.waiting.remove(lane.next)) {\n                System.out.println(key + \":\" + lane.next);\n                lane.next++;\n                pending--;\n            }\n        }\n        System.out.println(\"PENDING \" + pending);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "两个独立的业务键",
+          "text": "输入依次为 A 2、A 2、B 1、A 1、A 1、B 3。A 和 B 从序号 1 开始。",
+          "picture": {
+            "caption": "两个独立的业务键",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "订单一",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "订单二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "先收到 A 的第二条",
+          "text": "创建 A 的进度表。下一个应处理的是 1，收到的是 2。",
+          "picture": {
+            "caption": "先收到 A 的第二条",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "期望",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "到达",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "暂存序号 2",
+          "text": "不是旧消息，放进等待集合。现在有一个序号要等前驱。",
+          "picture": {
+            "caption": "暂存序号 2",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A 等待",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "缺失",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "查游标而不是查最小值",
+          "text": "即使 2 是集合里最小的序号，1 没有到达时也不能交付。",
+          "picture": {
+            "caption": "查游标而不是查最小值",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "待查",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "集合内",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "第二次收到 A 2",
+          "text": "集合已有相同序号，插入失败，等待数保持不变。",
+          "picture": {
+            "caption": "第二次收到 A 2",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "重复",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "等待数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "先处理 B",
+          "text": "另一笔订单的序号 1 已经到达。输出 B:1。A 的缺口不会阻塞它。",
+          "picture": {
+            "caption": "先处理 B",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A 等待",
+                "active": false
+              },
+              {
+                "value": "B:1",
+                "detail": "交付",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "A 的第一条终于到达",
+          "text": "A 现在有 1 和 2。取出恰好等于游标的 1，输出 A:1。",
+          "picture": {
+            "caption": "A 的第一条终于到达",
+            "cards": [
+              {
+                "value": "A:1",
+                "detail": "交付",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "就绪",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "在 A 内连续推进",
+          "text": "next 变为 2，循环继续取出 2，输出 A:2。A 的游标接着变为 3。",
+          "picture": {
+            "caption": "在 A 内连续推进",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已处理",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "已处理",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "期望",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "过滤已经完成的重试",
+          "text": "A 1 再次出现。它比当前游标小，无须再次入队。",
+          "picture": {
+            "caption": "过滤已经完成的重试",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧消息",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "期望",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "只统计未解决的缺口",
+          "text": "B 3 到达时 B 2 仍然缺失，最后输出 PENDING 1。",
+          "picture": {
+            "caption": "只统计未解决的缺口",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "B 缺少",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "B 等待",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A 2\nA 2\nB 1\nA 1\nA 1\nB 3\n",
+          "output": "B:1\nA:1\nA:2\nPENDING 1\n"
+        },
+        {
+          "input": "X 4 X 3 X 2 X 1 X 2\n",
+          "output": "X:1\nX:2\nX:3\nX:4\nPENDING 0\n"
+        },
+        {
+          "input": "room 3 room 3 room 9\n",
+          "output": "PENDING 2\n"
+        },
+        {
+          "input": "",
+          "output": "PENDING 0\n"
+        },
+        {
+          "input": "x 0\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

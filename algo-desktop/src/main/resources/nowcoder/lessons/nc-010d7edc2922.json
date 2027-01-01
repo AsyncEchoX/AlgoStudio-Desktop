@@ -1,0 +1,176 @@
+{
+  "prompt": "一个 C++ vector 已经预留了足够空间。输入原长度 n、每个元素的字节数 w、插入下标 p、新值 x 和 n 个整数。在 p 前插入 x，输出 x 相对首地址的字节偏移、移动的旧元素个数，以及插入后的序列。下标从 0 开始。",
+  "idea": "普通 vector<T> 的有效元素连续排列。第 i 个元素地址相当于 data() + i，按字节计算才需要乘 sizeof(T)。容器需要知道起点、当前长度和容量，标准没有规定这些信息一定用几个指针存储。",
+  "proof": "插入时先给最后一个旧元素腾位置，再从后往前逐个移到下一格。倒序保证每个源位置在读取前都还保留原值。插入点左侧的元素保持不动。擦除单个元素时方向相反，后缀向前填空。",
+  "complexity": "按下标访问用 O(1) 时间。本次插入移动 n−p 个旧元素，操作耗时 O(n−p+1)。没有重新分配时，插入点之前的迭代器仍有效，插入点及之后的迭代器失效。",
+  "boundary": "Java 数组只演示槽位的变化。真实 C++ 对象还涉及构造和赋值，vector<bool> 有专门的表示。设 0≤n≤1000、1≤w≤1024、0≤p≤n。即便有备用容量，也不能把 size() 之后的空间当作已有元素读取。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/vector.overview",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), width = in.nextInt();\n        int pos = in.nextInt(), x = in.nextInt();\n        int[] slots = new int[n + 1];\n        for (int i = 0; i < n; i++) slots[i] = in.nextInt();\n        int shifts = 0;\n        for (int i = n; i > pos; --i) {\n            slots[i] = slots[i - 1];\n            shifts++;\n        }\n        slots[pos] = x;\n        int offset = pos * width;\n        System.out.println(offset + \" \" + shifts);\n        System.out.println(Arrays.toString(slots));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "确定插入点",
+          "text": "在原来的 5 前插入 4，第一个元素下标为 0。",
+          "picture": {
+            "caption": "确定插入点",
+            "cards": [
+              {
+                "value": "序列",
+                "detail": "2 5 9",
+                "active": false
+              },
+              {
+                "value": "下标",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "预留尾槽",
+          "text": "四个位置中只有前三个存放旧元素。",
+          "picture": {
+            "caption": "预留尾槽",
+            "cards": [
+              {
+                "value": "容量",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "原长度",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "填入原序列",
+          "text": "最后一个位置等待后移，不能当成原有的 0。",
+          "picture": {
+            "caption": "填入原序列",
+            "cards": [
+              {
+                "value": "槽位",
+                "detail": "2 5 9 _",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "先保住尾项",
+          "text": "把下标 2 的值 9 写到下标 3。",
+          "picture": {
+            "caption": "先保住尾项",
+            "cards": [
+              {
+                "value": "槽位",
+                "detail": "2 5 9 9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第二次移动",
+          "text": "下标 1 的 5 写到下标 2，后缀已整体右移。",
+          "picture": {
+            "caption": "第二次移动",
+            "cards": [
+              {
+                "value": "槽位",
+                "detail": "2 5 5 9",
+                "active": true
+              },
+              {
+                "value": "移动",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "填上新值",
+          "text": "写到下标 1，左边的 2 无须搬动。",
+          "picture": {
+            "caption": "填上新值",
+            "cards": [
+              {
+                "value": "序列",
+                "detail": "2 4 5 9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "换算字节偏移",
+          "text": "每项 4 字节，下标 1 与起点相距 4 字节。",
+          "picture": {
+            "caption": "换算字节偏移",
+            "cards": [
+              {
+                "value": "偏移",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "移动",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "核对结果",
+          "text": "两次移动对应原本位于插入点及之后的两个元素。",
+          "picture": {
+            "caption": "核对结果",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "2 4 5 9",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 4 1 4 2 5 9\n",
+          "output": "4 2\n[2, 4, 5, 9]\n"
+        },
+        {
+          "input": "0 8 0 5\n",
+          "output": "0 0\n[5]\n"
+        },
+        {
+          "input": "2 8 2 -2 0 7\n",
+          "output": "16 0\n[0, 7, -2]\n"
+        },
+        {
+          "input": "2 2 0 8 8 -1\n",
+          "output": "0 2\n[8, 8, -1]\n"
+        }
+      ]
+    }
+  ]
+}

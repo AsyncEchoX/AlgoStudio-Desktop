@@ -1,0 +1,355 @@
+{
+  "prompt": "已有数据报发送与超时接收接口，怎样让一组数据块按顺序到达、重复包不重复交付，并限制重传？用 Java 模拟单次会话，无需联网。输入 n、每块最多尝试次数 k，随后 n 个不含空白的块，再给一个事件串，每次尝试消耗一字符。S 表示正常，D 表示数据丢失，A 表示确认丢失，L 表示只收到旧确认，F 表示收到序号太大的确认，E 表示本地不可恢复错误。事件用尽按 D 处理。n 为 0 到 10000，k 为 1 到 10。第一行输出状态、已确认块数、发送次数、累计模拟超时毫秒。第二行输出 DATA 和接收端实际交付的块。",
+  "idea": "采用停等。每次只发下一个未确认块，序号从 0 开始。接收端只交付期望序号，重复块直接回复下一个期望序号。发送端只接受当前序号加一的确认。超时或整轮都没等到匹配确认时，在模拟时钟中计入等待时间，下一轮翻倍，上限 60 秒。S、E 视为立即返回。Java 的 Packet 与 Wire 分别对应题设中的数据块和发送接收接口。",
+  "proof": "接收端每前进一步必已交付所有更小序号。对于同一块，即使确认多次丢失，后续重传的序号也小于期望值，只会引发再确认。发送端必须拿到匹配确认才发下一块，故在本模型中 OK 表示每块恰好按序交付一次。如果连续丢包，UNKNOWN 代表重试耗尽，不表示对方一定没有收到。",
+  "complexity": "每块至多发送 k 次，最多 nk 次尝试，状态机本身只需 O(1) 计数空间。模拟器还保留输入、事件和交付日志，空间与它们的总长度成正比。停等每次只允许一个在途块，高延迟链路上利用率很低。",
+  "boundary": "仅演示同一会话中不损坏、不伪造、不重启的数据报。真实协议还要区分会话，校验来源与内容，避免序号复用，处理分片和拥塞，按往返时间自适应超时。应在整轮截止前继续忽略无效确认，不能让旧确认反复延长超时。E 返回 ERROR，仍须按业务编号核对已发生的副作用。是否优于 TCP 需在相同带宽、延迟和丢包条件下比较有效吞吐、尾延迟和公平性。",
+  "form": "解法",
+  "reference": "https://www.rfc-editor.org/rfc/rfc8085",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.io.IOException;\n\npublic class Main {\n    record Packet(int seq, String body) {}\n    static final class Wire {\n        final String script;\n        int calls, next;\n        final StringBuilder received = new StringBuilder();\n        Wire(String script) { this.script = script; }\n\n        int exchange(Packet p) throws IOException {\n            int i = calls++;\n            char e = i < script.length() ? script.charAt(i) : 'D';\n            if (e == 'E') throw new IOException(\"local failure\");\n            if (e == 'D') return -1;\n            if (e == 'L') return p.seq();\n            if (e == 'F') return p.seq() + 2;\n            if (e != 'S' && e != 'A') throw new IllegalArgumentException();\n            if (p.seq() == next) {\n                received.append(' ').append(p.body());\n                next++;\n            }\n            return e == 'A' ? -1 : next;\n        }\n    }\n    static String send(String[] blocks, int maxAttempts, Wire wire) {\n        long waited = 0;\n        int done = 0;\n        String state = \"OK\";\n        while (done < blocks.length) {\n            var p = new Packet(done, blocks[done]);\n            int wait = 1000;\n            boolean accepted = false;\n            for (int j = 0; j < maxAttempts; j++) {\n                try {\n                    int ack = wire.exchange(p);\n                    if (ack == p.seq() + 1) {\n                        done++;\n                        accepted = true;\n                        break;\n                    }\n                } catch (IOException ex) {\n                    return \"ERROR \" + done + \" \" + wire.calls + \" \" + waited;\n                }\n                waited += wait;\n                wait = Math.min(wait * 2, 60000);\n            }\n            if (!accepted) {\n                state = \"UNKNOWN\";\n                break;\n            }\n        }\n        return state + \" \" + done + \" \" + wire.calls + \" \" + waited;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), k = in.nextInt();\n        String[] blocks = new String[n];\n        for (int i = 0; i < n; i++) blocks[i] = in.next();\n        Wire channel = new Wire(in.hasNext() ? in.next() : \"\");\n        System.out.println(send(blocks, k, channel));\n        System.out.println(\"DATA\" + channel.received);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 62,
+          "title": "准备传输 A 和 B",
+          "text": "本次脚本为 ADSLS，每块最多尝试 3 次。A、B 是块内容，脚本里的 A 表示确认丢失。",
+          "picture": {
+            "caption": "准备传输 A 和 B",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "数据块",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "从序号 0 开始",
+          "text": "尚未收到确认，构造第一个数据报。",
+          "picture": {
+            "caption": "从序号 0 开始",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "序号",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "数据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "首份 A 到达",
+          "text": "期望序号为 0，只交付一次 A，随后期望 1。",
+          "picture": {
+            "caption": "首份 A 到达",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "交付",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "期望",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "确认在回程丢失",
+          "text": "第一个事件是 A，发送端没有收到确认。",
+          "picture": {
+            "caption": "确认在回程丢失",
+            "cards": [
+              {
+                "value": "丢失",
+                "detail": "确认",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "已交付",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "第一次超时",
+          "text": "等待 1000 毫秒后重传同一序号。",
+          "picture": {
+            "caption": "第一次超时",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "累计毫秒",
+                "active": true
+              },
+              {
+                "value": "2000",
+                "detail": "下次等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "第二份 A 丢失",
+          "text": "事件 D 表示包没有到达接收端。",
+          "picture": {
+            "caption": "第二份 A 丢失",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "仍在发送",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "接收端期望",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "累计等待 3 秒",
+          "text": "第二次等待 2000 毫秒后再试。",
+          "picture": {
+            "caption": "累计等待 3 秒",
+            "cards": [
+              {
+                "value": "3000",
+                "detail": "累计毫秒",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "即将第几次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第三次发送 A",
+          "text": "事件 S。序号 0 小于期望 1，不会再次交付。",
+          "picture": {
+            "caption": "第三次发送 A",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "重复包",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "期望",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "再次确认",
+          "text": "接收端回复 1，表示已经收到了 0。",
+          "picture": {
+            "caption": "再次确认",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "确认",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "交付日志",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "允许发送下一块",
+          "text": "收到匹配的 1，结束第一块的重试。",
+          "picture": {
+            "caption": "允许发送下一块",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已确认块",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "旧确认到达",
+          "text": "第四个事件 L 只有旧的 1。B 的序号是 1，需要收到 2 才能确认。",
+          "picture": {
+            "caption": "旧确认到达",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧确认",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "所需确认",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "B 首轮超时",
+          "text": "每个新块从 1000 毫秒开始等待。现在累计 4000 毫秒。",
+          "picture": {
+            "caption": "B 首轮超时",
+            "cards": [
+              {
+                "value": "4000",
+                "detail": "累计毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "再发 B",
+          "text": "最后一次是 S，接收端现在才交付 B。",
+          "picture": {
+            "caption": "再发 B",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已交付",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "新交付",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "得到确认 2",
+          "text": "所有块都已确认。",
+          "picture": {
+            "caption": "得到确认 2",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已确认",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "发送次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 64,
+          "title": "核对两端",
+          "text": "输出 OK 2 5 4000。发送了五次，接收端只交付 A、B 各一次。",
+          "picture": {
+            "caption": "核对两端",
+            "cards": [
+              {
+                "value": "OK",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "第一个",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "第二个",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 3\nA B\nADSLS\n",
+          "output": "OK 2 5 4000\nDATA A B\n"
+        },
+        {
+          "input": "0 1\n",
+          "output": "OK 0 0 0\nDATA\n"
+        },
+        {
+          "input": "1 1\nA\nA\n",
+          "output": "UNKNOWN 0 1 1000\nDATA A\n"
+        },
+        {
+          "input": "1 3\nP\nDDD\n",
+          "output": "UNKNOWN 0 3 7000\nDATA\n"
+        },
+        {
+          "input": "2 2\nx y\nSEE\n",
+          "output": "ERROR 1 2 0\nDATA x\n"
+        },
+        {
+          "input": "2 2\nx y\nSAA\n",
+          "output": "UNKNOWN 1 3 3000\nDATA x y\n"
+        },
+        {
+          "input": "1 2\nP\nAS\n",
+          "output": "OK 1 2 1000\nDATA P\n"
+        },
+        {
+          "input": "1 3\nsame\nFLS\n",
+          "output": "OK 1 3 3000\nDATA same\n"
+        },
+        {
+          "input": "2 1\nx x\nSS\n",
+          "output": "OK 2 2 0\nDATA x x\n"
+        },
+        {
+          "input": "1 10\ny\n",
+          "output": "UNKNOWN 0 10 303000\nDATA\n"
+        }
+      ]
+    }
+  ]
+}

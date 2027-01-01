@@ -1,0 +1,196 @@
+{
+  "prompt": "输入 share 或 fresh、非负整数 n 和若干个 A 或 B。数列按需给出 0 到 n−1 的平方。share 表示 A、B 引用同一个迭代器，fresh 表示各自新建一个。每次输出取到的值，耗尽时输出 END。",
+  "idea": "Python 可迭代对象通过 iter 提供迭代器。迭代器自身的 iter 返回它自己，next 读取一个元素并推进状态，耗尽后抛出 StopIteration。列表可以另取新迭代器重新开始，已耗尽的同一个迭代器不会自动复位。",
+  "proof": "含 yield 的普通生成器函数被调用时返回生成器迭代器。首次取值才进入函数体，每次产出后保留局部变量和暂停点。生成器属于迭代器，也可以手写一个维护状态的类实现迭代协议。",
+  "complexity": "共享时总进度由所有成功取值次数决定。独立时每个进度只随自身成功取值变化。每次读取耗时 O(1)，只保留计数器，无须提前构造包含 n 个数的列表。",
+  "boundary": "Java 用 Iterator 加显式计数器表示暂停的局部状态，并在 next 之前调用 hasNext。直接在已耗尽的 Java 迭代器上取值会出现 NoSuchElementException。n 最大为一百万，使用 long 存放平方。",
+  "form": "解答要点",
+  "reference": "https://docs.python.org/3/tutorial/classes.html#generators",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Squares implements Iterator<Long> {\n        private final int limit;\n        private long index;\n        Squares(int n) { limit = n; }\n        public boolean hasNext() { return index < limit; }\n        public Long next() {\n            if (!hasNext()) throw new NoSuchElementException();\n            long x = index++;\n            return x * x;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean shared = in.next().equals(\"share\");\n        int n = in.nextInt();\n        Iterator<Long> a = new Squares(n);\n        Iterator<Long> b = shared ? a : new Squares(n);\n        while (in.hasNext()) {\n            Iterator<Long> it = in.next().equals(\"A\") ? a : b;\n            if (it.hasNext()) System.out.println(it.next());\n            else System.out.println(\"END\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "读到共享模式",
+          "text": "两位消费者将轮流读取三个平方数。",
+          "picture": {
+            "caption": "读到共享模式",
+            "cards": [
+              {
+                "value": "模式",
+                "detail": "share",
+                "active": true
+              },
+              {
+                "value": "上限",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "初始化 A",
+          "text": "下一次应产出下标 0 的平方，还没有计算任何值。",
+          "picture": {
+            "caption": "初始化 A",
+            "cards": [
+              {
+                "value": "下标",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "让 B 引用同一对象",
+          "text": "两个变量指向同一个迭代器，只有一个进度。",
+          "picture": {
+            "caption": "让 B 引用同一对象",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "同一对象",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "同一对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "选中 A",
+          "text": "第一次请求由 A 发起。",
+          "picture": {
+            "caption": "选中 A",
+            "cards": [
+              {
+                "value": "调用方",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查是否可取",
+          "text": "0 小于 3，可以继续。",
+          "picture": {
+            "caption": "检查是否可取",
+            "cards": [
+              {
+                "value": "下标",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "上限",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "取值并推进",
+          "text": "保存下标 0，状态推进到 1。",
+          "picture": {
+            "caption": "取值并推进",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "下一项",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "返回平方",
+          "text": "第一次输出 0，B 接下来会从下标 1 开始。",
+          "picture": {
+            "caption": "返回平方",
+            "cards": [
+              {
+                "value": "输出",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "B 和 A 继续读",
+          "text": "B 使用 1，下一次 A 使用 2，分别得到 1 和 4。",
+          "picture": {
+            "caption": "B 和 A 继续读",
+            "cards": [
+              {
+                "value": "输出",
+                "detail": "1 4",
+                "active": true
+              },
+              {
+                "value": "下一项",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "最后一次读取",
+          "text": "B 发现共享迭代器已经耗尽，输出 END。",
+          "picture": {
+            "caption": "最后一次读取",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "END",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "share 3 A B A B\n",
+          "output": "0\n1\n4\nEND\n"
+        },
+        {
+          "input": "fresh 3 A B A B\n",
+          "output": "0\n0\n1\n1\n"
+        },
+        {
+          "input": "share 0 A B\n",
+          "output": "END\nEND\n"
+        },
+        {
+          "input": "fresh 1 A A B B\n",
+          "output": "0\nEND\n0\nEND\n"
+        }
+      ]
+    }
+  ]
+}

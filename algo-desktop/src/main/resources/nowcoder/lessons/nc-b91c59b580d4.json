@@ -1,0 +1,205 @@
+{
+  "prompt": "为浏览器设计消息通道。本题要求在 WebSocket、原生 EventSource 和手动读取 SSE 的 Fetch 之间选一种。每行给四个 0 或 1，依次表示需要在同一条长连接上双向交互、必须原生传送二进制帧、服务端只接受 POST、自定义请求头必填。后两项约束普通 HTTP 流式请求，WebSocket 有独立入口。没有额外要求时优先原生 EventSource。",
+  "idea": "原生 EventSource 接收服务端推送的 UTF-8 文本事件，支持事件类型、ID 和自动重连。网页可以另外用普通 HTTP 提交消息。模型以文本片段回答时，若提问需要 POST 请求体或自定义头，可用 Fetch 读取响应体并自行解析事件。持续双向互动、协同编辑或二进制帧更适合 WebSocket。协议选择还要考虑现有网关与可用客户端。",
+  "proof": "四种输入按优先级判断。必须使用同一长连接双向收发或原生二进制帧时，单向文本事件流不满足要求。纯文本下，原生 EventSource 的构造参数只允许网址与凭据选项，无法直接指定请求体或任意请求头。其他情况直接使用它就能完成推送。",
+  "complexity": "每个场景只需常数次判断，时间和辅助空间均为 O(1)。这只是选型成本。实际通道还涉及连接数、数据量、刷新节奏、断线恢复和积压控制，不能用本题复杂度比较吞吐量。",
+  "boundary": "SSE 格式和读取方式要分开考虑。Fetch 数据块可能截断一个字符或包含多条事件，需要流式解码、跨块保存未完成的行、以空行分隔事件，并处理重试和取消。WebSocket 也可以发文本，但要自己实现事件编号、重连与补发。浏览器原生 WebSocket 不能任意设置握手请求头。任何一种方案都要防止消费速度跟不上。",
+  "form": "解答要点",
+  "reference": "https://html.spec.whatwg.org/multipage/server-sent-events.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static String choose(boolean duplex, boolean binary, boolean post, boolean headers) {\n        if (duplex || binary) {\n            return \"WEBSOCKET\";\n        }\n        if (post || headers) {\n            return \"FETCH_SSE\";\n        }\n        return \"EVENTSOURCE\";\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        while (in.hasNextInt()) {\n            boolean duplex = in.nextInt() == 1;\n            boolean binary = in.nextInt() == 1;\n            boolean post = in.nextInt() == 1;\n            boolean headers = in.nextInt() == 1;\n            System.out.println(choose(duplex, binary, post, headers));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "看第一个场景",
+          "text": "用户提问后逐字显示回答，入口只接受带请求体的 POST。",
+          "picture": {
+            "caption": "看第一个场景",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "双向",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "二进制",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "POST",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "自定义头",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "不需要双向帧",
+          "text": "问题已经随请求送出，接下来只需接收文本。",
+          "picture": {
+            "caption": "不需要双向帧",
+            "cards": [
+              {
+                "value": "文本",
+                "detail": "格式",
+                "active": true
+              },
+              {
+                "value": "单向",
+                "detail": "方向",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "检查请求约束",
+          "text": "不能直接用原生 EventSource 发送这个请求。",
+          "picture": {
+            "caption": "检查请求约束",
+            "cards": [
+              {
+                "value": "POST",
+                "detail": "要求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "选择 Fetch 读取事件流",
+          "text": "可以保留 SSE 的事件表示方式，解析和恢复由应用负责。",
+          "picture": {
+            "caption": "选择 Fetch 读取事件流",
+            "cards": [
+              {
+                "value": "FETCH_SSE",
+                "detail": "选择",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "记录方案",
+          "text": "第一个场景已确定，接着看实时协同编辑。",
+          "picture": {
+            "caption": "记录方案",
+            "cards": [
+              {
+                "value": "FETCH_SSE",
+                "detail": "第一项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "需要同一连接双向交互",
+          "text": "第二组输入的第一位是 1，编辑指令与同步事件要在同一连接上收发。",
+          "picture": {
+            "caption": "需要同一连接双向交互",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "双向",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "二进制",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "选择 WebSocket",
+          "text": "为不同用户的变更编号，应用层约定确认和重放方式。",
+          "picture": {
+            "caption": "选择 WebSocket",
+            "cards": [
+              {
+                "value": "WEBSOCKET",
+                "detail": "第二项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "第三个场景是状态通知",
+          "text": "四项要求均为 0。用常规 GET 持续接收文本即可。",
+          "picture": {
+            "caption": "第三个场景是状态通知",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "POST",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "自定义头",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "交给浏览器处理事件",
+          "text": "使用原生 EventSource，按约定的事件 ID 恢复。",
+          "picture": {
+            "caption": "交给浏览器处理事件",
+            "cards": [
+              {
+                "value": "EVENTSOURCE",
+                "detail": "第三项",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "0 0 1 0\n1 0 0 0\n0 0 0 0\n",
+          "output": "FETCH_SSE\nWEBSOCKET\nEVENTSOURCE\n"
+        },
+        {
+          "input": "0 0 0 1\n",
+          "output": "FETCH_SSE\n"
+        },
+        {
+          "input": "0 1 0 0\n",
+          "output": "WEBSOCKET\n"
+        },
+        {
+          "input": "1 1 1 1\n",
+          "output": "WEBSOCKET\n"
+        },
+        {
+          "input": "0 0 1 1\n",
+          "output": "FETCH_SSE\n"
+        }
+      ]
+    }
+  ]
+}

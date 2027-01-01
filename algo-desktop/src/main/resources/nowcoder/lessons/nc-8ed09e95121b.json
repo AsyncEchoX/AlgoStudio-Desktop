@@ -1,0 +1,136 @@
+{
+  "prompt": "依次输入多个 0 或 1，表示隐藏或显示一个带本地状态的组件。每步打印 v-if 当前的实例编号和 v-show 当前的实例编号，后面用 visible 或 hidden 表示可见性。v-if 未创建时记 0。",
+  "idea": "条件初始为假时，v-if 跳过该分支。条件变真才创建，变假通常卸载分支。v-show 一开始就渲染组件，隐藏时通过 CSS 的 display 控制显示，组件仍然存在。",
+  "proof": "状态存放在组件内部时，实例是否存在会影响本地草稿和订阅。v-show 隐藏时不能假定计时器已经停止。频繁切换且需要保留状态时可选它，初始很少使用且创建代价高时可考虑 v-if。",
+  "complexity": "问哪一侧会报错，先定位错误发生在哪。初始隐藏时，只有子组件挂载才执行的错误逻辑通常只会被 v-show 触发。导入或编译阶段的错误不依赖实际挂载，不能靠 v-if 避开。",
+  "boundary": "Java 用编号模拟生命周期，假定单根元素、无过渡与缓存，父组件始终存在。实例创建次数只说明重新挂载机会，不等于性能测量。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/essentials/conditional.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int current = 0, created = 0;\n        final int show = 1;\n        while (in.hasNextInt()) {\n            boolean open = in.nextInt() == 1;\n            if (!open) current = 0;\n            else if (current == 0) current = ++created;\n            String visibility = open ? \"visible\" : \"hidden\";\n            System.out.println(current + \" \" + show + \" \" + visibility);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "提前创建",
+          "text": "v-show 首次渲染就有实例 1。",
+          "picture": {
+            "caption": "提前创建",
+            "cards": [
+              {
+                "value": "show",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "初始隐藏",
+          "text": "输入 0 1 0 1。第一次 v-if 没有实例。",
+          "picture": {
+            "caption": "初始隐藏",
+            "cards": [
+              {
+                "value": "if",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "show",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第一次打开",
+          "text": "条件变真，创建 v-if 的第一个实例。",
+          "picture": {
+            "caption": "第一次打开",
+            "cards": [
+              {
+                "value": "if",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "关闭",
+          "text": "v-if 分支卸载，局部状态随之消失。",
+          "picture": {
+            "caption": "关闭",
+            "cards": [
+              {
+                "value": "if",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "同时隐藏",
+          "text": "v-show 的样式变为隐藏，编号仍然是 1。",
+          "picture": {
+            "caption": "同时隐藏",
+            "cards": [
+              {
+                "value": "show",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "再次打开",
+          "text": "输出 2 1 visible。新建与一直保留的差别已经可见。",
+          "picture": {
+            "caption": "再次打开",
+            "cards": [
+              {
+                "value": "if",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "show",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "0 1 0 1\n",
+          "output": "0 1 hidden\n1 1 visible\n0 1 hidden\n2 1 visible\n"
+        },
+        {
+          "input": "1 1\n",
+          "output": "1 1 visible\n1 1 visible\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 1 hidden\n"
+        },
+        {
+          "input": "1 0\n",
+          "output": "1 1 visible\n0 1 hidden\n"
+        }
+      ]
+    }
+  ]
+}

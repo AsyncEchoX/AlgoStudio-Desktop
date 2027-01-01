@@ -1,0 +1,146 @@
+{
+  "prompt": "输入多组不含空格的键和值，- 表示 null。把每组写入两张表，分别打印这次写入后的查询结果和键是否存在。拒绝写入时输出 NPE，最后打印两张表的大小。",
+  "idea": "HashMap 允许一个空键以及多个空值，相同键再次写入会覆盖。Hashtable 不允许空键或空值。HashMap 的 get 返回 null 时，需要结合 containsKey 判断是否确有映射。",
+  "proof": "HashMap 不提供内建并发写保护。Hashtable 对常见单步操作做同步，多个调用合起来未必原子。并发读写通常优先选合适的 ConcurrentHashMap 及其原子操作，并确认它也不接收空键和空值。",
+  "complexity": "OpenJDK 的两种实现都需要处理哈希冲突与扩容。常见 HashMap 使用二次幂容量并可能把冲突链树化，传统 Hashtable 用链表并通常按旧容量两倍加一扩展。不要把具体扩容公式当成 Map 接口保证。",
+  "boundary": "这里直接运行两个 JDK 容器，只演示单线程语义。哈希分散时单次写入通常均摊常数时间，容量增长时要搬移旧节点。生产代码应先验证输入。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Hashtable.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String put(Map<String,String> map, String k, String v) {\n        try {\n            map.put(k, v);\n            return map.get(k) + \"/\" + map.containsKey(k);\n        } catch (NullPointerException e) {\n            return \"NPE\";\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Map<String,String> hash = new HashMap<>();\n        Map<String,String> table = new Hashtable<>();\n        while (in.hasNext()) {\n            String k = in.next(), v = in.next();\n            if (k.equals(\"-\")) k = null;\n            if (v.equals(\"-\")) v = null;\n            System.out.println(put(hash,k,v) + \" \" + put(table,k,v));\n        }\n        System.out.println(hash.size() + \" \" + table.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "建新表",
+          "text": "初始 HashMap 可以接受空键和空值。",
+          "picture": {
+            "caption": "建新表",
+            "cards": [
+              {
+                "value": "HashMap",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "建对照表",
+          "text": "Hashtable 两者都拒绝。",
+          "picture": {
+            "caption": "建对照表",
+            "cards": [
+              {
+                "value": "Hashtable",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "正常写入",
+          "text": "a 1 在两边均成功，打印 1/true 两次。",
+          "picture": {
+            "caption": "正常写入",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "覆盖为空",
+          "text": "a - 表示把 a 的值改成 null。",
+          "picture": {
+            "caption": "覆盖为空",
+            "cards": [
+              {
+                "value": "值",
+                "detail": "null",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "检查键",
+          "text": "HashMap 读取到 null，但键仍然存在，打印 null/true。",
+          "picture": {
+            "caption": "检查键",
+            "cards": [
+              {
+                "value": "存在",
+                "detail": "true",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "对照拒绝",
+          "text": "Hashtable 在写入时抛空指针异常，旧值不变。",
+          "picture": {
+            "caption": "对照拒绝",
+            "cards": [
+              {
+                "value": "表",
+                "detail": "NPE",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "加入空键",
+          "text": "- 2 只在 HashMap 新增键。最终大小分别为 2 和 1。",
+          "picture": {
+            "caption": "加入空键",
+            "cards": [
+              {
+                "value": "HashMap",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "Hashtable",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "a 1 a - - 2\n",
+          "output": "1/true 1/true\nnull/true NPE\n2/true NPE\n2 1\n"
+        },
+        {
+          "input": "- -\n",
+          "output": "null/true NPE\n1 0\n"
+        },
+        {
+          "input": "x y x z\n",
+          "output": "y/true y/true\nz/true z/true\n1 1\n"
+        },
+        {
+          "input": "b - c -\n",
+          "output": "null/true NPE\nnull/true NPE\n2 0\n"
+        }
+      ]
+    }
+  ]
+}

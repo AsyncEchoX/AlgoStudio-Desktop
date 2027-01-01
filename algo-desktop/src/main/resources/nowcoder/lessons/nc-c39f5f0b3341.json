@@ -1,0 +1,276 @@
+{
+  "prompt": "活动只剩两件商品，依次收到 A、A、B、C 四次请求。接口希望尽快返回，持久化订单由队列消费者完成。如果 B 最终创建失败，怎样避免库存一直被占用或重复退回？",
+  "idea": "入口先校验活动、资格与请求标识，在一个可靠的本地步骤内登记预留、扣可售量并留下待发事件。可以用数据库事务，或在明确持久性风险后用 Redis 脚本和本地事件记录。返回预留号与处理中状态，前端用该标识查询最终结果。",
+  "proof": "消费者按预留号去重，创建正式订单时仍要用数据库约束防止重复与超卖。业务提交后再确认成功。短暂故障走有限重试，只有确定无法完成且核实没有已提交订单，才按预留状态执行一次释放。对于结果未知的调用，先核对，不能盲目退库存。",
+  "complexity": "消息队列把慢操作移到后面，不能自动解决同一用户重复请求、库存冲突或先到先得。待发事件、迟迟未落单的预留以及死信需要有恢复和对账流程。入口达到容量上限时要明确拒绝或排队，避免长时间展示虚假的成功。",
+  "boundary": "Java 按到达顺序模拟单商品一人一单，输入库存 0 到 3 和确定失败的用户 A、B、C 或横线。最后一个入队的请求被重复交付一次。程序假设本地预留与入队能够一起完成，失败释放也已获得确定结果。售罄时被拒的用户不会自动递补。",
+  "form": "解答要点",
+  "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int stock = in.nextInt();\n        String fail = in.next();\n        if (stock < 0 || stock > 3 || !Set.of(\"A\",\"B\",\"C\",\"-\").contains(fail))\n            throw new IllegalArgumentException();\n        var state = new TreeMap<String, String>();\n        var jobs = new ArrayDeque<String>();\n        var replies = new ArrayList<String>();\n        int free = stock;\n        for (String buyer : List.of(\"A\",\"A\",\"B\",\"C\")) {\n            if (!state.containsKey(buyer) && free > 0) {\n                free--;\n                state.put(buyer, \"WAIT\");\n                jobs.addLast(buyer);\n            }\n            replies.add(state.getOrDefault(buyer, \"SOLD\"));\n        }\n        System.out.println(replies);\n        if (!jobs.isEmpty()) jobs.addLast(jobs.getLast());\n        int created = 0;\n        while (!jobs.isEmpty()) {\n            String buyer = jobs.removeFirst();\n            if (!\"WAIT\".equals(state.get(buyer))) continue;\n            if (buyer.equals(fail)) {\n                state.put(buyer, \"RELEASED\");\n                free++;\n            } else {\n                state.put(buyer, \"ORDERED\");\n                created++;\n            }\n        }\n        if (free + created != stock) throw new AssertionError();\n        System.out.println(state);\n        System.out.println(created + \" \" + free);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "指定活动与故障",
+          "text": "输入 2 B，库存两件，B 的建单会确定失败。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可售",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "失败者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "给 A 预留一件",
+          "text": "A 首次到达，可售量变为 1，状态为 WAIT，放入一项异步工作。",
+          "picture": {
+            "caption": "入口预留",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待建单",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "A 重复点击",
+          "text": "第二个 A 已经有预留，沿用 WAIT 回应，不重复扣库存，也不新增任务。",
+          "picture": {
+            "caption": "重复请求",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "队列项",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可售",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "B 占用最后一件",
+          "text": "B 在入口得到 WAIT，队列有 A 和 B 两项，可售量变为 0。",
+          "picture": {
+            "caption": "预留用尽",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "等待",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "C 此时无法预留",
+          "text": "没有余量，C 得到 SOLD，不进入后台建单流程。",
+          "picture": {
+            "caption": "被拒请求",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "售罄",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "返回入口状态",
+          "text": "第一行 [WAIT, WAIT, WAIT, SOLD]。三个 WAIT 实际对应两次独立的预留。",
+          "picture": {
+            "caption": "接口反馈",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "处理中响应",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "真实预留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "加入一次重复交付",
+          "text": "人为让最后的 B 再出现一次，用来验证后续不会重复释放。",
+          "picture": {
+            "caption": "消费顺序",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "首项",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "次项",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "重投",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "A 先完成建单",
+          "text": "A 从 WAIT 变为 ORDERED，已建单数增加到 1。",
+          "picture": {
+            "caption": "第一项完成",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已建单",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "B 确定失败",
+          "text": "B 从 WAIT 改为 RELEASED，归还一个可售名额，库存从 0 回到 1。",
+          "picture": {
+            "caption": "补偿生效",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已归还",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "已释放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "第二次处理 B",
+          "text": "状态已不是 WAIT，所以跳过重投，不会再增加可售量。",
+          "picture": {
+            "caption": "防重复补偿",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "仍可售",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "检查库存守恒",
+          "text": "一件已生成订单，一件仍可出售，总数等于起始库存二。",
+          "picture": {
+            "caption": "核对总量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已建单",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "可售",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "原库存",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "返回可查询的终态",
+          "text": "状态表显示 A 已下单、B 已释放，末行 1 1。如果两人都成功，末行为 2 0。",
+          "picture": {
+            "caption": "最终结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "订单",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可售",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 B\n",
+          "output": "[WAIT, WAIT, WAIT, SOLD]\n{A=ORDERED, B=RELEASED}\n1 1\n"
+        },
+        {
+          "input": "2 -\n",
+          "output": "[WAIT, WAIT, WAIT, SOLD]\n{A=ORDERED, B=ORDERED}\n2 0\n"
+        },
+        {
+          "input": "1 A\n",
+          "output": "[WAIT, WAIT, SOLD, SOLD]\n{A=RELEASED}\n0 1\n"
+        },
+        {
+          "input": "0 -\n",
+          "output": "[SOLD, SOLD, SOLD, SOLD]\n{}\n0 0\n"
+        }
+      ]
+    }
+  ]
+}

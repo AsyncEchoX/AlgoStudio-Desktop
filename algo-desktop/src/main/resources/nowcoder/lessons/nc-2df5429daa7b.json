@@ -1,0 +1,181 @@
+{
+  "prompt": "程序依次申请两个模拟缓冲区 A 和 B。输入 ok、early、fail 或 openFail，分别测试正常完成、只申请 A 就返回、两次成功后处理抛错，以及申请 B 时出错。输出获取与归还事件，并核对结束时仍被占用的数量。",
+  "idea": "动态资源没有按约定释放，又失去可靠的回收途径，就可能造成泄漏。手写多段清理逻辑容易漏掉早退和异常分支。在 C++ 中优先用容器或对象封装资源，成功取得资源时就交给明确的所有者，由析构函数释放，这就是 RAII。",
+  "proof": "只需一个所有者时，可优先选择局部对象或 unique_ptr，使用 make_unique 构造。若确有共享所有权再用 shared_ptr，并用 weak_ptr 表达不应延长生命周期的回指。文件等非内存资源也要匹配正确的关闭操作。",
+  "complexity": "正常离开作用域或者异常展开时，已成功构造的局部对象按构造的逆序销毁。若 B 构造失败，不能期待 B 本身的析构函数替它完成清理。它已构造好的成员会被清理，因此可把中间资源也交给成员对象保管。",
+  "boundary": "Java 用 try-with-resources 和 AutoCloseable 验证相同的获取与逆序释放约定。这里统计逻辑资源，没有申请额外的大块内存。Java 的自动资源关闭由语法保证，不能依赖垃圾回收及时关闭文件。示例不含进程被强制终止或关闭操作本身失败。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.dtor",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int live;\n    static final List<String> log = new ArrayList<>();\n    static final class Buffer implements AutoCloseable {\n        final String name;\n        Buffer(String name, boolean reject) {\n            if (reject) {\n                log.add(\"reject\" + name);\n                throw new IllegalStateException();\n            }\n            this.name = name;\n            live++;\n            log.add(\"+\" + name);\n        }\n        @Override public void close() {\n            live--;\n            log.add(\"-\" + name);\n        }\n    }\n\n    static void process(String mode) {\n        try (var a = new Buffer(\"A\", false)) {\n            if (mode.equals(\"early\")) {\n                log.add(\"return\");\n                return;\n            }\n            try (var b = new Buffer(\"B\", mode.equals(\"openFail\"))) {\n                if (mode.equals(\"fail\")) {\n                    log.add(\"fail\");\n                    throw new IllegalStateException();\n                }\n                log.add(\"done\");\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        String mode = new Scanner(System.in).next();\n        try {\n            process(mode);\n        } catch (IllegalStateException problem) {\n            log.add(\"caught\");\n        }\n        System.out.println(String.join(\" \", log));\n        System.out.println(\"live \" + live);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 40,
+          "title": "选择失败路径",
+          "text": "输入 fail，计划等两个缓冲区都取得后再报告处理错误。",
+          "picture": {
+            "caption": "选择失败路径",
+            "cards": [
+              {
+                "value": "分支",
+                "detail": "fail",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "登记第一个所有者",
+          "text": "A 已获取，活动资源为 1。",
+          "picture": {
+            "caption": "登记第一个所有者",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "占用",
+                "active": true
+              },
+              {
+                "value": "活动",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "登记第二个所有者",
+          "text": "B 也成功获取，活动资源为 2。",
+          "picture": {
+            "caption": "登记第二个所有者",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "占用",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "占用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "模拟业务异常",
+          "text": "处理在正常结束之前中止，开始离开内层作用域。",
+          "picture": {
+            "caption": "模拟业务异常",
+            "cards": [
+              {
+                "value": "事件",
+                "detail": "fail",
+                "active": true
+              },
+              {
+                "value": "活动",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "后申请先归还",
+          "text": "B 对应的资源先关闭。",
+          "picture": {
+            "caption": "后申请先归还",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "占用",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "已归还",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "继续清理外层",
+          "text": "A 随后关闭，没有遗漏提前结束的路径。",
+          "picture": {
+            "caption": "继续清理外层",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已归还",
+                "active": true
+              },
+              {
+                "value": "活动",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "由调用方接住",
+          "text": "异常到达调用方之前，两次清理都已经完成。",
+          "picture": {
+            "caption": "由调用方接住",
+            "cards": [
+              {
+                "value": "调用方",
+                "detail": "caught",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "核对完整性",
+          "text": "最后一行是 live 0。再试 openFail，观察没有成功获得 B 时只释放 A。",
+          "picture": {
+            "caption": "核对完整性",
+            "cards": [
+              {
+                "value": "剩余",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "fail\n",
+          "output": "+A +B fail -B -A caught\nlive 0\n"
+        },
+        {
+          "input": "ok\n",
+          "output": "+A +B done -B -A\nlive 0\n"
+        },
+        {
+          "input": "early\n",
+          "output": "+A return -A\nlive 0\n"
+        },
+        {
+          "input": "openFail\n",
+          "output": "+A rejectB -A caught\nlive 0\n"
+        }
+      ]
+    }
+  ]
+}

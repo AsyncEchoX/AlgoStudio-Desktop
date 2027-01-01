@@ -1,0 +1,242 @@
+{
+  "prompt": "Go 中一个小任务遇到负数时触发 panic，如何完成清理和恢复并让调用者继续？输入两个绝对值不超过 100 的整数，非负任务返回两倍数值。用 Java 异常和显式任务栈演示先后次序。",
+  "idea": "在任务边界提前注册 defer，延迟函数中直接调用 recover。发生 panic 后，当前调用链依次展开，每层已注册的延迟调用按后进先出执行。若恢复函数正常返回，注册它的函数结束并返回给自己的调用者。",
+  "proof": "本例先注册恢复函数，再注册清理输出。异常发生时先执行清理，再由恢复函数识别约定的 panic 值，填写具名返回值。正常路径的 recover 返回 nil，不改变正常结果。调用者从下一次循环继续。",
+  "complexity": "下标越界等运行时错误也可能造成 panic。可预期的参数问题在真实接口里通常返回 error。这里主动触发是为了看清调用顺序，只处理示例约定的值，遇到其他意外会重新抛出。",
+  "boundary": "Go 的 recover 要在同一个 goroutine 的延迟函数中直接调用，恢复后不会跳回触发 panic 的下一句。Java 模型用 catch 保存本次异常，finally 取出登记的动作。它只模拟这一条展开路径，不实现 Go 的运行时，也未编译 Go 程序。",
+  "form": "解答要点",
+  "reference": "https://go.dev/ref/spec#Handling_panics",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Negative extends RuntimeException {}\n    static final class Task {\n        int result;\n        boolean ok;\n        RuntimeException pending;\n    }\n\n    static int twice(int n) {\n        if (n < 0) throw new Negative();\n        return 2 * n;\n    }\n\n    static Task run(int n) {\n        Task task = new Task();\n        Deque<Runnable> deferred = new ArrayDeque<>();\n        deferred.push(() -> {\n            RuntimeException failure = task.pending;\n            if (failure == null) return;\n            if (!(failure instanceof Negative)) throw failure;\n            task.pending = null;\n            System.out.println(\"caught negative\");\n            task.result = 0;\n            task.ok = false;\n        });\n        deferred.push(() ->\n                System.out.println(\"cleanup \" + n));\n        try {\n            task.result = twice(n);\n            task.ok = true;\n        } catch (RuntimeException failure) {\n            task.pending = failure;\n        } finally {\n            while (!deferred.isEmpty()) deferred.pop().run();\n        }\n        return task;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        for (int i = 0; i < 2; i++) {\n            Task task = run(in.nextInt());\n            System.out.println(task.result + \" \" + task.ok);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 43,
+          "title": "准备两个任务",
+          "text": "输入 -2 4。首项进入异常路径，次项用于判断调用者是否还能继续。",
+          "picture": {
+            "caption": "当前顺序",
+            "cards": [
+              {
+                "value": "-2",
+                "detail": "首项",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "次项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "先注册恢复函数",
+          "text": "defer 现在只登记闭包，还没有调用 recover。result 和 ok 是具名返回值。",
+          "picture": {
+            "caption": "等待退出时运行",
+            "cards": [
+              {
+                "value": "恢复",
+                "detail": "先登记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "再注册清理输出",
+          "text": "此次登记时 n 的值为 -2。后登记的这条延迟调用将先执行。",
+          "picture": {
+            "caption": "退出顺序已经确定",
+            "cards": [
+              {
+                "value": "清理",
+                "detail": "先执行",
+                "active": true
+              },
+              {
+                "value": "恢复",
+                "detail": "后执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "进入实际计算",
+          "text": "run 正在等待 twice 返回，尚未给 result 写入计算值。",
+          "picture": {
+            "caption": "当前计算",
+            "cards": [
+              {
+                "value": "-2",
+                "detail": "传入 twice",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "中止普通路径",
+          "text": "负数触发 panic，twice 没有正常返回。run 不再继续执行普通的 return 语句。",
+          "picture": {
+            "caption": "异常沿同一条调用链展开",
+            "cards": [
+              {
+                "value": "negative",
+                "detail": "传给 panic 的值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "执行后注册的清理",
+          "text": "第一行输出 cleanup -2，之后才轮到恢复闭包。",
+          "picture": {
+            "caption": "后进先出",
+            "cards": [
+              {
+                "value": "已清理",
+                "detail": "当前任务",
+                "active": true
+              },
+              {
+                "value": "待恢复",
+                "detail": "下一个延迟调用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "直接取得异常值",
+          "text": "Go 中延迟闭包直接调用 recover 取得异常值。Java 模型读取保存的异常，确认它属于约定的 Negative 类型。",
+          "picture": {
+            "caption": "开始处理已知问题",
+            "cards": [
+              {
+                "value": "Negative",
+                "detail": "模拟的错误类型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "记录已识别的异常",
+          "text": "打印 caught negative。本例只识别这个特定值，其他运行时异常会被继续抛出。",
+          "picture": {
+            "caption": "已知异常分支",
+            "cards": [
+              {
+                "value": "caught",
+                "detail": "处理完成前先记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "写入具名返回值",
+          "text": "将 result 和 ok 设为 0、false。Java 把结果保存在 task 中，闭包结束后由 run 返回。",
+          "picture": {
+            "caption": "首次调用结果",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "result",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "ok",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "由调用者继续",
+          "text": "第三行打印 0 false，循环可继续处理第二个参数。",
+          "picture": {
+            "caption": "外层函数仍在运行",
+            "cards": [
+              {
+                "value": "已处理",
+                "detail": "-2",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "将要处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第二个任务正常计算",
+          "text": "正数 4 返回 8，twice 没有触发 panic。",
+          "picture": {
+            "caption": "正常路径",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "计算结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "对比正常返回",
+          "text": "先设置 8 true，再执行清理输出 cleanup 4。模型中的 pending 为空，对应 Go 的 recover 返回 nil，最终外层打印 8 true。",
+          "picture": {
+            "caption": "两个任务全部完成",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "result",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "ok",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "-2 4\n",
+          "output": "cleanup -2\ncaught negative\n0 false\ncleanup 4\n8 true\n"
+        },
+        {
+          "input": "0 3\n",
+          "output": "cleanup 0\n0 true\ncleanup 3\n6 true\n"
+        },
+        {
+          "input": "-1 -2\n",
+          "output": "cleanup -1\ncaught negative\n0 false\ncleanup -2\ncaught negative\n0 false\n"
+        }
+      ]
+    }
+  ]
+}

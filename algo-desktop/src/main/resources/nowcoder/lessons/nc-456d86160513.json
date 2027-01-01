@@ -1,0 +1,156 @@
+{
+  "prompt": "输入等待毫秒数 delay、当前同步任务还要占用的毫秒数 busy，均为非负整数且小于一百万。时刻 0 登记延迟，先输出登记时刻与调用者结束时刻，再输出真正执行定时器和继续异步函数的时刻。",
+  "idea": "只需稍后执行某个回调时，可直接交给 setTimeout。希望写成 await sleep(ms) 时，可让 sleep 返回 new Promise(resolve => setTimeout(resolve, ms))。登记时传入 resolve 函数，不能先调用 resolve() 再把返回值当回调。",
+  "proof": "定时器延迟描述的是等待门槛。即使设置成零，也要等当前同步代码交出控制权。计时到期后宿主安排任务，回调里兑现 Promise，随后微任务才能恢复等待它的函数。busy 结束和计时到期两者取较晚时刻。",
+  "complexity": "不应靠循环读取时钟硬等。大量计时器、后台页限速或其他任务都可能带来额外延迟。需要可取消的延迟时，清掉定时器还要给等待方约定最终状态，避免一直 pending。",
+  "boundary": "Java 用一次性结果和两个队列模拟一个计时器与一个微任务，不做真实睡眠。假定无其他任务、无最小延迟修正，两个回调本身耗时为零。显示相同毫秒数时仍要按日志先后区分执行顺序。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.CompletableFuture;\n\npublic class Main {\n    record Timer(long due, Runnable action) {}\n    static CompletableFuture<Void> sleep(long ms, Queue<Timer> timers, long[] clock, List<String> log) {\n        var future = new CompletableFuture<Void>();\n        timers.add(new Timer(clock[0] + ms, () -> {\n            log.add(\"timer@\" + clock[0]);\n            future.complete(null);\n        }));\n        return future;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long delay = in.nextLong(), busy = in.nextLong();\n        var timers = new ArrayDeque<Timer>();\n        var micro = new ArrayDeque<Runnable>();\n        var log = new ArrayList<String>();\n        long[] clock = {0};\n        log.add(\"start@0\");\n        var done = sleep(delay, timers, clock, log);\n        done.thenRunAsync(() -> log.add(\"resume@\" + clock[0]), micro::add);\n        clock[0] += busy;\n        log.add(\"caller@\" + clock[0]);\n        var timer = timers.remove();\n        clock[0] = Math.max(clock[0], timer.due());\n        timer.action().run();\n        while (!micro.isEmpty()) micro.remove().run();\n        System.out.println(log);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "启动异步过程",
+          "text": "题设延迟为 2000 毫秒，当前任务还要占用 2600 毫秒。",
+          "picture": {
+            "caption": "启动异步过程",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "获取等待对象",
+          "text": "立即得到尚未完成的结果。",
+          "picture": {
+            "caption": "获取等待对象",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "pending",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "登记定时器",
+          "text": "最早满足时间条件的时刻为 2000。",
+          "picture": {
+            "caption": "登记定时器",
+            "cards": [
+              {
+                "value": "到期",
+                "detail": "2000",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "登记续体",
+          "text": "等待完成的函数先挂起，调用方继续。",
+          "picture": {
+            "caption": "登记续体",
+            "cards": [
+              {
+                "value": "续体",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "同步工作结束",
+          "text": "同步任务直到 2600 才释放执行机会。",
+          "picture": {
+            "caption": "同步工作结束",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "2600",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "确认真正时刻",
+          "text": "2000 已过去，不能把时钟倒退。",
+          "picture": {
+            "caption": "确认真正时刻",
+            "cards": [
+              {
+                "value": "可执行",
+                "detail": "2600",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "执行定时任务",
+          "text": "记录 timer@2600，再把续体加入微任务队列。",
+          "picture": {
+            "caption": "执行定时任务",
+            "cards": [
+              {
+                "value": "任务",
+                "detail": "timer",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "恢复等待方",
+          "text": "最后记录 resume@2600，虽然同一毫秒，顺序仍在 timer 后。",
+          "picture": {
+            "caption": "恢复等待方",
+            "cards": [
+              {
+                "value": "微任务",
+                "detail": "resume",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2000 2600\n",
+          "output": "[start@0, caller@2600, timer@2600, resume@2600]\n"
+        },
+        {
+          "input": "3000 10\n",
+          "output": "[start@0, caller@10, timer@3000, resume@3000]\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "[start@0, caller@0, timer@0, resume@0]\n"
+        },
+        {
+          "input": "500 500\n",
+          "output": "[start@0, caller@500, timer@500, resume@500]\n"
+        }
+      ]
+    }
+  ]
+}

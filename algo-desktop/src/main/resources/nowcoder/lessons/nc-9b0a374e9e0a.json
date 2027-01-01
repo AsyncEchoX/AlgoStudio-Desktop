@@ -1,0 +1,244 @@
+{
+  "prompt": "线程 A 在用户态不停计算，也不主动调用让出操作。单核机器上，线程 B 如何取得 CPU？时间片耗尽是否一定换成另一线程？",
+  "idea": "已就绪的线程需要等待调度。定时器中断能把控制权交还内核，即使用户代码没有主动让出。硬件和内核入口保存必要的返回现场，内核更新运行时间与调度状态。若需要重新调度，在允许抢占的时机选择合适的就绪线程，恢复现场后继续执行。",
+  "proof": "以同优先级轮转为例，时间片用尽且还有其他就绪任务时，当前任务回到等候队列，另一任务获得执行机会。如果只有自己可运行，下一次仍可能选中自己。时钟中断、调度决策与真正的上下文切换是不同动作。",
+  "complexity": "时间片短通常能改善首次响应，却更频繁地支付调度和切换开销。时间片不是任意操作系统中的统一常数。实际还受调度类别、优先级、可抢占位置、任务阻塞和处理器配额影响。普通应用无法据此承诺硬实时响应。",
+  "boundary": "Java 用有限循环模拟单核上的八个单位区间，A 始终需要更多计算，B 在时刻 1 就绪并需要两个单位。输入时间片长度 1 至 8 和是否允许抢占。约定同一时刻先登记就绪再检查时间片，B 完成后直接回到 A。输出运行轨迹、B 的首次开始与完成时刻，未观察到的事件用 -1 表示。",
+  "form": "解答要点",
+  "reference": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-mechanisms.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int quantum = in.nextInt();\n        boolean preempt = in.nextBoolean();\n        if (quantum < 1 || quantum > 8) throw new IllegalArgumentException();\n        char running = 'A';\n        int leftB = 2, first = -1, done = -1;\n        StringBuilder trace = new StringBuilder();\n        for (int t = 0; t < 8; t++) {\n            boolean readyB = t >= 1 && leftB > 0;\n            boolean tick = t > 0 && t % quantum == 0;\n            if (preempt && tick && readyB)\n                running = running == 'A' ? 'B' : 'A';\n            trace.append(running);\n            if (running == 'B') {\n                if (first < 0) first = t;\n                if (--leftB == 0) {\n                    done = t + 1;\n                    running = 'A';\n                }\n            }\n        }\n        System.out.println(trace + \" \" + first + \" \" + done);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "允许内核抢占",
+          "text": "输入 2 true。每个时间片能运行两个时间单位，A 不主动让出。",
+          "picture": {
+            "caption": "当前策略",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "时间片",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "可抢占",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "开始时只有 A 在执行",
+          "text": "B 需要两份工作，首次运行和完成时刻尚未记录。",
+          "picture": {
+            "caption": "待执行工作",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "运行中",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "B 剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "B 在时刻 1 到达",
+          "text": "B 已就绪，但 A 的第一个时间片还剩一个单位。就绪不代表立即获得处理器。",
+          "picture": {
+            "caption": "等待尾部时间",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "仍在运行",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "已就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "到达第一个时间片边界",
+          "text": "时刻 2 能被时间片长度 2 整除，当前可以检查是否轮换。",
+          "picture": {
+            "caption": "重新调度机会",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "当前时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "把执行权交给 B",
+          "text": "开启抢占且 B 已就绪，轮转选择 B。这个决策无需 A 自行退出循环。",
+          "picture": {
+            "caption": "任务切换",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "等候",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "运行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "记录新的执行区间",
+          "text": "轨迹已有 AAB。第三个字符代表从时刻 2 到 3 的执行者。",
+          "picture": {
+            "caption": "第三个区间",
+            "cards": [
+              {
+                "value": "AAB",
+                "detail": "已有轨迹",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "记下 B 的首次开始",
+          "text": "首次运行时刻为 2。B 在 1 就绪，因此其初次等待时间为一个单位。",
+          "picture": {
+            "caption": "首次响应",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "就绪",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "开始",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "B 完成所需的两个单位",
+          "text": "从 2 到 3、从 3 到 4 都由 B 运行，完成时刻为 4。",
+          "picture": {
+            "caption": "执行完成",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "结束时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "余下区间继续运行 A",
+          "text": "B 无需再调度，剩余四个时间单位只需运行 A。",
+          "picture": {
+            "caption": "当前可运行者",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "唯一就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "中断不一定引发换人",
+          "text": "此后的时间片边界也会检查调度条件，但 B 已完成，A 仍然被选中。",
+          "picture": {
+            "caption": "同一线程继续",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "无需切换",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "对照不允许抢占的情况",
+          "text": "输出 AABBAAAA 2 4。输入 2 false，A 从不主动让出，八个单位里都观察不到 B 运行。",
+          "picture": {
+            "caption": "最终轨迹",
+            "cards": [
+              {
+                "value": "AABBAAAA",
+                "detail": "运行者",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "B 开始",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "B 完成",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 true\n",
+          "output": "AABBAAAA 2 4\n"
+        },
+        {
+          "input": "2 false\n",
+          "output": "AAAAAAAA -1 -1\n"
+        },
+        {
+          "input": "1 true\n",
+          "output": "ABABAAAA 1 4\n"
+        },
+        {
+          "input": "3 true\n",
+          "output": "AAABBAAA 3 5\n"
+        },
+        {
+          "input": "7 true\n",
+          "output": "AAAAAAAB 7 -1\n"
+        },
+        {
+          "input": "8 true\n",
+          "output": "AAAAAAAA -1 -1\n"
+        }
+      ]
+    }
+  ]
+}

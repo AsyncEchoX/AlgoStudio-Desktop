@@ -1,0 +1,161 @@
+{
+  "prompt": "每组输入一个带前缀的键和一个单词值。n1 表示数字 1，s1 表示字符串 1，oA 表示名为 A 的普通空对象。相同对象名代表相同身份，数字限一位非负整数。逐行输出普通对象与 Map 各自的键数量，再输出两边被覆盖的旧值，缺失为横杠。",
+  "idea": "JavaScript 普通对象的属性键是字符串或 Symbol。数字用作属性名时会转成字符串。没有自定义转换的普通空对象通常转成相同的 [object Object]，两个独立的对象可能覆盖同一个属性。",
+  "proof": "Map 接受多种类型的键，按 SameValueZero 比较，对象按身份判断。数字和字符串是不同的键，两个内容一样却单独创建的对象也不同。Map 的迭代按首次插入顺序，普通对象的整数索引属性有不同的枚举规则。",
+  "complexity": "固定字段的数据记录适合普通对象。需频繁增删、统计 size、按对象身份建索引时可考虑 Map。只关注键是否出现过且不需要附加值时可以用 Set。",
+  "boundary": "Java 用两个映射表分别保存转换后的字符串键和带类型的原始键。只比较给定几类输入的自有属性，字符串部分限字母数字，排除继承属性、Symbol 和自定义类型转换。并未用 Java 的字符串引用相等来模拟 JavaScript 字符串。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var plain = new HashMap<String, String>();\n        var keyed = new LinkedHashMap<Object, String>();\n        var pool = new HashMap<String, Object>();\n        while (in.hasNext()) {\n            String raw = in.next(), value = in.next();\n            String part = raw.substring(1);\n            Object key = switch (raw.charAt(0)) {\n                case 'n' -> Integer.valueOf(part);\n                case 's' -> part;\n                case 'o' -> pool.computeIfAbsent(part, k -> new Object());\n                default -> throw new IllegalArgumentException();\n            };\n            String prop = raw.startsWith(\"o\") ? \"[object Object]\" : key.toString();\n            String p = plain.put(prop, value);\n            String m = keyed.put(key, value);\n            System.out.println(plain.size() + \" \" + keyed.size() + \" \" + Objects.toString(p, \"-\")\n                + \" \" + Objects.toString(m, \"-\"));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "准备四次写入",
+          "text": "四个键依次是数字 1、字符串 1、对象 A、对象 B。",
+          "picture": {
+            "caption": "准备四次写入",
+            "cards": [
+              {
+                "value": "次数",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "写入数字",
+          "text": "两张表都先多出一项，保存 X。",
+          "picture": {
+            "caption": "写入数字",
+            "cards": [
+              {
+                "value": "数量",
+                "detail": "1 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "换成字符串",
+          "text": "原始键的类型变了，普通属性名仍会得到字符串 1。",
+          "picture": {
+            "caption": "换成字符串",
+            "cards": [
+              {
+                "value": "值",
+                "detail": "Y",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "查覆盖",
+          "text": "普通对象用 Y 覆盖 X。",
+          "picture": {
+            "caption": "查覆盖",
+            "cards": [
+              {
+                "value": "旧值",
+                "detail": "X",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保留类型",
+          "text": "Map 仍能区分前两个键，新增第二项。",
+          "picture": {
+            "caption": "保留类型",
+            "cards": [
+              {
+                "value": "数量",
+                "detail": "1 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "两个不同身份",
+          "text": "A 和 B 分别生成两个对象引用。",
+          "picture": {
+            "caption": "两个不同身份",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "A B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "普通属性名碰撞",
+          "text": "它们转成同一个属性名，B 会覆盖 A 写入的 P。",
+          "picture": {
+            "caption": "普通属性名碰撞",
+            "cards": [
+              {
+                "value": "旧值",
+                "detail": "P",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "对照末行",
+          "text": "普通对象剩两个键，Map 保留四项，末行是 2 4 P -。",
+          "picture": {
+            "caption": "对照末行",
+            "cards": [
+              {
+                "value": "普通",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "Map",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "n1 X s1 Y oA P oB Q\n",
+          "output": "1 1 - -\n1 2 X -\n2 3 - -\n2 4 P -\n"
+        },
+        {
+          "input": "oA x oA y\n",
+          "output": "1 1 - -\n1 1 x x\n"
+        },
+        {
+          "input": "s2 a n2 b n2 c\n",
+          "output": "1 1 - -\n1 2 a -\n1 2 b b\n"
+        },
+        {
+          "input": "sa a sb b\n",
+          "output": "1 1 - -\n2 2 - -\n"
+        }
+      ]
+    }
+  ]
+}

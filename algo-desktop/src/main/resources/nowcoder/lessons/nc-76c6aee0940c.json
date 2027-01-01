@@ -1,0 +1,150 @@
+{
+  "prompt": "输入总行数 n、固定行高 h、视口高度 v、每端预渲染行数 k，再输入若干个 scrollTop 值。每次滚动输出总占位高度、实际渲染起点、渲染终点和内容层向下的偏移。索引从 0 开始，终点不包含。所有量为整数，n 和 k 非负，h 和 v 为正，各值绝对值不超过一百万。",
+  "idea": "让滚动容器有固定的可视高度，内部占位层高度为 n 乘 h，内容层只挂载当前窗口内的行。滚动监听器读取 scrollTop 与容器可视高度。先把滚动值限制在有效区间，再算哪些行和视口有非空交集。",
+  "proof": "首行索引用顶部偏移除以行高后向下取整，结束边界用视口底边除以行高后向上取整。两端各加 k 行缓冲并裁到合法范围。把切片的第一行放到起点乘行高的位置，滚动条尺寸才和全部数据一致。",
+  "complexity": "计算边界为 O(1)，已挂载节点约为可见行数加两侧缓冲。可在滚动事件里只保存最新偏移，按帧合并更新。使用稳定业务键，卸载时解绑监听，容器尺寸变化也要触发重算。缓冲越多开销越大。",
+  "boundary": "Java 的 onScroll 接收模拟的滚动值，打印本次应该渲染的区间。真实 scrollTop 可能有小数，需按实际值做 floor 和 ceil。行距也要计入行高，不定高时要改用累计高度表等结构。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/virtualize-long-lists-react-window",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static void onScroll(long y, long n, long h, long v, long k, long total) {\n        long top = Math.max(0, Math.min(y, total - v));\n        long first = top / h;\n        long end = (top + v + h - 1) / h;\n        long from = Math.max(0, first - k), to = Math.min(n, end + k);\n        long offset = from * h;\n        System.out.println(total + \" \" + from + \" \" + to + \" \" + offset);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long n = in.nextLong(), h = in.nextLong(), v = in.nextLong(), k = in.nextLong();\n        long total = n * h;\n        while (in.hasNextLong()) onScroll(in.nextLong(), n, h, v, k, total);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "预留高度",
+          "text": "10 行每行 20，滚动层总高为 200。",
+          "picture": {
+            "caption": "预留高度",
+            "cards": [
+              {
+                "value": "占位",
+                "detail": "200",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "模拟滚动",
+          "text": "视口高 40，上下各预渲染一行。首次滚动位置为 30。",
+          "picture": {
+            "caption": "模拟滚动",
+            "cards": [
+              {
+                "value": "顶端",
+                "detail": "30",
+                "active": true
+              },
+              {
+                "value": "视口",
+                "detail": "40",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "限制范围",
+          "text": "顶端最多 160，30 无需修正。",
+          "picture": {
+            "caption": "限制范围",
+            "cards": [
+              {
+                "value": "有效",
+                "detail": "30",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "找第一行",
+          "text": "30 除以 20 向下取整得到 1。",
+          "picture": {
+            "caption": "找第一行",
+            "cards": [
+              {
+                "value": "首行",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "找结束边界",
+          "text": "视口底部是 70，除以 20 向上取整得到 4，可见 1、2、3。",
+          "picture": {
+            "caption": "找结束边界",
+            "cards": [
+              {
+                "value": "终点",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "增加两端缓冲",
+          "text": "左端从 1 退到 0，右端从 4 扩到 5。",
+          "picture": {
+            "caption": "增加两端缓冲",
+            "cards": [
+              {
+                "value": "窗口",
+                "detail": "[0,5)",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "对齐内容层",
+          "text": "首次偏移是 0。下一次滚到 160 时显示含缓冲的 [7,10)，偏移 140。",
+          "picture": {
+            "caption": "对齐内容层",
+            "cards": [
+              {
+                "value": "下一偏移",
+                "detail": "140",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 20 40 1 30 160\n",
+          "output": "200 0 5 0\n200 7 10 140\n"
+        },
+        {
+          "input": "0 15 50 2 0\n",
+          "output": "0 0 0 0\n"
+        },
+        {
+          "input": "3 10 50 0 8\n",
+          "output": "30 0 3 0\n"
+        },
+        {
+          "input": "100 20 40 0 0 1 20\n",
+          "output": "2000 0 2 0\n2000 0 3 0\n2000 1 3 20\n"
+        },
+        {
+          "input": "5 8 8 0 -3 200\n",
+          "output": "40 0 1 0\n40 4 5 32\n"
+        }
+      ]
+    }
+  ]
+}

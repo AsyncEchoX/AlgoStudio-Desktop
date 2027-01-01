@@ -1,0 +1,171 @@
+{
+  "prompt": "宿主含 Api、Lib 和 Host，插件也打包了 Api 和 Lib，另有 Entry。输入 parent 或 local，再给出一串类名。模拟插件每次请求的结果，打印类名、定义者和来源。local 只让 Lib 和 Entry 优先在插件中查找，公共接口 Api 仍交给宿主。",
+  "idea": "Java 的 ClassLoader.loadClass 默认先找当前加载器已加载的类，随后请求父加载器，父级找不到才由当前加载器的 findClass 尝试定义。只改写 findClass 通常保留这个顺序。需要隔离插件依赖版本时，可以按明确的包范围调整 loadClass 的查找次序。",
+  "proof": "用同一个名字请求两次，第二次应复用已有结果。换一个独立的加载器则可能得到同名但不同的类。普通引用类型的运行时身份既看二进制名，也看定义它的加载器。接口 Api 要让双方使用同一份定义，否则即使签名看起来一样也可能无法互相转换。",
+  "complexity": "真实实现还要处理加载锁、解析、系统类委派与加载约束。另一种情况是框架通过线程上下文类加载器寻找应用提供者，例如 ServiceLoader 的便捷入口。它改变了查找起点，不要求那个加载器本身用子优先策略。",
+  "boundary": "本例只在 Java 集合里模拟选择与复用，没有加载插件文件。集合元素是简化的二进制名，插件在 local 模式下只优先查找自身业务类，未找到再请求宿主。找不到时输出 none 和 miss，不缓存失败。实际 loadClass 可能抛出 ClassNotFoundException。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ClassLoader.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean local = in.next().equals(\"local\");\n        var host = Set.of(\"Api\", \"Lib\", \"Host\");\n        var plugin = Set.of(\"Api\", \"Lib\", \"Entry\");\n        var loaded = new HashMap<String, String>();\n        while (in.hasNext()) {\n            String name = in.next();\n            String owner = loaded.get(name);\n            if (owner != null) {\n                System.out.println(name + \" \" + owner + \" cached\");\n                continue;\n            }\n            boolean ownFirst = local && Set.of(\"Lib\", \"Entry\").contains(name);\n            if (ownFirst && plugin.contains(name)) owner = \"plugin\";\n            else if (host.contains(name)) owner = \"host\";\n            else if (plugin.contains(name)) owner = \"plugin\";\n            if (owner == null) {\n                System.out.println(name + \" none miss\");\n            } else {\n                loaded.put(name, owner);\n                System.out.println(name + \" \" + owner + \" found\");\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "选择加载策略",
+          "text": "local 允许插件优先使用自己的业务依赖。",
+          "picture": {
+            "caption": "选择加载策略",
+            "cards": [
+              {
+                "value": "策略",
+                "detail": "local",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "建立本次加载记录",
+          "text": "当前插件还没有拿到过任何类。",
+          "picture": {
+            "caption": "建立本次加载记录",
+            "cards": [
+              {
+                "value": "记录",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查公共接口",
+          "text": "Api 也在插件里，但它不在优先名单。",
+          "picture": {
+            "caption": "检查公共接口",
+            "cards": [
+              {
+                "value": "Api",
+                "detail": "父优先",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "统一接口身份",
+          "text": "宿主给出 Api 的定义，后续请求可以复用。",
+          "picture": {
+            "caption": "统一接口身份",
+            "cards": [
+              {
+                "value": "Api",
+                "detail": "host",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "定位插件依赖",
+          "text": "Lib 可以由本地优先查找，选中插件版。",
+          "picture": {
+            "caption": "定位插件依赖",
+            "cards": [
+              {
+                "value": "Api",
+                "detail": "host",
+                "active": false
+              },
+              {
+                "value": "Lib",
+                "detail": "plugin",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "创建插件入口记录",
+          "text": "Entry 只有插件提供，登记完成后已有三项。",
+          "picture": {
+            "caption": "创建插件入口记录",
+            "cards": [
+              {
+                "value": "Api",
+                "detail": "host",
+                "active": false
+              },
+              {
+                "value": "Lib",
+                "detail": "plugin",
+                "active": false
+              },
+              {
+                "value": "Entry",
+                "detail": "plugin",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "再次请求 Lib",
+          "text": "查到加载记录，复用第一次选中的插件版。",
+          "picture": {
+            "caption": "再次请求 Lib",
+            "cards": [
+              {
+                "value": "Lib",
+                "detail": "cached",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "查找未安装的类",
+          "text": "Both 不在任一来源，输出 none miss。",
+          "picture": {
+            "caption": "查找未安装的类",
+            "cards": [
+              {
+                "value": "Both",
+                "detail": "miss",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "local Api Lib Entry Lib Both\n",
+          "output": "Api host found\nLib plugin found\nEntry plugin found\nLib plugin cached\nBoth none miss\n"
+        },
+        {
+          "input": "parent Lib Entry Api\n",
+          "output": "Lib host found\nEntry plugin found\nApi host found\n"
+        },
+        {
+          "input": "local Host Api Api\n",
+          "output": "Host host found\nApi host found\nApi host cached\n"
+        },
+        {
+          "input": "parent Other Other Lib Lib\n",
+          "output": "Other none miss\nOther none miss\nLib host found\nLib host cached\n"
+        }
+      ]
+    }
+  ]
+}

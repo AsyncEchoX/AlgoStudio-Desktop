@@ -1,0 +1,298 @@
+{
+  "prompt": "请求 A 已经读到自己的锁，随后进程暂停。租期届满后 B 成功加锁，A 恢复并继续释放。怎样保证 B 的锁不会被误删？用两把初始为空的模拟锁回放相同事件，比较先读后删和原子校验删除的结果。",
+  "idea": "每次申请都生成跨客户端且跨请求唯一的令牌，用 SET key token NX PX 毫秒数 获取有期限的锁，成功后保存令牌。固定机器名、线程号或业务编号可能被下次申请重复使用。只凭键名删除会影响后来者，在客户端先 GET 再 DEL 也存在两次命令之间锁已易主的时间窗。",
+  "proof": "释放时由 Redis 在一个原子操作中核对当前值并删除。Redis 8.4 起可用 DELEX key IFEQ token。旧版本可把 GET 与令牌相等才执行 DEL 的逻辑写进同一段短 Lua 脚本。键已过期或值不符就保留现场并返回未删除。即使客户端短暂失联后重试，只要没有复用令牌，就无法删掉新租约。",
+  "complexity": "输入先给正整数 N，每条为时间、操作、令牌，SET 再带正租期。时间非递减，同刻按输入顺序执行，时间与租期均为非负 int 毫秒值。每次 SET 令牌唯一且不能是短横线。CHECK、FINISH 按令牌配对，可交错。逐行输出两把锁的当前令牌，左边先读后删，右边原子释放，短横线表示空。短令牌下期望耗时 O(N)，额外空间与同时等待释放的请求峰值成正比。",
+  "boundary": "演示只用 Java 对象，不访问 Redis。CHECK、FINISH 是事件标签，右侧在 FINISH 时才校验。真实客户端申请失败不得进入临界区。正确释放仅避免误删，旧持有者仍可能在租期失效后继续写入。关键资源还要校验单调递增的持有代次，拒绝迟到的旧写入，必要时配合业务幂等与对账。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "回放检查与删除之间的锁易主",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Lease {\n        String owner = \"-\";\n        long end;\n        void expire(long now) {\n            if (now >= end) owner = \"-\";\n        }\n        void take(String token, long until) {\n            if (!owner.equals(\"-\")) return;\n            owner = token;\n            end = until;\n        }\n        void release(String token) {\n            if (owner.equals(token)) owner = \"-\";\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        Lease split = new Lease(), atomic = new Lease();\n        Set<String> approved = new HashSet<>();\n        for (int i = 0; i < n; i++) {\n            long now = in.nextInt();\n            String op = in.next(), token = in.next();\n            split.expire(now);\n            atomic.expire(now);\n            switch (op) {\n                case \"SET\" -> {\n                    long end = now + in.nextInt();\n                    split.take(token, end);\n                    atomic.take(token, end);\n                }\n                case \"CHECK\" -> {\n                    if (split.owner.equals(token)) approved.add(token);\n                }\n                case \"FINISH\" -> {\n                    if (approved.remove(token)) split.owner = \"-\";\n                    atomic.release(token);\n                }\n                default -> throw new IllegalArgumentException(op);\n            }\n            System.out.println(split.owner + \" \" + atomic.owner);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "建立两套独立状态",
+          "text": "两把锁都从空开始。左边模拟客户端把校验和删除分两步发送，右边模拟服务器收到释放请求后一次完成。",
+          "picture": {
+            "caption": "建立两套独立状态",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "先读后删",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "原子释放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "算出 A 的到期时刻",
+          "text": "第 1 行时间 0，租期 5 毫秒。到期时刻等于 5，使用 long 做加法，避免两个较大的 int 相加溢出。",
+          "picture": {
+            "caption": "算出 A 的到期时刻",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "现在",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "租期",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "两边都拿到 A",
+          "text": "两把锁都为空，因此申请都成功。令牌 A 只代表本次持有，不能用于将来的另一笔申请。",
+          "picture": {
+            "caption": "两边都拿到 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "左",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "右",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "记录一次旧检查",
+          "text": "时间 3 时左边读到 A，于是把 A 放进待删除集合。右边此时没有执行任何解锁操作。",
+          "picture": {
+            "caption": "记录一次旧检查",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "曾校验通过",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "检查时间",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "到期边界",
+          "text": "时间来到 5，两边都要先把已到期的 A 清除。左边客户端保存的检查结果没有随键一起失效。",
+          "picture": {
+            "caption": "到期边界",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "到期",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "两把锁",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "旧检查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "B 接手",
+          "text": "B 申请 7 毫秒，两边都成功。当前令牌都变为 B，租约持续到时间 12 之前。",
+          "picture": {
+            "caption": "B 接手",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "当前持有者",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "旧检查导致误删",
+          "text": "时间 6，A 恢复执行。左侧根据时间 3 的判断直接删除，把刚拿到锁的 B 清掉了。",
+          "picture": {
+            "caption": "旧检查导致误删",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "旧检查",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "左侧误删",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "右侧核对当前令牌",
+          "text": "右侧收到 A 的释放请求，比较的是这一刻的 B 和传入的 A。二者不同，跳过删除。",
+          "picture": {
+            "caption": "右侧核对当前令牌",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "释放请求",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "保留的持有者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "看到第一处分歧",
+          "text": "第 4 行结果为短横线与 B。此时若再有人请求锁，左侧可能错误地放行。",
+          "picture": {
+            "caption": "看到第一处分歧",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "左侧",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "右侧",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "B 准备释放",
+          "text": "时间 8，B 开始释放。左侧的键已经消失，读不到 B，右侧仍然持有 B。",
+          "picture": {
+            "caption": "B 准备释放",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "左侧校验未通过",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "右侧",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "正常释放成立",
+          "text": "时间 9，右侧确认当前值就是 B，合法删除。两边最终都空了，之前的危险窗口依然存在。",
+          "picture": {
+            "caption": "正常释放成立",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "合法释放",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "当前时间",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "新请求独立获取",
+          "text": "时间 10 的新令牌 C 在两边都获得租约。整段回放中要逐行比对，单看最终结果会遗漏误删。",
+          "picture": {
+            "caption": "新请求独立获取",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "左",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "右",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\n0 SET A 5\n3 CHECK A\n5 SET B 7\n6 FINISH A\n8 CHECK B\n9 FINISH B\n10 SET C 4\n",
+          "output": "A A\nA A\nB B\n- B\n- B\n- -\nC C\n"
+        },
+        {
+          "input": "4\n1 SET A 3\n2 CHECK X\n2 FINISH X\n3 SET B 9\n",
+          "output": "A A\nA A\nA A\nA A\n"
+        },
+        {
+          "input": "5\n0 SET L 9\n7 CHECK L\n8 SET M 2\n8 FINISH L\n8 SET N 1\n",
+          "output": "L L\nL L\nL L\n- -\nN N\n"
+        },
+        {
+          "input": "4\n2 SET A 1\n2 CHECK A\n3 FINISH A\n3 SET B 2\n",
+          "output": "A A\nA A\n- -\nB B\n"
+        },
+        {
+          "input": "6\n2 SET A 3\n3 CHECK A\n5 SET B 3\n6 FINISH A\n7 SET C 9\n8 SET D 4\n",
+          "output": "A A\nA A\nB B\n- B\nC B\nC D\n"
+        },
+        {
+          "input": "4\n2147483646 SET X 2147483647\n2147483647 SET Y 1\n2147483647 CHECK X\n2147483647 FINISH X\n",
+          "output": "X X\nX X\nX X\n- -\n"
+        },
+        {
+          "input": "8\n0 SET M 4\n1 CHECK M\n4 SET N 2\n5 CHECK N\n6 SET P 3\n6 FINISH N\n7 FINISH M\n8 SET Q 2\n",
+          "output": "M M\nM M\nN N\nN N\nP P\n- P\n- P\nQ P\n"
+        }
+      ]
+    }
+  ]
+}

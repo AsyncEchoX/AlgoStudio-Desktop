@@ -1,0 +1,303 @@
+{
+  "prompt": "一条 SSE 响应还在等待模型输出。服务端每三秒写一次注释心跳，代理每积累两条才转发，浏览器前面的一层网关七秒未收到字节就断开。能坚持十四秒吗？如果代理改为攒够三条才转发呢？",
+  "idea": "保持响应持续输出，在业务空闲时以冒号开头的注释行定期写入并刷新。客户端不会因此收到一条业务事件。检查应用、压缩器、反向代理和网关是否真的及时放行字节。心跳间隔要比链路上最短的空闲时限留出足够余量，避免缓冲和调度抖动消耗这段余量。",
+  "proof": "真正重置此处空闲计时的是目标网关收到字节。若缓冲层每两条才放行，三秒一次的心跳在这一跳变成六秒一次。若攒三条，网关先在第七秒断开，第九秒才凑够的数据已失去作用。",
+  "complexity": "排障时分别记录应用发送时间和客户端实际收包时间。显式刷新并核对中间层配置。HTTP/2 不使用 Connection 或 Keep-Alive 这类逐跳头。服务可在 Redis 等处登记会话所属实例，但实际响应仍由持有连接的进程写入。断开后清理订阅和心跳任务，按业务游标重连补发。",
+  "boundary": "输入心跳间隔、每批心跳数、空闲时限和观察终点，前三项为正，四项不超过一万，观察从零秒开始。Java 逐秒回放，约定到期判断先于同一秒的转发。实际网络的竞争结果不可依赖。心跳无法绕过连接总寿命限制，也不能防止断网或服务重启。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int every = in.nextInt(), batch = in.nextInt();\n        int timeout = in.nextInt(), until = in.nextInt();\n        if (every <= 0 || batch <= 0 || timeout <= 0 || until < 0)\n            throw new IllegalArgumentException();\n        int buffered = 0, lastArrival = 0;\n        List<Integer> arrivals = new ArrayList<>();\n        for (int second = 1; second <= until; second++) {\n            if (second - lastArrival >= timeout) {\n                System.out.println(arrivals + \" TIMEOUT \" + second);\n                return;\n            }\n            if (second % every != 0) continue;\n            buffered++;\n            if (buffered < batch) continue;\n            arrivals.add(second);\n            lastArrival = second;\n            buffered = 0;\n        }\n        System.out.println(arrivals + \" OPEN \" + until);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "分清两种间隔",
+          "text": "应用每三秒写一条，代理攒够两条才转发。下游暂时看不到单条写入。",
+          "picture": {
+            "caption": "发送策略与缓冲策略",
+            "cards": [
+              {
+                "value": "3秒",
+                "detail": "间隔",
+                "active": true
+              },
+              {
+                "value": "2条",
+                "detail": "批量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "给网关设定时限",
+          "text": "七秒没有新字节便超时，观察到第十四秒。",
+          "picture": {
+            "caption": "断开条件",
+            "cards": [
+              {
+                "value": "7秒",
+                "detail": "空闲上限",
+                "active": true
+              },
+              {
+                "value": "14秒",
+                "detail": "观察结束",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "从响应头抵达开始",
+          "text": "零秒已经有响应字节到达，所以第一次空闲计时从零开始。",
+          "picture": {
+            "caption": "暂无心跳",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "最后收包",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "缓冲",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "先看是否已超时",
+          "text": "到第一秒只空闲了一秒，未达到七秒。此后每秒都先做这项检查。",
+          "picture": {
+            "caption": "先检查再收包",
+            "cards": [
+              {
+                "value": "1秒",
+                "detail": "空闲",
+                "active": true
+              },
+              {
+                "value": "7秒",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "等到第三秒",
+          "text": "前两秒没有新的写入，第三秒到达第一个心跳时刻。",
+          "picture": {
+            "caption": "发送端到点",
+            "cards": [
+              {
+                "value": "3秒",
+                "detail": "第一条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "写入注释心跳",
+          "text": "代理缓存了一条。应用完成写入并不保证网关已经收到。",
+          "picture": {
+            "caption": "第一条还在缓冲",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已缓存",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "最后收包",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "尚未达到转发条件",
+          "text": "当前只有一条，继续等下一条。网关的计时仍然从零开始。",
+          "picture": {
+            "caption": "计时没有重置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已缓存",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "需要",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第六秒写入第二条",
+          "text": "此时已空闲六秒，尚未超时。第二条到达后代理恰好可以转发。",
+          "picture": {
+            "caption": "两条凑齐",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已缓存",
+                "active": true
+              },
+              {
+                "value": "6秒",
+                "detail": "空闲",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "网关实际收到字节",
+          "text": "记录首次到达时刻为六，与第一条心跳写入时间相差三秒。",
+          "picture": {
+            "caption": "第一次有效保活",
+            "cards": [
+              {
+                "value": "6秒",
+                "detail": "到达",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "将空闲起点推进到六",
+          "text": "如果之后再没有字节，下一次到期检查会在第十三秒触发。",
+          "picture": {
+            "caption": "新的超时边界",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "13",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第十二秒再次收到一批",
+          "text": "第九秒的一条一直等到第十二秒，第二批仍然赶在边界之前到达。",
+          "picture": {
+            "caption": "收包间隔仍是六秒",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "上一次",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "本次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "观察到第十四秒",
+          "text": "距离最后一次收包只过两秒。如果改成攒三条，第一批要等到第九秒，程序会在第七秒提前退出。",
+          "picture": {
+            "caption": "检查最后的空闲时间",
+            "cards": [
+              {
+                "value": "2秒",
+                "detail": "空闲",
+                "active": true
+              },
+              {
+                "value": "7秒",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "给出可观察结果",
+          "text": "两批分别在第六和第十二秒抵达，十四秒时仍然开放。这不保证未来永远不断。",
+          "picture": {
+            "caption": "最后状态",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "到达",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "到达",
+                "active": false
+              },
+              {
+                "value": "OPEN",
+                "detail": "仍开放",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 2 7 14\n",
+          "output": "[6, 12] OPEN 14\n"
+        },
+        {
+          "input": "3 3 7 14\n",
+          "output": "[] TIMEOUT 7\n"
+        },
+        {
+          "input": "3 2 6 14\n",
+          "output": "[] TIMEOUT 6\n"
+        },
+        {
+          "input": "3 1 4 10\n",
+          "output": "[3, 6, 9] OPEN 10\n"
+        },
+        {
+          "input": "8 1 7 10\n",
+          "output": "[] TIMEOUT 7\n"
+        },
+        {
+          "input": "3 3 7 6\n",
+          "output": "[] OPEN 6\n"
+        },
+        {
+          "input": "1 1 2 0\n",
+          "output": "[] OPEN 0\n"
+        }
+      ]
+    }
+  ]
+}

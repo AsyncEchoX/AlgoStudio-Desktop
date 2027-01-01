@@ -1,0 +1,221 @@
+{
+  "prompt": "对象的方法返回普通函数后单独调用，里面的 this.name 会是什么？构造器把普通回调交给浏览器定时器，回调中的 this.count++ 又更新谁？输入页面名称和页面初始计数（用 - 表示未设置），然后给出调用方式。对象名固定为 card，计数从 0 开始。",
+  "idea": "普通函数的 this 要看调用位置。method 表示作为对象方法调用。loose 和 strict 表示取出普通函数后分别在函数自身非严格与严格的条件下直接调用。非严格时用全局对象，严格时 this 是 undefined，读取它的 name 抛出 TypeError。模块代码默认严格。",
+  "proof": "浏览器窗口的计时器会把普通回调的 this 设为窗口。timer 模拟这一调用。若窗口 count 未设置，undefined 自增得到 NaN，对象计数仍不变。arrow 模拟在对象方法中创建的箭头函数，沿用创建处的 this。bound 表示把普通回调绑定到对象。",
+  "complexity": "程序在读取名字或自增后打印结果，再列出对象和页面的最终计数。判断时先分清读取的是哪个对象的属性，再计算值。页面的 name 可能为空串或有既存值，脱离具体环境不能给出唯一的字符串。",
+  "boundary": "Java 用显式接收者表示浏览器窗口、实例和缺失的接收者，直接输出错误类型以继续后续案例。约定输入的初始计数为小整数或 -。不启动实际定时器，不假定 Node.js 与浏览器采用同一回调约定。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static class Box {\n        final String name;\n        Double count;\n        Box(String name, Double count) { this.name = name; this.count = count; }\n        String show() { return count == null ? \"undefined\" : count.toString(); }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String title = in.next(), initial = in.next();\n        Box page = new Box(title, initial.equals(\"-\") ? null : Double.valueOf(initial));\n        Box card = new Box(\"card\", 0.0);\n        while (in.hasNext()) {\n            String call = in.next();\n            Box receiver = switch (call) {\n                case \"method\", \"arrow\", \"bound\" -> card;\n                case \"timer\", \"loose\" -> page;\n                case \"strict\" -> null;\n                default -> throw new IllegalArgumentException(call);\n            };\n            if (receiver == null) {\n                System.out.println(\"TypeError\");\n            } else if (call.equals(\"method\") || call.equals(\"loose\")) {\n                System.out.println(receiver.name);\n            } else {\n                receiver.count = receiver.count == null ? Double.NaN : receiver.count + 1;\n                System.out.println(receiver.count);\n            }\n        }\n        System.out.println(\"card=\" + card.count + \" page=\" + page.show());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "创建窗口模型",
+          "text": "输入 desk - method loose strict timer arrow bound。窗口名为 desk，尚未设置 count。",
+          "picture": {
+            "caption": "浏览器窗口",
+            "cards": [
+              {
+                "value": "desk",
+                "detail": "页面名",
+                "active": false
+              },
+              {
+                "value": "undefined",
+                "detail": "页面计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "创建业务实例",
+          "text": "实例的 name 为 card，count 为 0。它与窗口有两份独立属性。",
+          "picture": {
+            "caption": "业务对象",
+            "cards": [
+              {
+                "value": "card",
+                "detail": "对象名",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "对象计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "判断调用位置",
+          "text": "method 代表把函数作为 card 的方法执行。返回的普通函数如果独立调用，还要重新确定接收者。",
+          "picture": {
+            "caption": "第一种调用",
+            "cards": [
+              {
+                "value": "method",
+                "detail": "通过对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "方法读取属性",
+          "text": "打印 card。",
+          "picture": {
+            "caption": "接收者",
+            "cards": [
+              {
+                "value": "card",
+                "detail": "对象名",
+                "active": true
+              },
+              {
+                "value": "desk",
+                "detail": "窗口名",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "普通函数直接调用",
+          "text": "loose 在此浏览器示例里读取窗口的 name，打印 desk。",
+          "picture": {
+            "caption": "非严格模式",
+            "cards": [
+              {
+                "value": "card",
+                "detail": "未使用",
+                "active": false
+              },
+              {
+                "value": "desk",
+                "detail": "实际读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "严格函数直接调用",
+          "text": "strict 不会自动换成全局对象。代码中用 null 作缺失标记，代表此处 JavaScript 的 undefined。",
+          "picture": {
+            "caption": "严格模式",
+            "cards": [
+              {
+                "value": "undefined",
+                "detail": "没有接收者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "读属性失败",
+          "text": "此时访问 name 会抛出 TypeError。若只是打印 this 本身，则会看到 undefined。",
+          "picture": {
+            "caption": "模拟捕获",
+            "cards": [
+              {
+                "value": "TypeError",
+                "detail": "访问失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "触发浏览器定时回调",
+          "text": "timer 把 count 写在窗口上。未设置的 count 增加 1 后得到 NaN，实例的 0 没有变化。",
+          "picture": {
+            "caption": "第一次计时",
+            "cards": [
+              {
+                "value": "NaN",
+                "detail": "页面",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "实例",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "固定到实例",
+          "text": "arrow 沿用实例方法里的 this，bound 显式绑定同一实例。两次分别输出 1.0 和 2.0。",
+          "picture": {
+            "caption": "两次自增",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "箭头",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "绑定",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "分别核对",
+          "text": "最后一行是 card=2.0 page=NaN。改用 desk 8 timer，只有窗口会从 8 变到 9。",
+          "picture": {
+            "caption": "终态",
+            "cards": [
+              {
+                "value": "2.0",
+                "detail": "实例",
+                "active": true
+              },
+              {
+                "value": "NaN",
+                "detail": "页面",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "desk - method loose strict timer arrow bound\n",
+          "output": "card\ndesk\nTypeError\nNaN\n1.0\n2.0\ncard=2.0 page=NaN\n"
+        },
+        {
+          "input": "desk 8 timer\n",
+          "output": "9.0\ncard=0.0 page=9.0\n"
+        },
+        {
+          "input": "home - strict method\n",
+          "output": "TypeError\ncard\ncard=0.0 page=undefined\n"
+        },
+        {
+          "input": "home 0 arrow timer bound\n",
+          "output": "1.0\n1.0\n2.0\ncard=2.0 page=1.0\n"
+        }
+      ]
+    }
+  ]
+}

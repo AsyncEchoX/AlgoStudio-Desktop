@@ -1,0 +1,182 @@
+{
+  "prompt": "C++ 申请能容纳一个 Item 的存储时，谁执行构造和析构？输入一个编号，用 Java 的 Slot 状态模拟 new 与 delete，再模拟 malloc、显式构造、析构与 free。",
+  "idea": "普通 new 表达式取得存储并初始化对象，成功后返回对应类型的指针。delete 对本例先调用析构，再释放存储。malloc 按给定字节数取得存储，返回 void*，不会替这个具有自定义构造的 Item 运行构造函数。",
+  "proof": "用 alive 统计模型中已构造且尚未销毁的 Item。malloc 得到的存储还没调用本例 Item 构造函数。C++20 可以在满足大小与对齐要求的存储上用 construct_at 构造，再用 destroy_at 析构。程序用 Slot 的方法逐一表示这些操作。",
+  "complexity": "普通代码优先通过局部对象、标准容器或智能指针管理资源。示例的 Item 是普通对齐类型，构造函数不抛异常。自行管理存储时还要考虑过度对齐和异常路径。普通抛出式 new 失败通常抛 bad_alloc，malloc 失败返回空指针。",
+  "boundary": "C++ 中 new 与 delete、new[] 与 delete[]、malloc 与 free 分别配对。不能对 new 的对象调用 free。Java 的 Slot 只跟踪取得存储、对象寿命与归还状态，不操作原生内存，也不通过 Java 的垃圾回收观察 C++ 析构。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/expr.new",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    enum Origin { NEW, MALLOC }\n    static final class Item {\n        static int alive;\n        final int id;\n        Item(int id) {\n            this.id = id;\n            alive++;\n        }\n    }\n    static final class Slot {\n        final Origin origin;\n        boolean released;\n        Item item;\n        Slot(Origin origin) { this.origin = origin; }\n        void construct(int id) {\n            if (released || item != null) throw new IllegalStateException();\n            item = new Item(id);\n        }\n        void destroy() {\n            if (item == null) throw new IllegalStateException();\n            item = null;\n            Item.alive--;\n        }\n        void release(Origin expected) {\n            if (released || item != null || origin != expected) throw new IllegalStateException();\n            released = true;\n        }\n        void deleteItem() {\n            if (origin != Origin.NEW) throw new IllegalStateException();\n            destroy();\n            release(Origin.NEW);\n        }\n    }\n    static Slot create(int id) {\n        Slot a = new Slot(Origin.NEW);\n        a.construct(id);\n        return a;\n    }\n\n    public static void main(String[] args) {\n        int id = new Scanner(System.in).nextInt();\n        Slot a = create(id);\n        System.out.println(\"new \" + a.item.id + \" \" + Item.alive);\n        a.deleteItem();\n        System.out.println(\"delete \" + Item.alive);\n\n        Slot raw = new Slot(Origin.MALLOC);\n        System.out.println(\"malloc \" + Item.alive);\n        raw.construct(id);\n        System.out.println(\"construct \" + raw.item.id + \" \" + Item.alive);\n        raw.destroy();\n        System.out.println(\"destroy \" + Item.alive);\n        raw.release(Origin.MALLOC);\n        System.out.println(\"free \" + Item.alive);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 45,
+          "title": "让表达式完成初始化",
+          "text": "输入 7。create 代表 C++ 的 new Item(7)，先获得合适的存储，再运行 Item 的构造过程。",
+          "picture": {
+            "caption": "第一条路径",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "构造前计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "构造函数计数",
+          "text": "id 初始化为 7，构造函数体把 alive 加到 1，第一行输出 new 7 1。",
+          "picture": {
+            "caption": "对象已经可用",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "编号",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "存活数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "按同一方式配对销毁",
+          "text": "deleteItem 表示 C++ 的 delete a，先触发 Item 的析构，随后释放存储。后面不再使用 a。",
+          "picture": {
+            "caption": "即将离开第一条路径",
+            "cards": [
+              {
+                "value": "delete",
+                "detail": "发起销毁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "模拟析构时减计数",
+          "text": "计数从 1 回到 0，delete 返回后第二行可以核对这个结果。",
+          "picture": {
+            "caption": "结束第一个对象的寿命",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "存活数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "只向分配器申请字节",
+          "text": "新建空 Slot 模拟 malloc 成功后获得足够空间，但没有调用本例 Item 的构造函数，仍打印 0。",
+          "picture": {
+            "caption": "有存储，尚未构造 Item",
+            "cards": [
+              {
+                "value": "已分配",
+                "detail": "存储",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "存活数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "在这块存储中构造",
+          "text": "construct 模拟 construct_at，用 7 初始化第二个 Item，计数再次变为 1。",
+          "picture": {
+            "caption": "第二条路径中的构造",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "编号",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "存活数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "先结束对象寿命",
+          "text": "destroy 模拟 destroy_at 调用析构，alive 回到 0。存储还没有归还，不能再把原来的 Item 当作存活对象来读。",
+          "picture": {
+            "caption": "析构完成，存储仍在",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "存活数",
+                "active": true
+              },
+              {
+                "value": "待释放",
+                "detail": "原存储",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 56,
+          "title": "最后归还存储",
+          "text": "release 模拟 free 释放 malloc 得到的那块存储，不会再次调用析构。",
+          "picture": {
+            "caption": "末行输出",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "存活数",
+                "active": true
+              },
+              {
+                "value": "已归还",
+                "detail": "存储",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\n",
+          "output": "new 7 1\ndelete 0\nmalloc 0\nconstruct 7 1\ndestroy 0\nfree 0\n"
+        },
+        {
+          "input": "0\n",
+          "output": "new 0 1\ndelete 0\nmalloc 0\nconstruct 0 1\ndestroy 0\nfree 0\n"
+        },
+        {
+          "input": "15\n",
+          "output": "new 15 1\ndelete 0\nmalloc 0\nconstruct 15 1\ndestroy 0\nfree 0\n"
+        }
+      ]
+    }
+  ]
+}

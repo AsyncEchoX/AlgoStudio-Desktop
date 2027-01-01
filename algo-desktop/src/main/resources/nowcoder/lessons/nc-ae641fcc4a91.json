@@ -1,0 +1,171 @@
+{
+  "prompt": "输入三组信息。第一组字符串列举已分配对象，第二组列举根直接指向的对象，减号表示没有。余下每个双字母表示从前者到后者的强引用。先输出根可达的对象，再输出不可达、可作为回收候选的对象。两组结果按字母排序。",
+  "idea": "活动调用栈中的引用、全局可访问对象及宿主持有的有效回调都可能保留对象。闭包能使作用域中的数据在函数返回后仍然可达。把基本类型一律放栈、对象一律放堆的说法过度简化了引擎优化和实际内存布局。",
+  "proof": "从根开始标记，把新发现的对象放入待访问队列，每个已访问对象只展开一次。最后没有被标记的对象组即便内部互相引用，也不再能通过这些根访问。没有外部引用的环本身不会阻止这种追踪式回收。",
+  "complexity": "以 V8 的分代实现为例，很多新对象先进入年轻代，反复存活的对象可能晋升到老年代。局部回收还需考虑老年代指向年轻代的引用。排查页面泄漏时，先用快照对比同样的操作前后哪些对象持续增长，再沿保留路径检查监听器、定时器、缓存和闭包。",
+  "boundary": "Java 在固定的小图上做一次完整可达性分析，省略弱引用、写屏障、内存整理和并发标记。字母限 A 到 Z，每个对象只声明一次，所有端点都存在。标记用时 O(V+E)，不预测真实引擎的回收时刻，也不保证内存立即归还操作系统。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Memory_management",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String objects = in.next(), roots = in.next().replace(\"-\", \"\");\n        var edges = new HashMap<Character, List<Character>>();\n        for (char id : objects.toCharArray()) edges.put(id, new ArrayList<>());\n        while (in.hasNext()) {\n            String link = in.next();\n            edges.get(link.charAt(0)).add(link.charAt(1));\n        }\n        var queue = new ArrayDeque<Character>();\n        var marked = new HashSet<Character>();\n        for (char root : roots.toCharArray()) if (marked.add(root)) queue.add(root);\n        while (!queue.isEmpty()) {\n            char current = queue.remove();\n            for (char next : edges.get(current)) {\n                if (marked.add(next)) queue.add(next);\n            }\n        }\n        var dead = new TreeSet<>(edges.keySet());\n        dead.removeAll(marked);\n        System.out.println(\"live \" + new TreeSet<>(marked));\n        System.out.println(\"eligible \" + dead);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "建立场景",
+          "text": "A 是全局监听器列表，B 是回调，C 是回调仍持有的页面对象。D 和 E 是另一个已移除的面板及回调。",
+          "picture": {
+            "caption": "建立场景",
+            "cards": [
+              {
+                "value": "根",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "其余",
+                "detail": "BCDE",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "画出方向",
+          "text": "A 指向 B，B 与 C 相互指向，D 与 E 也相互指向。",
+          "picture": {
+            "caption": "画出方向",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "到 B",
+                "active": true
+              },
+              {
+                "value": "B C",
+                "detail": "互指",
+                "active": false
+              },
+              {
+                "value": "D E",
+                "detail": "互指",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "只从根开始",
+          "text": "当前队列中只有 A。不能把所有有入边的对象都当作根。",
+          "picture": {
+            "caption": "只从根开始",
+            "cards": [
+              {
+                "value": "队列",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "沿引用查找",
+          "text": "从 A 发现 B，再从 B 发现 C。",
+          "picture": {
+            "caption": "沿引用查找",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已访问",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "已访问",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "待处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "避免重复",
+          "text": "C 又指向 B，B 已标记，不再重复入队。",
+          "picture": {
+            "caption": "避免重复",
+            "cards": [
+              {
+                "value": "已标记",
+                "detail": "ABC",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "找出候选",
+          "text": "D 和 E 虽然互相引用，却没有通往它们的根路径。",
+          "picture": {
+            "caption": "找出候选",
+            "cards": [
+              {
+                "value": "候选",
+                "detail": "D E",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检验泄漏",
+          "text": "ABC 仍被保留。第二组测试移除 A 到 B 的引用后，B 和 C 也成为候选。",
+          "picture": {
+            "caption": "检验泄漏",
+            "cards": [
+              {
+                "value": "存活",
+                "detail": "A B C",
+                "active": true
+              },
+              {
+                "value": "候选",
+                "detail": "D E",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ABCDE A AB BC CB DE ED\n",
+          "output": "live [A, B, C]\neligible [D, E]\n"
+        },
+        {
+          "input": "ABCDE A BC CB DE ED\n",
+          "output": "live [A]\neligible [B, C, D, E]\n"
+        },
+        {
+          "input": "ABC - AB BC CA\n",
+          "output": "live []\neligible [A, B, C]\n"
+        },
+        {
+          "input": "ABC AC AB BA\n",
+          "output": "live [A, B, C]\neligible []\n"
+        }
+      ]
+    }
+  ]
+}

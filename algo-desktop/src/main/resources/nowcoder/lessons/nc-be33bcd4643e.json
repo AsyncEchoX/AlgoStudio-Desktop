@@ -1,0 +1,297 @@
+{
+  "prompt": "输入 n、k 和 n 个有符号 32 位整数，0 ≤ k ≤ n ≤ 1000000。数组放得下内存，允许改动。输出最大的 k 个元素，按降序排列，同值出现多次要按出现次数保留。k 为 0 时输出 EMPTY。若只需要集合，不要求降序，可省去最后的排序。",
+  "idea": "选一个随机基准，用三个指针把当前区间划成大于、等于、小于基准的三段。若前 k 个位置的分界线切在等值段内或两端，选择已经完成，否则只进入还包含分界线的那一段。最后把前 k 个数排序后逆序输出。",
+  "proof": "三个区间分别是 [l,a)、[a,i) 和 [b,r)。尚待检查的是 [i,b)。和右侧交换后新来的数还未检查，因此不能递增 i。结束时前 a 个位置都可优先选择，若 a ≤ k ≤ b，取等值段前 k-a 个即可。每轮至少排除一个等于基准的元素。",
+  "complexity": "随机划分的期望选择时间为 O(n)，极端情况下会退化为 O(n²)。按题意输出有序结果另需 O(k log k) 排序。迭代划分只用 O(1) 额外空间，不计排序、输入和输出。若要稳定的最坏时间界，可用大小为 k 的最小堆，时间 O(n log(k+1))，空间 O(k)。",
+  "boundary": "这里要求前 k 个值，和只返回第 k 大值有区别。重复值跨过边界时不用去重。若数据流无法整体入内存，改用有界小根堆。示例用固定种子复现过程，实际选择时可换成不固定的随机源。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.io.*;\n\npublic class Main {\n    static void swap(int[] v, int i, int j) {\n        int t = v[i]; v[i] = v[j]; v[j] = t;\n    }\n    static void select(int[] v, int k, Random rng) {\n        int l = 0, r = v.length;\n        while (l < k && k < r) {\n            int p = v[l + rng.nextInt(r - l)];\n            int a = l, i = l, b = r;\n            while (i < b) {\n                if (v[i] > p) {\n                    swap(v, i++, a++);\n                } else if (v[i] < p) {\n                    swap(v, i, --b);\n                } else {\n                    i++;\n                }\n            }\n            if (k < a) r = a;\n            else if (k > b) l = b;\n            else break;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(new BufferedInputStream(System.in));\n        int n = in.nextInt(), k = in.nextInt();\n        int[] values = new int[n];\n        for (int i = 0; i < n; i++) values[i] = in.nextInt();\n        if (k == 0) { System.out.println(\"EMPTY\"); return; }\n        select(values, k, new Random(42));\n        Arrays.sort(values, 0, k);\n        PrintWriter out = new PrintWriter(System.out);\n        for (int i = k - 1; i >= 0; i--) {\n            if (i < k - 1) out.print(' ');\n            out.print(values[i]);\n        }\n        out.println();\n        out.flush();\n    }\n}\n",
+      "steps": [
+        {
+          "line": 30,
+          "title": "看清保留个数",
+          "text": "数组是 4、4、1、5、3、4，取最大的三项。",
+          "picture": {
+            "caption": "看清保留个数",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "长度",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "k",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "开始选择",
+          "text": "在原数组里原地调整，目标是前 3 个位置。",
+          "picture": {
+            "caption": "开始选择",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "左端",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "右端",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "选取基准",
+          "text": "固定种子下第一轮选择下标 2，基准为 1。",
+          "picture": {
+            "caption": "选取基准",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "基准",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "处理大于 1 的元素",
+          "text": "先把开头两个 4 纳入左段。",
+          "picture": {
+            "caption": "处理大于 1 的元素",
+            "cards": [
+              {
+                "value": "4 4",
+                "detail": "大于",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "待看",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "保留基准",
+          "text": "当前值 1 与基准相同，扩展中间段。",
+          "picture": {
+            "caption": "保留基准",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "等于",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "待看",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "后面的三个数都更大",
+          "text": "处理完 5、3、4，前五个值都大于 1。",
+          "picture": {
+            "caption": "后面的三个数都更大",
+            "cards": [
+              {
+                "value": "4 4 5 3 4",
+                "detail": "大于",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "等于",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "只查左段",
+          "text": "k 为 3，小于 a 的值 5。下一轮右端设为 5。",
+          "picture": {
+            "caption": "只查左段",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "右端",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "k",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "再选一次",
+          "text": "第二轮选到下标 3 的 3，四个值比它大，因此继续缩小右端。",
+          "picture": {
+            "caption": "再选一次",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "基准",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "更大个数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第三轮查看前四项",
+          "text": "此时前四项是 4、4、5、4，基准取下标 2 的 5。",
+          "picture": {
+            "caption": "第三轮查看前四项",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "基准",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "交换到右边",
+          "text": "将比 5 小的三个 4 放到右段。k 在等值段右边，后面只需在三个 4 中选两个。",
+          "picture": {
+            "caption": "交换到右边",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "等于",
+                "active": true
+              },
+              {
+                "value": "4 4 4",
+                "detail": "小于",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "命中等值区间",
+          "text": "下一次划分以 4 为基准，a 为 1，b 为 4。前三项已经是 5、4、4。",
+          "picture": {
+            "caption": "命中等值区间",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "k",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "只排序前缀",
+          "text": "升序排列前三个位置，后面的值不再参与。",
+          "picture": {
+            "caption": "只排序前缀",
+            "cards": [
+              {
+                "value": "4 4 5",
+                "detail": "前缀",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "逆序读取",
+          "text": "输出 5 4 4，两个 4 都要保留。",
+          "picture": {
+            "caption": "逆序读取",
+            "cards": [
+              {
+                "value": "5 4 4",
+                "detail": "答案",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 3\n4 4 1 5 3 4\n",
+          "output": "5 4 4\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "3 0\n10 20 30\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "4 4\n4 3 1 2\n",
+          "output": "4 3 2 1\n"
+        },
+        {
+          "input": "2 1\n-2147483648 2147483647\n",
+          "output": "2147483647\n"
+        },
+        {
+          "input": "4 2\n1 1 1 1\n",
+          "output": "1 1\n"
+        },
+        {
+          "input": "4 1\n-1 -3 -5 -9\n",
+          "output": "-1\n"
+        },
+        {
+          "input": "6 3\n1 2 3 4 5 6\n",
+          "output": "6 5 4\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "prompt": "用 C++ 的 map 和 unordered_map 统计整数频次。先精确查一个键，再查一个闭区间的总频次。输入 n、左端、右端、查询键和 n 个整数，要求 0 ≤ n ≤ 100 且左端不大于右端。用 Java 对照两种查法。",
+  "idea": "map 按比较器维护键的顺序，默认按键递增，可以用 lower_bound 快速找到区间起点。unordered_map 用哈希和键相等关系组织元素，不保证迭代顺序，适合按键查找。",
+  "proof": "同一组键分别在两张表中累加。C++ 的 find 可查询而不插入，示例用 Java 的 getOrDefault 达到同样目的。区间查询从第一个不小于左端的键开始，一旦超过右端就停止。无序表没有顺序保证，需要遍历筛选。",
+  "complexity": "设不同键有 m 个，范围内有 k 个不同键。有序表单次查找 O(log m)，范围查询 O(log m + k)。无序表单次查找平均 O(1)、最坏 O(m)，全表筛选 O(m)。范围查询多时可选有序表。",
+  "boundary": "示例用 TreeMap 的 tailMap 对应 C++ map 的 lower_bound 起点，用 HashMap 对应 unordered_map 的精确查找。复杂度说明针对 C++ 容器，Java 的实现、桶组织和遍历开销未必相同。无序容器的迭代顺序不能用作答案依据。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/associative.reqmts",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), low = in.nextInt(), high = in.nextInt(), query = in.nextInt();\n        var ordered = new TreeMap<Integer, Integer>();\n        var hashed = new HashMap<Integer, Integer>();\n        for (int i = 0; i < n; i++) {\n            int x = in.nextInt();\n            ordered.merge(x, 1, Integer::sum);\n            hashed.merge(x, 1, Integer::sum);\n        }\n        int left = ordered.getOrDefault(query, 0);\n        int right = hashed.getOrDefault(query, 0);\n        System.out.println(left + \" \" + right);\n\n        int total = 0, filtered = 0;\n        for (var item : ordered.tailMap(low, true).entrySet()) {\n            if (item.getKey() > high) break;\n            total += item.getValue();\n        }\n        for (var item : hashed.entrySet()) {\n            int x = item.getKey();\n            if (low <= x && x <= high) filtered += item.getValue();\n        }\n        System.out.println(total + \" \" + filtered);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "分别建立两张频次表",
+          "text": "输入五个数 4、1、3、4、7。键 4 出现两次，另外三个键各出现一次。",
+          "picture": {
+            "caption": "按键递增展示频次",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "出现 1 次",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "出现 1 次",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "出现 2 次",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "出现 1 次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "查找指定键",
+          "text": "目标为 4，两张表的 getOrDefault 都能找到它。未命中时使用指定的默认值 0，不会在表里插入新键。",
+          "picture": {
+            "caption": "两张表对同一个键查找",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "查询键",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "频次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "先核对精确查询",
+          "text": "两种容器的结果一致，第一行打印 2 2。",
+          "picture": {
+            "caption": "相同的键值语义",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "有序表",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "无序表",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "直接跳到区间起点",
+          "text": "查询闭区间 [2, 6]。TreeMap 中第一个不小于 2 的键是 3，键 1 可以跳过。",
+          "picture": {
+            "caption": "有序表查找起点",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "开始",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "下一项",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "末项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "累加范围内的频次",
+          "text": "键 3 提供 1 次，键 4 提供 2 次，累计为 3。",
+          "picture": {
+            "caption": "统计出现次数而非键数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "键 3",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "键 4",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "累计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "在 7 处停止",
+          "text": "有序遍历一旦读到 7，余下的键都大于 6，可以提前结束。",
+          "picture": {
+            "caption": "右端点判断",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "上界",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "已超出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "无序表逐项筛选",
+          "text": "检查四个不同键，无论实际迭代顺序如何，只有 3 与 4 满足范围。",
+          "picture": {
+            "caption": "被接受的两个键",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "贡献 1",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "贡献 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "核对范围结果",
+          "text": "两条路径都算出区间内共有 3 个元素。选择容器时还要看查询形式。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "有序区间",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "全表筛选",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 2 6 4\n4 1 3 4 7\n",
+          "output": "2 2\n3 3\n"
+        },
+        {
+          "input": "4 7 7 0\n7 7 2 7\n",
+          "output": "0 0\n3 3\n"
+        },
+        {
+          "input": "0 -1 1 8\n",
+          "output": "0 0\n0 0\n"
+        },
+        {
+          "input": "3 8 9 4\n4 5 6\n",
+          "output": "1 1\n0 0\n"
+        }
+      ]
+    }
+  ]
+}

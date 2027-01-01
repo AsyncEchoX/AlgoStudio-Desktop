@@ -1,0 +1,314 @@
+{
+  "prompt": "热门内容被两台应用实例频繁读取。每台有自己的本地缓存，共享一个 Redis，数据库保存最终值。第一次访问、换机器访问和写入后的第一次访问分别走哪些层？怎样判断一项回填究竟省下哪一步？",
+  "idea": "先查当前实例的本地缓存，命中直接返回。未命中查 Redis，若命中，只需填当前本地副本。两者都没有就读数据库，先填 Redis，再填发起读取的本地缓存。写入时先提交数据库，再让共享和本地缓存失效，新请求按需加载。",
+  "proof": "共享的一份回填可减少其他实例的数据库访问，却不会直接把数据放进其他进程的内存。观察每次请求停在哪一层，Redis 读取次数等于本地未命中次数，数据库读取次数等于两层都未命中的次数。开启不同缓存层时，可比较这两个数字分别变化多少。",
+  "complexity": "模型中每次访问 O(1)。对 m 台实例的失效广播需要触达 m 个副本。实际可合并同键并发回源，给每层设置容量和有效期，限制故障期间直连数据库的流量。缓存不可用时要区分查询失败与确实没有数据，不能把错误当成永久的空值。",
+  "boundary": "输入数据库的初始字符串，再输入 A 或 B 表示相应实例读取，W 后跟新值表示提交更新并立即清除两份本地缓存与共享缓存。输出各次读取的来源和内容，最后是 Redis 与数据库的读取次数。示例串行处理，未覆盖通知失败和并发回填，线上需要重试和版本校验。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String db = in.next(), redis = null;\n        String[] local = new String[2];\n        int remoteReads = 0, dbReads = 0;\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"W\")) {\n                db = in.next();\n                redis = null;\n                Arrays.fill(local, null);\n                continue;\n            }\n            int node = op.equals(\"A\") ? 0 : 1;\n            String source = \"LOCAL\";\n            if (local[node] == null) {\n                remoteReads++;\n                source = \"REDIS\";\n                if (redis == null) {\n                    dbReads++;\n                    source = \"DB\";\n                    redis = db;\n                }\n                local[node] = redis;\n            }\n            System.out.println(source + \" \" + local[node]);\n        }\n        System.out.println(remoteReads + \" \" + dbReads);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "只有数据库中有值",
+          "text": "内容最初为 blue，两份本地缓存和 Redis 都为空。",
+          "picture": {
+            "caption": "只有数据库中有值",
+            "cards": [
+              {
+                "value": "blue",
+                "detail": "数据库",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "Redis",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "请求落在 A",
+          "text": "服务只查看自己的内存，不能直接使用另一个实例的副本。",
+          "picture": {
+            "caption": "请求落在 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "当前实例",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "本地未命中",
+          "text": "A 需要一次网络读取，继续查共享缓存。",
+          "picture": {
+            "caption": "本地未命中",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "记一次 Redis 请求",
+          "text": "当前的累计值是 1。访问 Redis 仍比访问本地多一次网络往返。",
+          "picture": {
+            "caption": "记一次 Redis 请求",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "Redis读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "共享层也没有值",
+          "text": "两层都未命中，需要第一次读取数据库。",
+          "picture": {
+            "caption": "共享层也没有值",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "Redis",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "把数据库结果放进共享层",
+          "text": "Redis 现在可以服务其他实例。",
+          "picture": {
+            "caption": "把数据库结果放进共享层",
+            "cards": [
+              {
+                "value": "blue",
+                "detail": "数据库",
+                "active": false
+              },
+              {
+                "value": "blue",
+                "detail": "Redis",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "只回填 A 的本地副本",
+          "text": "A 能立即复用结果。B 还没读取，本地仍为空。",
+          "picture": {
+            "caption": "只回填 A 的本地副本",
+            "cards": [
+              {
+                "value": "blue",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "A 再次读取直接返回",
+          "text": "第一次的来源为 DB，第二次为 LOCAL。网络和数据库计数都没有增加。",
+          "picture": {
+            "caption": "A 再次读取直接返回",
+            "cards": [
+              {
+                "value": "LOCAL",
+                "detail": "A命中",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "Redis读取",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "数据库读取",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "B 复用 Redis 的内容",
+          "text": "B 的首次本地读取未命中，Redis 已有 blue，第二次网络查询无需访问数据库。",
+          "picture": {
+            "caption": "B 复用 Redis 的内容",
+            "cards": [
+              {
+                "value": "blue",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "blue",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "Redis读取",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "先写入权威数据",
+          "text": "内容从 blue 变为 red。若先删除再写，另一个请求可能趁机读出旧值并回填。",
+          "picture": {
+            "caption": "先写入权威数据",
+            "cards": [
+              {
+                "value": "red",
+                "detail": "数据库",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "使所有旧副本失效",
+          "text": "共享层和两台服务都清空该键。此处假设通知立即完成。",
+          "picture": {
+            "caption": "使所有旧副本失效",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "Redis",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "B 回源后 A 再读",
+          "text": "B 从数据库取到 red 并回填。A 随后从 Redis 读到 red，最后一次 A 读取在本地完成。",
+          "picture": {
+            "caption": "B 回源后 A 再读",
+            "cards": [
+              {
+                "value": "red",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "red",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "LOCAL",
+                "detail": "最后命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "核对六次读取",
+          "text": "两次本地命中，另外四次访问 Redis。其中两次又回源数据库。",
+          "picture": {
+            "caption": "核对六次读取",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "总读数",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "Redis读取",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "数据库读取",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "blue A A B W red B A A\n",
+          "output": "DB blue\nLOCAL blue\nREDIS blue\nDB red\nREDIS red\nLOCAL red\n4 2\n"
+        },
+        {
+          "input": "x B B B\n",
+          "output": "DB x\nLOCAL x\nLOCAL x\n1 1\n"
+        },
+        {
+          "input": "z A B\n",
+          "output": "DB z\nREDIS z\n2 1\n"
+        },
+        {
+          "input": "a W b W c A\n",
+          "output": "DB c\n1 1\n"
+        },
+        {
+          "input": "a\n",
+          "output": "0 0\n"
+        },
+        {
+          "input": "x A W y B W x A\n",
+          "output": "DB x\nDB y\nDB x\n3 3\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,244 @@
+{
+  "prompt": "一批消息准备通知 A 和 B。发送前已创建迭代器，此时另一个线程注销 A、注册 C，并修改 B 的版本。当前批次会读到谁？为什么旧迭代器也能看见 B 的新版本？",
+  "idea": "CopyOnWriteArrayList 将结构变更串行化。OpenJDK 21 在内部锁对象上使用 synchronized，OpenJDK 8 的实现使用 ReentrantLock，这不是跨版本的接口保证。常见新增、删除会创建包含新引用集合的数组，再发布给后续读者。创建迭代器时记住当时的数组，随后对列表的增删不会改动这份快照，遍历也不需要一直持有写锁。",
+  "proof": "快照保存的是元素引用，不会深拷贝元素。旧数组和新数组若都指向 B，同一个 B 的可见字段更新仍能被两边读到。示例先等写任务完成再使用两份迭代器，避免把线程时序和快照语义混在一起。修改元素本身仍要满足内存可见性要求。",
+  "complexity": "适合遍历远多于更新的小型名单。一次增删通常要复制 O(N) 个引用，频繁更新会增加分配与回收压力，长寿命迭代器还会保留旧数组。可用 addIfAbsent 避免先查再加的竞争。迭代器不支持 remove，注销生效时点需要另作业务约定。",
+  "boundary": "Java 输入要移除的订阅者、要加入的订阅者和 B 的新版本。名称只能选 A、B 或 C。起初有 A 和 B，三人初始版本均为 1。输出旧快照、更新后的列表，以及移除和新增是否成功。同一名称始终复用同一对象。写入顺序固定，工作线程在结束前被关闭。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CopyOnWriteArrayList.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static class Listener {\n        final String name;\n        volatile int version = 1;\n        Listener(String name) { this.name = name; }\n    }\n\n    static String describe(Iterator<Listener> it) {\n        StringJoiner out = new StringJoiner(\" \");\n        it.forEachRemaining(x -> out.add(x.name + x.version));\n        return out.toString();\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String remove = in.next(), add = in.next();\n        int version = in.nextInt();\n        Listener a = new Listener(\"A\"), b = new Listener(\"B\"), c = new Listener(\"C\");\n        Map<String, Listener> all = Map.of(\"A\", a, \"B\", b, \"C\", c);\n        var listeners = new CopyOnWriteArrayList<>(List.of(a, b));\n        Iterator<Listener> original = listeners.iterator();\n        String flags;\n        try (ExecutorService writer = Executors.newSingleThreadExecutor()) {\n            Future<String> done = writer.submit(() -> {\n                boolean removed = listeners.remove(all.get(remove));\n                boolean added = listeners.addIfAbsent(all.get(add));\n                b.version = version;\n                return removed + \" \" + added;\n            });\n            flags = done.get(3, TimeUnit.SECONDS);\n        }\n        System.out.println(describe(original));\n        System.out.println(describe(listeners.iterator()));\n        System.out.println(flags);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "安排一次更新",
+          "text": "本轮准备注销 A，注册 C，并把 B 的版本变成 9。",
+          "picture": {
+            "caption": "写入计划",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "移除",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "注册",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "新版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "创建名单",
+          "text": "当前数组只有两个引用，分别指向版本 1 的 A 和 B。",
+          "picture": {
+            "caption": "更新前",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "位置0",
+                "active": true
+              },
+              {
+                "value": "B1",
+                "detail": "位置1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "先创建迭代器",
+          "text": "保留指向当前数组的迭代器，此时还没有消费其中的任何元素。",
+          "picture": {
+            "caption": "固定旧数组",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "旧位置0",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "旧位置1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "写线程移除 A",
+          "text": "当前列表发布一份只含 B 的新数组。旧迭代器仍然引用 A 和 B。",
+          "picture": {
+            "caption": "两份不同结构",
+            "cards": [
+              {
+                "value": "A,B",
+                "detail": "旧数组",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "当前数组",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "写线程加入 C",
+          "text": "C 先前不在列表，addIfAbsent 成功，新数组变成 B、C。",
+          "picture": {
+            "caption": "旧结构不再变化",
+            "cards": [
+              {
+                "value": "A,B",
+                "detail": "旧数组",
+                "active": false
+              },
+              {
+                "value": "B,C",
+                "detail": "当前数组",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "修改共享对象",
+          "text": "两份数组中的 B 指向同一对象。修改它的版本不会让旧数组里的 B 独立保存版本 1。",
+          "picture": {
+            "caption": "引用仍共享",
+            "cards": [
+              {
+                "value": "B1",
+                "detail": "原版本",
+                "active": false
+              },
+              {
+                "value": "B9",
+                "detail": "同一对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "确认写操作完成",
+          "text": "主线程等到写任务结束，再读取旧快照。这里没有依靠随机延迟确定顺序。",
+          "picture": {
+            "caption": "读取时刻确定",
+            "cards": [
+              {
+                "value": "完成",
+                "detail": "写线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "遍历旧数组",
+          "text": "已经注销的 A 仍在本次快照里，B 的版本已经更新，C 没有进入旧快照。",
+          "picture": {
+            "caption": "旧迭代器",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "B9",
+                "detail": "共享对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "再创建迭代器",
+          "text": "新迭代器读取最新数组，因此看到 B9 与 C1。",
+          "picture": {
+            "caption": "新迭代器",
+            "cards": [
+              {
+                "value": "B9",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "C1",
+                "detail": "新成员",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "核对增删结果",
+          "text": "本次两步都成功。如果添加的名字换成 B，它已存在，新增就会返回 false。",
+          "picture": {
+            "caption": "返回值",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "移除",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "新增",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A C 9\n",
+          "output": "A1 B9\nB9 C1\ntrue true\n"
+        },
+        {
+          "input": "A B 2\n",
+          "output": "A1 B2\nB2\ntrue false\n"
+        },
+        {
+          "input": "C A 3\n",
+          "output": "A1 B3\nA1 B3\nfalse false\n"
+        },
+        {
+          "input": "B C 8\n",
+          "output": "A1 B8\nA1 C1\ntrue true\n"
+        },
+        {
+          "input": "A A 5\n",
+          "output": "A1 B5\nB5 A1\ntrue true\n"
+        },
+        {
+          "input": "C C 1\n",
+          "output": "A1 B1\nA1 B1 C1\nfalse true\n"
+        }
+      ]
+    }
+  ]
+}

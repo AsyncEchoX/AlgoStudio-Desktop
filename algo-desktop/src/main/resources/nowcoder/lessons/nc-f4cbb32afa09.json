@@ -1,0 +1,200 @@
+{
+  "prompt": "日程表按整数时刻排序，每个时刻只保留最后一次提交的事件名。输入查询时刻 q、要删除的时刻 d，再输入若干对时刻和不含空格的事件名。删除前后分别输出不早于 q 的第一项，没有时输出 NONE，最后输出按升序排列的剩余时刻。",
+  "idea": "C++ map 按比较器将键排序。若两个方向比较都为假，两个键等价，唯一键容器只保存一个位置。本题采用整数升序，更新语义对应 insert_or_assign。查下界用 lower_bound(q)，它返回第一个不小于 q 的键所在位置。",
+  "proof": "常见实现使用红黑树。搜索节点时，若当前键小于 q，左子树连同当前节点都可排除。否则先记录当前节点，再向左寻找更小的可行键。插入或删除后，通过调整颜色与局部旋转维持高度界。",
+  "complexity": "按键查找、插入和按键删除一般是 O(log n)，传入已定位的有效迭代器删除单项则是均摊常数时间。有序遍历耗时 O(n)。标准规定了行为及复杂度，未限定必须用红黑树。",
+  "boundary": "Java TreeMap 的 ceilingEntry 对应这里的下界查询。C++ 里仅想读取时应避免用下标运算符探测未知键，否则可能插入默认值。不存在的删除目标不会影响其余日程。输入至多一万项。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/associative.reqmts",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String show(Map.Entry<Integer, String> e) {\n        return e == null ? \"NONE\" : e.getKey() + \" \" + e.getValue();\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int query = in.nextInt(), drop = in.nextInt();\n        var events = new TreeMap<Integer, String>();\n        while (in.hasNextInt()) {\n            int t = in.nextInt();\n            String name = in.next();\n            events.put(t, name);\n        }\n        var first = events.ceilingEntry(query);\n        System.out.println(show(first));\n        events.remove(drop);\n        System.out.println(show(events.ceilingEntry(query)));\n        System.out.println(events.keySet());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "确定下界与删除键",
+          "text": "希望找到不早于 10 的首个事件，随后撤销时刻 11。",
+          "picture": {
+            "caption": "确定下界与删除键",
+            "cards": [
+              {
+                "value": "下界",
+                "detail": "10",
+                "active": true
+              },
+              {
+                "value": "删除",
+                "detail": "11",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "建立有序表",
+          "text": "键使用自然升序，写入顺序不会改变查询方向。",
+          "picture": {
+            "caption": "建立有序表",
+            "cards": [
+              {
+                "value": "日程",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "按键插入",
+          "text": "先写入 14、8、11 三个时刻，按键遍历得到 8、11、14。",
+          "picture": {
+            "caption": "按键插入",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "14",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "更新同一时刻",
+          "text": "新名称 X 覆盖 11 的旧值 B，事件个数仍是 3。",
+          "picture": {
+            "caption": "更新同一时刻",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "X",
+                "active": true
+              },
+              {
+                "value": "14",
+                "detail": "C",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "定位下界",
+          "text": "8 早于 10，11 是第一个满足条件的键。",
+          "picture": {
+            "caption": "定位下界",
+            "cards": [
+              {
+                "value": "候选",
+                "detail": "11",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "读取事件",
+          "text": "在删除前打印时刻以及新名称 X。",
+          "picture": {
+            "caption": "读取事件",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "X",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "删除时刻 11",
+          "text": "移除这一项后，8 和 14 的相对顺序保持不变。",
+          "picture": {
+            "caption": "删除时刻 11",
+            "cards": [
+              {
+                "value": "剩余",
+                "detail": "8 14",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "再次查找",
+          "text": "现在不早于 10 的第一项变成 14。",
+          "picture": {
+            "caption": "再次查找",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "遍历已排序的键",
+          "text": "输出顺序由比较器决定，与最初插入的 14、8 相反。",
+          "picture": {
+            "caption": "遍历已排序的键",
+            "cards": [
+              {
+                "value": "时刻",
+                "detail": "8 14",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 11 14 C 8 A 11 B 11 X\n",
+          "output": "11 X\n14 C\n[8, 14]\n"
+        },
+        {
+          "input": "1 2\n",
+          "output": "NONE\nNONE\n[]\n"
+        },
+        {
+          "input": "0 9 0 A -1 B\n",
+          "output": "0 A\n0 A\n[-1, 0]\n"
+        },
+        {
+          "input": "2 2 2 Y\n",
+          "output": "2 Y\nNONE\n[]\n"
+        },
+        {
+          "input": "5 2 2 B 3 C\n",
+          "output": "NONE\nNONE\n[3]\n"
+        }
+      ]
+    }
+  ]
+}

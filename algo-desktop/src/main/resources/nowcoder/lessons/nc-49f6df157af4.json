@@ -1,0 +1,156 @@
+{
+  "prompt": "有一个格式化器，提供单参数 format 和带次数的双参数 format。子类只重写单参数版本。输入 plain 或 box、短单词和 1 到 5 之间的次数。先调用单参数版本，再调用双参数版本，预测两行结果。",
+  "idea": "重载让同一个方法名支持不同的参数列表，调用方可以通过参数个数或类型表达不同需求。重写让子类为已有的可重写实例方法提供自己的实现。这里用 Java 示范，比较时先确定题目所用语言，因为不同语言对重载、隐藏和动态派发的规则可能不同。",
+  "proof": "Java 编译器根据可见的方法和实参选择适用签名。运行时再按实际接收者动态选择该签名的实例方法实现。双参数版本虽然只在父类里定义，里面调用单参数 format 的接收者依然是同一个对象。",
+  "complexity": "为不同输入形式提供便利入口可以用重载，为相同职责提供可替换行为可以用重写。Java 中不能仅靠返回类型区分重载，重写时可用 @Override 让编译器检查。静态方法的隐藏与这里的实例方法重写不同。",
+  "boundary": "传入 box 时父类方法仍在运行，但里面那次可重写调用会进入子类。实际输出量与格式化后单词长度和重复次数的乘积成正比。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Formatter {\n        String format(String word) {\n            return word;\n        }\n        String format(String word, int times) {\n            String one = format(word);\n            return one.repeat(times);\n        }\n    }\n    static class Box extends Formatter {\n        @Override String format(String word) {\n            return \"[\" + word + \"]\";\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Formatter formatter = in.next().equals(\"box\") ? new Box() : new Formatter();\n        String word = in.next();\n        int times = in.nextInt();\n        System.out.println(formatter.format(word));\n        System.out.println(formatter.format(word, times));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "查清接收者",
+          "text": "变量声明为 Formatter，这次存放的实际对象是 Box。",
+          "picture": {
+            "caption": "查清接收者",
+            "cards": [
+              {
+                "value": "声明",
+                "detail": "Formatter",
+                "active": false
+              },
+              {
+                "value": "实例",
+                "detail": "Box",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "选择单参数签名",
+          "text": "只传入 go，调用方选择接收一个字符串的方法。",
+          "picture": {
+            "caption": "选择单参数签名",
+            "cards": [
+              {
+                "value": "参数",
+                "detail": "String",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "按对象执行重写",
+          "text": "Box 给 go 加上方括号，第一行是 [go]。",
+          "picture": {
+            "caption": "按对象执行重写",
+            "cards": [
+              {
+                "value": "实现",
+                "detail": "Box",
+                "active": true
+              },
+              {
+                "value": "结果",
+                "detail": "[go]",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "选择双参数签名",
+          "text": "第二次又传入次数 2，选择 format 的另一种重载。",
+          "picture": {
+            "caption": "选择双参数签名",
+            "cards": [
+              {
+                "value": "参数",
+                "detail": "String, int",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "进入父类的重载",
+          "text": "Box 没有重写双参数版本，因此执行父类的方法体。",
+          "picture": {
+            "caption": "进入父类的重载",
+            "cards": [
+              {
+                "value": "实现",
+                "detail": "Formatter",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "沿同一对象调用",
+          "text": "父类方法内部再次调用单参数版本，仍由 Box 生成 [go]。",
+          "picture": {
+            "caption": "沿同一对象调用",
+            "cards": [
+              {
+                "value": "实现",
+                "detail": "Box",
+                "active": true
+              },
+              {
+                "value": "单份",
+                "detail": "[go]",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "拼接两份",
+          "text": "复用同一个格式化结果，第二行是 [go][go]。",
+          "picture": {
+            "caption": "拼接两份",
+            "cards": [
+              {
+                "value": "输出",
+                "detail": "[go][go]",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "box go 2\n",
+          "output": "[go]\n[go][go]\n"
+        },
+        {
+          "input": "plain go 3\n",
+          "output": "go\ngogogo\n"
+        },
+        {
+          "input": "box X 1\n",
+          "output": "[X]\n[X]\n"
+        },
+        {
+          "input": "plain ab 2\n",
+          "output": "ab\nabab\n"
+        }
+      ]
+    }
+  ]
+}

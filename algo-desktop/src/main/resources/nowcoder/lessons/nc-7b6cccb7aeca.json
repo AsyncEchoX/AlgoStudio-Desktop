@@ -1,0 +1,271 @@
+{
+  "prompt": "后台有两条独立的资料索引任务。A 可能遇到临时超时或无法解析的内容，B 始终可以正常执行。怎样让 B 先完成，又能在 A 恢复时继续处理，反复失败时留下排查入口？",
+  "idea": "明确业务提交点，成功提交才确认。暂时不可用的依赖可以稍后重试，同一业务键每次重试都要安全。反复失败达到上限时转入死信处理，永久性格式问题可以直接进入有持久保障的隔离流程，隔离交接失败不能当成消费成功。",
+  "proof": "RocketMQ 5.x 的 PushConsumer 根据处理结果或超时触发重试，SimpleConsumer 的重新可见还与不可见时长有关。重试次数耗尽后消息可进入死信队列。业务本身需要定时执行，或只是希望限速，不应拿消费失败反复重试来实现。",
+  "complexity": "隔离时记录原始事件标识、参数、错误原因与尝试次数，修复后限速重放并核对业务结果。若任务已部分生效，先判断哪些步骤可安全继续，哪些要撤销。对同一业务键必须严格有序的任务，不能任由后续更新越过失败项。",
+  "boundary": "Java 对两条相互独立的任务做离线排程。输入 A 在成功前会遇到几次临时失败，取 0 到 3，负一表示永久性内容错误。最多初次执行加两次重试，间隔一拍和两拍。隔离假设写入成功，这些时间与次数是演示策略。",
+  "form": "解答要点",
+  "reference": "https://rocketmq.apache.org/docs/featureBehavior/10consumerretrypolicy/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Job(String id, int due, int retries) {}\n\n    public static void main(String[] args) throws Exception {\n        int failures = new Scanner(System.in).nextInt();\n        if (failures < -1 || failures > 3) throw new IllegalArgumentException();\n        var queue = new PriorityQueue<Job>(Comparator.comparingInt(Job::due)\n            .thenComparing(Job::id));\n        queue.add(new Job(\"A\", 0, 0));\n        queue.add(new Job(\"B\", 0, 0));\n        var history = new ArrayList<String>();\n        var status = new TreeMap<String, String>();\n        while (!queue.isEmpty()) {\n            Job job = queue.remove();\n            String id = job.id();\n            history.add(id + \"@\" + job.due());\n            if (id.equals(\"B\") || (failures >= 0 && job.retries() >= failures)) {\n                status.put(id, \"OK\");\n            } else if (failures < 0) {\n                status.put(id, \"BAD\");\n            } else if (job.retries() == 2) {\n                status.put(id, \"DLQ\");\n            } else {\n                int next = job.due() + (1 << job.retries());\n                queue.add(new Job(id, next, job.retries() + 1));\n            }\n        }\n        System.out.println(history);\n        System.out.println(status);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "让 A 连续失败三次",
+          "text": "输入 3。初次加两次重试共三次机会都将失败。",
+          "picture": {
+            "caption": "故障计划",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "失败次数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "最多重试",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "先取最早到期的任务",
+          "text": "时间相同则按任务编号排序。后续重试重新入队，不占住执行位置等待。",
+          "picture": {
+            "caption": "排序依据",
+            "cards": [
+              {
+                "value": "时间",
+                "detail": "首要",
+                "active": true
+              },
+              {
+                "value": "编号",
+                "detail": "次要",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "两项同时到达",
+          "text": "两条任务都可在时刻 0 开始，都没有用过重试次数。",
+          "picture": {
+            "caption": "初始队列",
+            "cards": [
+              {
+                "value": "A@0",
+                "detail": "先取",
+                "active": true
+              },
+              {
+                "value": "B@0",
+                "detail": "后取",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "取走第一条",
+          "text": "A 是初次执行，重试次数为 0。",
+          "picture": {
+            "caption": "当前任务",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "处理",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "重试次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "保存执行轨迹",
+          "text": "记录 A@0。记录尝试本身不意味着业务已经提交。",
+          "picture": {
+            "caption": "轨迹",
+            "cards": [
+              {
+                "value": "A@0",
+                "detail": "第一次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "把 A 放到下一拍",
+          "text": "第一次临时错误后，A 的重试时间为 1，队首变成 B。",
+          "picture": {
+            "caption": "可运行次序",
+            "cards": [
+              {
+                "value": "B@0",
+                "detail": "先处理",
+                "active": true
+              },
+              {
+                "value": "A@1",
+                "detail": "稍后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "选择没有失败的 B",
+          "text": "B 与 A 互不依赖，B 不需要等 A 用完所有重试机会。",
+          "picture": {
+            "caption": "独立任务",
+            "cards": [
+              {
+                "value": "B@0",
+                "detail": "当前",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "B 正常提交",
+          "text": "记录 B 的完成状态 OK。该任务无需重复执行。",
+          "picture": {
+            "caption": "已完成",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "A 迎来第一次重试",
+          "text": "时刻 1 的处理再次失败，已使用一次重试。",
+          "picture": {
+            "caption": "第二次执行",
+            "cards": [
+              {
+                "value": "A@1",
+                "detail": "本次",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已重试",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "安排最后一次机会",
+          "text": "间隔增至两拍，下一次到期时刻是 3。",
+          "picture": {
+            "caption": "最后一次重试",
+            "cards": [
+              {
+                "value": "A@3",
+                "detail": "已入队",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "取出 A 的第三次执行",
+          "text": "此时 A 已用完两个重试名额，下一步只能成功或转交失败处理。",
+          "picture": {
+            "caption": "最终尝试",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已用重试",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "隔离反复失败的消息",
+          "text": "A 仍失败，记录 DLQ 并停止自动重试。输入负一时会在首次处理直接记录 BAD。",
+          "picture": {
+            "caption": "失败去向",
+            "cards": [
+              {
+                "value": "DLQ",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "OK",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "验证两条路径互不拖累",
+          "text": "输出轨迹 A@0、B@0、A@1、A@3，结果为 A 进入死信、B 成功。若输入 2，最后一次 A 可成功。",
+          "picture": {
+            "caption": "汇总",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "A执行次数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "B执行次数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n",
+          "output": "[A@0, B@0, A@1, A@3]\n{A=DLQ, B=OK}\n"
+        },
+        {
+          "input": "2\n",
+          "output": "[A@0, B@0, A@1, A@3]\n{A=OK, B=OK}\n"
+        },
+        {
+          "input": "-1\n",
+          "output": "[A@0, B@0]\n{A=BAD, B=OK}\n"
+        },
+        {
+          "input": "0\n",
+          "output": "[A@0, B@0]\n{A=OK, B=OK}\n"
+        }
+      ]
+    }
+  ]
+}

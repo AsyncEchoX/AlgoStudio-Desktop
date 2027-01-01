@@ -1,0 +1,309 @@
+{
+  "prompt": "为频繁申请的小对象做一个定长内存池，用 Java 的连续字节区模拟 C++ 的存储。第一行是块数 n 和每块字节数 size，0 ≤ n ≤ 100000，1 ≤ size ≤ 256。A 申请，成功返回从 0 编号的 块号:代数，无空闲返回 FULL。F 句柄 释放，W 句柄 值 写第一字节，R 句柄 读第一字节。值为 0 到 255，句柄的两段分别能用 int、long 表示。释放和写入成功输出 OK，无效句柄输出 INVALID。初始化后优先取最小编号，之后优先复用最近释放的块。",
+  "idea": "预留 n × size 字节，用 next 数组穿起空闲块，head 指向链首。申请时摘掉首块，增加该块的代数并清零字节。释放前检查编号、在用标记与代数，再把块放回链首。把检查包在池内，外部只拿到句柄。这里故意用定长块，减少分配路径上的查找工作。",
+  "proof": "初始时每个块恰在空闲链上出现一次。只有申请能把空闲块改为在用，只有合法的释放能反向移动。因此同一块不能被两次同时借出。释放后立刻再用旧句柄会被在用标记拦住，再次分配后会因代数不同被拦住。每次申请清零也避免下位使用者读到上次数据。",
+  "complexity": "设块长为 s，初始化时间与空间均为 O(ns+n)。空闲链的加入和摘取为 O(1)，申请还要清零 s 字节，耗时 O(s)。读写单字节和释放均为 O(1)。同尺寸池可能浪费块尾空间，大小差异明显时可分级并单独处理超大请求。",
+  "boundary": "C++ 真正的内存池需确保块大小、步长和起始地址满足对齐要求，防止乘法越界。申请存储后可用 std::construct_at 构造对象，异常时归还块，归还前用 std::destroy_at 结束已构造对象的生命周期。原始指针不携带代数，必须限制外部持有期。示例只面向单池单线程，不提供越界指针访问，代数耗尽前必须停用相应块。",
+  "form": "解法",
+  "reference": "https://eel.is/c++draft/basic.life",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Pool {\n        private final int size;\n        private final int[] next;\n        private final long[] generation;\n        private final boolean[] used;\n        private final byte[] memory;\n        private int head;\n\n        Pool(int n, int size) {\n            this.size = size;\n            memory = new byte[Math.multiplyExact(n, size)];\n            next = new int[n];\n            generation = new long[n];\n            used = new boolean[n];\n            head = n == 0 ? -1 : 0;\n            for (int i = 0; i < n; i++) next[i] = i + 1 < n ? i + 1 : -1;\n        }\n        String acquire() {\n            if (head < 0) return \"FULL\";\n            int i = head;\n            long g = Math.incrementExact(generation[i]);\n            head = next[i];\n            generation[i] = g;\n            used[i] = true;\n            Arrays.fill(memory, i * size, (i + 1) * size, (byte) 0);\n            return i + \":\" + g;\n        }\n        String access(String op, int i, long g, int value) {\n            if (i < 0 || i >= used.length || !used[i] || generation[i] != g)\n                return \"INVALID\";\n            switch (op) {\n                case \"F\" -> {\n                    used[i] = false;\n                    next[i] = head;\n                    head = i;\n                }\n                case \"W\" -> memory[i * size] = (byte) value;\n                case \"R\" -> {\n                    return Integer.toString(Byte.toUnsignedInt(memory[i * size]));\n                }\n                default -> throw new IllegalArgumentException(op);\n            }\n            return \"OK\";\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var pool = new Pool(in.nextInt(), in.nextInt());\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"A\")) {\n                System.out.println(pool.acquire());\n                continue;\n            }\n            String[] parts = in.next().split(\":\");\n            int i = Integer.parseInt(parts[0]);\n            long g = Long.parseLong(parts[1]);\n            int value = op.equals(\"W\") ? in.nextInt() : 0;\n            System.out.println(pool.access(op, i, g, value));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 52,
+          "title": "预留两块",
+          "text": "每块 4 字节，第一块的偏移是 0，第二块的偏移是 4。",
+          "picture": {
+            "caption": "预留两块",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "总字节",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "首块",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "串起空闲链",
+          "text": "0 指向 1，1 指向 −1，表示链尾。",
+          "picture": {
+            "caption": "串起空闲链",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "head",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "下一块",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "链尾",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 56,
+          "title": "申请第一块",
+          "text": "输入 A，取当前链首 0。",
+          "picture": {
+            "caption": "申请第一块",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "取出",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "仍空闲",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "移动链首",
+          "text": "让 head 指向下一块 1。",
+          "picture": {
+            "caption": "移动链首",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "交付",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "head",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "设置新代数",
+          "text": "0 号块第一次被借出，代数从 0 增为 1。",
+          "picture": {
+            "caption": "设置新代数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "代数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "清零再交付",
+          "text": "四个字节都变为 0，返回句柄 0:1。",
+          "picture": {
+            "caption": "清零再交付",
+            "cards": [
+              {
+                "value": "0:1",
+                "detail": "有效句柄",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "首字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "通过句柄写入",
+          "text": "W 0:1 255 把第一个字节设为 255。",
+          "picture": {
+            "caption": "通过句柄写入",
+            "cards": [
+              {
+                "value": "0:1",
+                "detail": "句柄",
+                "active": false
+              },
+              {
+                "value": "255",
+                "detail": "首字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "验证写入",
+          "text": "用无符号方式读取同一字节，得到 255。",
+          "picture": {
+            "caption": "验证写入",
+            "cards": [
+              {
+                "value": "255",
+                "detail": "读到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "释放 0 号块",
+          "text": "F 0:1 清除在用标记，将 0 放回原链首 1 之前。",
+          "picture": {
+            "caption": "释放 0 号块",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "head",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "下一块",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "不能重复释放",
+          "text": "第二次 F 0:1 被拒绝，链表不变。",
+          "picture": {
+            "caption": "不能重复释放",
+            "cards": [
+              {
+                "value": "INVALID",
+                "detail": "重复释放",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "复用同一块",
+          "text": "再次申请，0 号块的代数增为 2。",
+          "picture": {
+            "caption": "复用同一块",
+            "cards": [
+              {
+                "value": "0:2",
+                "detail": "新句柄",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "清除上次内容",
+          "text": "上次写入的 255 不会泄漏给新调用者。",
+          "picture": {
+            "caption": "清除上次内容",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "首字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "旧句柄没有复活",
+          "text": "R 0:1 引用的代数为 1，与当前代数 2 不同。",
+          "picture": {
+            "caption": "旧句柄没有复活",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "持有",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "INVALID",
+                "detail": "拒绝",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "用新句柄读取",
+          "text": "R 0:2 通过检查，读到 0。",
+          "picture": {
+            "caption": "用新句柄读取",
+            "cards": [
+              {
+                "value": "0:2",
+                "detail": "新句柄",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 4\nA\nW 0:1 255\nR 0:1\nF 0:1\nF 0:1\nA\nR 0:1\nR 0:2\n",
+          "output": "0:1\nOK\n255\nOK\nINVALID\n0:2\nINVALID\n0\n"
+        },
+        {
+          "input": "0 1\nA\nF 0:0\n",
+          "output": "FULL\nINVALID\n"
+        },
+        {
+          "input": "1 3\nA\nA\nW 0:2 1\nR 0:1\n",
+          "output": "0:1\nFULL\nINVALID\n0\n"
+        },
+        {
+          "input": "2 2\nA\nA\nF 0:1\nF 1:1\nA\nA\nA\n",
+          "output": "0:1\n1:1\nOK\nOK\n1:2\n0:2\nFULL\n"
+        },
+        {
+          "input": "1 1\nR -1:0\nA\nF 2:1\nW 2:1 8\nR 0:0\nA\n",
+          "output": "INVALID\n0:1\nINVALID\nINVALID\nINVALID\nFULL\n"
+        },
+        {
+          "input": "2 1\nA\nA\nW 0:1 42\nW 1:1 19\nF 1:1\nA\nR 1:2\nR 0:1\n",
+          "output": "0:1\n1:1\nOK\nOK\nOK\n1:2\n0\n42\n"
+        }
+      ]
+    }
+  ]
+}

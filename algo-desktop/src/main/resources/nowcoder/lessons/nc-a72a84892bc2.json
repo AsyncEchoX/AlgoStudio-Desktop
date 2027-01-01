@@ -1,0 +1,304 @@
+{
+  "prompt": "想用 AI 给分页计算补自动化测试。接口接收非负记录数和正的每页容量，返回容纳全部记录所需的最少页数，空集合需要零页。模型生成了若干输入和期望值，如何发现错误断言、去掉重复用例，并判断剩下的测试能否识别真实缺陷？",
+  "idea": "先把需求、边界和不可接受的行为写成清单。让模型按结构化格式给出输入、期望和覆盖理由，区分空数据、整除、非整除与极大值。评审时依据独立规格或经过核实的参考实现复算期望。让模型照抄待测函数的结果作为断言，容易将实现错误一并固化。",
+  "proof": "只保留符合输入约定、期望正确且输入未重复的样本。依次运行三种人为引入缺陷的实现，分别是丢掉余数、总是多加一页、向上取整前发生整数溢出。若某实现与独立期望不同，就记录首个暴露问题的原始行号。保留未发现的缺陷，作为下一轮补测线索。",
+  "complexity": "输入首行是候选数量 N，之后每条为记录数、容量、模型给出的期望页数，均为 int。独立计算使用 Java 21 的 Math.ceilDiv。先检查参数，再核对期望，最后去重。输出接纳数、无效输入数、错误期望数、重复数，接着按固定顺序报告首次发现各缺陷的行号，0 表示未发现。哈希集合使期望耗时 O(N)，额外空间 O(N)。",
+  "boundary": "Java 使用本地模拟候选数据与三个固定函数，不会调用模型或执行外部生成代码。真实流程还要人工审查高风险断言，在隔离环境运行构建与测试，固定依赖和随机种子，复现失败并把有效反例加入持续集成。通过率、覆盖率与能发现的已知缺陷要分开看。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "筛选自动生成的测试并验证缺陷",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Input(int total, int size) {}\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        Set<Input> accepted = new HashSet<>();\n        int invalid = 0, wrong = 0, duplicate = 0;\n        int[] first = new int[3];\n        for (int i = 0; i < n; i++) {\n            int total = in.nextInt(), size = in.nextInt(), suggested = in.nextInt();\n            if (total < 0 || size <= 0) {\n                invalid++;\n                continue;\n            }\n            int pages = Math.ceilDiv(total, size);\n            if (suggested != pages) {\n                wrong++;\n                continue;\n            }\n            if (!accepted.add(new Input(total, size))) {\n                duplicate++;\n                continue;\n            }\n            int[] observed = {\n                total / size,\n                total / size + 1,\n                (total + (size - 1)) / size\n            };\n            for (int j = 0; j < observed.length; j++) {\n                if (first[j] == 0 && observed[j] != pages) first[j] = i + 1;\n            }\n        }\n        System.out.printf(\"accepted %d invalid %d wrong %d duplicate %d%n\",\n                accepted.size(), invalid, wrong, duplicate);\n        System.out.printf(\"floor %d extra %d overflow %d%n\", first[0], first[1], first[2]);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "从模型生成的样本开始",
+          "text": "先将八组候选当作有待核实的数据，每条只含两个输入和模型建议的期望值。",
+          "picture": {
+            "caption": "从模型生成的样本开始",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "待审样本",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "固定缺陷",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "读第一条",
+          "text": "第一组有 10 条记录，每页 5 条。模型建议返回 2 页，接下来用独立的计算核对。",
+          "picture": {
+            "caption": "读第一条",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "记录数",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "每页容量",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "候选期望",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "用规范确定期望",
+          "text": "向上取整得到 2。不能用三个待测函数投票决定正确性，它们可能带有相同错误。",
+          "picture": {
+            "caption": "用规范确定期望",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "核准期望",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "整除暴露多加一页",
+          "text": "第二个缺陷版本把 10 除以 5 再加一，错误地给出 3。第 1 行成为它的反例。",
+          "picture": {
+            "caption": "整除暴露多加一页",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "应得",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "实得",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "首次反例",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "用余数暴露漏算",
+          "text": "第二组有 11 条记录，每页 5 条，需要 3 页。直接整除只得到 2 页，丢掉了最后一条记录。",
+          "picture": {
+            "caption": "用余数暴露漏算",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "记录数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "期望",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "首次反例",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "同一输入只保留一次",
+          "text": "第 3 行重复第一组。即使期望正确，也不能让这份重复数据增加被接纳的用例数。",
+          "picture": {
+            "caption": "同一输入只保留一次",
+            "cards": [
+              {
+                "value": "10 与 5",
+                "detail": "重复输入",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "重复计数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "排除不符合约定的输入",
+          "text": "第 4 行容量是 0，必须在做除法之前跳过。若要测试异常处理，应另写异常类型及返回规则。",
+          "picture": {
+            "caption": "排除不符合约定的输入",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "无效容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "拦住错误期望",
+          "text": "第 5 行有 8 条记录，每页 4 条，期望值却是 3。拒绝它后，第 6 行给出正确的 2，仍然可以接纳。",
+          "picture": {
+            "caption": "拦住错误期望",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "错误建议",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "复核期望",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "加入大整数反例",
+          "text": "第 7 行用最大的正 int 和容量 2。先加一会溢出成负数，错误版本给出负页数。独立计算仍得到正确正值。",
+          "picture": {
+            "caption": "加入大整数反例",
+            "cards": [
+              {
+                "value": "2147483647",
+                "detail": "记录数",
+                "active": false
+              },
+              {
+                "value": "1073741824",
+                "detail": "应有页数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "保存第一次失败的原行号",
+          "text": "第 8 行检查空集合，正确结果为 0，能再次发现多加一页的错误。程序保留它的首次反例编号 1。",
+          "picture": {
+            "caption": "保存第一次失败的原行号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原始首次反例",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "重复发现",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "审核输入质量",
+          "text": "共有五条合格输入，另有一条无效、一条期望错误、一条重复，四种互斥情况相加刚好等于八。",
+          "picture": {
+            "caption": "审核输入质量",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "接纳",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "无效",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "错误期望",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "重复",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "核对三个预置缺陷",
+          "text": "第 2、1、7 行分别最先暴露三种错误。发现这三种缺陷后仍要用独立用例验证实际分页功能。",
+          "picture": {
+            "caption": "核对三个预置缺陷",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "舍弃余数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "多加一页",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "整数溢出",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8\n10 5 2\n11 5 3\n10 5 2\n9 0 1\n8 4 3\n8 4 2\n2147483647 2 1073741824\n0 10 0\n",
+          "output": "accepted 5 invalid 1 wrong 1 duplicate 1\nfloor 2 extra 1 overflow 7\n"
+        },
+        {
+          "input": "3\n-1 3 0\n0 0 0\n10 -1 -10\n",
+          "output": "accepted 0 invalid 3 wrong 0 duplicate 0\nfloor 0 extra 0 overflow 0\n"
+        },
+        {
+          "input": "3\n0 4 1\n0 4 0\n0 4 0\n",
+          "output": "accepted 1 invalid 0 wrong 1 duplicate 1\nfloor 0 extra 2 overflow 0\n"
+        },
+        {
+          "input": "2\n1 10 1\n3 5 1\n",
+          "output": "accepted 2 invalid 0 wrong 0 duplicate 0\nfloor 1 extra 0 overflow 0\n"
+        },
+        {
+          "input": "2\n2147483647 2147483647 1\n2147483647 1 2147483647\n",
+          "output": "accepted 2 invalid 0 wrong 0 duplicate 0\nfloor 0 extra 1 overflow 1\n"
+        },
+        {
+          "input": "0\n",
+          "output": "accepted 0 invalid 0 wrong 0 duplicate 0\nfloor 0 extra 0 overflow 0\n"
+        }
+      ]
+    }
+  ]
+}

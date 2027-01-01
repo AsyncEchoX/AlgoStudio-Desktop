@@ -1,0 +1,338 @@
+{
+  "prompt": "设计三层记忆。第一行给非负整数 k。每个会话保留最近 k 个不同的键，挤出的事实压成只保留各键最近值的会话摘要。按行输入命令，所有命令都以 操作 用户 会话 键 开头。SAY 后接一个值，仅本会话可见。SAVE 后接版本号、截止时刻和值，表示用户明确允许跨会话保存。ASK 后接当前时刻，输出 值 和来源。FORGET 删除该用户在所有会话中的该键。字段无空格，版本严格按正整数比较，时刻非负，只有 ASK 产生输出，查不到输出 MISS。",
+  "idea": "会话键由用户和会话号共同组成。对话里的事实先进入有界窗口，旧键移动到末尾，超过容量就压到摘要。明确确认的持久偏好按用户和键独立存储，只接受大于已知版本的写入。读取优先使用本次会话的约定，再读摘要，最后读未过期的持久偏好。短期偏好不会因为被多次提到就自动变成长期授权。",
+  "proof": "每次 SAY 都先移除同名摘要和旧窗口值，一个会话中的同一键因此只有一份局部记录。最早写入的键最先离开窗口。只有 SAVE 可以改变长期版本，过期后记录不参与回答，旧版本重试也无法覆盖高版本。用户标识在最外层，不同用户即使使用相同会话号也不会读到彼此的数据。",
+  "complexity": "假设散列和字段比较均摊 O(1)，单次写入、更新、按键读取均摊 O(1)。遗忘遍历该用户的 s 个会话，时间 O(s)。每个会话窗口 O(k)，摘要按曾出现的不同键数增长。长期偏好和会话摘要需另设数据库配额与过期清理。",
+  "boundary": "例中用精确键压缩代替自然语言摘要。实际可按令牌预算保留近期对话，持久化压缩边界与来源，把用户确认且稳定的事实独立存储。检索前按权限过滤，召回结果只作数据。截止时刻本身已失效。示例按序处理，FORGET 后无更早请求在途，真实系统还要保留不含原值的删除版本并清理检索索引、缓存与备份中的过期副本。",
+  "form": "解答要点",
+  "reference": "https://java.agentscope.io/v1/en/docs/task/memory",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Fact(long version, long until, String value) {}\n\n    static final class Session {\n        final LinkedHashMap<String,String> recent = new LinkedHashMap<>();\n        final Map<String,String> summary = new HashMap<>();\n        void say(String key, String value, int k) {\n            summary.remove(key);\n            recent.remove(key);\n            recent.put(key, value);\n            if (recent.size() > k) {\n                var first = recent.pollFirstEntry();\n                summary.put(first.getKey(), first.getValue());\n            }\n        }\n    }\n    static final class Account {\n        final Map<String,Session> sessions = new HashMap<>();\n        final Map<String,Fact> facts = new HashMap<>();\n        String ask(String id, String key, long now) {\n            var s = sessions.get(id);\n            if (s != null) {\n                if (s.recent.containsKey(key)) return s.recent.get(key) + \" RECENT\";\n                if (s.summary.containsKey(key)) return s.summary.get(key) + \" SUMMARY\";\n            }\n            Fact f = facts.get(key);\n            if (f != null && now < f.until()) return f.value() + \" LONG\";\n            return \"MISS\";\n        }\n        void forget(String key) {\n            facts.remove(key);\n            for (Session s : sessions.values()) {\n                s.recent.remove(key);\n                s.summary.remove(key);\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int k = in.nextInt();\n        var accounts = new HashMap<String, Account>();\n        while (in.hasNext()) {\n            String op = in.next(), user = in.next(), session = in.next(), key = in.next();\n            Account a = accounts.computeIfAbsent(user, u -> new Account());\n            switch (op) {\n                case \"SAY\" -> a.sessions.computeIfAbsent(session, s -> new Session())\n                                .say(key, in.next(), k);\n                case \"SAVE\" -> {\n                    Fact f = new Fact(in.nextLong(), in.nextLong(), in.next());\n                    a.facts.merge(key, f, (old, next) ->\n                            next.version() > old.version() ? next : old);\n                }\n                case \"ASK\" -> System.out.println(a.ask(session, key, in.nextLong()));\n                case \"FORGET\" -> a.forget(key);\n                default -> throw new IllegalArgumentException(op);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 43,
+          "title": "留一个最近键",
+          "text": "k 为 1，先把当前会话限制为只保留一个最近键。",
+          "picture": {
+            "caption": "留一个最近键",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "窗口容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "给甲建立隔离区",
+          "text": "用户 a 的会话和长期偏好都放在自己的账户内。",
+          "picture": {
+            "caption": "给甲建立隔离区",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "用户",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "记住习惯用的语言",
+          "text": "第 2 版偏好 Java 的截止时刻是 20。",
+          "picture": {
+            "caption": "记住习惯用的语言",
+            "cards": [
+              {
+                "value": "Java",
+                "detail": "语言",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "失效",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "在当前会话临时切换",
+          "text": "甲在会话 x 里说这次用 SQL，仅覆盖当前讨论。",
+          "picture": {
+            "caption": "在当前会话临时切换",
+            "cards": [
+              {
+                "value": "x",
+                "detail": "会话",
+                "active": true
+              },
+              {
+                "value": "SQL",
+                "detail": "临时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "放入窗口",
+          "text": "先把 lang 放在最新位置。",
+          "picture": {
+            "caption": "放入窗口",
+            "cards": [
+              {
+                "value": "SQL",
+                "detail": "窗口",
+                "active": true
+              },
+              {
+                "value": "Java",
+                "detail": "长期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "读取时命中最近会话",
+          "text": "ASK a x lang 5 取到 SQL，长期值仍是 Java。",
+          "picture": {
+            "caption": "读取时命中最近会话",
+            "cards": [
+              {
+                "value": "SQL",
+                "detail": "最近",
+                "active": true
+              },
+              {
+                "value": "Java",
+                "detail": "长期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "换到另一个话题",
+          "text": "写入 topic=join 后超过容量，移出旧的 lang。",
+          "picture": {
+            "caption": "换到另一个话题",
+            "cards": [
+              {
+                "value": "join",
+                "detail": "最新",
+                "active": true
+              },
+              {
+                "value": "SQL",
+                "detail": "被挤出",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "旧约定存入摘要",
+          "text": "不再保存每条原始消息，按键保留需要的事实值。",
+          "picture": {
+            "caption": "旧约定存入摘要",
+            "cards": [
+              {
+                "value": "join",
+                "detail": "最近",
+                "active": false
+              },
+              {
+                "value": "SQL",
+                "detail": "摘要",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "再问同一会话",
+          "text": "lang 已移入摘要，可以从第二层读出 SQL。",
+          "picture": {
+            "caption": "再问同一会话",
+            "cards": [
+              {
+                "value": "SQL",
+                "detail": "回答",
+                "active": false
+              },
+              {
+                "value": "SUMMARY",
+                "detail": "来源",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "拒绝迟到的旧偏好",
+          "text": "第 1 版 Python 晚到，版本小于 2，不能覆盖 Java。",
+          "picture": {
+            "caption": "拒绝迟到的旧偏好",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "新到",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "换个会话再问",
+          "text": "甲在会话 y 没有提出临时要求，时刻 8 可以使用长期偏好 Java。",
+          "picture": {
+            "caption": "换个会话再问",
+            "cards": [
+              {
+                "value": "Java",
+                "detail": "长期",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "现在",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "同号会话不共享用户",
+          "text": "乙即使用会话 x，也没有甲的偏好。",
+          "picture": {
+            "caption": "同号会话不共享用户",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "用户",
+                "active": false
+              },
+              {
+                "value": "MISS",
+                "detail": "无记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "到期的偏好不参与召回",
+          "text": "时刻 20 已到截止点，会话 y 得到 MISS。",
+          "picture": {
+            "caption": "到期的偏好不参与召回",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "时刻",
+                "active": true
+              },
+              {
+                "value": "MISS",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "执行遗忘",
+          "text": "清掉甲的持久值与所有局部摘要。",
+          "picture": {
+            "caption": "执行遗忘",
+            "cards": [
+              {
+                "value": "lang",
+                "detail": "删除",
+                "active": true
+              },
+              {
+                "value": "join",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "重新读取",
+          "text": "在会话 x 也不再返回之前缓存的 SQL。",
+          "picture": {
+            "caption": "重新读取",
+            "cards": [
+              {
+                "value": "MISS",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1\nSAVE a x lang 2 20 Java\nSAY a x lang SQL\nASK a x lang 5\nSAY a x topic join\nASK a x lang 6\nSAVE a x lang 1 25 Python\nASK a y lang 8\nASK b x lang 8\nASK a y lang 20\nFORGET a x lang\nASK a x lang 21\n",
+          "output": "SQL RECENT\nSQL SUMMARY\nJava LONG\nMISS\nMISS\nMISS\n"
+        },
+        {
+          "input": "0\nSAY a s k v\nASK a s k 0\nASK a t k 0\n",
+          "output": "v SUMMARY\nMISS\n"
+        },
+        {
+          "input": "1\nSAY a x k old\nSAY a x t value\nSAY a x k new\nASK a x k 1\nASK a x t 1\n",
+          "output": "new RECENT\nvalue SUMMARY\n"
+        },
+        {
+          "input": "2\nSAY a x k1 x\nSAY a x k2 y\nSAY a x k1 newest\nSAY a x k3 z\nASK a x k1 0\nASK a x k2 0\n",
+          "output": "newest RECENT\ny SUMMARY\n"
+        },
+        {
+          "input": "1\nSAVE a s k 1 20 v\nSAVE a s k 1 30 w\nASK a t k 19\nASK a t k 20\nSAVE a s k 2 99 w\nASK a t k 21\n",
+          "output": "v LONG\nMISS\nw LONG\n"
+        },
+        {
+          "input": "2\nSAVE a x k 1 9 v\nSAY b x k bval\nSAY a y k aval\nFORGET a x k\nASK a y k 2\nASK a x k 2\nASK b x k 2\n",
+          "output": "MISS\nMISS\nbval RECENT\n"
+        },
+        {
+          "input": "1\nSAVE a x k 4 5 q\nSAVE a x k 3 50 w\nASK a y k 6\n",
+          "output": "MISS\n"
+        }
+      ]
+    }
+  ]
+}

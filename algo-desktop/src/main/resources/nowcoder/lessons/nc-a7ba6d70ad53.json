@@ -1,0 +1,269 @@
+{
+  "prompt": "服务有一个配置更新者，多个请求读取允许的区间。旧区间是 10 到 20，新区间是 30 到 40。值 25 两边都不允许。若把上下限分别声明为 volatile，读线程会不会错误放行 25？除开关和停止标识外，volatile 还能用于哪些场景？",
+  "idea": "volatile 可以修饰字段，包括基本类型或对象引用。适合发布相互独立的新值，比如单向停止标志、完整替换的只读配置和当前可用版本号。需要把多个相关值一起读取时，先构建一个不可变对象，再通过一个 volatile 引用发布。一次请求只读一次该引用，后续复用局部快照。",
+  "proof": "读取两个独立字段时，更新可能夹在中间，出现旧下限 10 配新上限 40 的组合。对同一个 volatile 引用的写与后续读取存在同步关系，读到新引用就能观察到发布前完成的初始化。已持有的旧快照也不会被原地修改，所以一次判断总能对应某一个完整版本。",
+  "complexity": "一次读取和更新都是 O(1)。快照应保持深层不可变，record 中放入可修改集合仍需要复制或保护。多个写者按旧配置增量更新时仍可能互相覆盖，宜用锁或带重试的原子引用。停止标志只能传达意图，不能主动唤醒等待中的线程。",
+  "boundary": "输入初始上下限和动作，B 开始一个检查并保存快照，W 后跟有效的新上下限，E 后跟待检查的整数并完成当前检查。B 与 E 成对且不嵌套。程序按事件顺序模拟写线程与读线程的交错，输出每次实际采用的区间与是否通过，末尾显示当前配置。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Range(int lo, int hi) {}\n    static volatile Range active;\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        active = new Range(in.nextInt(), in.nextInt());\n        Range snapshot = null;\n        while (in.hasNext()) {\n            switch (in.next()) {\n                case \"B\" -> snapshot = active;\n                case \"W\" -> {\n                    Range next = new Range(in.nextInt(), in.nextInt());\n                    active = next;\n                }\n                case \"E\" -> {\n                    int value = in.nextInt();\n                    boolean ok = value >= snapshot.lo() && value <= snapshot.hi();\n                    System.out.println(snapshot.lo() + \" \" + snapshot.hi() + \" \" + ok);\n                    snapshot = null;\n                }\n            }\n        }\n        Range latest = active;\n        System.out.println(\"LATEST \" + latest.lo() + \" \" + latest.hi());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "发布第一版",
+          "text": "配置初值为闭区间 10 到 20。上下限都装在同一个不可变对象内。",
+          "picture": {
+            "caption": "发布第一版",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "下限",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第一个请求读取一次",
+          "text": "请求将 volatile 字段的当前引用保存在局部变量，后续判断使用这个对象。",
+          "picture": {
+            "caption": "第一个请求读取一次",
+            "cards": [
+              {
+                "value": "10到20",
+                "detail": "请求快照",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "另一个执行者创建新版",
+          "text": "更新者先构造 30 到 40 的完整区间。此刻共享字段还没有替换。",
+          "picture": {
+            "caption": "另一个执行者创建新版",
+            "cards": [
+              {
+                "value": "10到20",
+                "detail": "活动配置",
+                "active": false
+              },
+              {
+                "value": "30到40",
+                "detail": "待发布",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "切换共享引用",
+          "text": "发布后，新请求可以看到新版，而第一个请求仍持有原来的对象。",
+          "picture": {
+            "caption": "切换共享引用",
+            "cards": [
+              {
+                "value": "30到40",
+                "detail": "活动配置",
+                "active": true
+              },
+              {
+                "value": "10到20",
+                "detail": "旧快照",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "校验 25",
+          "text": "请求只从旧对象取上下限，25 大于 20，不能通过。若混用旧下限与新上限就会误判。",
+          "picture": {
+            "caption": "校验 25",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "下限",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "上限",
+                "active": false
+              },
+              {
+                "value": "25",
+                "detail": "超界",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "显示判断依据",
+          "text": "第一次输出旧区间和 false。这个结果与更新发生前完成检查的结果一致。",
+          "picture": {
+            "caption": "显示判断依据",
+            "cards": [
+              {
+                "value": "10到20",
+                "detail": "使用区间",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "结束本次校验",
+          "text": "本地不再需要旧版。其他仍在执行的请求可以继续使用自己的快照。",
+          "picture": {
+            "caption": "结束本次校验",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "本地快照",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第二个请求读取新版",
+          "text": "现在读取的是 30 到 40 的对象。",
+          "picture": {
+            "caption": "第二个请求读取新版",
+            "cards": [
+              {
+                "value": "30到40",
+                "detail": "请求快照",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "再查 25 仍然拒绝",
+          "text": "这一次的理由是低于下限。两个版本都没有放行处于中间空档的值。",
+          "picture": {
+            "caption": "再查 25 仍然拒绝",
+            "cards": [
+              {
+                "value": "25",
+                "detail": "低于下限",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "下限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查区间边界",
+          "text": "第三个请求拿到新版，待查值 30 等于下限，闭区间允许通过。",
+          "picture": {
+            "caption": "检查区间边界",
+            "cards": [
+              {
+                "value": "30到40",
+                "detail": "使用区间",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "取出完整的最终快照",
+          "text": "展示当前值也只取一次共享引用，避免两次读取之间发生更新。",
+          "picture": {
+            "caption": "取出完整的最终快照",
+            "cards": [
+              {
+                "value": "30到40",
+                "detail": "当前配置",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "区分完整性和即时切换",
+          "text": "在途请求可能使用上一版，但不会拼出从未发布过的区间。若必须立刻撤销权限，还要在生效点再校验。",
+          "picture": {
+            "caption": "区分完整性和即时切换",
+            "cards": [
+              {
+                "value": "10到20",
+                "detail": "旧版",
+                "active": true
+              },
+              {
+                "value": "30到40",
+                "detail": "新版",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 20 B W 30 40 E 25 B E 25 B E 30\n",
+          "output": "10 20 false\n30 40 false\n30 40 true\nLATEST 30 40\n"
+        },
+        {
+          "input": "0 0 B E 0\n",
+          "output": "0 0 true\nLATEST 0 0\n"
+        },
+        {
+          "input": "-20 -10 B W 1 2 E -10 B E -10\n",
+          "output": "-20 -10 true\n1 2 false\nLATEST 1 2\n"
+        },
+        {
+          "input": "1 2 B W 3 4 W 7 9 E 2\n",
+          "output": "1 2 true\nLATEST 7 9\n"
+        },
+        {
+          "input": "1 2 W 3 4\n",
+          "output": "LATEST 3 4\n"
+        },
+        {
+          "input": "-2147483648 2147483647 B E 2147483647\n",
+          "output": "-2147483648 2147483647 true\nLATEST -2147483648 2147483647\n"
+        }
+      ]
+    }
+  ]
+}

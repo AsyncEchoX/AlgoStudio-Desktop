@@ -1,0 +1,151 @@
+{
+  "prompt": "设有两个可写的 int 对象 A、B，初值分别为 1、2，指针 p 开始指向 A。输入 plain、data、ptr 或 both，依次表示普通指针、指向只读数据、固定指针、两处都限定。再给若干操作，next 改指向 B，write n 尝试经 p 写值，alias n 直接给 A 赋值。每步打印是否允许、当前指向和两个对象的值。",
+  "idea": "C++ 中 const int* p 限制经 p 修改对象的能力，p 自身可以换目标。int* const p 固定 p 的指向，可以经它修改原来的可写对象。const int* const p 两项都限制。判断时可把星号左右的限定分别读一遍。",
+  "proof": "const 也可标注变量、引用所指类型和非静态成员函数。常成员函数通过受限定的 this 访问对象，通常不能更改普通数据成员，声明为 mutable 的成员有例外。只读引用或指针常用于表达调用方只借用、不负责修改所指内容的意图。",
+  "complexity": "A 本身可写时，通过另一条可写路径修改 A 仍然有效。若对象一开始就定义为真正的常量，不能通过移除限定强行更改它。const 并不保证指针指向的整棵对象图不可变，也不意味着每个值都在编译期已知。",
+  "boundary": "Java 按给定声明模拟 C++ 编译时的合法性检查，遇到本应编译失败的操作仅输出 blocked，保持原状态继续推演。Java 的 final 引用限制重新赋值，不能直接表达指向只读数据的指针。输入数值是 int。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/dcl.ptr",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        boolean fixed = mode.equals(\"ptr\") || mode.equals(\"both\");\n        boolean readOnly = mode.equals(\"data\") || mode.equals(\"both\");\n        int[] values = {1, 2};\n        int target = 0;\n        while (in.hasNext()) {\n            String op = in.next();\n            boolean ok = true;\n            if (op.equals(\"next\")) {\n                ok = !fixed;\n                if (ok) target = 1;\n            } else if (op.equals(\"write\")) {\n                int value = in.nextInt();\n                ok = !readOnly;\n                if (ok) values[target] = value;\n            } else {\n                values[0] = in.nextInt();\n            }\n            String name = target == 0 ? \"A\" : \"B\";\n            System.out.println((ok ? \"ok \" : \"blocked \") + name + \" \" + values[0] + \" \" + values[1]);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "判断指针是否固定",
+          "text": "data 表示 const int*，星号之后没有 const。",
+          "picture": {
+            "caption": "判断指针是否固定",
+            "cards": [
+              {
+                "value": "可换目标",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "判断数据写入权限",
+          "text": "星号左侧有 const，不能经 p 写值。",
+          "picture": {
+            "caption": "判断数据写入权限",
+            "cards": [
+              {
+                "value": "可经 p 写",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "尝试写 9",
+          "text": "第一次写入被阻止，p 仍指向值为 1 的 A。",
+          "picture": {
+            "caption": "尝试写 9",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "直接修改 A",
+          "text": "A 自己并非常量，直接赋值 4 成功。",
+          "picture": {
+            "caption": "直接修改 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "改变指向",
+          "text": "指针可重设，next 让它指向 B。",
+          "picture": {
+            "caption": "改变指向",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "再试写入",
+          "text": "换了目标也没有改变 p 的声明，写 7 仍被阻止。",
+          "picture": {
+            "caption": "再试写入",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "blocked B",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "data write 9 alias 4 next write 7\n",
+          "output": "blocked A 1 2\nok A 4 2\nok B 4 2\nblocked B 4 2\n"
+        },
+        {
+          "input": "ptr next write 8\n",
+          "output": "blocked A 1 2\nok A 8 2\n"
+        },
+        {
+          "input": "both write 3 next alias 5\n",
+          "output": "blocked A 1 2\nblocked A 1 2\nok A 5 2\n"
+        },
+        {
+          "input": "plain next write 6 alias 9\n",
+          "output": "ok B 1 2\nok B 1 6\nok B 9 6\n"
+        }
+      ]
+    }
+  ]
+}

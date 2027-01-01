@@ -1,0 +1,275 @@
+{
+  "prompt": "把解析任务交给另一个进程时，该用什么方式传输数据？假定一条连接只发送一帧，前四字节声明正文长度，正文是 PING。接收方怎样识别消息完整、提前结束或多出字节？",
+  "idea": "本机父子进程可利用匿名管道传递字节流，命名管道可供通过名称会合的进程使用。本机流式套接字适合双向请求，网络套接字还能跨主机。需要保留消息边界和异步交付可用消息队列，大块高频数据可考虑共享内存。",
+  "proof": "普通进程拥有独立地址空间，传递一个普通对象地址不足以让对方读取内容。管道与流式套接字需要约定编码和分帧。共享内存避免每次在进程间搬运整块内容，但需要定义布局、所有权与同步。信号适合事件通知，信号量适合协调访问。",
+  "complexity": "示例采用同一个 JVM 内两条线程连接的字节管道，仅演示流式协议。发送方写入大端整数长度和四字节正文后关闭写端。接收方最多取十七个字节，以十六为正文上限，避免按外部声明盲目申请大块内存。",
+  "boundary": "这里没有创建子进程，不模拟操作系统权限、进程隔离和系统调用成本。单帧连接可以用关闭写端验证结束。长连接不能每帧都等到流结束，应按长度精确循环读满并保留下帧数据，同时处理超时、断开和背压。不存在适用于一切负载的最快通信方式。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/cd/E19455-01/806-4750/6jdqdflta/index.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\nimport java.io.*;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    static String receive(DataInputStream in) throws IOException {\n        int n = in.readInt();\n        byte[] bytes = in.readNBytes(17);\n        if (n < 0 || n > 16) return \"range\";\n        if (bytes.length < n) return \"short\";\n        if (bytes.length > n) return \"extra\";\n        return new String(bytes, StandardCharsets.US_ASCII);\n    }\n\n    public static void main(String[] args) throws Exception {\n        int declared = new Scanner(System.in).nextInt();\n        byte[] body = \"PING\".getBytes(StandardCharsets.US_ASCII);\n        try (var pipe = new PipedInputStream(32);\n             var reader = Executors.newSingleThreadExecutor()) {\n            var writer = new PipedOutputStream(pipe);\n            var result = reader.submit(() -> receive(new DataInputStream(pipe)));\n            try (var out = new DataOutputStream(writer)) {\n                out.writeInt(declared);\n                out.write(body);\n                out.flush();\n            }\n            System.out.println(result.get(3, TimeUnit.SECONDS));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "读入声明长度",
+          "text": "主例输入 4。声明只代表发送方的说法，接收方仍需独立检查。",
+          "picture": {
+            "caption": "消息头",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "声明字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "固定实际正文",
+          "text": "PING 用 ASCII 编码后占四个字节。长度应按字节计算，不能用字符数代替。",
+          "picture": {
+            "caption": "正文四字节",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "首字节",
+                "active": true
+              },
+              {
+                "value": "I",
+                "detail": "第二字节",
+                "active": false
+              },
+              {
+                "value": "N",
+                "detail": "第三字节",
+                "active": false
+              },
+              {
+                "value": "G",
+                "detail": "末字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "连接两个单向端点",
+          "text": "写端连接容量 32 的输入管道，读写任务在不同线程上运行。",
+          "picture": {
+            "caption": "教学管道",
+            "cards": [
+              {
+                "value": "写端",
+                "detail": "发送",
+                "active": true
+              },
+              {
+                "value": "32",
+                "detail": "缓冲",
+                "active": false
+              },
+              {
+                "value": "读端",
+                "detail": "接收",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "启动接收任务",
+          "text": "接收方可以先等待。父线程稍后通过 Future 读取解析结果，不在同一线程里自读自写。",
+          "picture": {
+            "caption": "等待消息头",
+            "cards": [
+              {
+                "value": "读端",
+                "detail": "待收",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "发出四字节整数",
+          "text": "writeInt 采用大端顺序，四个字节表示数值 4。接收方用配套的 readInt 解码。",
+          "picture": {
+            "caption": "帧头",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "高位",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "次高",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "次低",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "低位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "继续发正文",
+          "text": "字节流没有自动分帧。此例的连接中共出现四字节头和四字节正文。",
+          "picture": {
+            "caption": "共八字节",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "头",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "正文",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "刷新并结束写入",
+          "text": "离开内部资源块时关闭写端，读者能判断本帧后已没有更多数据。",
+          "picture": {
+            "caption": "一帧传完",
+            "cards": [
+              {
+                "value": "结束",
+                "detail": "写端",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "解码消息头",
+          "text": "接收方取回声明 4，只用它比较长度，不用它直接决定分配多少内存。",
+          "picture": {
+            "caption": "解码结果",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "声明",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "至多读取上限加一",
+          "text": "允许十六字节，额外一格用来发现过长内容。本例关闭前只读到四个字节。",
+          "picture": {
+            "caption": "有界读取",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "读取上限",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "实收",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "比较声明与实收",
+          "text": "4 在允许范围内且与实际长度一致。改成 5 表示少了一字节，改成 3 表示多出一字节。",
+          "picture": {
+            "caption": "长度校验",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "声明",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "实收",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "通过校验后解码",
+          "text": "两端约定 ASCII 编码，所以得到 PING。错误分支只返回诊断结果。",
+          "picture": {
+            "caption": "正常正文",
+            "cards": [
+              {
+                "value": "PING",
+                "detail": "内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "取回判定",
+          "text": "正常输出 PING。越界、短帧和多余数据分别输出 range、short 和 extra。",
+          "picture": {
+            "caption": "接收结果",
+            "cards": [
+              {
+                "value": "PING",
+                "detail": "完整消息",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\n",
+          "output": "PING\n"
+        },
+        {
+          "input": "5\n",
+          "output": "short\n"
+        },
+        {
+          "input": "3\n",
+          "output": "extra\n"
+        },
+        {
+          "input": "-1\n",
+          "output": "range\n"
+        },
+        {
+          "input": "17\n",
+          "output": "range\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,311 @@
+{
+  "prompt": "一个应用占了多少物理内存？如果是 Java 进程，为什么看到的内存比堆大？练习从一份模拟的 Linux 进程状态中读取 PID、虚拟内存和常驻内存，再核对常驻内存的三个组成部分。",
+  "idea": "在采用 procps-ng 的系统上，已知进程号 42，可用 ps -p 42 -o pid,rss,vsz,pmem,comm 查看。RSS 是常驻内存，VSZ 是虚拟地址空间大小，这两列以 KiB 显示。top 中可看 RES、VIRT 的变化。确认目标进程和采样时间，容器的内存限额还需单独对照。",
+  "proof": "在支持这些字段的 Linux 上，读取 /proc/42/status 中的 VmSize 和 VmRSS。RssAnon、RssFile、RssShmem 分别是匿名页、文件映射页和共享内存页的常驻量，三者相加可核对 VmRSS。RSS 包含共享页，直接相加多个进程可能重复计数。需按共享比例分摊时可看 smaps_rollup 的 Pss，缺少汇总文件时可检查 smaps。",
+  "complexity": "Java 示例逐行读标准输入，处理的是状态文件节选，kB 在这里按 1024 字节解释。只保留六项，行顺序任意。输入总长 B，最长行长度 L，扫描时间 O(B)，额外空间 O(L)。这类状态计数适合初筛，数值可能不精确。缺少组成字段时显示 unavailable，若组成部分与总量不符则提示复查。",
+  "boundary": "Java 堆仅占进程的一部分。jcmd 42 GC.heap_info 查看堆，HotSpot 启动时已启用原生内存跟踪才可用 jcmd 42 VM.native_memory summary 对照类元数据、线程栈和代码缓存等。它不能覆盖所有第三方原生分配。堆使用量、已提交量和常驻量的含义不同，不能简单相减求泄漏。程序只读示例文本。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man5/proc_pid_status.5.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "读取进程内存分项",
+      "code": "import java.util.*;\nimport java.io.*;\n\npublic class Main {\n    static void invalid() { System.out.println(\"invalid\"); }\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        Set<String> fields = Set.of(\"Pid\", \"VmSize\", \"VmRSS\", \"RssAnon\", \"RssFile\", \"RssShmem\");\n        Map<String, Long> values = new HashMap<>();\n        for (String line; (line = in.readLine()) != null;) {\n            int colon = line.indexOf(':');\n            if (colon < 0) continue;\n            String key = line.substring(0, colon).trim();\n            if (!fields.contains(key)) continue;\n            String[] part = line.substring(colon + 1).trim().split(\"\\\\s+\");\n            boolean pid = key.equals(\"Pid\");\n            if (pid ? part.length != 1 : part.length != 2 || !part[1].equals(\"kB\")) {\n                invalid(); return;\n            }\n            try {\n                long n = Long.parseLong(part[0]);\n                if (n < 0 || (pid && n == 0) || values.putIfAbsent(key, n) != null) {\n                    invalid(); return;\n                }\n            } catch (NumberFormatException ex) { invalid(); return; }\n        }\n        if (!values.keySet().containsAll(List.of(\"Pid\", \"VmRSS\", \"VmSize\"))) {\n            invalid(); return;\n        }\n        String summary = String.format(\"pid=%d rss=%dKiB virtual=%dKiB\",\n                values.get(\"Pid\"), values.get(\"VmRSS\"), values.get(\"VmSize\"));\n        if (values.size() < fields.size()) {\n            System.out.println(summary);\n            System.out.println(\"parts unavailable\");\n            return;\n        }\n        long anon = values.get(\"RssAnon\"), file = values.get(\"RssFile\");\n        long shared = values.get(\"RssShmem\");\n        long sum;\n        try { sum = Math.addExact(Math.addExact(anon, file), shared); }\n        catch (ArithmeticException ex) { invalid(); return; }\n        System.out.println(summary);\n        if (sum != values.get(\"VmRSS\")) {\n            System.out.println(\"parts mismatch\");\n            return;\n        }\n        long largest = Math.max(anon, Math.max(file, shared));\n        String name = largest == anon ? \"anon\" : largest == file ? \"file\" : \"shared\";\n        System.out.printf(\"parts=%dKiB largest=%s%n\", sum, name);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "认清要读的字段",
+          "text": "Pid 用于确认进程。VmSize 和 VmRSS 描述两种口径，三个 Rss 开头的分项帮助解释常驻量。",
+          "picture": {
+            "caption": "认清要读的字段",
+            "cards": [
+              {
+                "value": "Pid",
+                "detail": "身份",
+                "active": true
+              },
+              {
+                "value": "VmSize",
+                "detail": "虚拟",
+                "active": false
+              },
+              {
+                "value": "VmRSS",
+                "detail": "常驻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "使用离线快照",
+          "text": "逐行读取预先整理的文本。文件内容里的 Name 只描述名称，不能代替进程号。",
+          "picture": {
+            "caption": "使用离线快照",
+            "cards": [
+              {
+                "value": "Name",
+                "detail": "名称",
+                "active": false
+              },
+              {
+                "value": "Pid",
+                "detail": "进程号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "精确匹配字段名",
+          "text": "忽略 Name 和 Threads 等无关字段，避免把历史峰值 VmHWM 误认为当前常驻量。",
+          "picture": {
+            "caption": "精确匹配字段名",
+            "cards": [
+              {
+                "value": "VmHWM",
+                "detail": "峰值",
+                "active": false
+              },
+              {
+                "value": "VmRSS",
+                "detail": "当前值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "核对单位",
+          "text": "Pid 没有单位。内存的五项均需标明 kB。4096 个这样的单位等于 4 MiB。",
+          "picture": {
+            "caption": "核对单位",
+            "cards": [
+              {
+                "value": "4096",
+                "detail": "原值",
+                "active": false
+              },
+              {
+                "value": "4 MiB",
+                "detail": "换算后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "保护快照边界",
+          "text": "同一字段重复出现可能是两份快照被拼到了一起。程序拒绝重复、负数与不合法的 PID。",
+          "picture": {
+            "caption": "保护快照边界",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "PID",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "每项最多一次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "确认有完整的主读数",
+          "text": "必须同时读到进程号、虚拟空间和常驻量。缺项时明确返回 invalid，不用零替代未知读数。",
+          "picture": {
+            "caption": "确认有完整的主读数",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "PID",
+                "active": true
+              },
+              {
+                "value": "4096",
+                "detail": "常驻",
+                "active": false
+              },
+              {
+                "value": "65536",
+                "detail": "虚拟",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "对照两种读数",
+          "text": "进程虚拟空间为 64 MiB，常驻量为 4 MiB。虚拟地址已映射不代表对应页面全都驻留。",
+          "picture": {
+            "caption": "对照两种读数",
+            "cards": [
+              {
+                "value": "64 MiB",
+                "detail": "虚拟",
+                "active": false
+              },
+              {
+                "value": "4 MiB",
+                "detail": "常驻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "处理不同内核的节选",
+          "text": "若只拿到三个主字段，仍能展示主读数。缺少任一组成部分就不判断最大项。",
+          "picture": {
+            "caption": "处理不同内核的节选",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "本例字段齐全",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "仅能读总量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "按相同单位相加",
+          "text": "匿名页 3072 KiB，文件映射页 896 KiB，共享内存页 128 KiB，合计 4096 KiB。",
+          "picture": {
+            "caption": "按相同单位相加",
+            "cards": [
+              {
+                "value": "3072",
+                "detail": "匿名",
+                "active": true
+              },
+              {
+                "value": "896",
+                "detail": "文件",
+                "active": false
+              },
+              {
+                "value": "128",
+                "detail": "共享",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "检查分项能否对上",
+          "text": "合计值与 VmRSS 一致。如果不同，应核实采样口径与数据来源，避免对不一致的输入继续归因。",
+          "picture": {
+            "caption": "检查分项能否对上",
+            "cards": [
+              {
+                "value": "4096",
+                "detail": "分项和",
+                "active": false
+              },
+              {
+                "value": "4096",
+                "detail": "总量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "取出最大组成部分",
+          "text": "匿名页数量最大。并列时按匿名、文件、共享的顺序选一项，保证结果可重现。",
+          "picture": {
+            "caption": "取出最大组成部分",
+            "cards": [
+              {
+                "value": "3072",
+                "detail": "匿名页",
+                "active": true
+              },
+              {
+                "value": "896",
+                "detail": "文件页",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "确定下一步",
+          "text": "匿名页最多只能缩小检查范围。要了解 Java 堆大小，仍需结合虚拟机统计，不能把匿名页全当作堆。",
+          "picture": {
+            "caption": "确定下一步",
+            "cards": [
+              {
+                "value": "anon",
+                "detail": "主要分项",
+                "active": true
+              },
+              {
+                "value": "4 MiB",
+                "detail": "进程常驻",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "Name:\tdemo\nPid:\t42\nVmSize:\t65536 kB\nVmHWM:\t9000 kB\nVmRSS:\t4096 kB\nRssAnon:\t3072 kB\nRssFile:\t896 kB\nRssShmem:\t128 kB\nThreads:\t6\n",
+          "output": "pid=42 rss=4096KiB virtual=65536KiB\nparts=4096KiB largest=anon\n"
+        },
+        {
+          "input": "VmRSS: 8192 kB\nPid: 8\nVmSize: 20000 kB\n",
+          "output": "pid=8 rss=8192KiB virtual=20000KiB\nparts unavailable\n"
+        },
+        {
+          "input": "Pid: 9\nVmSize: 9000 kB\nVmRSS: 40 kB\nRssAnon: 20 kB\nRssFile: 8 kB\nRssShmem: 4 kB\n",
+          "output": "pid=9 rss=40KiB virtual=9000KiB\nparts mismatch\n"
+        },
+        {
+          "input": "RssFile: 16 kB\nRssShmem: 16 kB\nRssAnon: 4 kB\nVmSize: 200 kB\nVmRSS: 36 kB\nPid: 99\n",
+          "output": "pid=99 rss=36KiB virtual=200KiB\nparts=36KiB largest=file\n"
+        },
+        {
+          "input": "Pid: 10\nVmSize: 2048 kB\nVmRSS: 12 kB\nRssAnon: 0 kB\nRssFile: 4 kB\nRssShmem: 8 kB\n",
+          "output": "pid=10 rss=12KiB virtual=2048KiB\nparts=12KiB largest=shared\n"
+        },
+        {
+          "input": "Pid: 42\nVmRSS: 4 MB\nVmSize: 8 kB\n",
+          "output": "invalid\n"
+        },
+        {
+          "input": "Pid: 4\nPid: 4\nVmRSS: 0 kB\nVmSize: 0 kB\n",
+          "output": "invalid\n"
+        },
+        {
+          "input": "Pid: 19\nVmSize: 99 kB\n",
+          "output": "invalid\n"
+        },
+        {
+          "input": "Pid: 20\nVmSize: 99 kB\nVmRSS: 99 kB\nRssAnon: 9223372036854775807 kB\nRssFile: 16 kB\nRssShmem: 4 kB\n",
+          "output": "invalid\n"
+        }
+      ]
+    }
+  ]
+}

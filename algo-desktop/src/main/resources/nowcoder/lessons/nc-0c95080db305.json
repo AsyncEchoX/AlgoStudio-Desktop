@@ -1,0 +1,224 @@
+{
+  "prompt": "主线程对同一把 ReentrantLock 连续加锁两次。第一次 unlock 之后，其他线程能拿到锁吗？实现怎样区分首次获得、同线程重入和其他线程竞争？",
+  "idea": "OpenJDK 21 的 ReentrantLock 使用 AQS 的同步状态表示持有次数，并记录独占线程。首次成功获取把状态从 0 改为 1，同一线程再次获取会增加计数。竞争者无法直接增加别人的计数，阻塞式获取失败后可进入等待队列。",
+  "proof": "每次 unlock 都要核对当前线程身份并减少计数。只有计数降到 0，才清除持有关系并允许其他线程成功获取。示例先由独立线程尝试越权释放，再等真正的持有者全部释放以后尝试获取。",
+  "complexity": "使用锁时应把每次成功获取与一次 finally 解锁配对。getHoldCount 适合当前线程的诊断或断言，不能替代同步操作。",
+  "boundary": "非持有者 unlock 会抛 IllegalMonitorStateException。锁完全释放后，等待者仍要重新争取获取机会，唤醒不等于直接转移所有权。本例的 tryLock 不会排队等待。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.locks.ReentrantLock;\n\npublic class Main {\n    static final ReentrantLock lock = new ReentrantLock();\n\n    static String releaseAttempt() {\n        try {\n            lock.unlock();\n            return \"released\";\n        } catch (IllegalMonitorStateException expected) {\n            return \"denied\";\n        }\n    }\n\n    static boolean probe() {\n        if (!lock.tryLock()) return false;\n        try {\n            return true;\n        } finally {\n            lock.unlock();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            lock.lock();\n            try {\n                lock.lock();\n                try {\n                    System.out.println(lock.getHoldCount());\n                } finally {\n                    lock.unlock();\n                }\n                System.out.println(lock.getHoldCount());\n                System.out.println(pool.submit(Main::releaseAttempt).get());\n            } finally {\n                lock.unlock();\n            }\n            System.out.println(lock.getHoldCount());\n            System.out.println(pool.submit(Main::probe).get());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "状态从零变为一",
+          "text": "主线程第一次成功获取，内部记录独占持有者和持有次数。",
+          "picture": {
+            "caption": "初次占有",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持有者",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "识别同一线程",
+          "text": "锁已被持有，但申请者就是原持有者，允许重入并增加计数。",
+          "picture": {
+            "caption": "不需要等待自己",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持有者",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "直接检查次数",
+          "text": "当前线程调用 getHoldCount 读到 2。",
+          "picture": {
+            "caption": "第一个读数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "当前层数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "只释放内层",
+          "text": "一次 unlock 将计数从 2 减到 1。独占持有者仍是主线程。",
+          "picture": {
+            "caption": "未完全释放",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "剩余次数",
+                "active": true
+              },
+              {
+                "value": "主线程",
+                "detail": "持有者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "再读当前层数",
+          "text": "第二行打印 1，接下来由不同线程验证互斥。",
+          "picture": {
+            "caption": "外层仍有效",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前层数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "让另一个线程尝试解锁",
+          "text": "主线程仍持有锁，故意让后台线程也调用 unlock，观察它能否替主线程释放。",
+          "picture": {
+            "caption": "核对解锁者身份",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持有",
+                "active": false
+              },
+              {
+                "value": "后台",
+                "detail": "尝试释放",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "非持有者解锁失败",
+          "text": "捕获 IllegalMonitorStateException 并返回 denied。主线程的持有计数仍为 1。",
+          "picture": {
+            "caption": "所有者检查生效",
+            "cards": [
+              {
+                "value": "denied",
+                "detail": "拒绝释放",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "保持层数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "主线程最终解锁",
+          "text": "计数变成 0，独占持有关系结束。",
+          "picture": {
+            "caption": "完全释放",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "次数",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "持有者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "确认主线程不再持有",
+          "text": "getHoldCount 返回 0，主线程已释放所有层次。",
+          "picture": {
+            "caption": "第四行输出",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "主线程层数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "由后台尝试获取",
+          "text": "此时无人占用锁，由刚才尝试过解锁的工作线程获取。",
+          "picture": {
+            "caption": "锁可用",
+            "cards": [
+              {
+                "value": "后台",
+                "detail": "申请",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "成功后自行释放",
+          "text": "工作线程成功获取并返回 true。它的 finally 在返回前把自己的这次获取也释放掉。",
+          "picture": {
+            "caption": "第二次探测",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "后台成功",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "最终持有者",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "2\n1\ndenied\n0\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

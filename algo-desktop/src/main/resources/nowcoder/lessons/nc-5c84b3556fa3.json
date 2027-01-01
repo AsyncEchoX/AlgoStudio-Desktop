@@ -1,0 +1,248 @@
+{
+  "prompt": "浏览器先画出背景，随后显示一行文字，再过一会儿才出现大图。哪个时刻算 FCP？为什么性能记录里的 duration 为零，页面仍可能等了好几百毫秒？",
+  "idea": "FCP 衡量用户从开始导航到首次看到符合条件的内容所用的时间。文字、图片和部分图形内容都可能触发它。纯背景色变化有机会算作首次绘制 FP，却不足以形成 FCP。大图若稍后出现，可能形成新的最大内容绘制候选，不会改写已发生的首次内容绘制。",
+  "proof": "使用 PerformanceObserver 监听 paint 类型，启用 buffered 读取仍在缓冲区里的旧记录，按名称 first-contentful-paint 筛选。普通导航的 startTime 是相对时间原点的毫秒值，已经包含连接、请求和等待响应等阶段。记录描述一个时间点，所以 duration 为零。不要再减响应开始时间，也不要拿回调执行时刻代替绘制时刻。",
+  "complexity": "预渲染页面应从 activationStart 算用户实际等待时间，普通导航该值为零。可见之前在后台加载、或首次内容绘制前切到后台的样本需剔除。真实用户监控还应考虑往返缓存恢复与子框架的限制，可用 web-vitals 库处理常见生命周期差异。",
+  "boundary": "Java 读取激活时刻、激活后首次转入后台时刻（从未转入用 -1，初始后台普通导航填 0）和记录数，再读若干个类型、名称、startTime。时间为同一文档下非负毫秒，保留一位小数。输出 FCP，未采到为 MISSING，后台样本为 BACKGROUND。示例只回放本次导航，修正后的负差按零处理。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/fcp",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in).useLocale(Locale.ROOT);\n        double activation = in.nextDouble();\n        double hidden = in.nextDouble();\n        int n = in.nextInt();\n        double paint = Double.POSITIVE_INFINITY;\n        for (int i = 0; i < n; i++) {\n            String type = in.next(), name = in.next();\n            double startTime = in.nextDouble();\n            if (!type.equals(\"paint\")) continue;\n            if (!name.equals(\"first-contentful-paint\")) continue;\n            paint = Math.min(paint, startTime);\n        }\n        if (!Double.isFinite(paint)) {\n            System.out.println(\"MISSING\");\n        } else if (hidden >= 0 && paint >= hidden) {\n            System.out.println(\"BACKGROUND\");\n        } else {\n            double elapsed = Math.max(0.0, paint - activation);\n            System.out.printf(Locale.ROOT, \"%.1f%n\", elapsed);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "确认时间原点",
+          "text": "文档预渲染了 300 毫秒才被激活。用户在 1220 毫秒处转入后台。",
+          "picture": {
+            "caption": "预渲染访问",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "导航",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "激活",
+                "active": true
+              },
+              {
+                "value": "1220",
+                "detail": "切后台",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "初始化观测",
+          "text": "还没找到内容绘制，先用正无穷表示没有记录，避免把缺失误报成零。",
+          "picture": {
+            "caption": "尚无 FCP",
+            "cards": [
+              {
+                "value": "待定",
+                "detail": "内容时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "按条目类型筛选",
+          "text": "第一条是资源事件。资源在 410 毫秒处开始加载，并不能说明文字已经画出来。",
+          "picture": {
+            "caption": "只查 paint",
+            "cards": [
+              {
+                "value": "resource",
+                "detail": "跳过",
+                "active": true
+              },
+              {
+                "value": "410",
+                "detail": "开始",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "排除普通首次绘制",
+          "text": "第二条名称是 first-paint，背景先出现，仍不能确定首次内容绘制。",
+          "picture": {
+            "caption": "FP 和 FCP 分开",
+            "cards": [
+              {
+                "value": "paint",
+                "detail": "类型",
+                "active": false
+              },
+              {
+                "value": "450",
+                "detail": "FP",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "读取正确的时间点",
+          "text": "第三条是名称匹配的 paint 条目。保存 startTime 的 672.5 毫秒。",
+          "picture": {
+            "caption": "记录原始值",
+            "cards": [
+              {
+                "value": "672.5",
+                "detail": "FCP 时刻",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "条目时长",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "不让大图覆盖首条",
+          "text": "950 毫秒出现了另一种类型的条目。它跟踪最大内容候选，不改写首次出现的内容。",
+          "picture": {
+            "caption": "保留首次",
+            "cards": [
+              {
+                "value": "672.5",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "950",
+                "detail": "大图",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查是否采到",
+          "text": "已得到有限值。若只有资源与普通绘制记录，就应报告缺失。",
+          "picture": {
+            "caption": "有效记录",
+            "cards": [
+              {
+                "value": "672.5",
+                "detail": "采集成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "检查首次隐藏",
+          "text": "绘制发生在转入后台前，用户有机会在前台看到这次内容。",
+          "picture": {
+            "caption": "仍在前台",
+            "cards": [
+              {
+                "value": "672.5",
+                "detail": "绘制",
+                "active": true
+              },
+              {
+                "value": "1220",
+                "detail": "隐藏",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "修正激活起点",
+          "text": "扣除激活前的 300 毫秒，得到用户从激活到内容出现的等待时长。",
+          "picture": {
+            "caption": "区分文档和用户时间",
+            "cards": [
+              {
+                "value": "672.5",
+                "detail": "文档时间",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "预渲染",
+                "active": false
+              },
+              {
+                "value": "372.5",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "记录毫秒值",
+          "text": "结果为 372.5 毫秒。普通页面激活起点为零，同样的绘制记录会得到 672.5。",
+          "picture": {
+            "caption": "两种导航对照",
+            "cards": [
+              {
+                "value": "372.5",
+                "detail": "预渲染",
+                "active": true
+              },
+              {
+                "value": "672.5",
+                "detail": "普通",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "300 1220 4 resource logo 410 paint first-paint 450 paint first-contentful-paint 672.5 largest-contentful-paint hero 950\n",
+          "output": "372.5\n"
+        },
+        {
+          "input": "0 -1 1 paint first-contentful-paint 672.5\n",
+          "output": "672.5\n"
+        },
+        {
+          "input": "0 -1 2 paint first-paint 2 mark first-contentful-paint 20\n",
+          "output": "MISSING\n"
+        },
+        {
+          "input": "0 0 1 paint first-contentful-paint 1500\n",
+          "output": "BACKGROUND\n"
+        },
+        {
+          "input": "0 125 1 paint first-contentful-paint 125\n",
+          "output": "BACKGROUND\n"
+        },
+        {
+          "input": "500 -1 1 paint first-contentful-paint 420\n",
+          "output": "0.0\n"
+        },
+        {
+          "input": "0 -1 0\n",
+          "output": "MISSING\n"
+        }
+      ]
+    }
+  ]
+}

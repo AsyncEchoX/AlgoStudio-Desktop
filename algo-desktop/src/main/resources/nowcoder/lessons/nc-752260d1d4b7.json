@@ -1,0 +1,176 @@
+{
+  "prompt": "从 C++20 的普通空类 struct X {} 出发。输入 plain 表示保持原样，intCtor 表示只声明带一个必填 int 的构造函数，dtor 表示只显式声明析构为 default，copy 表示只显式声明默认化的拷贝构造，move 表示只显式声明默认化的移动构造。按默认构造、拷贝构造、拷贝赋值、移动构造、移动赋值、析构的顺序报告状态。",
+  "idea": "完全空的类通常提到六个特殊成员。它们隐式声明时不代表最终二进制一定含六段独立函数体。是否需要定义、能否使用、是否平凡是不同问题。取地址运算符并不属于这六项。",
+  "proof": "任何用户声明的构造函数都阻止隐式默认构造。用户声明了拷贝、移动或析构相关特殊成员，会影响隐式移动操作的生成。即使声明写成 = default，也属于用户声明。",
+  "complexity": "仅声明移动构造时，两个未自行声明的拷贝操作会被隐式声明并定义为删除。仅声明析构时，隐式拷贝在本例仍可用，但相关隐式定义已被弃用。没有独立移动构造也可能用 const 引用的拷贝构造接收右值。",
+  "boundary": "Java 按固定情形列推演表，I 表示隐式且可用，U 表示用户声明，D 表示隐式删除，横杠表示没有该成员。只考虑无基类、无数据成员、无模板或约束的 X，没有模拟 C++ 编译器或地址布局。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/special",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String k = in.next();\n            boolean copy = k.equals(\"copy\"), move = k.equals(\"move\");\n            boolean dtor = k.equals(\"dtor\");\n            String def = copy || move || k.equals(\"intCtor\") ? \"-\" : \"I\";\n            String copyCtor = copy ? \"U\" : move ? \"D\" : \"I\";\n            String copyAssign = move ? \"D\" : \"I\";\n            String implicitMove = copy || move || dtor ? \"-\" : \"I\";\n            String moveCtor = move ? \"U\" : implicitMove;\n            String destroy = dtor ? \"U\" : \"I\";\n            System.out.println(String.join(\" \", def, copyCtor, copyAssign, moveCtor, implicitMove, destroy));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "基线",
+          "text": "plain 没有用户声明的函数，六项全为 I。",
+          "picture": {
+            "caption": "基线",
+            "cards": [
+              {
+                "value": "plain",
+                "detail": "I I I I I I",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "加析构",
+          "text": "第二个类只有一条显式默认化析构声明，也要计为用户声明。",
+          "picture": {
+            "caption": "加析构",
+            "cards": [
+              {
+                "value": "dtor",
+                "detail": "true",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "判断默认构造",
+          "text": "析构声明没有声明构造函数，因此默认构造还在。",
+          "picture": {
+            "caption": "判断默认构造",
+            "cards": [
+              {
+                "value": "默认",
+                "detail": "I",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "继续看拷贝",
+          "text": "没有声明移动操作，拷贝构造仍为 I。",
+          "picture": {
+            "caption": "继续看拷贝",
+            "cards": [
+              {
+                "value": "拷贝构造",
+                "detail": "I",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查赋值",
+          "text": "拷贝赋值也保留。",
+          "picture": {
+            "caption": "检查赋值",
+            "cards": [
+              {
+                "value": "拷贝赋值",
+                "detail": "I",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查移动",
+          "text": "用户声明析构使两项隐式移动都缺席。",
+          "picture": {
+            "caption": "检查移动",
+            "cards": [
+              {
+                "value": "移动构造",
+                "detail": "无",
+                "active": true
+              },
+              {
+                "value": "移动赋值",
+                "detail": "无",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "标记析构",
+          "text": "dtor 最后一列为 U。",
+          "picture": {
+            "caption": "标记析构",
+            "cards": [
+              {
+                "value": "dtor",
+                "detail": "I I I - - U",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "换成只声明移动构造",
+          "text": "move 没有隐式默认构造，拷贝两项被删除，只留下显式声明的移动构造和隐式析构。",
+          "picture": {
+            "caption": "换成只声明移动构造",
+            "cards": [
+              {
+                "value": "move",
+                "detail": "- D D U - I",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "对照结果",
+          "text": "三行分别反映全隐式、抑制移动、删除拷贝。",
+          "picture": {
+            "caption": "对照结果",
+            "cards": [
+              {
+                "value": "行数",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "plain dtor move\n",
+          "output": "I I I I I I\nI I I - - U\n- D D U - I\n"
+        },
+        {
+          "input": "copy\n",
+          "output": "- U I - - I\n"
+        },
+        {
+          "input": "intCtor\n",
+          "output": "- I I I I I\n"
+        },
+        {
+          "input": "dtor copy\n",
+          "output": "I I I - - U\n- U I - - I\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+{
+  "prompt": "给导出记录数设计测试。需求规定必填十进制整数，1 到 100 条同步返回，101 到 1000 条进入异步任务，其他输入分别提示缺失、格式不对、太小或太大。怎样划分等价类、选代表值并检查还漏了哪些行为？",
+  "idea": "把预期处理相同的输入归入同一类。各类应互不重叠并覆盖本次考虑的输入域。同步和异步都合法，却走不同的业务路径，所以应拆成两个有效类。空输入、格式错误、低于下限和高于上限的提示及副作用可能不同，分别构成四个无效类。无效用例还要验证没有创建任务，也没有改变历史数据。",
+  "proof": "每类先取一个代表，再补边界。检查 0、1、2，99、100、101、102，以及 999、1000、1001，确认分界两侧。若还涉及身份、导出格式等条件，优先让其他字段有效来单独暴露某个输入错误，再用决策表补齐不同条件的组合。等价类全覆盖仍可能遗漏边界和交互问题。",
+  "complexity": "首行给候选数 N，随后每行是一个候选输入，去掉首尾空白后单独的下划线也表示空输入。允许一个前导负号，数字部分至少有一位且仅由 ASCII 数字组成，允许前导零，不接受正号、小数或内部空格。输出六类及各自首次出现的行号，从 1 计，缺失用短横线。总字符数 L、最长行长 W，时间 O(N + L)，保存当前行和代表下标的额外空间 O(W + 1)。",
+  "boundary": "练习用 Java 实现预期规则，不实际导出数据。先检查整行格式再比较数值。对于超长数字，只把绝对值累积到 1001，此后无需更大数值，但仍需检查后续字符。这样既避免溢出，也能把末尾带字母的超长输入判为格式错误。行号只标出已有代表，真实测试还需要运行系统并对照实际行为。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "为六种输入行为选择代表用例",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int classify(String s) {\n        if (s.isEmpty() || s.equals(\"_\")) return 0;\n        boolean negative = s.charAt(0) == '-';\n        int start = negative ? 1 : 0;\n        if (s.length() == start) return 1;\n        int value = 0;\n        for (int j = start; j < s.length(); j++) {\n            char ch = s.charAt(j);\n            if (ch < '0' || ch > '9') return 1;\n            value = Math.min(1001, value * 10 + ch - '0');\n        }\n        if (negative || value == 0) return 2;\n        if (value <= 100) return 3;\n        return value <= 1000 ? 4 : 5;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = Integer.parseInt(in.nextLine().strip());\n        String[] names = {\"EMPTY\", \"FORMAT\", \"LOW\", \"SYNC\", \"ASYNC\", \"HIGH\"};\n        int[] first = new int[names.length];\n        for (int i = 0; i < n; i++) {\n            String s = in.nextLine().strip();\n            int kind = classify(s);\n            if (first[kind] == 0) first[kind] = i + 1;\n        }\n        for (int i = 0; i < names.length; i++) {\n            String row = first[i] == 0 ? \"-\" : Integer.toString(first[i]);\n            System.out.println(names[i] + \" \" + row);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "明确样本单位",
+          "text": "每一行是一条完整输入。样例共八条，输入中间的空格也属于需要检查的内容。",
+          "picture": {
+            "caption": "明确样本单位",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "候选输入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "为六种处理结果预留代表",
+          "text": "六个位置分别记录缺失、格式错误、过小、同步、异步和过大。0 表示尚无代表。",
+          "picture": {
+            "caption": "为六种处理结果预留代表",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "等价类",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "初值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "读取第一条",
+          "text": "第一条为下划线，是本练习给空输入设置的专门记号。可以稳定表示缺失，避免展示时丢掉空白行。",
+          "picture": {
+            "caption": "读取第一条",
+            "cards": [
+              {
+                "value": "_",
+                "detail": "空输入占位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "识别必填错误",
+          "text": "空输入在数值解析之前单独分出，EMPTY 记录第一行。",
+          "picture": {
+            "caption": "识别必填错误",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "EMPTY",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "先排除非法格式",
+          "text": "第二行 1.5 包含小数点，不符合整数格式。即使数值落在范围内也不能接受。",
+          "picture": {
+            "caption": "先排除非法格式",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "FORMAT",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查下限",
+          "text": "第三行是 0，语法合法但不足一条。负整数也属于此类。",
+          "picture": {
+            "caption": "检查下限",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "LOW",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "忽略数值前导零",
+          "text": "第四行 0007 在本题允许，逐位累积所得为 7。",
+          "picture": {
+            "caption": "忽略数值前导零",
+            "cards": [
+              {
+                "value": "0007",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "数值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "命中同步处理",
+          "text": "7 落在 1 到 100 内，首次覆盖同步处理类，记录行号 4。",
+          "picture": {
+            "caption": "命中同步处理",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "SYNC",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "保留首个代表",
+          "text": "第五行 100 仍是同步类，保留原代表 4。100 仍应留作专门的边界检查。",
+          "picture": {
+            "caption": "保留首个代表",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "边界样例",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "保留行号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "观察相邻输入的行为切换",
+          "text": "第六行 101 是异步类的第一个值。第七行 1000 也在此类，代表仍是第六行。",
+          "picture": {
+            "caption": "观察相邻输入的行为切换",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "ASYNC",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "上边界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "找出遗漏",
+          "text": "最后一行是负整数，仍属 LOW。没有一条格式正确且大于 1000 的输入，所以 HIGH 的位置保持为 0。",
+          "picture": {
+            "caption": "找出遗漏",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "已有负数",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "没有过大样例",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "形成补测建议",
+          "text": "打印六行代表记录。在现有候选上补充 1001，既覆盖缺失的 HIGH，也能检查 1000 的相邻边界。",
+          "picture": {
+            "caption": "形成补测建议",
+            "cards": [
+              {
+                "value": "1001",
+                "detail": "建议补充",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8\n_\n1.5\n0\n0007\n100\n101\n1000\n-4\n",
+          "output": "EMPTY 1\nFORMAT 2\nLOW 3\nSYNC 4\nASYNC 6\nHIGH -\n"
+        },
+        {
+          "input": "6\n1\n1000\n1001\n-1\n-\n_\n",
+          "output": "EMPTY 6\nFORMAT 5\nLOW 4\nSYNC 1\nASYNC 2\nHIGH 3\n"
+        },
+        {
+          "input": "5\n+3\n 100\n101\n1 2\n-0\n",
+          "output": "EMPTY -\nFORMAT 1\nLOW 5\nSYNC 2\nASYNC 3\nHIGH -\n"
+        },
+        {
+          "input": "4\n9999999999999999999999Q\n9999999999999999999999\n-9999999999999999999999\n000000000001\n",
+          "output": "EMPTY -\nFORMAT 1\nLOW 3\nSYNC 4\nASYNC -\nHIGH 2\n"
+        },
+        {
+          "input": "0\n",
+          "output": "EMPTY -\nFORMAT -\nLOW -\nSYNC -\nASYNC -\nHIGH -\n"
+        },
+        {
+          "input": "4\n\n1000\n0001001\n0\n",
+          "output": "EMPTY 1\nFORMAT -\nLOW 4\nSYNC -\nASYNC 2\nHIGH 3\n"
+        }
+      ]
+    }
+  ]
+}

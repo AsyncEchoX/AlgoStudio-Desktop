@@ -1,0 +1,263 @@
+{
+  "prompt": "浏览器要提交很长的提问，随后逐段显示回答。可以直接用原生 EventSource 发送 POST 请求体吗？如果接口必须带自定义鉴权头，或者用户要在同一连接上持续发送控制消息，应如何选择？",
+  "idea": "先把传输格式和浏览器接口分开。原生 EventSource 用 GET 订阅，能处理事件解析和自动重连，构造器可配置 withCredentials，没有传入 POST 正文或任意请求头的参数。Fetch 可以提交正文和允许设置的头，并从响应体持续读取相同的 text/event-stream 事件格式。",
+  "proof": "如果能拆接口，先用 POST 创建任务并返回编号，再用 EventSource 订阅结果。重连时只重新订阅，避免重复启动模型。如果必须在同一个 POST 请求中提交问题并流式接收随后的回答，或订阅本身需要额外请求头，就用 Fetch 消费响应流。只有持续双向交互才会优先评估 WebSocket。",
+  "complexity": "Fetch 路径先检查状态和媒体类型，再持续解码 UTF-8，跨块保留不完整行，按事件边界分派。可以选经过验证的解析库。取消用 AbortController，重连、游标、退避和重复请求保护需要明确实现。页面可以按帧合并增量文本，照顾渲染开销，不必每个网络块都重绘。",
+  "boundary": "输入三个布尔值和一种鉴权限制。依次表示是否要在同一连接双向发送、是否要提交请求体、除了直接返回响应流以外是否还可以把创建与订阅拆开。DEFAULT 表示可用现有浏览器凭据，HEADER 表示流请求必须附加指定请求头。Java 只生成选型与重连计划。浏览器原生 WebSocket 也不能任意设置握手头，服务端仍需验证访问权限。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean duplex = in.nextBoolean();\n        boolean body = in.nextBoolean(), canSplit = in.nextBoolean();\n        boolean header = in.next().equals(\"HEADER\");\n        List<String> requests = new ArrayList<>();\n        String recovery;\n        if (duplex) {\n            requests.add(header ? \"REVIEW_AUTH\" : \"WEBSOCKET\");\n            recovery = header ? \"UNRESOLVED\" : \"RECONNECT_AND_RESUME\";\n        } else {\n            boolean nativeStream = !header && (!body || canSplit);\n            if (nativeStream) {\n                if (body) requests.add(\"POST_CREATE\");\n                requests.add(\"EVENTSOURCE_GET\");\n                recovery = \"REOPEN_GET\";\n            } else {\n                requests.add(body ? \"FETCH_POST\" : \"FETCH_GET\");\n                recovery = \"PARSE_AND_RESUME\";\n            }\n        }\n        System.out.println(requests);\n        System.out.println(recovery);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "判断是否需要双向发送",
+          "text": "第一个输入为假。生成过程中只有服务端要持续推送，用户不需要在同一连接上反复发控制指令。",
+          "picture": {
+            "caption": "保留单向流",
+            "cards": [
+              {
+                "value": "否",
+                "detail": "持续双向",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "核对提问方式",
+          "text": "第二个输入为真，长提问必须放入请求体。第三个也为真，后端支持先创建任务再订阅。",
+          "picture": {
+            "caption": "创建与订阅可以拆开",
+            "cards": [
+              {
+                "value": "是",
+                "detail": "需要正文",
+                "active": true
+              },
+              {
+                "value": "是",
+                "detail": "可拆分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "看订阅本身的鉴权",
+          "text": "DEFAULT 表示现有凭据已经够用，订阅时不要求调用方自行设置请求头。",
+          "picture": {
+            "caption": "浏览器可直接订阅",
+            "cards": [
+              {
+                "value": "DEFAULT",
+                "detail": "鉴权",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "建立请求清单",
+          "text": "先不决定使用几个请求。一个用于提交，一个用于订阅，也可能由同一个请求完成。",
+          "picture": {
+            "caption": "计划待定",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已有请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "排除持续双向通信",
+          "text": "在当前需求下可以走 HTTP 响应流。只有同一通道要持续双向发消息时才进入另一条分支。",
+          "picture": {
+            "caption": "单向回答",
+            "cards": [
+              {
+                "value": "HTTP",
+                "detail": "候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查原生订阅是否可行",
+          "text": "虽然创建需要正文，订阅操作本身可以拆成独立 GET。流请求又不要求额外头，原生接口可用。",
+          "picture": {
+            "caption": "两个条件同时满足",
+            "cards": [
+              {
+                "value": "是",
+                "detail": "可拆开",
+                "active": true
+              },
+              {
+                "value": "否",
+                "detail": "额外头",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "选定原生接收",
+          "text": "在满足要求的前提下，让浏览器管理事件边界和连接恢复。若把可拆分改成假，就要用 Fetch POST。",
+          "picture": {
+            "caption": "本例采用两步请求",
+            "cards": [
+              {
+                "value": "原生",
+                "detail": "接收事件",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "第一步提交正文",
+          "text": "POST_CREATE 发送问题并取得任务编号。对创建操作本身使用稳定请求号，防止重试重复生成。",
+          "picture": {
+            "caption": "创建一次",
+            "cards": [
+              {
+                "value": "POST",
+                "detail": "创建任务",
+                "active": true
+              },
+              {
+                "value": "编号",
+                "detail": "返回",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第二步订阅",
+          "text": "EVENTSOURCE_GET 用任务编号订阅回答。服务端应检查当前用户是否有权访问任务。",
+          "picture": {
+            "caption": "订阅已有任务",
+            "cards": [
+              {
+                "value": "POST",
+                "detail": "已创建",
+                "active": false
+              },
+              {
+                "value": "GET",
+                "detail": "接收回答",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "设计断线恢复",
+          "text": "连接中断时恢复的是 GET 订阅。还要让服务端按事件编号补发，并在业务结束时关闭订阅。",
+          "picture": {
+            "caption": "只重开订阅",
+            "cards": [
+              {
+                "value": "GET",
+                "detail": "重连",
+                "active": true
+              },
+              {
+                "value": "原任务",
+                "detail": "不重建",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "复查请求顺序",
+          "text": "计划里先出现创建再出现订阅。两步请求各有独立的成功和失败状态。",
+          "picture": {
+            "caption": "两步流程",
+            "cards": [
+              {
+                "value": "POST",
+                "detail": "第一步",
+                "active": true
+              },
+              {
+                "value": "GET",
+                "detail": "第二步",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "读出恢复责任",
+          "text": "REOPEN_GET 表示恢复订阅。改成流请求必须带自定义头时，程序会改选 Fetch 并提醒自行解析及续传。",
+          "picture": {
+            "caption": "改变一个约束即可对照",
+            "cards": [
+              {
+                "value": "原生重连",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "自行恢复",
+                "detail": "改用Fetch",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "false true true DEFAULT\n",
+          "output": "[POST_CREATE, EVENTSOURCE_GET]\nREOPEN_GET\n"
+        },
+        {
+          "input": "false true false DEFAULT\n",
+          "output": "[FETCH_POST]\nPARSE_AND_RESUME\n"
+        },
+        {
+          "input": "false false false DEFAULT\n",
+          "output": "[EVENTSOURCE_GET]\nREOPEN_GET\n"
+        },
+        {
+          "input": "false false true HEADER\n",
+          "output": "[FETCH_GET]\nPARSE_AND_RESUME\n"
+        },
+        {
+          "input": "false true true HEADER\n",
+          "output": "[FETCH_POST]\nPARSE_AND_RESUME\n"
+        },
+        {
+          "input": "true false false DEFAULT\n",
+          "output": "[WEBSOCKET]\nRECONNECT_AND_RESUME\n"
+        },
+        {
+          "input": "true false false HEADER\n",
+          "output": "[REVIEW_AUTH]\nUNRESOLVED\n"
+        }
+      ]
+    }
+  ]
+}

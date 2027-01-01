@@ -1,0 +1,171 @@
+{
+  "prompt": "列表只有一名同学，姓名是 A。输入版本 2 或 3，然后每次给出操作和新名字。field 改已有姓名，index 用下标换整条记录，splice 通过数组方法替换。每次操作后等本轮更新结束，分别输出数据中的名字和屏幕上的名字。",
+  "idea": "Vue 2 在初始化时为已有属性设置访问器，另对常用数组变更方法做了处理。直接写数组下标不会通知依赖。用 splice 或 Vue.set 替换就能通知。Vue 3 的响应式数组通过代理拦截下标写入，读写都应经过代理。",
+  "proof": "改已有的响应式字段，两版均能更新。Vue 2 直接替换下标后，新对象自身还没有被观察，后面只改它的名字也无法通知。下一次通过 splice 放入新对象时重新建立观察关系。",
+  "complexity": "迁移时还要检查组件接口和钩子。Vue 3 支持多根节点，销毁钩子改为 beforeUnmount 和 unmounted，既可用选项式 API 也可按业务组织组合式逻辑。Vue 2.7 也支持组合式 API，不宜仅凭这一点判断版本。",
+  "boundary": "Java 用一个标志记录当前对象是否可通知，假定每次替换都是新对象，姓名字段预先存在，且没有其他更新引起重新渲染。未收到通知只表示本轮不会主动刷新，数据仍会变化。每次更新是常数操作。",
+  "form": "解答要点",
+  "reference": "https://v2.vuejs.org/v2/guide/reactivity.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int version = in.nextInt();\n        String name = \"A\", screen = name;\n        boolean observed = true;\n        while (in.hasNext()) {\n            String op = in.next();\n            name = in.next();\n            if (!op.equals(\"field\")) {\n                observed = version == 3 || op.equals(\"splice\");\n            }\n            if (observed) screen = name;\n            System.out.println(name + \" \" + screen);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "选定观察方式",
+          "text": "例子从版本 2 开始，稍后仅改成 3 再试。",
+          "picture": {
+            "caption": "选定观察方式",
+            "cards": [
+              {
+                "value": "Vue 2",
+                "detail": "已有访问器",
+                "active": true
+              },
+              {
+                "value": "Vue 3",
+                "detail": "数组代理",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "初次展示",
+          "text": "渲染时读了数组与当前记录的姓名。",
+          "picture": {
+            "caption": "初次展示",
+            "cards": [
+              {
+                "value": "数据",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "页面",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "修改已有字段",
+          "text": "执行 field B，没有换对象，所以保留原来的通知能力。",
+          "picture": {
+            "caption": "修改已有字段",
+            "cards": [
+              {
+                "value": "原记录",
+                "detail": "改成 B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "刷新一次",
+          "text": "姓名设置器通知依赖，等队列处理完，页面显示 B。",
+          "picture": {
+            "caption": "刷新一次",
+            "cards": [
+              {
+                "value": "数据",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "页面",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "下标替换",
+          "text": "index C 写入了新记录。Vue 2 没能拦截这次替换。",
+          "picture": {
+            "caption": "下标替换",
+            "cards": [
+              {
+                "value": "新记录",
+                "detail": "C",
+                "active": true
+              },
+              {
+                "value": "页面",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "继续改新记录",
+          "text": "field D 操作的是刚刚放进去的未观察对象。此时输出 D B。",
+          "picture": {
+            "caption": "继续改新记录",
+            "cards": [
+              {
+                "value": "数据",
+                "detail": "D",
+                "active": true
+              },
+              {
+                "value": "页面",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "恢复同步",
+          "text": "splice E 通知列表刷新并观察新记录，两个值都变成 E。",
+          "picture": {
+            "caption": "恢复同步",
+            "cards": [
+              {
+                "value": "数据",
+                "detail": "E",
+                "active": true
+              },
+              {
+                "value": "页面",
+                "detail": "E",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 field B index C field D splice E\n",
+          "output": "B B\nC B\nD B\nE E\n"
+        },
+        {
+          "input": "3 field B index C field D splice E\n",
+          "output": "B B\nC C\nD D\nE E\n"
+        },
+        {
+          "input": "2 index Z splice A field K\n",
+          "output": "Z A\nA A\nK K\n"
+        },
+        {
+          "input": "2 field X field Y\n",
+          "output": "X X\nY Y\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "prompt": "怎样把长地址变成短链接，让浏览器访问短码时跳转到原地址？创建请求超时重试、短码规模扩大、链接到期时分别如何处理？",
+  "idea": "创建接口接收目标地址、有效期和请求标识，校验协议与目标后分配全局唯一正整数或零，按固定字母表转为 Base62。数据库以短码为主键，在租户范围内给请求标识建唯一约束，映射与幂等记录同事务提交。同一标识和参数重复到达可返回原码，参数不同则拒绝。",
+  "proof": "访问时按短码查缓存，缺失回库，检查到期和停用状态。仍有效的 GET 请求用 302 和 Location 返回目标，允许后续改址或撤销。未知码返回 404，已知永久失效可返回 410。热码可做本地缓存，期限不超过剩余有效期，撤销时主动失效，访问计数异步汇总。",
+  "complexity": "先输入非负起始编号，再用 P 请求标识 截止时刻 地址 创建，用 G 时刻 短码 查询。示例使用内存映射，编号不超出 long 范围，目标已校验，实际不发网络请求。编号 M 的转换耗时 O(1 + log₆₂(M + 1))，短码固定长度上限下哈希查找平均 O(1)，空间与各条映射总长度成正比。",
+  "boundary": "Base62 是进制表示，无法直接还原长地址，必须保存映射。多实例可预领不重叠的号段，使用大小写敏感的唯一索引。自定义别名需要处理占用冲突。不要过早复用到期码，否则旧书签可能跳到新目标。",
+  "form": "解答要点",
+  "reference": "https://www.rfc-editor.org/rfc/rfc9110.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Link(String code, String target, long until) {}\n    static final String ALPHABET =\n        \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\";\n\n    static String base62(long id) {\n        var digits = new StringBuilder();\n        do {\n            digits.append(ALPHABET.charAt((int) (id % 62)));\n            id /= 62;\n        } while (id != 0);\n        return digits.reverse().toString();\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long next = in.nextLong();\n        var links = new HashMap<String, Link>();\n        var requests = new HashMap<String, Link>();\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"P\")) {\n                String request = in.next();\n                long until = in.nextLong();\n                String target = in.next();\n                Link prior = requests.get(request);\n                if (prior != null) {\n                    boolean same = prior.until() == until && prior.target().equals(target);\n                    System.out.println(same ? prior.code() : \"CONFLICT\");\n                    continue;\n                }\n                String code = base62(next++);\n                Link link = new Link(code, target, until);\n                links.put(code, link);\n                requests.put(request, link);\n                System.out.println(code);\n            } else if (op.equals(\"G\")) {\n                long now = in.nextLong();\n                Link link = links.get(in.next());\n                if (link == null) System.out.println(\"404\");\n                else if (now >= link.until()) System.out.println(\"410\");\n                else System.out.println(\"302 \" + link.target());\n            } else throw new IllegalArgumentException();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 34,
+          "title": "分配编号 61",
+          "text": "第一组从 61 开始。创建请求 a 首次出现，拿到编号后才推进下一个可用编号。",
+          "picture": {
+            "caption": "分配编号 61",
+            "cards": [
+              {
+                "value": "61",
+                "detail": "此次编号",
+                "active": true
+              },
+              {
+                "value": "62",
+                "detail": "下一编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "逐位取余",
+          "text": "字母表依次为数字、大写字母和小写字母。61 对 62 的余数为 61，对应小写 z。",
+          "picture": {
+            "caption": "逐位取余",
+            "cards": [
+              {
+                "value": "61",
+                "detail": "余数",
+                "active": true
+              },
+              {
+                "value": "z",
+                "detail": "当前字符",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "保存两个查询方向",
+          "text": "短码 z 指向地址记录，请求标识 a 也指向同一条记录，截止时刻为 10。",
+          "picture": {
+            "caption": "保存两个查询方向",
+            "cards": [
+              {
+                "value": "z",
+                "detail": "短码",
+                "active": true
+              },
+              {
+                "value": "a",
+                "detail": "请求标识",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "截止时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "创建请求被重试",
+          "text": "a 带着原参数再次提交，直接返回 z。若同一请求标识换了地址或期限，会报告冲突。",
+          "picture": {
+            "caption": "创建请求被重试",
+            "cards": [
+              {
+                "value": "z",
+                "detail": "复用短码",
+                "active": true
+              },
+              {
+                "value": "62",
+                "detail": "仍待分配",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "编号进位到两位",
+          "text": "下一个独立请求 b 拿到 62。先得到低位 0，再得到高位 1，反转得到短码 10。",
+          "picture": {
+            "caption": "编号进位到两位",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "低位",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "高位",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "短码",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "在映射中查找",
+          "text": "时刻 9 对 z 发出查询。短码是键，记录中还保存了目标地址与截止时刻。",
+          "picture": {
+            "caption": "在映射中查找",
+            "cards": [
+              {
+                "value": "z",
+                "detail": "查找键",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "截止时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "有效时返回临时跳转",
+          "text": "9 小于 10，返回 302 和原地址。浏览器接到实际 HTTP 响应后可按 Location 继续访问。",
+          "picture": {
+            "caption": "有效时返回临时跳转",
+            "cards": [
+              {
+                "value": "302",
+                "detail": "临时跳转",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "访问时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "恰好到期",
+          "text": "时刻 10 再查 z 已经失效，本题规定永不复用，因此返回 410。",
+          "picture": {
+            "caption": "恰好到期",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "当前时刻",
+                "active": false
+              },
+              {
+                "value": "410",
+                "detail": "已失效",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "区分未分配的短码",
+          "text": "访问未知的 X 得到 404，随后访问仍有效的 10 可以正常跳转。",
+          "picture": {
+            "caption": "区分未分配的短码",
+            "cards": [
+              {
+                "value": "404",
+                "detail": "未知短码",
+                "active": true
+              },
+              {
+                "value": "302",
+                "detail": "有效短码",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "61 P a 10 https://a.example/home P a 10 https://a.example/home P b 20 https://b.example/q G 9 z G 10 z G 10 X G 10 10\n",
+          "output": "z\nz\n10\n302 https://a.example/home\n410\n404\n302 https://b.example/q\n"
+        },
+        {
+          "input": "0 P a 5 https://a.example/x P a 5 https://b.example/y P b 5 https://a.example/x G 2 0 G 5 1\n",
+          "output": "0\nCONFLICT\n1\n302 https://a.example/x\n410\n"
+        },
+        {
+          "input": "3843 P a 1 https://a.example P b 2 https://b.example G 0 100\n",
+          "output": "zz\n100\n302 https://b.example\n"
+        },
+        {
+          "input": "35 P a 10 https://a.example P b 10 https://b.example G 0 z G 0 Z\n",
+          "output": "Z\na\n404\n302 https://a.example\n"
+        },
+        {
+          "input": "4 G 12 X\n",
+          "output": "404\n"
+        }
+      ]
+    }
+  ]
+}

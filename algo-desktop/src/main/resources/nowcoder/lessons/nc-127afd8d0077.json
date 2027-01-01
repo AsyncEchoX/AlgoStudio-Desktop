@@ -1,0 +1,226 @@
+{
+  "prompt": "第零秒先放入十秒后检查的订单 A，再放入两秒后检查的订单 B。用一条无人消费的等待队列和消息过期机制，第三秒能否保证 B 已进入处理队列？",
+  "idea": "常见做法是在等待队列给消息设置生存时间，配置死信交换机和对应路由，过期时转发到业务队列。这里设置的是消息生存时间，队列自身过期表示删除空闲队列，含义不同。仲裁队列的过期消息到达队首时才会死信转发。",
+  "proof": "若每条消息有不同期限，后面的 B 即使过期，也可能等 A 离开队首才能转发。可以按固定延迟档位设多条等待队列，或使用真正按目标时刻调度的机制。RabbitMQ 4.4 起仲裁队列支持用 x-opt-delivery-time 指定未来的纪元毫秒时刻，路由和复制先完成，到时才可消费。",
+  "complexity": "旧的 x-delayed-message 插件通过 x-delay 指定相对延迟，原维护团队已停止维护，部署前要核实版本兼容性。使用死信转发还要核验目标路由和可靠性，默认转发有失败丢失的风险。超时关单时重查支付和截止状态，用条件更新避免已付订单被关闭。",
+  "boundary": "Java 模拟从第零秒到指定观察时刻，第一行采用只从队首过期的等待队列，第二行按到期时刻选取。输入 A、B 延迟秒数各为 1 到 60，再输入观察时刻 0 到 60。到期同刻按入队顺序表示，忽略真实转发耗时和产品实现中的并发差异。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/ttl",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Job(String id, int due) {}\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int a = in.nextInt(), b = in.nextInt(), now = in.nextInt();\n        if (a < 1 || a > 60 || b < 1 || b > 60 || now < 0 || now > 60)\n            throw new IllegalArgumentException();\n        var jobs = List.of(new Job(\"A\", a), new Job(\"B\", b));\n        var fifo = new ArrayDeque<>(jobs);\n        var byTime = new PriorityQueue<Job>(Comparator.comparingInt(Job::due)\n            .thenComparing(Job::id));\n        byTime.addAll(jobs);\n        var forwarded = new ArrayList<String>();\n        var scheduled = new ArrayList<String>();\n        for (int tick = 0; tick <= now; tick++) {\n            while (!fifo.isEmpty() && fifo.peekFirst().due() <= tick) {\n                forwarded.add(fifo.removeFirst().id() + \"@\" + tick);\n            }\n            while (!byTime.isEmpty() && byTime.peek().due() <= tick) {\n                scheduled.add(byTime.remove().id() + \"@\" + tick);\n            }\n        }\n        System.out.println(forwarded);\n        System.out.println(scheduled);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "准备两种延迟",
+          "text": "输入 10 2 3，先放十秒后触发的 A，再放两秒后触发的 B，第三秒查看。",
+          "picture": {
+            "caption": "两个期限",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "观察",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "保留入队顺序",
+          "text": "第一种模型的队首是 A，B 在后面，即使它的时间更早。",
+          "picture": {
+            "caption": "按入队次序",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "十秒",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "两秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "构造按时间调度的对照",
+          "text": "第二种模型把到期更早的 B 放在最前面。",
+          "picture": {
+            "caption": "按到期次序",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "两秒",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "十秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "推进逻辑时间",
+          "text": "从第零秒检查到第三秒，两种模型使用相同时间刻度。",
+          "picture": {
+            "caption": "观察区间",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "开始",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "截止",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第二秒先看等待队首",
+          "text": "A 的到期时刻为 10，当前为 2。即便 B 已经过期，也不会跳过 A 去取它。",
+          "picture": {
+            "caption": "等待队列",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "尚未到期",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "被挡住",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "再看按时间调度的队列",
+          "text": "最早一项 B 的到期时刻等于当前时刻，满足触发条件。",
+          "picture": {
+            "caption": "可交付",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "第二秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "记录 B 的触发时间",
+          "text": "第二种模型把 B@2 加入输出，A 继续保留。",
+          "picture": {
+            "caption": "已触发",
+            "cards": [
+              {
+                "value": "B@2",
+                "detail": "到期",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "仍等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第三秒再检查等待队首",
+          "text": "A 仍未到期，第一种模型没有转发任何任务。",
+          "picture": {
+            "caption": "队首仍未变",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "阻挡",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已转发",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "输出单队列的结果",
+          "text": "第一行是空列表。若观察到第十秒，先转发 A，随后才转发早已过期的 B。",
+          "picture": {
+            "caption": "队首过期策略",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "第三秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "比较按时间选择",
+          "text": "第二行是 [B@2]。对照输入 10 2 10，第二种模型分别在 2 和 10 秒触发，第一种都在 10 秒。",
+          "picture": {
+            "caption": "时间调度策略",
+            "cards": [
+              {
+                "value": "B@2",
+                "detail": "按时可见",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 2 3\n",
+          "output": "[]\n[B@2]\n"
+        },
+        {
+          "input": "10 2 10\n",
+          "output": "[A@10, B@10]\n[B@2, A@10]\n"
+        },
+        {
+          "input": "2 10 3\n",
+          "output": "[A@2]\n[A@2]\n"
+        },
+        {
+          "input": "3 3 2\n",
+          "output": "[]\n[]\n"
+        }
+      ]
+    }
+  ]
+}

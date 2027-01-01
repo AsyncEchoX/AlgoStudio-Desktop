@@ -1,0 +1,171 @@
+{
+  "prompt": "从请求 A 开始。输入 ctor 或 setter 表示两个对象都用构造器或都在实例化后注入。再输入 allow 或 deny 表示是否允许提前暴露单例。输出创建过程和最终的对象身份检查。",
+  "idea": "纯构造器循环中，创建 A 前要先拿到 B，创建 B 又必须先拿到 A。此时连一个可供提前引用的 A 实例都没有。仅打开开关不能消除这类循环。",
+  "proof": "对于允许循环引用的部分单例属性注入，先实例化 A，注册提供早期引用的工厂。创建 B 时再次请求 A，就可调用工厂并保留早期引用。先完成 B，再回到 A。已完成单例、早期引用、引用工厂通常称为三级缓存。",
+  "complexity": "提前暴露的引用还可能经过后处理器生成代理。若早期和最终对象身份不一致，或依赖未完成初始化，仍有失败风险。当前 Spring Boot 的允许循环引用配置默认关闭。应优先提取共同职责、调整依赖方向，或在确有延迟需求时用提供者。",
+  "boundary": "Java 模拟两个普通单例，单线程，无代理、原型作用域或真实容器。blocked 表示发现循环却拿不到早期引用。即使接线成功，也不应在初始化期间调用仍未就绪的对方。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.Supplier;\n\npublic class Main {\n    static class Node {\n        Node other;\n        Node(Node other) { this.other = other; }\n    }\n    static class Beans {\n        final boolean ctor, allow;\n        Map<String, Node> ready = new HashMap<>(), early = new HashMap<>();\n        Map<String, Supplier<Node>> factories = new HashMap<>();\n        Set<String> building = new HashSet<>();\n        List<String> log = new ArrayList<>();\n        Beans(boolean ctor, boolean allow) { this.ctor = ctor; this.allow = allow; }\n        Node get(String id) {\n            if (ready.containsKey(id)) return ready.get(id);\n            if (!building.add(id)) {\n                if (early.containsKey(id)) return early.get(id);\n                Supplier<Node> f = factories.remove(id);\n                if (f == null) {\n                    log.add(\"cycle\" + id);\n                    throw new IllegalStateException();\n                }\n                early.put(id, f.get());\n                log.add(\"early\" + id);\n                return early.get(id);\n            }\n            String peer = id.equals(\"A\") ? \"B\" : \"A\";\n            Node value = new Node(ctor ? get(peer) : null);\n            log.add(\"new\" + id);\n            if (allow) factories.put(id, () -> value);\n            if (!ctor) value.other = get(peer);\n            ready.put(id, value);\n            early.remove(id);\n            factories.remove(id);\n            building.remove(id);\n            log.add(\"done\" + id);\n            return value;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean constructor = in.next().equals(\"ctor\");\n        boolean allow = in.next().equals(\"allow\");\n        var beans = new Beans(constructor, allow);\n        try {\n            Node a = beans.get(\"A\");\n            System.out.println(String.join(\" \", beans.log));\n            System.out.println(a.other.other == a);\n        } catch (IllegalStateException e) {\n            System.out.println(String.join(\" \", beans.log));\n            System.out.println(\"blocked\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 47,
+          "title": "设定策略",
+          "text": "setter allow 表示实例化后再注入，允许早期引用。",
+          "picture": {
+            "caption": "设定策略",
+            "cards": [
+              {
+                "value": "模式",
+                "detail": "setter",
+                "active": true
+              },
+              {
+                "value": "开关",
+                "detail": "开",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "请求 A",
+          "text": "已完成表中还没有 A，标记为正在创建。",
+          "picture": {
+            "caption": "请求 A",
+            "cards": [
+              {
+                "value": "进行中",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "先有实体",
+          "text": "构造出 A，但它还没有 other。",
+          "picture": {
+            "caption": "先有实体",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待注入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "留下工厂",
+          "text": "注册能返回早期 A 的工厂，然后转去创建 B。",
+          "picture": {
+            "caption": "留下工厂",
+            "cards": [
+              {
+                "value": "工厂",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "待创建",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "处理 B",
+          "text": "B 也先构造并登记工厂，随后递归请求 A。",
+          "picture": {
+            "caption": "处理 B",
+            "cards": [
+              {
+                "value": "进行中",
+                "detail": "A B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "使用早期引用",
+          "text": "发现 A 正在创建，从工厂取得同一个 A 并缓存，交给 B。",
+          "picture": {
+            "caption": "使用早期引用",
+            "cards": [
+              {
+                "value": "早期",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "逆序完成",
+          "text": "先完成 B，再把 B 填入 A。两者都转到已完成表。",
+          "picture": {
+            "caption": "逆序完成",
+            "cards": [
+              {
+                "value": "先",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "后",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "核对身份",
+          "text": "从 A 走到 B 再走回来还是 A。若改成 ctor，运行到循环时没有可调用的工厂。",
+          "picture": {
+            "caption": "核对身份",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "true",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "setter allow\n",
+          "output": "newA newB earlyA doneB doneA\ntrue\n"
+        },
+        {
+          "input": "setter deny\n",
+          "output": "newA newB cycleA\nblocked\n"
+        },
+        {
+          "input": "ctor allow\n",
+          "output": "cycleA\nblocked\n"
+        },
+        {
+          "input": "ctor deny\n",
+          "output": "cycleA\nblocked\n"
+        }
+      ]
+    }
+  ]
+}

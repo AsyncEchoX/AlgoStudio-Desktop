@@ -1,0 +1,171 @@
+{
+  "prompt": "用户连续访问同一资源，何时完全不发请求，何时收到 304，何时要重新下载正文？输入策略 age、check 或 skip，随后是有效秒数，再按时间递增输入若干组“当前秒数 服务端版本”。不同版本表示正文变化。",
+  "idea": "缓存中存在可直接复用的新鲜响应时，常说命中强缓存。过期后可以携带 If-None-Match 验证，版本未变由服务器返回 304，继续使用缓存正文。若已变化，通常返回 200 和新内容。没有可用的验证器时可能直接取回完整响应。",
+  "proof": "本例 age 对应 max-age，check 对应每次使用前验证的 no-cache，skip 对应不存储的 no-store。按缓存年龄严格小于有效时长判断新鲜。支持实体标签时，If-None-Match 优先于 If-Modified-Since。",
+  "complexity": "文件名带版本号的静态文件常可长时间复用，入口文档适合短期限或每次验证。直接复用省下一次往返，304 仍有网络成本。缓存越久，资源已更新而用户仍看到旧内容的窗口也可能越长。",
+  "boundary": "Java 使用虚拟时间和简化的版本号。假定每次响应都成功、正文有可用标签、无延迟、响应年龄从零开始，304 后能重新计算新鲜期。未覆盖共享缓存、离线、强制刷新、请求变化以及分区缓存。输出 local 不表示服务器发送了新的状态码。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String policy = in.next();\n        long ttl = in.nextLong();\n        String saved = null;\n        long checkedAt = 0;\n        while (in.hasNextLong()) {\n            long now = in.nextLong();\n            String remote = in.next();\n            boolean fresh = policy.equals(\"age\") && saved != null && now - checkedAt < ttl;\n            if (fresh) {\n                System.out.println(\"local \" + saved);\n                continue;\n            }\n            if (remote.equals(saved)) {\n                System.out.println(\"304 \" + saved);\n            } else {\n                System.out.println(\"200 \" + remote);\n                if (!policy.equals(\"skip\")) saved = remote;\n            }\n            checkedAt = now;\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确定复用规则",
+          "text": "输入 age 5 0 A 2 B 5 B 10 B 11 C。有效时长为 5 秒。每组数据的字母是当时服务器已有的版本。",
+          "picture": {
+            "caption": "缓存设置",
+            "cards": [
+              {
+                "value": "5 秒",
+                "detail": "有效时长",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "第一次访问",
+          "text": "0 秒时尚未保存响应，必须完整获取。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "没有旧正文",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "下载版本 A",
+          "text": "服务端返回 200 A，本次检查时间为 0。",
+          "picture": {
+            "caption": "网络请求",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "正文 A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "服务器已经更新",
+          "text": "到第 2 秒，远端虽然换成 B，页面手里的 A 仍然新鲜。远端版本只是演示输入，浏览器没有询问它。",
+          "picture": {
+            "caption": "缓存年龄",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "小于 5",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "远端版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "复用旧正文",
+          "text": "输出 local A。命中本地不会重新计算保存时间，基准仍是 0。",
+          "picture": {
+            "caption": "结果",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "本地读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "到达过期边界",
+          "text": "第 5 秒的年龄恰等于 5。带旧标签验证，发现 B 与 A 不同，输出 200 B 并替换缓存。",
+          "picture": {
+            "caption": "更新正文",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "旧",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "新",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "内容没有再变",
+          "text": "第 10 秒又需验证，此时服务器仍是 B。输出 304 B，使用之前的正文。",
+          "picture": {
+            "caption": "条件请求",
+            "cards": [
+              {
+                "value": "304",
+                "detail": "只更新响应信息",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "重新开始计算",
+          "text": "checkedAt 更新为 10，第 11 秒的年龄为 1，最后输出 local B。",
+          "picture": {
+            "caption": "再次命中",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "验证基准",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "访问时间",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "age 5 0 A 2 B 5 B 10 B 11 C\n",
+          "output": "200 A\nlocal A\n200 B\n304 B\nlocal B\n"
+        },
+        {
+          "input": "check 30 0 A 1 A 2 B\n",
+          "output": "200 A\n304 A\n200 B\n"
+        },
+        {
+          "input": "skip 20 0 A 1 A\n",
+          "output": "200 A\n200 A\n"
+        },
+        {
+          "input": "age 0 0 X 1 X\n",
+          "output": "200 X\n304 X\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "prompt": "输入外层事务是否存在的开关 0 或 1，再输入一个 Spring 传播行为名。输出调用动作和本次使用的物理事务。join 和 T1 表示加入外层，begin 和 T2 表示创建新事务，none、suspend、savepoint 和 error 分别表示非事务执行、挂起、保存点和拒绝。",
+  "idea": "Transactional 的 propagation 决定方法进入时如何处理已有事务。默认 REQUIRED 有事务则加入，否则新开。SUPPORTS 有事务就加入，否则非事务执行。MANDATORY 要求已有事务，没有时拒绝执行。",
+  "proof": "REQUIRES_NEW 新建独立物理事务，若已有外层则先挂起。NOT_SUPPORTED 在非事务状态下执行，需要时挂起外层。NEVER 遇到已有事务会失败，否则非事务执行。",
+  "complexity": "NESTED 在已有事务中可用保存点隔离局部回滚，没有外层时与 REQUIRED 类似。这里假定事务管理器及数据库支持挂起和保存点，所有调用都经过 Spring 事务拦截边界。",
+  "boundary": "Java 用固定的 T1、T2 标识两种物理事务，短横线表示当前未使用事务。行为只描述方法进入阶段，结束时需按实际情况提交或回滚，并恢复被挂起的事务。事务传播与数据库隔离级别是两项独立设置。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/transaction/annotation/Propagation.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean outer = in.nextInt() == 1;\n        String mode = in.next();\n        String existing = outer ? \"join T1\" : \"none -\";\n        String required = outer ? \"join T1\" : \"begin T2\";\n        String result = switch (mode) {\n            case \"REQUIRED\" -> required;\n            case \"SUPPORTS\" -> existing;\n            case \"MANDATORY\" -> outer ? existing : \"error -\";\n            case \"REQUIRES_NEW\" -> outer ? \"suspend+begin T2\" : \"begin T2\";\n            case \"NOT_SUPPORTED\" -> outer ? \"suspend -\" : \"none -\";\n            case \"NEVER\" -> outer ? \"error -\" : \"none -\";\n            case \"NESTED\" -> outer ? \"savepoint T1\" : required;\n            default -> throw new IllegalArgumentException();\n        };\n        System.out.println(result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "检查调用环境",
+          "text": "调用者已有物理事务 T1。",
+          "picture": {
+            "caption": "检查调用环境",
+            "cards": [
+              {
+                "value": "外层",
+                "detail": "T1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "读取传播行为",
+          "text": "被调用的方法使用 NESTED。",
+          "picture": {
+            "caption": "读取传播行为",
+            "cards": [
+              {
+                "value": "模式",
+                "detail": "NESTED",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "准备复用路径",
+          "text": "若只要求有则加入，会使用 T1。",
+          "picture": {
+            "caption": "准备复用路径",
+            "cards": [
+              {
+                "value": "可复用",
+                "detail": "T1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "预计算默认路径",
+          "text": "REQUIRED 在当前环境也会加入 T1。",
+          "picture": {
+            "caption": "预计算默认路径",
+            "cards": [
+              {
+                "value": "默认",
+                "detail": "join",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "查找具体规则",
+          "text": "此处按 NESTED 的规则执行。",
+          "picture": {
+            "caption": "查找具体规则",
+            "cards": [
+              {
+                "value": "分支",
+                "detail": "NESTED",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "设置保存点",
+          "text": "已有外层事务，局部保存点仍属于 T1。",
+          "picture": {
+            "caption": "设置保存点",
+            "cards": [
+              {
+                "value": "动作",
+                "detail": "savepoint",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "核实物理事务",
+          "text": "同一个物理事务可以含多个逻辑操作边界。",
+          "picture": {
+            "caption": "核实物理事务",
+            "cards": [
+              {
+                "value": "事务",
+                "detail": "T1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 NESTED\n",
+          "output": "savepoint T1\n"
+        },
+        {
+          "input": "0 NESTED\n",
+          "output": "begin T2\n"
+        },
+        {
+          "input": "1 REQUIRED\n",
+          "output": "join T1\n"
+        },
+        {
+          "input": "0 REQUIRED\n",
+          "output": "begin T2\n"
+        },
+        {
+          "input": "1 SUPPORTS\n",
+          "output": "join T1\n"
+        },
+        {
+          "input": "0 SUPPORTS\n",
+          "output": "none -\n"
+        },
+        {
+          "input": "1 REQUIRES_NEW\n",
+          "output": "suspend+begin T2\n"
+        },
+        {
+          "input": "0 REQUIRES_NEW\n",
+          "output": "begin T2\n"
+        },
+        {
+          "input": "1 MANDATORY\n",
+          "output": "join T1\n"
+        },
+        {
+          "input": "0 MANDATORY\n",
+          "output": "error -\n"
+        },
+        {
+          "input": "1 NOT_SUPPORTED\n",
+          "output": "suspend -\n"
+        },
+        {
+          "input": "0 NOT_SUPPORTED\n",
+          "output": "none -\n"
+        },
+        {
+          "input": "1 NEVER\n",
+          "output": "error -\n"
+        },
+        {
+          "input": "0 NEVER\n",
+          "output": "none -\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "prompt": "按 Go 1.24 起的 Swiss Table 设计，给定普通多组表的槽数 c、已用槽数 u 和操作 new 或 update。c 是 16 到 1024 的二次幂，0 ≤ u ≤ 7c/8。update 保证键存在，表中没有删除标记。输出操作前的增长余量与动作 update、insert、grow 或 split。",
+  "idea": "普通多组表会预留一部分空位，减少过长的探测。按本例采用的实现，每组八个槽，平均最大使用量按七个槽计算。没有删除标记时，增长余量就是 7c/8 减已用槽数。这个限制针对单张表，不要求每组都恰好空一个位置。",
+  "proof": "如果已经找到相同键，只替换值，增长余量保持不变。插入新键且余量大于零，可以直接占用空槽。余量用完时，容量翻倍未超过本例的 1024 槽上限就扩大当前表并重新布置键，否则把表分裂，按需扩展目录。",
+  "complexity": "有删除操作时，删除标记仍可能占据探测路径，可复用的位置和运行时清理策略会影响实际增长时机。小型单组映射还有特殊路径，单组能够放满八项。本例排除这两类情况，避免把一个公式用于所有场景。",
+  "boundary": "Java 模拟一次决策，不搬移真实条目。更早的 Go 实现按桶负载和溢出桶数量决定增长或整理。容量上限和增长策略属于运行时实现细节，不应写成 Go 语言规范保证。",
+  "form": "解答要点",
+  "reference": "https://go.dev/src/internal/runtime/maps/table.go",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int capacity = in.nextInt(), used = in.nextInt();\n        String operation = in.next();\n        int groups = capacity / 8;\n        int budget = groups * 7;\n        int left = budget - used;\n        String action;\n        if (operation.equals(\"update\")) action = \"update\";\n        else if (left > 0) action = \"insert\";\n        else action = capacity * 2 <= 1024 ? \"grow\" : \"split\";\n        System.out.println(left + \" \" + action);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "查看单表",
+          "text": "表中有 16 个槽，已经使用 14 个。",
+          "picture": {
+            "caption": "查看单表",
+            "cards": [
+              {
+                "value": "容量",
+                "detail": "16",
+                "active": true
+              },
+              {
+                "value": "已用",
+                "detail": "14",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "计算组数",
+          "text": "每组八个槽，一共有两组。",
+          "picture": {
+            "caption": "计算组数",
+            "cards": [
+              {
+                "value": "组数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "计算平均负载上限",
+          "text": "两组按每组七项得到 14。",
+          "picture": {
+            "caption": "计算平均负载上限",
+            "cards": [
+              {
+                "value": "预算",
+                "detail": "14",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "扣除已用位置",
+          "text": "允许继续使用的余量为零。",
+          "picture": {
+            "caption": "扣除已用位置",
+            "cards": [
+              {
+                "value": "余量",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "判断是否覆盖",
+          "text": "输入 new，确认要加入一个不存在的键。",
+          "picture": {
+            "caption": "判断是否覆盖",
+            "cards": [
+              {
+                "value": "新键",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查增长余量",
+          "text": "余量已耗尽，本题又没有可复用的删除位置。",
+          "picture": {
+            "caption": "检查增长余量",
+            "cards": [
+              {
+                "value": "直接插入",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "选择增长方式",
+          "text": "16 翻倍为 32，仍可放在一张表。",
+          "picture": {
+            "caption": "选择增长方式",
+            "cards": [
+              {
+                "value": "动作",
+                "detail": "grow",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "输出决策",
+          "text": "打印操作前的余量和本次动作。",
+          "picture": {
+            "caption": "输出决策",
+            "cards": [
+              {
+                "value": "余量",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "动作",
+                "detail": "grow",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "16 14 new\n",
+          "output": "0 grow\n"
+        },
+        {
+          "input": "16 14 update\n",
+          "output": "0 update\n"
+        },
+        {
+          "input": "16 13 new\n",
+          "output": "1 insert\n"
+        },
+        {
+          "input": "1024 896 new\n",
+          "output": "0 split\n"
+        },
+        {
+          "input": "512 448 new\n",
+          "output": "0 grow\n"
+        },
+        {
+          "input": "32 0 new\n",
+          "output": "28 insert\n"
+        }
+      ]
+    }
+  ]
+}

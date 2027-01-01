@@ -1,0 +1,299 @@
+{
+  "prompt": "秒杀活动还剩两件，甲连续点了两次，乙、丙也提交请求。如果应用分别查询是否买过、读取余量、扣减和登记用户，两台应用服务器可能读到同一份旧状态。怎样用一次 Redis 脚本阻止超卖与重复预占？用分布式锁来代替脚本需要多承担什么？",
+  "idea": "用同一活动的库存键和预占记录键作为 KEYS，用户和申请号作为参数。脚本先检查参数与键类型，再用 HGET 查用户是否已有记录，有则返回原结果。读库存，售罄时直接退出。有余量才依次执行 DECR、HSET 并返回预占凭据。Redis Cluster 中相关键用同一个活动哈希标签放进同一槽。",
+  "proof": "同一主节点执行脚本时不会穿插另一条请求。假设命令全部正常完成，初始库存等于当前可用量加上预占人数。重复和售罄分支都不改变这个等式。用分布式锁也能保护临界区，但所有写入方必须遵守同一协议，还得处理持锁时间、解锁校验和额外网络往返。",
+  "complexity": "脚本只做固定次数的简单命令，Java 模型中每次处理平均 O(1)，保存成功记录用 O(u) 空间。脚本会占用执行节点，不宜做长循环。单个热门活动仍可能到达单节点吞吐上限，需在入口控制流量并压测尾延迟。",
+  "boundary": "输入非负初始库存和一串用户标识。Java 串行模拟同一活动的正常脚本调用，输出预占号、重复时的原号或 SOLD，末尾给出余量。脚本原子执行不提供出错回滚，已执行的写入可能保留。预占成功也不意味着数据库已落单，需持久化申请并对账，故障切换后核实实际状态。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/programmability/eval-intro/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int stock = in.nextInt();\n        Map<String, Integer> held = new HashMap<>();\n        while (in.hasNext()) {\n            String user = in.next();\n            Integer previous = held.get(user);\n            if (previous != null) {\n                System.out.println(\"DUP \" + previous);\n                continue;\n            }\n            if (stock == 0) {\n                System.out.println(\"SOLD\");\n                continue;\n            }\n            int ticket = held.size() + 1;\n            stock--;\n            held.put(user, ticket);\n            System.out.println(\"HELD \" + ticket);\n        }\n        System.out.println(\"LEFT \" + stock);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "读取活动库存",
+          "text": "两台应用服务器最终访问同一个活动分区。账面可用量先设为 2。",
+          "picture": {
+            "caption": "读取活动库存",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "建立预占表",
+          "text": "只保存成功申请。重复点击时可以从这里取回原凭据。",
+          "picture": {
+            "caption": "建立预占表",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "已占",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "开始甲的第一次请求",
+          "text": "进入一次独立的脚本执行。预占表和余量都属于本场活动。",
+          "picture": {
+            "caption": "开始甲的第一次请求",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "请求",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "查找旧凭据",
+          "text": "甲尚未占用，余量也大于零，可以向下执行。",
+          "picture": {
+            "caption": "查找旧凭据",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "未找到",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "生成本次预占号",
+          "text": "模型按预占总数加一分配号码，真实系统可传入稳定申请号。",
+          "picture": {
+            "caption": "生成本次预占号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "预占号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "扣减一个名额",
+          "text": "当前脚本尚未结束，其他买家还看不到这个中间状态。",
+          "picture": {
+            "caption": "扣减一个名额",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "处理中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "登记甲的凭据",
+          "text": "写入用户到预占号的映射，至此两张表的数量又能对上。",
+          "picture": {
+            "caption": "登记甲的凭据",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "凭据1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "返回预占成功",
+          "text": "应用拿到的是申请成功的凭据，后续还要完成正式落单。",
+          "picture": {
+            "caption": "返回预占成功",
+            "cards": [
+              {
+                "value": "HELD",
+                "detail": "接收",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "凭据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "再次看到甲",
+          "text": "第二次点击读到预占号 1，直接走重复分支。",
+          "picture": {
+            "caption": "再次看到甲",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已登记",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "返回原来的凭据",
+          "text": "不能再减一次。即使活动随后售罄，甲也应该看到原凭据。",
+          "picture": {
+            "caption": "返回原来的凭据",
+            "cards": [
+              {
+                "value": "DUP",
+                "detail": "复用",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "原凭据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "乙占据最后一件",
+          "text": "乙没有旧凭据，正常扣减后被记为 2 号。此刻可用量已经为零。",
+          "picture": {
+            "caption": "乙占据最后一件",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "凭据1",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "凭据2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "拒绝丙的申请",
+          "text": "丙没有抢到过，又遇到零库存。两张表都不变。",
+          "picture": {
+            "caption": "拒绝丙的申请",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "售罄",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "核对预占人数",
+          "text": "两位不同用户各占一件，四次提交没有使库存越过零。",
+          "picture": {
+            "caption": "核对预占人数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已占",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 A A B C\n",
+          "output": "HELD 1\nDUP 1\nHELD 2\nSOLD\nLEFT 0\n"
+        },
+        {
+          "input": "0 A B\n",
+          "output": "SOLD\nSOLD\nLEFT 0\n"
+        },
+        {
+          "input": "1 A B A\n",
+          "output": "HELD 1\nSOLD\nDUP 1\nLEFT 0\n"
+        },
+        {
+          "input": "3\n",
+          "output": "LEFT 3\n"
+        },
+        {
+          "input": "5 A A A\n",
+          "output": "HELD 1\nDUP 1\nDUP 1\nLEFT 4\n"
+        },
+        {
+          "input": "2 a A\n",
+          "output": "HELD 1\nHELD 2\nLEFT 0\n"
+        }
+      ]
+    }
+  ]
+}

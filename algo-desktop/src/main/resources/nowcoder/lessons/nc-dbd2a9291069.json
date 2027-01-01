@@ -1,0 +1,156 @@
+{
+  "prompt": "输入若干个整数或横杠，横杠表示空槽。假设又给数组添加了一个可枚举的自有属性 note。三行依次输出 for…in 枚举出的键，for…of 遍历到的值，以及 forEach 实际执行回调的索引。均用默认数组行为。",
+  "idea": "for…in 枚举可枚举字符串属性，包括可能的继承属性。本例有值的索引和 note 都会被列出，length 不可枚举。它适合按属性处理对象，通常不适合只访问数组元素。键的实际类型是字符串。",
+  "proof": "for…of 走迭代器，普通数组默认按 0 到 length-1 取值，空槽在本题中读成 undefined，额外的 note 不进入序列。要同时取得索引和值可以遍历 entries()。forEach 跳过确实不存在的槽位。",
+  "complexity": "需要遇到某项就退出时可用 for…of 配合 break，或根据意图使用 some、find。普通 for 或 while 适合自定义步进和倒序。遍历普通对象的自有可枚举字符串键可用 Object.keys 或 Object.entries。",
+  "boundary": "Java 用列表模拟索引空间，用有序表保存存在的字符串属性。限定原型上没有可枚举属性或数字键、数组没有被回调修改，迭代器也未被覆盖。未模拟 Proxy 或非常规枚举顺序。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for...in",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var values = new ArrayList<String>();\n        var props = new LinkedHashMap<String, String>();\n        while (in.hasNext()) {\n            String value = in.next();\n            int index = values.size();\n            values.add(value.equals(\"-\") ? \"undefined\" : value);\n            if (!value.equals(\"-\")) props.put(Integer.toString(index), value);\n        }\n        props.put(\"note\", \"extra\");\n        var callbacks = new ArrayList<Integer>();\n        for (int i = 0; i < values.size(); i++) {\n            if (props.containsKey(Integer.toString(i))) callbacks.add(i);\n        }\n        System.out.println(props.keySet());\n        System.out.println(values);\n        System.out.println(callbacks);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "确定长度",
+          "text": "输入 7、空槽、9，共有三个索引位置。",
+          "picture": {
+            "caption": "确定长度",
+            "cards": [
+              {
+                "value": "长度",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "逐索引读取",
+          "text": "默认迭代器在位置 1 读到 undefined。",
+          "picture": {
+            "caption": "逐索引读取",
+            "cards": [
+              {
+                "value": "值",
+                "detail": "7 undefined 9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "只登记存在的属性",
+          "text": "索引属性只有 0 和 2，1 没有属性。",
+          "picture": {
+            "caption": "只登记存在的属性",
+            "cards": [
+              {
+                "value": "索引",
+                "detail": "0 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "增加额外属性",
+          "text": "note 是可枚举字符串属性，不改变 length。",
+          "picture": {
+            "caption": "增加额外属性",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "note",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查回调",
+          "text": "只访问存在的数字索引，0 和 2 被记录。",
+          "picture": {
+            "caption": "检查回调",
+            "cards": [
+              {
+                "value": "次数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "看键列表",
+          "text": "for…in 多列出了 note。",
+          "picture": {
+            "caption": "看键列表",
+            "cards": [
+              {
+                "value": "键",
+                "detail": "0 2 note",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "看值列表",
+          "text": "for…of 保留三次取值，不访问 note。",
+          "picture": {
+            "caption": "看值列表",
+            "cards": [
+              {
+                "value": "个数",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "对照最后一行",
+          "text": "forEach 的回调索引为 [0, 2]。",
+          "picture": {
+            "caption": "对照最后一行",
+            "cards": [
+              {
+                "value": "索引",
+                "detail": "0 2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 - 9\n",
+          "output": "[0, 2, note]\n[7, undefined, 9]\n[0, 2]\n"
+        },
+        {
+          "input": "-\n",
+          "output": "[note]\n[undefined]\n[]\n"
+        },
+        {
+          "input": "0 1\n",
+          "output": "[0, 1, note]\n[0, 1]\n[0, 1]\n"
+        },
+        {
+          "input": "- 8 -\n",
+          "output": "[1, note]\n[undefined, 8, undefined]\n[1]\n"
+        }
+      ]
+    }
+  ]
+}

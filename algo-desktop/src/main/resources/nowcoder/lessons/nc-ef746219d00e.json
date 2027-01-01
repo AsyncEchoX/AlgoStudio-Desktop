@@ -1,0 +1,221 @@
+{
+  "prompt": "三个不同的键都返回同一个哈希值。放入 HashMap 后，查 5、查 13 和查 2 各会发生什么？输入一个 0 到 100 的编号，观察同桶候选与实际查询结果。",
+  "idea": "用不可变记录 Key 保存编号，让 hashCode 只保留低两位，主动制造冲突。记录自动生成的 equals 仍比较完整编号。编号 1、5、9 的哈希都为 1，三个键可以同时存在。",
+  "proof": "桶号负责缩小查找范围。OpenJDK 21 的链表节点先比保存的哈希，再比引用或 equals。相同哈希只说明值得继续比。哈希相同而编号不同，查询仍然可以返回未命中。",
+  "complexity": "为了看清每次判等，代码先按插入顺序枚举同哈希候选，再用真实 map.get 核对结果。这个小例中各哈希对应不同桶。冲突很多时可改进散列分布，符合条件的长链还可能转为红黑树。",
+  "boundary": "这里额外枚举候选只是演示，不应在实际查询前扫描所有键。增大容量未必能拆开哈希值完全相同的键。既不能把同桶当相等，也不能在键入表后改变参与判等的字段。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Key(int id) {\n        @Override public int hashCode() {\n            return id & 3;\n        }\n    }\n\n    public static void main(String[] args) {\n        var keys = List.of(new Key(1), new Key(5), new Key(9));\n        var map = new HashMap<Key, String>(8);\n        for (Key k : keys) map.put(k, \"v\" + k.id());\n        Key target = new Key(new Scanner(System.in).nextInt());\n        System.out.println(\"size \" + map.size() + \" hash \" + target.hashCode());\n        for (Key k : keys) {\n            if (k.hashCode() != target.hashCode()) continue;\n            boolean same = target.equals(k);\n            System.out.println(k.id() + \" \" + same);\n            if (same) break;\n        }\n        System.out.println(map.getOrDefault(target, \"missing\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "准备三把不同的键",
+          "text": "记录 Key 的唯一字段是 id。看完整编号，1、5 和 9 两两不同。",
+          "picture": {
+            "caption": "三个独立记录",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一个",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "第二个",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "第三个",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "限制哈希范围",
+          "text": "特意只取低两位，1、5、9 的低两位都是 01。",
+          "picture": {
+            "caption": "三个键发生冲突",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "键 1 的哈希",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "键 5 的哈希",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "键 9 的哈希",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "全部放入表中",
+          "text": "虽然哈希值相同，每一对的 equals 都为 false，最终 size 为 3。",
+          "picture": {
+            "caption": "同一桶里的三个值",
+            "cards": [
+              {
+                "value": "v1",
+                "detail": "键 1",
+                "active": false
+              },
+              {
+                "value": "v5",
+                "detail": "键 5",
+                "active": false
+              },
+              {
+                "value": "v9",
+                "detail": "键 9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "创建查询键",
+          "text": "输入 5，新对象与原来的 Key(5) 有相同编号。",
+          "picture": {
+            "caption": "新键的属性",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "哈希",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "保留同哈希候选",
+          "text": "第一个候选为 1，与 5 的哈希相同，需要进一步比较。",
+          "picture": {
+            "caption": "先比较哈希",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "目标哈希",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "候选哈希",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第一项不相等",
+          "text": "编号 1 与 5 不同，打印 1 false 并继续。",
+          "picture": {
+            "caption": "再比较完整编号",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "要找的键",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "当前候选",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "判等",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第二项命中",
+          "text": "第二项也是 5，记录的 equals 按字段判等。找到后不再看 9。",
+          "picture": {
+            "caption": "找到目标",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "不同",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "相同",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "未访问",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "用实际查询核对",
+          "text": "getOrDefault 返回 v5。改查 13 会比较三个候选仍找不到，改查 2 则没有同哈希候选。",
+          "picture": {
+            "caption": "目标 5 的查询结果",
+            "cards": [
+              {
+                "value": "v5",
+                "detail": "返回值",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "映射数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\n",
+          "output": "size 3 hash 1\n1 false\n5 true\nv5\n"
+        },
+        {
+          "input": "13\n",
+          "output": "size 3 hash 1\n1 false\n5 false\n9 false\nmissing\n"
+        },
+        {
+          "input": "2\n",
+          "output": "size 3 hash 2\nmissing\n"
+        },
+        {
+          "input": "1\n",
+          "output": "size 3 hash 1\n1 true\nv1\n"
+        }
+      ]
+    }
+  ]
+}

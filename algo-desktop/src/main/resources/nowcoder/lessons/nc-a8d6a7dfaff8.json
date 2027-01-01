@@ -1,0 +1,369 @@
+{
+  "prompt": "主线程用 ThreadLocal 保存当前请求的用户，线程池会复用工作线程。要让任务读到提交方指定的身份，同时保证异常退出也不污染下一个任务。若工作线程本来已有上下文，怎样避免把它一起清掉？",
+  "idea": "普通 ThreadLocal 绑定在当前线程。线程池提交动作不会替工作线程复制这些绑定。用 Runnable 包装器在调用方先捕获不可变快照，在执行方保存旧值、安装快照并执行任务，最后在同一工作线程的 finally 中恢复旧值。旧上下文缺失时则调用 remove。",
+  "proof": "先在单一工作线程设置 service。捕获 alice 后，即使主线程改成 bob，包装任务仍应看到 alice。它抛出异常之后工作线程应恢复 service。接着验证调用方没有身份时不会借用 service，以及工作线程原本为空时不会遗留 bob。",
+  "complexity": "优先传递最小的请求信息，能显式传参时可省去隐藏依赖。任务类型很多时可统一封装提交入口。若还要支持 Callable 或异步回调，所有相关执行边界都需要应用同一套捕获与恢复协议。",
+  "boundary": "示例约定 null 表示没有身份，若业务允许把 null 作为有效绑定，需要额外表示是否存在。快照包含可变数据时应按需复制。InheritableThreadLocal 依赖创建子线程的时点，不能解决池中每次提交都要更新上下文的问题。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ThreadLocal.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    static final ThreadLocal<String> user = new ThreadLocal<>();\n\n    static void install(String value) {\n        if (value == null) user.remove();\n        else user.set(value);\n    }\n\n    static Runnable wrap(Runnable work) {\n        String snapshot = user.get();\n        return () -> {\n            String previous = user.get();\n            try {\n                install(snapshot);\n                work.run();\n            } finally {\n                install(previous);\n            }\n        };\n    }\n\n    public static void main(String[] args) throws Exception {\n        user.set(\"alice\");\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            System.out.println(pool.submit(user::get).get() == null);\n            pool.submit(() -> user.set(\"service\")).get();\n\n            Runnable failing = wrap(() -> {\n                throw new IllegalStateException(user.get());\n            });\n            user.set(\"bob\");\n            try {\n                pool.submit(failing).get();\n            } catch (ExecutionException e) {\n                System.out.println(e.getCause().getMessage());\n            }\n            System.out.println(pool.submit(user::get).get());\n            System.out.println(user.get());\n\n            user.remove();\n            pool.submit(wrap(() -> System.out.println(user.get() == null))).get();\n            System.out.println(pool.submit(user::get).get());\n\n            pool.submit(user::remove).get();\n            user.set(\"bob\");\n            pool.submit(wrap(() -> System.out.println(user.get()))).get();\n            System.out.println(pool.submit(user::get).get() == null);\n            pool.submit(user::remove).get();\n        } finally {\n            user.remove();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 25,
+          "title": "只设置主线程的身份",
+          "text": "主线程保存 alice。工作线程尚未为这个普通 ThreadLocal 设置任何身份。",
+          "picture": {
+            "caption": "初始绑定",
+            "cards": [
+              {
+                "value": "alice",
+                "detail": "主线程",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "工作线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "直接提交一个读取任务",
+          "text": "工作线程读自己的绑定，未得到主线程的值。第一行打印 true。",
+          "picture": {
+            "caption": "未包装时",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "读到空值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "为工作线程准备外层状态",
+          "text": "本例用 service 模拟任务进入前已经存在的外层上下文。后续每个任务都在同一条工作线程上执行。",
+          "picture": {
+            "caption": "两条线程各有身份",
+            "cards": [
+              {
+                "value": "alice",
+                "detail": "主线程",
+                "active": false
+              },
+              {
+                "value": "service",
+                "detail": "工作线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "创建会失败的业务任务",
+          "text": "包装器此时在调用线程中执行，真正的任务将在随后提交。",
+          "picture": {
+            "caption": "准备第一个包装任务",
+            "cards": [
+              {
+                "value": "alice",
+                "detail": "当前身份",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "当场捕获不可变值",
+          "text": "将 alice 绑定到本次包装任务。若等 run 开始以后再取值，就只能读到工作线程的原值。",
+          "picture": {
+            "caption": "任务快照",
+            "cards": [
+              {
+                "value": "alice",
+                "detail": "已保存",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "调用方切换身份",
+          "text": "主线程改为 bob，以此检验快照是在何时取得的。",
+          "picture": {
+            "caption": "当前值与快照分离",
+            "cards": [
+              {
+                "value": "bob",
+                "detail": "主线程",
+                "active": true
+              },
+              {
+                "value": "alice",
+                "detail": "任务快照",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "把包装后的任务交给池",
+          "text": "主线程等待 Future。工作线程先进入包装器逻辑，再执行原来的 Runnable。",
+          "picture": {
+            "caption": "开始执行",
+            "cards": [
+              {
+                "value": "service",
+                "detail": "进入前",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先保存工作线程旧值",
+          "text": "在工作线程内部读取 service，退出时需要恢复这一层上下文。",
+          "picture": {
+            "caption": "原值保存在局部变量",
+            "cards": [
+              {
+                "value": "service",
+                "detail": "旧值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "临时切换为任务身份",
+          "text": "安装先前捕获的 alice，主线程的 bob 不会被改写。",
+          "picture": {
+            "caption": "任务作用域",
+            "cards": [
+              {
+                "value": "alice",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "bob",
+                "detail": "主线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "业务故意抛出异常",
+          "text": "原始任务读取当前身份，将 alice 作为测试用的异常信息，异常随即离开任务。",
+          "picture": {
+            "caption": "异常路径",
+            "cards": [
+              {
+                "value": "alice",
+                "detail": "任务所见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "异常退出也执行恢复",
+          "text": "在异常被 Future 记录之前，finally 已把工作线程的绑定恢复为 service。",
+          "picture": {
+            "caption": "还原外层状态",
+            "cards": [
+              {
+                "value": "service",
+                "detail": "工作线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "查看原始任务失败",
+          "text": "主线程从 ExecutionException 取出 cause，打印 alice，说明失败任务拿到了正确快照。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "alice",
+                "detail": "任务身份",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "再做一次裸读取",
+          "text": "下一个任务未经包装，读到的是 service，证明异常路径恢复成功。",
+          "picture": {
+            "caption": "复用工作线程",
+            "cards": [
+              {
+                "value": "service",
+                "detail": "已恢复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "确认主线程保持独立",
+          "text": "调用方仍然读到 bob。恢复操作发生在工作线程中，没有回写主线程绑定。",
+          "picture": {
+            "caption": "第四行输出",
+            "cards": [
+              {
+                "value": "bob",
+                "detail": "主线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "清除调用方身份",
+          "text": "下一次捕获的快照为空，执行时必须暂时移除工作线程已有身份。",
+          "picture": {
+            "caption": "无身份请求",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "任务快照",
+                "active": true
+              },
+              {
+                "value": "service",
+                "detail": "外层",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "空快照也必须覆盖旧身份",
+          "text": "业务检查当前值为 null，输出 true。缺少用户身份时不能借用 service。",
+          "picture": {
+            "caption": "无身份请求执行中",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "当前为空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "返回后外层状态依旧",
+          "text": "正常执行也会进入 finally，下一个普通读取仍得到 service。",
+          "picture": {
+            "caption": "第二次验证恢复",
+            "cards": [
+              {
+                "value": "service",
+                "detail": "原绑定",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "再模拟没有外层状态",
+          "text": "在工作线程内主动移除 service。下一次任务执行前它没有需要恢复的身份。",
+          "picture": {
+            "caption": "工作线程初态",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "工作线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "正常传入 bob",
+          "text": "主线程重新设置 bob 并立即包装提交，业务打印 bob。退出时旧值为空，包装器执行 remove。",
+          "picture": {
+            "caption": "只有任务内存在",
+            "cards": [
+              {
+                "value": "bob",
+                "detail": "执行期间",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "执行之后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "下一项不能读到 bob",
+          "text": "工作线程上的裸读取返回 null，检查为 true。随后再移除这个验证读取生成的空绑定。",
+          "picture": {
+            "caption": "检查请求没有残留",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "读到空值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "清理调用方",
+          "text": "主线程在自己的 finally 里清除 bob，两个线程的作用域分别结束。",
+          "picture": {
+            "caption": "本次请求收尾",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "主线程",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true\nalice\nservice\nbob\ntrue\nservice\nbob\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

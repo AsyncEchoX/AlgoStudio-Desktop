@@ -1,0 +1,310 @@
+{
+  "prompt": "一个预约接口只接受 1 到 5 个名额，活动状态可能是开放或关闭。输入数量越界时一律返回 RANGE，数量合法但活动关闭时返回 CLOSED，其余返回 OK。如何从规则中列出测试点，并找出已有用例没覆盖的组合？",
+  "idea": "先明确需求、风险、前置条件和可观察结果。把数量分为过小、合法、过大三类，再检查下界、上界及刚好越过边界的值。本题要求具体覆盖 0、1、5、6 和一个内部值 2 至 4。分别与开放、关闭组合成决策表，重点覆盖关闭且越界的冲突情况，明确哪条规则优先。",
+  "proof": "单元测试可隔离数量校验和状态判断，接口测试还应核对请求格式、返回码、持久化结果与副作用。另行设计开放到关闭的状态切换、并发争抢、失败重试和依赖异常。每条用例写清初始数据、操作顺序、期望结果与清理方法，用风险和近期变更决定先跑哪些。",
+  "complexity": "输入有 N 条已有用例，每条为开放标志 1 或 0 与整数名额数。将所有内部值映射到代表值 3，保留四个边界样本的原值。其他越界值不替代本题指定的紧邻边界值。标记十个必测组合，输出覆盖数和缺失组合。按开放优先、数量升序排列。时间 O(N+10)，表格额外空间 O(10)。",
+  "boundary": "本题只审查离线用例的输入覆盖情况，missing 后给出建议补测的标志、数量和期望返回码。covered 表示至少有一条输入对应该格。它不能证明已经执行、断言正确或没有其他遗漏。若业务更改了规则优先级，预期结果和相应断言也要一起改。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "查找决策表未覆盖的组合",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String expected(int open, int quantity) {\n        if (quantity < 1 || quantity > 5) return \"RANGE\";\n        return open == 0 ? \"CLOSED\" : \"OK\";\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        int[] samples = {0, 1, 3, 5, 6};\n        boolean[][] seen = new boolean[2][samples.length];\n        int count = 0;\n        for (int i = 0; i < n; i++) {\n            int open = in.nextInt(), quantity = in.nextInt();\n            int point = quantity >= 2 && quantity <= 4 ? 3 : quantity;\n            int column = Arrays.binarySearch(samples, point);\n            if (column < 0 || seen[open][column]) continue;\n            seen[open][column] = true;\n            count++;\n        }\n        System.out.println(\"covered \" + count + \"/\" + (samples.length * 2));\n        for (int open = 1; open >= 0; open--) {\n            for (int j = 0; j < samples.length; j++) {\n                if (seen[open][j]) continue;\n                int quantity = samples[j];\n                String expected = expected(open, quantity);\n                System.out.printf(\"missing %d %d %s%n\", open, quantity, expected);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "审查已有用例",
+          "text": "输入共有 10 个用例。即使条数刚好等于决策表的格子数，也要检查是否集中在同一类输入上。",
+          "picture": {
+            "caption": "审查已有用例",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "已有用例数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "选出有意义的代表值",
+          "text": "1 和 5 刚好合法，0 和 6 刚好越界。合法内部用 3 表示，2 和 4 也可以覆盖同一格。",
+          "picture": {
+            "caption": "选出有意义的代表值",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "刚低于",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "下界",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "内部",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "上界",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "刚高于",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "交叉活动状态",
+          "text": "每个数量测试点都分别验证开放与关闭，决策表包含两行五列。这样能看见合法性与状态的相互影响。",
+          "picture": {
+            "caption": "交叉活动状态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "状态",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "数量点",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "必测格",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "从最小输入开始",
+          "text": "开放时的 0 和 1 分别命中下界外与下界本身，两个用例应采用不同的预期。",
+          "picture": {
+            "caption": "从最小输入开始",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "RANGE",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "OK",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "合并内部值",
+          "text": "开放时的 2 和 4 都映射到代表值 3。它们可以测试不同细节，在这张表里只覆盖一个内部格。",
+          "picture": {
+            "caption": "合并内部值",
+            "cards": [
+              {
+                "value": "2、4",
+                "detail": "原始数量",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "代表值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "保留边界外的精确距离",
+          "text": "开放时的 6 找得到对应列，40 虽然也越界，却不能替代恰好越界的测试。",
+          "picture": {
+            "caption": "保留边界外的精确距离",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "上界外",
+                "active": true
+              },
+              {
+                "value": "40",
+                "detail": "不计入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "去掉重复贡献",
+          "text": "关闭时出现两次 1，还有一次 5 和一次 0。第二个 1 不会让覆盖数量继续增加。",
+          "picture": {
+            "caption": "去掉重复贡献",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "关闭用例数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "覆盖格数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "按格子计算覆盖",
+          "text": "开放覆盖 0、1、内部、6 四格，关闭覆盖 0、1、5 三格，合计七格。",
+          "picture": {
+            "caption": "按格子计算覆盖",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "开放",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "关闭",
+                "active": false
+              },
+              {
+                "value": "7/10",
+                "detail": "已覆盖",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "补齐合法上界",
+          "text": "开放时仍缺数量 5。如果实现误把上界写成严格小于 5，这个测试能直接暴露问题。",
+          "picture": {
+            "caption": "补齐合法上界",
+            "cards": [
+              {
+                "value": "1 5",
+                "detail": "建议输入",
+                "active": true
+              },
+              {
+                "value": "OK",
+                "detail": "期望",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "补齐关闭时的内部值",
+          "text": "关闭状态下选择代表数量 3，数量本身合法，应该由状态规则给出 CLOSED。",
+          "picture": {
+            "caption": "补齐关闭时的内部值",
+            "cards": [
+              {
+                "value": "0 3",
+                "detail": "建议输入",
+                "active": true
+              },
+              {
+                "value": "CLOSED",
+                "detail": "期望",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "验证两条规则的优先级",
+          "text": "关闭时请求 6 个名额，同时触发关闭和越界。本题约定数量判断在前，因此预期 RANGE。",
+          "picture": {
+            "caption": "验证两条规则的优先级",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "关闭",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "越界",
+                "active": false
+              },
+              {
+                "value": "RANGE",
+                "detail": "优先返回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "输出可执行的补测清单",
+          "text": "三条建议都带有期望返回码。补齐后仍需独立执行断言，验证失败请求没有意外写入。",
+          "picture": {
+            "caption": "输出可执行的补测清单",
+            "cards": [
+              {
+                "value": "1 5",
+                "detail": "上界",
+                "active": true
+              },
+              {
+                "value": "0 3",
+                "detail": "关闭内部",
+                "active": false
+              },
+              {
+                "value": "0 6",
+                "detail": "关闭越界",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10\n1 0\n1 1\n1 2\n1 4\n1 6\n1 40\n0 1\n0 1\n0 5\n0 0\n",
+          "output": "covered 7/10\nmissing 1 5 OK\nmissing 0 3 CLOSED\nmissing 0 6 RANGE\n"
+        },
+        {
+          "input": "10\n1 0\n1 1\n1 4\n1 5\n1 6\n0 0\n0 1\n0 2\n0 5\n0 6\n",
+          "output": "covered 10/10\n"
+        },
+        {
+          "input": "9\n1 0\n1 1\n1 3\n1 5\n1 6\n0 0\n0 1\n0 3\n0 5\n",
+          "output": "covered 9/10\nmissing 0 6 RANGE\n"
+        },
+        {
+          "input": "10\n1 -1\n1 1\n1 2\n1 5\n1 6\n0 0\n0 1\n0 2\n0 5\n0 6\n",
+          "output": "covered 9/10\nmissing 1 0 RANGE\n"
+        },
+        {
+          "input": "0\n",
+          "output": "covered 0/10\nmissing 1 0 RANGE\nmissing 1 1 OK\nmissing 1 3 OK\nmissing 1 5 OK\nmissing 1 6 RANGE\nmissing 0 0 RANGE\nmissing 0 1 CLOSED\nmissing 0 3 CLOSED\nmissing 0 5 CLOSED\nmissing 0 6 RANGE\n"
+        }
+      ]
+    }
+  ]
+}

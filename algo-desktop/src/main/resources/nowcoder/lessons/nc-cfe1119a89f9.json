@@ -1,0 +1,247 @@
+{
+  "prompt": "输入一个字符串键和两个字符串值，三者都不含空格。两次 put 分别使用内容相同、引用不同的键。它会保留几个映射，第二次返回什么？把两个键放进 HashSet，结果又如何？",
+  "idea": "HashMap 按键定位映射。字符串内容相同，就有相同的 hashCode 且 equals 返回 true。第二次 put 找到已有键，替换它所对应的值并返回旧值。HashSet 对重复元素则返回 false，不会新增一个元素。",
+  "proof": "在 OpenJDK 21 的普通 HashMap 中，无参构造后首次插入才分配桶数组，为首个键值对建立节点。第二次定位到同一节点并命中相等键，直接修改该节点的值引用，映射数量保持 1。",
+  "complexity": "更新值不会修改旧字符串对象。程序用变量接住返回的旧值，因此之后仍能读取它。是否能回收旧对象取决于剩余的可达路径，不能说第二次 put 就立即销毁旧值。类初始化也不随每次 put 重复发生。",
+  "boundary": "相同哈希并不保证键相等。示例输入的两个值都是非空字符串。允许 null 值时，单看 put 返回 null 无法区分原先无映射和旧值为 null，可在写入前用 containsKey 判断。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var input = new Scanner(System.in);\n        String key = input.next();\n        String before = input.next(), after = input.next();\n        String equalKey = new String(key);\n        System.out.println((key == equalKey) + \" \" + key.equals(equalKey));\n        Map<String, String> map = new HashMap<>();\n        String first = map.put(key, before);\n        System.out.println(first + \" \" + map.size() + \" \" + map.get(key));\n        String previous = map.put(equalKey, after);\n        System.out.println(previous + \" \" + map.size() + \" \" + map.get(key));\n        System.out.println(map.get(equalKey) + \" \" + before);\n\n        Set<String> keys = new HashSet<>();\n        boolean added = keys.add(key);\n        boolean duplicate = keys.add(equalKey);\n        System.out.println(added + \" \" + duplicate + \" \" + keys.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "准备两份键",
+          "text": "输入 room draft sent。equalKey 由 new String 显式创建，跟 key 保存相同字符。",
+          "picture": {
+            "caption": "两个字符串对象",
+            "cards": [
+              {
+                "value": "room",
+                "detail": "key",
+                "active": true
+              },
+              {
+                "value": "room",
+                "detail": "equalKey",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "对比身份和内容",
+          "text": "第一行是 false true。两个变量指向不同对象，却表示相等的字符串键。",
+          "picture": {
+            "caption": "判断重复键的前提",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "引用相同",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "内容相等",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "建立空表",
+          "text": "map 目前没有映射。OpenJDK 21 的这个构造路径将桶数组分配推迟到首次写入。",
+          "picture": {
+            "caption": "准备插入",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "映射数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "首次写入",
+          "text": "把 room 对应到 draft。没有可返回的旧值，first 为 null。",
+          "picture": {
+            "caption": "创建第一条映射",
+            "cards": [
+              {
+                "value": "room",
+                "detail": "键",
+                "active": false
+              },
+              {
+                "value": "draft",
+                "detail": "值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "观察第一次结果",
+          "text": "输出 null 1 draft。表中已有一条映射。",
+          "picture": {
+            "caption": "第二行",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "原值",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "大小",
+                "active": true
+              },
+              {
+                "value": "draft",
+                "detail": "当前值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "再写入相等键",
+          "text": "哈希相同且 equals 为 true，找到已有节点。把它的值更新为 sent，previous 得到 draft。",
+          "picture": {
+            "caption": "原节点更换值引用",
+            "cards": [
+              {
+                "value": "draft",
+                "detail": "返回给调用者",
+                "active": false
+              },
+              {
+                "value": "sent",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "用第一次的键查询",
+          "text": "第三行是 draft 1 sent。即使用第一次的键取值，读到的也是第二次写入的 sent。",
+          "picture": {
+            "caption": "更新不会增加映射数",
+            "cards": [
+              {
+                "value": "draft",
+                "detail": "原值",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "大小",
+                "active": true
+              },
+              {
+                "value": "sent",
+                "detail": "当前值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "验证旧对象仍存在",
+          "text": "用 equalKey 查询同样得到 sent，原变量 before 仍是 draft。第四行打印 sent draft。",
+          "picture": {
+            "caption": "替换映射不会改动原字符串",
+            "cards": [
+              {
+                "value": "sent",
+                "detail": "映射当前值",
+                "active": true
+              },
+              {
+                "value": "draft",
+                "detail": "输入变量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "让集合接收第一个键",
+          "text": "HashSet 原来没有 room，首次 add 返回 true。",
+          "picture": {
+            "caption": "集合只保存元素",
+            "cards": [
+              {
+                "value": "room",
+                "detail": "唯一元素",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再添加相等元素",
+          "text": "第二次 add 没有加入新元素，返回 false。",
+          "picture": {
+            "caption": "去重成功",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "本次没有新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "对照两种容器",
+          "text": "最后一行是 true false 1。Map 更新对应值，Set 保留一份相等元素。",
+          "picture": {
+            "caption": "两者的大小都是 1",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "映射数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "集合元素数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "room draft sent\n",
+          "output": "false true\nnull 1 draft\ndraft 1 sent\nsent draft\ntrue false 1\n"
+        },
+        {
+          "input": "k same same\n",
+          "output": "false true\nnull 1 same\nsame 1 same\nsame same\ntrue false 1\n"
+        },
+        {
+          "input": "1 A B\n",
+          "output": "false true\nnull 1 A\nA 1 B\nB A\ntrue false 1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "prompt": "同一个类有两个实例 a 和 b，还有一个专用锁 guard。调用 a 的同步实例方法、静态同步方法以及同步代码块时，当前线程分别持有哪些对象的监视器？",
+  "idea": "同步实例方法锁住接收调用的对象 this，静态同步方法锁住声明该方法的类所对应的 Class 对象。代码块锁住括号内表达式求出的非空对象。互斥依赖监视器的对象身份。",
+  "proof": "依次检查 a、b、Box.class 和 guard。只有 a 的同步实例方法和 synchronized(a) 两种写法命中同一个对象。静态同步与实例同步可以分别让不同线程进入。",
+  "complexity": "同一实例的多个方法若共同维护一组字段，可用实例锁。静态共享状态需要所有实例认可的同一把锁。使用私有 final 锁对象可减少外部代码意外占锁。",
+  "boundary": "即使两个实例的 equals 返回真，也不代表监视器相同。不要把会被重新赋值的引用当作稳定锁。Thread.holdsLock 只检查当前线程是否持有指定监视器。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.1",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "public class Main {\n    static class Box {\n        synchronized void instance(Box other) {\n            System.out.println(Thread.holdsLock(this) + \" \" + Thread.holdsLock(other));\n        }\n\n        static synchronized void shared(Box other) {\n            System.out.println(Thread.holdsLock(Box.class) + \" \" + Thread.holdsLock(other));\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Box a = new Box();\n        Box b = new Box();\n        Object guard = new Object();\n        a.instance(b);\n        Box.shared(a);\n        synchronized (a) {\n            System.out.println(Thread.holdsLock(a) + \" \" + Thread.holdsLock(b));\n        }\n        synchronized (guard) {\n            System.out.println(Thread.holdsLock(guard) + \" \" + Thread.holdsLock(a));\n        }\n        System.out.println(Thread.holdsLock(guard));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "分清四个对象",
+          "text": "a 与 b 是不同实例，Box.class 是这个类的对象，guard 是另行创建的锁。",
+          "picture": {
+            "caption": "可能用作锁的对象",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "实例甲",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "实例乙",
+                "active": false
+              },
+              {
+                "value": "类",
+                "detail": "Box",
+                "active": false
+              },
+              {
+                "value": "guard",
+                "detail": "专用锁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "通过 a 发起调用",
+          "text": "方法接收者是 a，参数 b 只是普通参数。",
+          "picture": {
+            "caption": "实例方法入口",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "接收者",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "参数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 4,
+          "title": "检查接收者和参数",
+          "text": "方法内 this 就是 a，检查结果依次为 true 和 false。",
+          "picture": {
+            "caption": "持锁检查",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "this",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "调用静态同步方法",
+          "text": "这次没有实例接收者，声明方法的类对应的 Class 对象被锁住。",
+          "picture": {
+            "caption": "静态方法入口",
+            "cards": [
+              {
+                "value": "类",
+                "detail": "Box",
+                "active": true
+              },
+              {
+                "value": "a",
+                "detail": "参数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "检查类和实例",
+          "text": "当前持有 Box.class 的监视器，已不再持有 a。",
+          "picture": {
+            "caption": "持锁检查",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "类对象",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "a",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "在代码块中指定 a",
+          "text": "括号里的引用与第一项调用的接收者相同，两处使用同一把锁。",
+          "picture": {
+            "caption": "代码块的显式选择",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "当前监视器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "仍不会锁住另一个实例",
+          "text": "b 的类型和 a 相同，但身份不同，所以检查 b 仍为 false。",
+          "picture": {
+            "caption": "实例之间相互独立",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "切换到专用锁",
+          "text": "已经离开前一个同步块，接下来只获取 guard 的监视器。",
+          "picture": {
+            "caption": "独立的临界区",
+            "cards": [
+              {
+                "value": "guard",
+                "detail": "持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对专用锁与实例",
+          "text": "对 guard 同步不会顺带锁住 a。只有同样选择 guard 的其他代码才与之互斥。",
+          "picture": {
+            "caption": "持锁检查",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "guard",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "a",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "离开最后一个代码块",
+          "text": "离开同步块自动释放 guard，最后一行打印 false。",
+          "picture": {
+            "caption": "当前线程已不持有",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "guard",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true false\ntrue false\ntrue false\ntrue false\nfalse\n"
+        }
+      ]
+    }
+  ]
+}

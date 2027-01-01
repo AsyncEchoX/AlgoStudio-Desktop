@@ -1,0 +1,257 @@
+{
+  "prompt": "第一行是深度 d，−1 表示完全展开，0 表示保留原有嵌套，其余非负数表示最多拆开多少层子数组。第二行是格式正确的数组，元素只含 32 位整数和子数组，如 [1,[2,[3]],4]。从左到右输出结果，不改原数组。若保留部分嵌套，输入深度限 100 层，便于输出。",
+  "idea": "用迭代器栈代替递归。栈顶是正在扫描的数组，父层迭代器停在刚取走的元素之后。取到子数组时，如果当前深度允许，推入它的迭代器，否则把它作为整体保留。遇到数字直接加入结果，当前层读完就弹栈。",
+  "proof": "不变式是结果中恰好有已经处理完的前缀，顺序与输入一致。推入时尚未访问的兄弟元素都在父层迭代器中，完成所有子项才会恢复它。每个已展开数组只会推入和弹出一次，空数组会立刻弹出。因此不会漏掉、重复或交换任何保留的元素。",
+  "complexity": "输入文本长度为 L，解析时间和存储空间均为 O(L)。对已解析数组，若访问了 n 个元素，当前最大嵌套深度为 h，展开时间 O(n)，辅助栈 O(h+1)，另外需要保存输出。完整展开不会因过深的 Java 递归调用而溢出。",
+  "boundary": "JavaScript 中 flat() 默认只展开一层，flat(Infinity) 展开所有层。原生方法还会处理稀疏数组的空槽，本题只用稠密数组，没有空槽或循环引用。Java 用 List 代替嵌套数组，未拆开的子列表仍是原引用。输入解析只针对本题格式，不是一般的 JSON 解析器。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/java/util/ArrayDeque.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.io.*;\nimport java.util.*;\nimport java.util.regex.Pattern;\n\npublic class Main {\n    static List<Object> flat(List<?> data, int depth) {\n        var out = new ArrayList<>();\n        var it = new ArrayDeque<Iterator<?>>();\n        it.push(data.iterator());\n        while (!it.isEmpty()) {\n            if (!it.peek().hasNext()) {\n                it.pop();\n                continue;\n            }\n            Object item = it.peek().next();\n            int level = it.size() - 1;\n            if (item instanceof List<?> child && (depth == -1 || level < depth)) {\n                it.push(child.iterator());\n            } else {\n                out.add(item);\n            }\n        }\n        return out;\n    }\n    static List<Object> parse(String line) {\n        var root = new ArrayList<Object>();\n        var path = new ArrayDeque<List<Object>>();\n        path.push(root);\n        var tokens = Pattern.compile(\"\\\\[|\\\\]|-?[0-9]+\").matcher(line);\n        tokens.find(); // 跳过最外层左括号\n        while (tokens.find()) {\n            String token = tokens.group();\n            if (token.equals(\"[\")) {\n                var child = new ArrayList<Object>();\n                path.peek().add(child);\n                path.push(child);\n            } else if (token.equals(\"]\")) {\n                path.pop();\n            } else {\n                path.peek().add(Integer.valueOf(token));\n            }\n        }\n        return root;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new BufferedReader(new InputStreamReader(System.in));\n        int depth = Integer.parseInt(in.readLine().strip());\n        if (depth < -1) { System.out.println(\"INVALID\"); return; }\n        var data = parse(in.readLine());\n        System.out.println(flat(data, depth));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 48,
+          "title": "展开两层",
+          "text": "首行 2，第二行 [1,[2,[],[3,[4]]],5]。最外层不消耗展开次数。",
+          "picture": {
+            "caption": "展开两层",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "最多展开",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "当前层",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "读出层次结构",
+          "text": "解析时遇左括号新建子列表、遇右括号回到父列表。最外层共有三项。",
+          "picture": {
+            "caption": "读出层次结构",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一项",
+                "active": false
+              },
+              {
+                "value": "列表",
+                "detail": "第二项",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "第三项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "在根层开始",
+          "text": "初始只有根层迭代器，栈大小为 1。",
+          "picture": {
+            "caption": "在根层开始",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "栈大小",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "子层深度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "写入数字",
+          "text": "根层的第一个元素是数字 1。",
+          "picture": {
+            "caption": "写入数字",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "进入子数组",
+          "text": "根层迭代器已经指向 5，但要先读子数组。进入第一层，再输出 2。",
+          "picture": {
+            "caption": "进入子数组",
+            "cards": [
+              {
+                "value": "1 2",
+                "detail": "输出",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "当前层",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "父层后续",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "跳过空数组",
+          "text": "空数组也能展开。它的迭代器没有下一项，立即弹出，不产生数字。",
+          "picture": {
+            "caption": "跳过空数组",
+            "cards": [
+              {
+                "value": "1 2",
+                "detail": "输出",
+                "active": false
+              },
+              {
+                "value": "空数组",
+                "detail": "弹出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "进入第二层",
+          "text": "来到 [3,[4]]。当前层遇到 3，追加到结果。",
+          "picture": {
+            "caption": "进入第二层",
+            "cards": [
+              {
+                "value": "1 2 3",
+                "detail": "输出",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前层",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "保留更深的数组",
+          "text": "再向下就会超过限制。4 外面的这层方括号需要保留。",
+          "picture": {
+            "caption": "保留更深的数组",
+            "cards": [
+              {
+                "value": "[4]",
+                "detail": "原样保留",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "回到父层",
+          "text": "第二层读完，第一层也已读完。恢复根层迭代器，下一个数字是 5。",
+          "picture": {
+            "caption": "回到父层",
+            "cards": [
+              {
+                "value": "1 2 3 [4]",
+                "detail": "输出",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "下一项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "查看输出",
+          "text": "结果是 [1, 2, 3, [4], 5]。把深度改为 −1，第四项就会是整数 4。",
+          "picture": {
+            "caption": "查看输出",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "结果长度",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "保留的子数组数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\n[1,[2,[],[3,[4]]],5]\n",
+          "output": "[1, 2, 3, [4], 5]\n"
+        },
+        {
+          "input": "-1\n[1,[2,[],[3,[4]]],5]\n",
+          "output": "[1, 2, 3, 4, 5]\n"
+        },
+        {
+          "input": "1\n[[],[1,[2,3],[]],4,[]]\n",
+          "output": "[1, [2, 3], [], 4]\n"
+        },
+        {
+          "input": "0\n[[],[-2,3]]\n",
+          "output": "[[], [-2, 3]]\n"
+        },
+        {
+          "input": "0\n[]\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "-1\n[[],[[],[]]]\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "-1\n[[-2147483648], 0, [[2147483647]]]\n",
+          "output": "[-2147483648, 0, 2147483647]\n"
+        },
+        {
+          "input": "-2\n[]\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,270 @@
+{
+  "prompt": "浏览器中的知识图谱需要统计节点的连接数。把统计搬入 Web Worker 后，它能否直接找到页面元素并更新图谱？如果用户在计算期间切换了文档，旧结果能否继续使用？",
+  "idea": "普通专用 Worker 有自己的全局环境和事件循环，可以在页面主线程之外运行脚本。它没有页面的 window、document 和直接操作 DOM 的能力。适合执行解析、布局计算或可独立处理的数据转换，支持部分网络和存储接口。DOM 更新仍应由页面侧负责。",
+  "proof": "主线程准备必要的输入和版本标识，通过 postMessage 交给 Worker。后台完成计算后返回结果，页面收到 message 事件时核验请求标识和版本，过时结果直接丢弃。不要让旧页面的慢计算覆盖用户已经切换到的新内容。",
+  "complexity": "Worker 需要启动、准备数据和传递结果。任务太小或传输太频繁时可能得不偿失。可复用工作者、合并消息并在页面离开时取消旧工作。若真正瓶颈是大量 DOM 更新，仍需减少渲染量，后台计算无法代替这一部分。",
+  "boundary": "Java 用两个线程演示职责划分。后台统计四条无向边，返回连接数达到门槛的节点，附带原始版本 1。输入当前页面版本和门槛。Java 视图用线程身份检查模拟边界，浏览器中的普通 Worker 根本拿不到页面 DOM。本例限时取结果仅为控制台验证，真实页面通过事件异步更新。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    record Result(int version, String nodes) {}\n    record Report(String workerAttempt, Result result) {}\n    static final class View {\n        final Thread owner = Thread.currentThread();\n        final int version;\n        String text = \"old\";\n        View(int version) { this.version = version; }\n        String apply(Result result) {\n            if (Thread.currentThread() != owner) return \"BLOCKED\";\n            if (version != result.version()) return \"STALE\";\n            text = result.nodes();\n            return \"APPLIED\";\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int current = in.nextInt(), threshold = in.nextInt();\n        if (current < 1 || threshold < 1) throw new IllegalArgumentException();\n        View page = new View(current);\n        List<String> edges = List.of(\"AB\", \"BC\", \"BD\", \"CD\");\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            Future<Report> task = pool.submit(() -> {\n                Map<Character, Integer> degree = new TreeMap<>();\n                for (String edge : edges)\n                    for (char id : edge.toCharArray()) degree.merge(id, 1, Integer::sum);\n                StringBuilder selected = new StringBuilder();\n                degree.forEach((id, count) -> { if (count >= threshold) selected.append(id); });\n                var result = new Result(1, selected.isEmpty() ? \"-\" : selected.toString());\n                return new Report(page.apply(result), result);\n            });\n            Report report = task.get(3, TimeUnit.SECONDS);\n            String decision = page.apply(report.result());\n            System.out.println(report.workerAttempt() + \" \" + decision + \" \" + page.text);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "页面正在查看第 1 版",
+          "text": "输入 1 2，当前版本为 1，需要展示至少拥有两条连接的节点。",
+          "picture": {
+            "caption": "当前筛选",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "最少连接",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "让创建视图的线程负责更新",
+          "text": "页面模型保存自己的创建线程。后台即使被传入 Java 对象，也不允许直接修改视图内容。",
+          "picture": {
+            "caption": "更新权限",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "负责显示",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "准备独立输入",
+          "text": "四条无向边形成四个节点。每条边给两个端点各贡献一次连接。",
+          "picture": {
+            "caption": "交给工作者",
+            "cards": [
+              {
+                "value": "AB",
+                "detail": "边一",
+                "active": true
+              },
+              {
+                "value": "BC",
+                "detail": "边二",
+                "active": false
+              },
+              {
+                "value": "BD",
+                "detail": "边三",
+                "active": false
+              },
+              {
+                "value": "CD",
+                "detail": "边四",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "让统计在工作线程进行",
+          "text": "提交计算并获得结果通道，页面侧负责稍后处理结果。",
+          "picture": {
+            "caption": "分工",
+            "cards": [
+              {
+                "value": "后台",
+                "detail": "统计",
+                "active": true
+              },
+              {
+                "value": "页面",
+                "detail": "渲染",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "逐条累加节点连接数",
+          "text": "A 只有一条连接，B 有三条，C 与 D 各有两条。",
+          "picture": {
+            "caption": "节点度数",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "选出达到门槛的节点",
+          "text": "过滤掉 A，按字母顺序留下 B、C、D。",
+          "picture": {
+            "caption": "筛选结果",
+            "cards": [
+              {
+                "value": "BCD",
+                "detail": "达到门槛",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "让结果携带原始版本",
+          "text": "后台返回第 1 版的 BCD，不能假设页面此时仍然显示第 1 版。",
+          "picture": {
+            "caption": "结果消息",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "计算版本",
+                "active": true
+              },
+              {
+                "value": "BCD",
+                "detail": "数据",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "拦住后台的越界更新",
+          "text": "模拟的视图发现调用者不是创建线程，返回 BLOCKED。此时页面文字保持原样。",
+          "picture": {
+            "caption": "直接写入被拒",
+            "cards": [
+              {
+                "value": "BLOCKED",
+                "detail": "工作者",
+                "active": true
+              },
+              {
+                "value": "old",
+                "detail": "原内容",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "把结果交给页面",
+          "text": "主线程在控制台示例中限时取得报告，接下来由页面决定是否显示。",
+          "picture": {
+            "caption": "页面收到",
+            "cards": [
+              {
+                "value": "BCD",
+                "detail": "候选内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "核对页面是否还匹配",
+          "text": "原版本与当前版本都是 1，返回 APPLIED。若输入 2 2，版本已经过时，会返回 STALE。",
+          "picture": {
+            "caption": "版本检查",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "任务版本",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "页面版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "核验可见结果",
+          "text": "输出 BLOCKED APPLIED BCD。输入 2 2 则得到 BLOCKED STALE old，旧任务不会覆盖新页面。",
+          "picture": {
+            "caption": "更新决策",
+            "cards": [
+              {
+                "value": "BLOCKED",
+                "detail": "后台",
+                "active": false
+              },
+              {
+                "value": "APPLIED",
+                "detail": "页面",
+                "active": false
+              },
+              {
+                "value": "BCD",
+                "detail": "显示内容",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 2\n",
+          "output": "BLOCKED APPLIED BCD\n"
+        },
+        {
+          "input": "2 2\n",
+          "output": "BLOCKED STALE old\n"
+        },
+        {
+          "input": "1 3\n",
+          "output": "BLOCKED APPLIED B\n"
+        },
+        {
+          "input": "1 4\n",
+          "output": "BLOCKED APPLIED -\n"
+        },
+        {
+          "input": "1 1\n",
+          "output": "BLOCKED APPLIED ABCD\n"
+        }
+      ]
+    }
+  ]
+}

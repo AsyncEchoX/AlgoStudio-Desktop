@@ -1,0 +1,176 @@
+{
+  "prompt": "输入一个或多个整数，每个数作为一次 new Child 的参数。逐行输出静态初始化、参数求值、父类实例初始化、父类构造器观察到的子类字段、子类实例初始化和构造完成后的值。先猜第二行会少哪些步骤。",
+  "idea": "javac 把源文件编译成 class 文件。运行时 JVM 加载并链接类，链接包括验证、准备和解析，解析可以延后。准备阶段为静态字段建立存储并赋默认值。第一次主动使用这里的 Child 时先初始化父类，再初始化子类。类初始化成功后，同一类加载器定义的这个类不为每个对象重做静态初始化。",
+  "proof": "计算普通 new 表达式时，分配实例空间并让所有实例字段先取默认值，再求构造参数并调用构造器。本例先进入父类的构造链。父类字段初值写入后，父构造器调用可重写的 read()，实际运行 Child.read()。此时子类字段还未执行显式初始化，所以 int 是 0。",
+  "complexity": "父类构造返回后，子类按源码顺序执行实例字段初值和初始化块，再执行子类构造器的其余语句。正常返回后赋给接收变量。避免在构造器里调用依赖子类状态的可重写方法。工厂方法可以封装 new，也可能复用现有实例。",
+  "boundary": "这是 Java 21 实际执行的单线程示例。输入整数绝对值不超过一百万。静态初始化、字段初值、参数和构造器通过记录事件观察，类加载时机、实例空间的实际地址和分配优化不能从日志直接推断。反射、克隆与反序列化另有规则。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final List<String> events = new ArrayList<>();\n    static int mark(String label, int value) {\n        events.add(label + \"=\" + value);\n        return value;\n    }\n\n    static class Parent {\n        static int p = mark(\"P.static\", 1);\n        int base = mark(\"P.field\", 3);\n        Parent() { mark(\"seen\", read()); }\n        int read() { return base; }\n    }\n\n    static class Child extends Parent {\n        static int c = mark(\"C.static\", 2);\n        int number = mark(\"C.field\", 5);\n        Child(int argument) { number += argument; }\n        @Override int read() { return number; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNextInt()) {\n            int value = in.nextInt();\n            Child result = new Child(mark(\"arg\", value));\n            mark(\"ready\", result.read());\n            System.out.println(String.join(\" \", events));\n            events.clear();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "取第一个参数",
+          "text": "首项是 4，本轮先记录创建第一个 Child 的过程。",
+          "picture": {
+            "caption": "取第一个参数",
+            "cards": [
+              {
+                "value": "输入",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "初次主动使用",
+          "text": "执行到 new 时，Child 还没有完成初始化。",
+          "picture": {
+            "caption": "初次主动使用",
+            "cards": [
+              {
+                "value": "Child",
+                "detail": "首次使用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "父类先初始化",
+          "text": "父类静态字段记录 P.static=1。",
+          "picture": {
+            "caption": "父类先初始化",
+            "cards": [
+              {
+                "value": "父静态",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "子类接着初始化",
+          "text": "记录 C.static=2。实例分配成功后求参数值，记录 arg=4。",
+          "picture": {
+            "caption": "子类接着初始化",
+            "cards": [
+              {
+                "value": "子静态",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "参数",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "父实例字段",
+          "text": "父类 base 取得显式初值 3，子类 number 仍为默认值 0。",
+          "picture": {
+            "caption": "父实例字段",
+            "cards": [
+              {
+                "value": "base",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "number",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "从父类调用",
+          "text": "read 动态定位到 Child，记录 seen=0。",
+          "picture": {
+            "caption": "从父类调用",
+            "cards": [
+              {
+                "value": "读到",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "写入子类初值",
+          "text": "number 取得 5，随后子构造器将它加上 4。",
+          "picture": {
+            "caption": "写入子类初值",
+            "cards": [
+              {
+                "value": "初值",
+                "detail": "5",
+                "active": false
+              },
+              {
+                "value": "构造后",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "取回引用",
+          "text": "第一行以 ready=9 结束。第二次只做实例相关步骤，结果为 12。",
+          "picture": {
+            "caption": "取回引用",
+            "cards": [
+              {
+                "value": "第一项",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "第二项",
+                "detail": "12",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 7\n",
+          "output": "P.static=1 C.static=2 arg=4 P.field=3 seen=0 C.field=5 ready=9\narg=7 P.field=3 seen=0 C.field=5 ready=12\n"
+        },
+        {
+          "input": "0\n",
+          "output": "P.static=1 C.static=2 arg=0 P.field=3 seen=0 C.field=5 ready=5\n"
+        },
+        {
+          "input": "-5\n",
+          "output": "P.static=1 C.static=2 arg=-5 P.field=3 seen=0 C.field=5 ready=0\n"
+        },
+        {
+          "input": "2 2\n",
+          "output": "P.static=1 C.static=2 arg=2 P.field=3 seen=0 C.field=5 ready=7\narg=2 P.field=3 seen=0 C.field=5 ready=7\n"
+        }
+      ]
+    }
+  ]
+}

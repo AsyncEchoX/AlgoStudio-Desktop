@@ -1,0 +1,211 @@
+{
+  "prompt": "模拟一个初始长度和容量均为 0 的 vector。输入一串指令，R n 表示 reserve(n)，P 表示追加一个元素，C 表示 clear()。每一步打印长度、容量和累计申请新存储的次数。模拟中 reserve 恰好申请所需容量，自动增长首次申请 1，随后翻倍。",
+  "idea": "容器可以借助分配器取得一段满足对齐要求的存储，随后按需构造其中的元素。reserve 请求超过当前容量时才重新分配，元素个数保持原值。追加时只要还有空位，就可在已用区末尾构造新元素。",
+  "proof": "容量不足时，需要取得足够的新空间并在其中安置元素，成功后销毁旧元素并释放旧存储。clear 清除全部元素并保留容量，后续追加还可复用这些槽位。容器销毁时会归还持有的存储。",
+  "complexity": "已预留足够容量时，一次尾部追加通常只需 O(1) 时间。需要迁移 n 个元素时可能用 O(n) 时间。按几何倍数增长时，从空表开始的连续尾部追加均摊 O(1)。每次追加前反复只多预留一格可能使总成本升至平方级。",
+  "boundary": "C++ 标准只要求 reserve 成功后容量达到相应下界，没有规定翻倍。Java 示例仅跟踪容量与对象数量，不实际申请对应字节。输入最多 1000 步，n 在 0 到一百万之间，假定每次分配成功。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/vector.capacity",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int size = 0, capacity = 0, allocations = 0;\n        while (in.hasNext()) {\n            String op = in.next();\n            int target = capacity;\n            if (op.equals(\"R\")) target = in.nextInt();\n            if (op.equals(\"P\") && size == capacity)\n                target = Math.max(1, 2 * capacity);\n            if (target > capacity) {\n                capacity = target;\n                allocations++;\n            }\n            if (op.equals(\"P\")) size++;\n            if (op.equals(\"C\")) size = 0;\n            System.out.println(size + \" \" + capacity + \" \" + allocations);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "从空表开始",
+          "text": "还没有构造元素，也未申请过存储。",
+          "picture": {
+            "caption": "从空表开始",
+            "cards": [
+              {
+                "value": "长度",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "容量",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "请求两个槽位",
+          "text": "第一条指令是 R 2，只修改容量需求。",
+          "picture": {
+            "caption": "请求两个槽位",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "申请第一块存储",
+          "text": "容量从 0 变 2，已有元素仍为 0 个。",
+          "picture": {
+            "caption": "申请第一块存储",
+            "cards": [
+              {
+                "value": "长度",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "容量",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "申请",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "连续追加",
+          "text": "两个 P 恰好填满现有空间，无须额外分配。",
+          "picture": {
+            "caption": "连续追加",
+            "cards": [
+              {
+                "value": "长度",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "容量",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "申请",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第三次追加",
+          "text": "已经没有空位，按示例规则翻倍。",
+          "picture": {
+            "caption": "第三次追加",
+            "cards": [
+              {
+                "value": "原容量",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "目标",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "迁入新空间",
+          "text": "已有两项迁入新空间后再追加第三项。",
+          "picture": {
+            "caption": "迁入新空间",
+            "cards": [
+              {
+                "value": "长度",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "容量",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "申请",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "清空有效元素",
+          "text": "第三项已加完，接着 C 让长度归零，容量不变。",
+          "picture": {
+            "caption": "清空有效元素",
+            "cards": [
+              {
+                "value": "长度",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "容量",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再次追加",
+          "text": "第一个空位可直接使用，没有第三次申请。",
+          "picture": {
+            "caption": "再次追加",
+            "cards": [
+              {
+                "value": "长度",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "容量",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "申请",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "R 2 P P P C P\n",
+          "output": "0 2 1\n1 2 1\n2 2 1\n3 4 2\n0 4 2\n1 4 2\n"
+        },
+        {
+          "input": "R 0 C\n",
+          "output": "0 0 0\n0 0 0\n"
+        },
+        {
+          "input": "P P\n",
+          "output": "1 1 1\n2 2 2\n"
+        },
+        {
+          "input": "R 8 P R 3 R 8\n",
+          "output": "0 8 1\n1 8 1\n1 8 1\n1 8 1\n"
+        }
+      ]
+    }
+  ]
+}

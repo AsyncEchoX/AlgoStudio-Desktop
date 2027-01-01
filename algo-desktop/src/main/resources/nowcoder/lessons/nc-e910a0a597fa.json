@@ -1,0 +1,204 @@
+{
+  "prompt": "知识库上传接口已收到消息服务的发布确认。能否向用户展示“索引已建好”？即使监控显示队列已没有未确认消息，接口又该查什么才能判断本次任务成功？",
+  "idea": "发布确认只覆盖生产者和消息服务之间的交接。消费确认属于另一段协议。以 RabbitMQ 为例，自动确认会在服务端发出消息后视为已交付，手动确认可让消费端在提交成功后再确认。RocketMQ 的推送消费可通过处理结果告知服务端，主动拉取的简单消费者则显式确认。",
+  "proof": "需要向用户报告业务完成，应让工作端按任务号写入可查询的成功或失败状态。可以额外发完成事件供调用方订阅，事件和业务变更要有一致的持久化方案。若回执丢失，可按任务号主动查询，不能靠队列长度或只等一段时间推断成功。",
+  "complexity": "业务提交后若消费确认失败，服务端可能重投，工作端要按任务号去重。发布时的确认也要结合路由结果。对外把已受理、处理中、成功、失败和暂时未知分开，查询超时不等于业务失败。",
+  "boundary": "Java 输入一个观测点。sent 刚发布，auto 自动确认后处理者崩溃，saved 已提交但未确认，acked 消费确认后尚无回执，notice 收到成功回执，failed 已记录最终失败。假定路由正确，先打印队列所见，再对照通知与主动查询。真实发布者不能直接收到消费端给服务端的确认。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/confirms",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String point = new Scanner(System.in).next();\n        if (!Set.of(\"sent\", \"auto\", \"saved\", \"acked\", \"notice\", \"failed\").contains(point))\n            throw new IllegalArgumentException();\n        String id = \"K9\";\n        Map<String, String> business = new HashMap<>();\n        boolean automatic = point.equals(\"auto\");\n        boolean built = Set.of(\"saved\", \"acked\", \"notice\").contains(point);\n        if (built) business.put(id, \"READY\");\n        if (point.equals(\"failed\")) business.put(id, \"FAILED\");\n        boolean settled = automatic || Set.of(\"acked\", \"notice\", \"failed\").contains(point);\n        String receipt = point.equals(\"notice\") ? id : \"\";\n        System.out.println(\"PUBLISHED \" + (settled ? \"SETTLED\" : \"OPEN\"));\n        System.out.println(receipt.equals(id) ? \"NOTIFIED\" : \"UNKNOWN\");\n        System.out.println(business.getOrDefault(id, \"PENDING\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "观察业务已确认、回执还没到的瞬间",
+          "text": "输入 acked，索引已提交，消费端也已确认，调用方还没有收到完成事件。",
+          "picture": {
+            "caption": "选择观测点",
+            "cards": [
+              {
+                "value": "acked",
+                "detail": "消费已确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "统一任务标识",
+          "text": "发布、业务状态和完成回执都使用 K9，避免把其他任务的进度当成本次结果。",
+          "picture": {
+            "caption": "关联标识",
+            "cards": [
+              {
+                "value": "K9",
+                "detail": "任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "判断确认模式",
+          "text": "本次没有启用自动确认，消费确认来自处理者在完成后的动作。",
+          "picture": {
+            "caption": "当前模式",
+            "cards": [
+              {
+                "value": "手动",
+                "detail": "消费确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "判断业务是否落地",
+          "text": "acked 分支已完成真正的索引构建。",
+          "picture": {
+            "caption": "业务事实",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "已构建",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "按任务号提交业务状态",
+          "text": "状态表中 K9 对应 READY，之后可以用它主动核对。",
+          "picture": {
+            "caption": "持久化记录",
+            "cards": [
+              {
+                "value": "K9",
+                "detail": "任务",
+                "active": false
+              },
+              {
+                "value": "READY",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "记录消费端已确认",
+          "text": "消息服务看到本次交付已经结算，不需要继续等待确认。",
+          "picture": {
+            "caption": "队列观察",
+            "cards": [
+              {
+                "value": "SETTLED",
+                "detail": "已结算",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查独立的完成通知",
+          "text": "本次还没有收到携带 K9 的完成回执。",
+          "picture": {
+            "caption": "调用方收件",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "暂无通知",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "观察发布与交付",
+          "text": "第一行 PUBLISHED SETTLED。若采用自动确认后崩溃，这一行也可能完全相同。",
+          "picture": {
+            "caption": "不能单凭交付推断",
+            "cards": [
+              {
+                "value": "PUBLISHED",
+                "detail": "发布",
+                "active": false
+              },
+              {
+                "value": "SETTLED",
+                "detail": "交付",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "只看通知仍然未知",
+          "text": "第二行 UNKNOWN，缺少通知说明不了索引是否完成。",
+          "picture": {
+            "caption": "被动获知",
+            "cards": [
+              {
+                "value": "UNKNOWN",
+                "detail": "未收到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "主动核查业务记录",
+          "text": "最后一行 READY，调用者可以据此展示完成。改为 auto 时最终为 PENDING，改为 failed 时为 FAILED。",
+          "picture": {
+            "caption": "权威查询",
+            "cards": [
+              {
+                "value": "READY",
+                "detail": "K9结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "acked\n",
+          "output": "PUBLISHED SETTLED\nUNKNOWN\nREADY\n"
+        },
+        {
+          "input": "sent\n",
+          "output": "PUBLISHED OPEN\nUNKNOWN\nPENDING\n"
+        },
+        {
+          "input": "auto\n",
+          "output": "PUBLISHED SETTLED\nUNKNOWN\nPENDING\n"
+        },
+        {
+          "input": "saved\n",
+          "output": "PUBLISHED OPEN\nUNKNOWN\nREADY\n"
+        },
+        {
+          "input": "notice\n",
+          "output": "PUBLISHED SETTLED\nNOTIFIED\nREADY\n"
+        },
+        {
+          "input": "failed\n",
+          "output": "PUBLISHED SETTLED\nUNKNOWN\nFAILED\n"
+        }
+      ]
+    }
+  ]
+}

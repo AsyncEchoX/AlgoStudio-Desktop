@@ -1,0 +1,265 @@
+{
+  "prompt": "Linux 服务器上有一个很大的 app.log，怎样打开、搜索、持续观察它？如果只关心最后 N 行中出现指定文本的记录，先筛选还是先取末尾？请保留匹配行在原日志中的行号。",
+  "idea": "小文件可用 cat app.log 查看全文。大文件用 less app.log 分页，输入 /ERROR 搜索，n 跳到下一处。grep -nF -- 'order.7' app.log 将点号按普通字符处理并显示原行号。tail -n 100 app.log 取末尾，GNU tail -f 默认跟随文件描述符，日志改名重建时用 tail -F 按文件名重试。",
+  "proof": "要找最后 N 行里的命中，先限定原文窗口再按关键词过滤。反过来会得到最近 N 条命中，其中可能有很早的日志。直接在 tail 之后运行 grep -n，编号会从窗口第一行重新开始。要保留原行号，需在截取前编号。",
+  "complexity": "Java 示例读取合成文本。第一行是非负 N，第二行是非空的单行字面量，其余内容逐行编号。队列中最多保留 N 条原文，再逐条查找。共读 L 行，入队次数至多 L，离队次数也至多 L，额外空间为窗口内的文本和行号。搜索成本取决于窗口文本及关键词长度。",
+  "boundary": "本例区分大小写，以物理行为单位。跨行堆栈或多文件轮转要另定关联规则。空行仍占一个行号。示例按流读取以保留原行号，不会打开机器上的实际日志，也不能用它推断 tail 在常规文件上的读取成本。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/tail.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Line(long number, String text) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int limit = Integer.parseInt(in.nextLine().trim());\n        String keyword = in.nextLine();\n        if (limit < 0 || keyword.isEmpty()) throw new IllegalArgumentException();\n        Deque<Line> window = new ArrayDeque<>();\n        long number = 0;\n        while (in.hasNextLine()) {\n            Line line = new Line(++number, in.nextLine());\n            if (limit == 0) continue;\n            if (window.size() == limit) window.removeFirst();\n            window.addLast(line);\n        }\n        int hits = 0;\n        for (Line line : window) {\n            if (line.text().contains(keyword)) {\n                System.out.println(line.number() + \" \" + line.text());\n                hits++;\n            }\n        }\n        System.out.println(\"matches \" + hits);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "划定窗口",
+          "text": "N 为三，要求只看原日志最后三行，不能保留三条旧的匹配记录。",
+          "picture": {
+            "caption": "划定窗口",
+            "cards": [
+              {
+                "value": "3 行",
+                "detail": "原文窗口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "按字面量查询",
+          "text": "关键词 order.7 中的点只匹配点号。",
+          "picture": {
+            "caption": "按字面量查询",
+            "cards": [
+              {
+                "value": "order.7",
+                "detail": "需要命中",
+                "active": true
+              },
+              {
+                "value": "orderX7",
+                "detail": "不应命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先标注原行号",
+          "text": "第一行日志含关键词，先把行号与内容放在同一个记录里，不急着输出。",
+          "picture": {
+            "caption": "先标注原行号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原行号",
+                "active": true
+              },
+              {
+                "value": "order.7",
+                "detail": "命中候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "暂存前三行",
+          "text": "前三行入队后窗口刚满。只要后面还有行，最早的记录就可能被移走。",
+          "picture": {
+            "caption": "暂存前三行",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "开始",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "心跳",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "移出已过期的命中",
+          "text": "第四行到来时先移走第一行。虽然第一行命中，但它已经不属于最后三行。",
+          "picture": {
+            "caption": "移出已过期的命中",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "移出",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "待加入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "形成最终窗口",
+          "text": "第五行到来，第二行也移出。此时队列只含原文第三、四、五行。",
+          "picture": {
+            "caption": "形成最终窗口",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "处理",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "相似编号",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "维持原顺序",
+          "text": "按从队首到队尾的方向检查，首个候选的原行号是三。",
+          "picture": {
+            "caption": "维持原顺序",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "首先检查",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "下一行",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "最后检查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "跳过相似文本",
+          "text": "第三和第五行都含 order.7，第四行的 orderX7 不含字面量点号。",
+          "picture": {
+            "caption": "跳过相似文本",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "保留全局编号",
+          "text": "输出时用记录中的行号，得到 3 和 5。若在截取后重新编号则会变成 1 和 3。",
+          "picture": {
+            "caption": "保留全局编号",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "原第一处",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "原第二处",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "核对匹配数",
+          "text": "全文中有三行命中，但在指定窗口中只有两行。",
+          "picture": {
+            "caption": "核对匹配数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "窗口行数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "实际匹配",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\norder.7\nbegin order.7\nheartbeat\nwork order.7\nwork orderX7\ndone order.7\n",
+          "output": "3 work order.7\n5 done order.7\nmatches 2\n"
+        },
+        {
+          "input": "0\nx\nx\nx\n",
+          "output": "matches 0\n"
+        },
+        {
+          "input": "8\nerror\nERROR\nerror error\n",
+          "output": "2 error error\nmatches 1\n"
+        },
+        {
+          "input": "2\nID 9\nID 9\n\nok ID 9\n",
+          "output": "3 ok ID 9\nmatches 1\n"
+        },
+        {
+          "input": "5\nmissing\n",
+          "output": "matches 0\n"
+        }
+      ]
+    }
+  ]
+}

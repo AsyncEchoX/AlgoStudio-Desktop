@@ -1,0 +1,275 @@
+{
+  "prompt": "一个空的线程池有 5 个核心线程名额，最多 10 条线程，先进先出队列容量 30。瞬间提交 45 项，每项耗时 50 毫秒。谁运行、谁等待、谁被拒绝？如果少交 10 项，反而会更早完成吗？",
+  "idea": "先补足核心线程，再尝试排队。队列满了才会尝试新增非核心线程，并把触发扩容的任务作为该线程的首项。池与队列都满时，默认拒绝策略抛异常。本例逐次捕获拒绝并继续提交。",
+  "proof": "假定全部提交发生在首项完成之前。任务 1 至 5 跟随核心线程，6 至 35 入队，36 至 40 成为新增线程的首项，41 至 45 被拒绝。若每条线程都能以固定速度独立工作，40 项分 4 轮完成，约 200 毫秒。只交 35 项时队列刚满，仍只有 5 条线程，需要 7 轮。",
+  "complexity": "先说明到达节奏、任务耗时、线程是否已预热、工作队列和拒绝策略，再画时间线。若每秒来一项且每项约一秒，默认构造的池仍会按提交逐步建满核心线程，活跃数通常在一项附近波动，不能按瞬时洪峰计算。",
+  "boundary": "程序以闩锁冻结提交阶段，输出的是已接收任务的理想工时估算，拒绝的任务没有完成时间。实际执行还要计入启动、共享资源竞争和调度延迟。换成调用者执行策略，提交本身就可能阻塞，结论随之改变。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        int n = new Scanner(System.in).nextInt();\n        if (n < 0 || n > 100) throw new IllegalArgumentException();\n        var release = new CountDownLatch(1);\n        var done = new AtomicInteger();\n        int rejected = 0;\n        try (var pool = new ThreadPoolExecutor(5, 10, 1, TimeUnit.MINUTES,\n                new ArrayBlockingQueue<>(30))) {\n            try {\n                for (int i = 1; i <= n; i++) {\n                    try {\n                        pool.execute(() -> {\n                            try {\n                                if (release.await(8, TimeUnit.SECONDS)) done.incrementAndGet();\n                            } catch (InterruptedException e) {\n                                Thread.currentThread().interrupt();\n                            }\n                        });\n                    } catch (RejectedExecutionException e) {\n                        rejected++;\n                    }\n                }\n                int threads = pool.getPoolSize();\n                int waiting = pool.getQueue().size();\n                int rounds = threads == 0 ? 0 : (n - rejected + threads - 1) / threads;\n                System.out.println(threads + \" \" + waiting + \" \" + rejected + \" \" + 50 * rounds);\n            } finally {\n                release.countDown();\n            }\n        }\n        System.out.println(done.get());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "读入一次提交量",
+          "text": "主样例一次交 45 项，先不要把它直接除以最大线程数。",
+          "picture": {
+            "caption": "等待分配",
+            "cards": [
+              {
+                "value": "45",
+                "detail": "总任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "冻结完成事件",
+          "text": "放行计数仍为 1。先拿到任务的工作线程暂不结束，队列中的任务无法提前出队。",
+          "picture": {
+            "caption": "提交期间",
+            "cards": [
+              {
+                "value": "关闭",
+                "detail": "放行闸门",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "新建空池",
+          "text": "工作线程从零开始，等待队列最多保存 30 项。",
+          "picture": {
+            "caption": "三个约束",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "核心",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "上限",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "队列容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "任务 1 至 5",
+          "text": "每次提交各创建一条工作线程，各自保留一项首任务。",
+          "picture": {
+            "caption": "核心名额已用完",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "任务 6 至 35",
+          "text": "30 项排满队列。若此处停止，剩下 5 个线程名额都不会启用。",
+          "picture": {
+            "caption": "临界点",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "工作线程",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "任务 36 至 40",
+          "text": "入队失败后仍能再建 5 条线程，后来的 5 项可先于队中任务执行。",
+          "picture": {
+            "caption": "达到上限",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "任务 41 至 45",
+          "text": "既不能入队，也不能再增线程。每次捕获拒绝后继续尝试下一项。",
+          "picture": {
+            "caption": "逐项记拒绝",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "已接收",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "拒绝",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "核实现场",
+          "text": "放行前没有线程可以取走队首，读到 10 条线程和 30 项等待。",
+          "picture": {
+            "caption": "数量守恒",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "首任务",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "排队",
+                "active": false
+              },
+              {
+                "value": "45",
+                "detail": "含五项拒绝",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "只按接收量算轮数",
+          "text": "用 40 除以 10 并向上取整。零任务时不做除法。",
+          "picture": {
+            "caption": "每轮十项",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "处理轮数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "输出估算",
+          "text": "第一行依次是线程数、等待数、拒绝数和理想毫秒数，4 轮乘 50 等于 200。",
+          "picture": {
+            "caption": "理想工时",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "轮数",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "每轮毫秒",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "合计毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "放行并关闭线程池",
+          "text": "退出资源块会有序关闭执行器并等待已接收的任务结束。",
+          "picture": {
+            "caption": "进入执行阶段",
+            "cards": [
+              {
+                "value": "打开",
+                "detail": "闸门",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "核对应用完成量",
+          "text": "第二行计数为 40。被拒的五项不会触发计数。",
+          "picture": {
+            "caption": "完成核对",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "完成",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "未执行",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "45\n",
+          "output": "10 30 5 200\n40\n"
+        },
+        {
+          "input": "35\n",
+          "output": "5 30 0 350\n35\n"
+        },
+        {
+          "input": "36\n",
+          "output": "6 30 0 300\n36\n"
+        },
+        {
+          "input": "3\n",
+          "output": "3 0 0 50\n3\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 0 0 0\n0\n"
+        }
+      ]
+    }
+  ]
+}

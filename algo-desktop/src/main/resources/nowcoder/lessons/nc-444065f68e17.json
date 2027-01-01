@@ -1,0 +1,288 @@
+{
+  "prompt": "秒杀先在 Redis 预占，随后同步下单或向消息队列提交扣减任务。数据库更新失败、消费者宕机、提交成功却没收到响应，都可能让两个数字暂时不一致。超时就给 Redis 加一能保证正确吗？",
+  "idea": "把预占与一个可追查的申请号绑定，保留足以重放的明细。数据库用唯一申请号，把条件扣减和成功流水放入同一事务。同步超时应查已提交的结果。异步消费者在事务完成后再确认消息，暂时失败退避重试，超过上限转待核查。扫描未完成申请能补上漏发任务，不能只依赖一条消息。",
+  "proof": "超时可能意味着提交成功。查不到流水也可能是事务仍在运行，不能据此加回。只有数据库写入明确拒绝终态，并能阻止同号迟到扣减后，才允许补偿。Redis 侧要在同一原子操作里核对该申请仍为预占，切换为已释放并归还一件，避免重复补偿。已成交的申请只能确认。",
+  "complexity": "本例以每笔申请一个状态模拟决策，平均每次 O(1)，空间 O(n)。真实系统应对照数据库权威库存、未完成预占和补偿流水对账，检查最老积压、死信和孤立记录。预占明细丢失时先暂停相关销售并核清账目，避免直接用数据库余量覆盖仍有效的预占。",
+  "boundary": "输入非负 Redis 初始可用量，随后动作字母拼申请号。H 预占，F 已知暂时失败，U 超时未知，D 已证实数据库成交，R 已证实数据库拒绝且封住迟到写入，C 尝试补偿。输出每一步决策与末尾可用量。D 和 R 来自权威查询，模型不接受互相矛盾的终态。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int free = in.nextInt();\n        Map<String, String> state = new HashMap<>();\n        while (in.hasNext()) {\n            String event = in.next();\n            String id = event.substring(1);\n            String before = state.getOrDefault(id, \"NEW\");\n            String next = before;\n            boolean pending = before.equals(\"HOLD\") || before.equals(\"CHECK\");\n            switch (event.charAt(0)) {\n                case 'H' -> {\n                    if (before.equals(\"NEW\") && free > 0) {\n                        free--;\n                        next = \"HOLD\";\n                    }\n                }\n                case 'F' -> {\n                    if (before.equals(\"HOLD\")) {\n                        System.out.println(\"RETRY\");\n                        continue;\n                    }\n                }\n                case 'U' -> { if (pending) next = \"CHECK\"; }\n                case 'D' -> { if (pending) next = \"DONE\"; }\n                case 'R' -> { if (pending) next = \"REJECTED\"; }\n                case 'C' -> {\n                    if (before.equals(\"REJECTED\")) {\n                        free++;\n                        next = \"RELEASED\";\n                    }\n                }\n            }\n            if (!next.equals(before)) state.put(id, next);\n            System.out.println(next.equals(before) ? \"SKIP\" : next);\n        }\n        System.out.println(\"FREE \" + free);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "记录两份可用量",
+          "text": "模型中的数字是可继续出售的件数。未完成的预占也会减少它。",
+          "picture": {
+            "caption": "记录两份可用量",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "A 已预扣",
+          "text": "申请 A 的 Redis 预占成功，可用量还剩一件。后面要按 A 查询或重放数据库操作。",
+          "picture": {
+            "caption": "A 已预扣",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待处理",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "写库响应超时",
+          "text": "暂时无法知道事务提交还是回滚。把 A 标为待核查，等待权威结果。",
+          "picture": {
+            "caption": "写库响应超时",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "待核查",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "拒绝提前补偿",
+          "text": "尝试加回 A 时状态为 CHECK，缺少确定的拒绝结论。此时放回就可能超卖。",
+          "picture": {
+            "caption": "拒绝提前补偿",
+            "cards": [
+              {
+                "value": "SKIP",
+                "detail": "不能补偿",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "查到原交易已经成功",
+          "text": "A 的成功记录已提交，无需重新扣数据库，也不归还 Redis 预占。",
+          "picture": {
+            "caption": "查到原交易已经成功",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "成交",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "B 拿走最后一份",
+          "text": "B 与 A 使用不同的申请号，单独追踪它在数据库中的结果。",
+          "picture": {
+            "caption": "B 拿走最后一份",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "成交",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "待处理",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "消费者遇到暂时错误",
+          "text": "这次数据库操作已经回滚，仍可用 B 原号重试。先保留预占。",
+          "picture": {
+            "caption": "消费者遇到暂时错误",
+            "cards": [
+              {
+                "value": "RETRY",
+                "detail": "B重试",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "确认 B 已无法成交",
+          "text": "业务拒绝已成为数据库中的不可逆终态，迟到的 B 扣减会被阻止。只改变状态，还未归还。",
+          "picture": {
+            "caption": "确认 B 已无法成交",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "待补偿",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "补偿 B 一次",
+          "text": "从已拒绝转为已释放，同时给 Redis 归还一件。生产环境这两步必须能一起完成。",
+          "picture": {
+            "caption": "补偿 B 一次",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "已释放",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "记录最终结果",
+          "text": "只记录发生变化的状态，保留 B 的已释放标识，供后续重复任务查询。",
+          "picture": {
+            "caption": "记录最终结果",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "成交",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "已释放",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "重复补偿被跳过",
+          "text": "又收到一次 C 操作，B 已不在 REJECTED 状态。",
+          "picture": {
+            "caption": "重复补偿被跳过",
+            "cards": [
+              {
+                "value": "SKIP",
+                "detail": "重复补偿",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "核清差异",
+          "text": "A 实际成交一件，B 已释放一件。超时和重复投递都没有改变最终数量。",
+          "picture": {
+            "caption": "核清差异",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "成交",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "可用",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 HA UA CA DA HB FB RB CB CB\n",
+          "output": "HOLD\nCHECK\nSKIP\nDONE\nHOLD\nRETRY\nREJECTED\nRELEASED\nSKIP\nFREE 1\n"
+        },
+        {
+          "input": "1 HA FA DA DA CA\n",
+          "output": "HOLD\nRETRY\nDONE\nSKIP\nSKIP\nFREE 0\n"
+        },
+        {
+          "input": "1 HA UA FA CA\n",
+          "output": "HOLD\nCHECK\nSKIP\nSKIP\nFREE 0\n"
+        },
+        {
+          "input": "1 HA RA CA HA CA\n",
+          "output": "HOLD\nREJECTED\nRELEASED\nSKIP\nSKIP\nFREE 1\n"
+        },
+        {
+          "input": "0 HA RA CA\n",
+          "output": "SKIP\nSKIP\nSKIP\nFREE 0\n"
+        },
+        {
+          "input": "1 HA UA RA CB CA HB\n",
+          "output": "HOLD\nCHECK\nREJECTED\nSKIP\nRELEASED\nHOLD\nFREE 0\n"
+        },
+        {
+          "input": "2 HA HA HB RB\n",
+          "output": "HOLD\nSKIP\nHOLD\nREJECTED\nFREE 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,211 @@
+{
+  "prompt": "try 或 catch 已经执行 return，finally 还会运行吗？输入 normal、caught、override 或 fail，分别观察正常返回、捕获后返回、清理时再次返回和清理时抛出异常。",
+  "idea": "进入 return 时先计算表达式的值。真正把控制权交还给调用者之前，要执行相关 finally。若 finally 正常结束，就按原先的返回值完成返回。把局部整数改大不会重新计算已经求好的返回表达式。",
+  "proof": "若 finally 自己通过 return 或 throw 退出，会取代之前准备好的结果。示例让 capture 打印求值的时刻，让调用者打印最终得到的值或异常。比较两处记录就能判断哪一步覆盖了返回结果。",
+  "complexity": "生产代码避免在 finally 里 return，否则还可能掩盖原始异常。需要关闭资源时优先考虑 try-with-resources，多个错误并存时也要保留排查线索。本题故意保留一个反例以便观察。",
+  "boundary": "返回的是对象引用时，finally 对同一个对象内容的修改可能被调用者看到，这与给局部变量重新赋值不同。示例只返回 int，并假设控制流能正常退出所在代码块，未考虑进程被强制终止等情况。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.2",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static int capture(String where, int value) {\n        System.out.println(where + \" \" + value);\n        return value;\n    }\n\n    static int choose(String mode) {\n        int value = 10;\n        try {\n            if (mode.equals(\"caught\")) throw new IllegalArgumentException();\n            return capture(\"try\", value);\n        } catch (IllegalArgumentException ex) {\n            value = 20;\n            return capture(\"catch\", value);\n        } finally {\n            value += 5;\n            System.out.println(\"finally \" + value);\n            // 反例，实际业务应避免在 finally 覆盖原始结果。\n            if (mode.equals(\"override\")) return 99;\n            if (mode.equals(\"fail\")) throw new IllegalStateException(\"cleanup\");\n        }\n    }\n\n    public static void main(String[] args) {\n        String mode = new Scanner(System.in).next();\n        try {\n            int answer = choose(mode);\n            System.out.println(\"out \" + answer);\n        } catch (IllegalStateException ex) {\n            System.out.println(\"throw \" + ex.getMessage());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "从调用方进入",
+          "text": "首组输入 normal。调用方在等待 choose 返回，暂时还没有 answer 的值。",
+          "picture": {
+            "caption": "第一次实验",
+            "cards": [
+              {
+                "value": "normal",
+                "detail": "正常路径",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "在 try 中准备数据",
+          "text": "value 初始为 10。只有输入 caught 时才触发 IllegalArgumentException，因此这次直接走向 try 的 return。",
+          "picture": {
+            "caption": "即将计算返回值",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "当前局部变量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "先计算 return 内容",
+          "text": "调用 capture，输出 try 10，并把整数 10 作为准备返回的值。",
+          "picture": {
+            "caption": "求值已完成",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "待返回",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "局部值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "进入 finally",
+          "text": "value 增加 5，变成 15。之前返回表达式求出的整数仍然是 10。",
+          "picture": {
+            "caption": "两份值开始不同",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "待返回",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "局部值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "记录执行次序",
+          "text": "打印 finally 15。没有触发 finally 中的 return 或 throw，原来的返回可以继续。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "清理时的局部值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "调用方得到原结果",
+          "text": "结果是 out 10，说明 finally 的执行在返回值求出之后、方法真正返回之前。",
+          "picture": {
+            "caption": "首次实验",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "最终返回",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "换成捕获后返回",
+          "text": "输入 caught。try 中抛出异常，catch 将 value 改成 20。",
+          "picture": {
+            "caption": "进入第二条路径",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "catch 内的值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "catch 也要先求值",
+          "text": "打印 catch 20 后仍然运行 finally，打印 finally 25。最终外层取得 out 20。",
+          "picture": {
+            "caption": "捕获后的返回",
+            "cards": [
+              {
+                "value": "25",
+                "detail": "清理时",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "最终结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "故意在清理时再次返回",
+          "text": "输入 override。先得到 try 10 和 finally 15，之后新的 return 99 覆盖原返回值，最后输出 out 99。",
+          "picture": {
+            "caption": "反例只用于观察",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "原值",
+                "active": false
+              },
+              {
+                "value": "99",
+                "detail": "最终结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "清理时也可能抛出异常",
+          "text": "输入 fail 时 finally 抛出 IllegalStateException。外层不再得到整数，最后打印 throw cleanup。",
+          "picture": {
+            "caption": "返回变成了抛出",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "原计划",
+                "active": false
+              },
+              {
+                "value": "cleanup",
+                "detail": "最终异常",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "normal\n",
+          "output": "try 10\nfinally 15\nout 10\n"
+        },
+        {
+          "input": "caught\n",
+          "output": "catch 20\nfinally 25\nout 20\n"
+        },
+        {
+          "input": "override\n",
+          "output": "try 10\nfinally 15\nout 99\n"
+        },
+        {
+          "input": "fail\n",
+          "output": "try 10\nfinally 15\nthrow cleanup\n"
+        }
+      ]
+    }
+  ]
+}

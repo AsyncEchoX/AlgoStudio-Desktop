@@ -1,0 +1,141 @@
+{
+  "prompt": "输入初始值和一个整数增量。模拟函数在局部对象和动态对象上各加一次，再把动态对象的所有权移交给调用方。分三步输出函数内、返回后和释放后的存活对象。",
+  "idea": "自动存储期对象通常位于调用栈，退出作用域时销毁。用普通 new 创建的对象具有动态存储期，局部指针变量退出作用域不会自动执行 delete。需要明确谁负责释放，推荐把资源交给 RAII 所有者。",
+  "proof": "局部对象不应通过返回指针或引用供作用域外继续访问。按值返回对象可以安全地把结果交给调用方。局部 unique_ptr 若未转移，离开作用域就会释放所持对象。转移后由接收者接管。",
+  "complexity": "栈帧通常分配简单，空间有限，深递归或大型局部数组要当心。动态对象可跨函数存活，但分配与释放存在开销。不要只看变量名，就假定指针变量与所指对象位于同一区域。",
+  "boundary": "Java 用有名字的登记表模拟存活范围，删除条目只表示逻辑销毁，不触碰悬空指针，也不控制 JVM 回收。只讨论不溢出的整数。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/basic.stc",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int base = in.nextInt(), delta = in.nextInt();\n        var live = new LinkedHashMap<String, Integer>();\n        live.put(\"local\", base);\n        live.put(\"heap\", base);\n        live.replaceAll((key, old) -> old + delta);\n        System.out.println(live);\n        String owner = \"heap\";\n        live.remove(\"local\");\n        System.out.println(live);\n        live.remove(owner);\n        System.out.println(live);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "进入函数",
+          "text": "输入 7 2，普通局部对象初值为 7。",
+          "picture": {
+            "caption": "进入函数",
+            "cards": [
+              {
+                "value": "局部",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "动态申请",
+          "text": "另有一个动态对象，初值也为 7。",
+          "picture": {
+            "caption": "动态申请",
+            "cards": [
+              {
+                "value": "局部",
+                "detail": "7",
+                "active": false
+              },
+              {
+                "value": "动态",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "在作用域内使用",
+          "text": "两个对象都加 2，第一行各为 9。",
+          "picture": {
+            "caption": "在作用域内使用",
+            "cards": [
+              {
+                "value": "局部",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "动态",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "移交责任",
+          "text": "调用方接收的是动态对象的所有权。",
+          "picture": {
+            "caption": "移交责任",
+            "cards": [
+              {
+                "value": "调用方",
+                "detail": "负责动态对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "函数结束",
+          "text": "局部对象销毁，第二行只剩动态对象 9。",
+          "picture": {
+            "caption": "函数结束",
+            "cards": [
+              {
+                "value": "局部",
+                "detail": "已销毁",
+                "active": false
+              },
+              {
+                "value": "动态",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "调用方清理",
+          "text": "最后一个所有者释放资源，登记表变为空。",
+          "picture": {
+            "caption": "调用方清理",
+            "cards": [
+              {
+                "value": "存活",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 2\n",
+          "output": "{local=9, heap=9}\n{heap=9}\n{}\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "{local=0, heap=0}\n{heap=0}\n{}\n"
+        },
+        {
+          "input": "1 -5\n",
+          "output": "{local=-4, heap=-4}\n{heap=-4}\n{}\n"
+        },
+        {
+          "input": "-3 5\n",
+          "output": "{local=2, heap=2}\n{heap=2}\n{}\n"
+        }
+      ]
+    }
+  ]
+}

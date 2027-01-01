@@ -1,0 +1,233 @@
+{
+  "prompt": "应用拿到 Redis 租约后要扣减库存，或者抢占一个后台任务。租期设短了，持有者可能尚未完成就出现第二个执行者。租期设长了，宕机后别的请求迟迟拿不到锁。怎样根据实测数据决策？续期线程跑着就一定安全吗？",
+  "idea": "先区分等待拿锁的超时和拿到锁后的有效期。只把必要操作放在临界区，测量业务长尾、调度或垃圾回收暂停、加锁响应和时钟误差，避免重复计入相同延迟。固定租约至少要覆盖这些预算并留余地。若业务耗时波动大，要能续期或把任务分成可恢复的小段。",
+  "proof": "示例把短期预算视作不重叠的整数毫秒。只有工作、暂停、网络和误差之和严格小于租期，才能在这些假设下留出正的时间余量。续期也要给线程延迟和网络往返留出空间。每次续期或释放都应原子核实原持有标识，不能在已经过期后把新锁当作旧锁继续使用。",
+  "complexity": "计算时间和空间都是 O(1)。实测分位数不能排除更严重的停顿。续期失败或剩余时间无法确认时应中止受保护操作。对不可撤销的写入，让下游检查单调递增的授权序号或业务版本，拒绝迟到的旧写。用告警监控续期失败、锁等待和恢复时间。",
+  "boundary": "输入现有租期、业务耗时、额外暂停、网络预算、时钟及其他安全余量、计划续期间隔，单位毫秒，均为 0 至 10 亿的整数，租期和续期间隔为正。输出固定租约的最小整数时长、允许的最大正续期间隔和两种判断。间隔从上次请求发出起算，无可用正间隔时输出 0。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long lease = in.nextLong(), work = in.nextLong();\n        long pause = in.nextLong(), network = in.nextLong(), drift = in.nextLong();\n        long interval = in.nextLong();\n        long reserved = pause + network + drift;\n        long minLease = work + reserved + 1;\n        long maxInterval = Math.max(0, lease - reserved - 1);\n        boolean fits = lease >= minLease;\n        boolean early = interval <= maxInterval;\n        System.out.println(minLease + \" \" + maxInterval);\n        System.out.println((fits ? \"FITS\" : \"SHORT\") + \" \" + (early ? \"EARLY\" : \"LATE\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "查看现有配置",
+          "text": "租期一千毫秒，工作本身八百五十毫秒。仅看这两个数字似乎能做完。",
+          "picture": {
+            "caption": "查看现有配置",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "租期",
+                "active": true
+              },
+              {
+                "value": "850",
+                "detail": "工作",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "补上暂停和通信",
+          "text": "另有一百一十毫秒暂停、五十毫秒往返和十毫秒误差预留。",
+          "picture": {
+            "caption": "补上暂停和通信",
+            "cards": [
+              {
+                "value": "110",
+                "detail": "暂停",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "网络",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "误差",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "读出续期节奏",
+          "text": "计划从上次请求发出起每八百五十毫秒发一次续期。",
+          "picture": {
+            "caption": "读出续期节奏",
+            "cards": [
+              {
+                "value": "850",
+                "detail": "间隔",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "计算不能交给业务的预算",
+          "text": "三项合计一百七十毫秒。即使业务提前结束，续期线程也可能经历这些等待。",
+          "picture": {
+            "caption": "计算不能交给业务的预算",
+            "cards": [
+              {
+                "value": "170",
+                "detail": "预留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "求最短固定租期",
+          "text": "八百五十加一百七十等于一千零二十。恰好到期仍有风险，按整数毫秒再加一。",
+          "picture": {
+            "caption": "求最短固定租期",
+            "cards": [
+              {
+                "value": "1021",
+                "detail": "最小租期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "计算最迟续期时刻",
+          "text": "从一千减去预留的一百七十，必须在八百三十之前发出，因此最多等八百二十九毫秒。",
+          "picture": {
+            "caption": "计算最迟续期时刻",
+            "cards": [
+              {
+                "value": "829",
+                "detail": "最大间隔",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "评估不续期方案",
+          "text": "现有一千毫秒短于一千零二十一毫秒，无法覆盖给定预算。",
+          "picture": {
+            "caption": "评估不续期方案",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "SHORT",
+                "detail": "不足",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "判断续期是否够早",
+          "text": "实际间隔八百五十毫秒，超过上限二十一毫秒。",
+          "picture": {
+            "caption": "判断续期是否够早",
+            "cards": [
+              {
+                "value": "850",
+                "detail": "计划",
+                "active": false
+              },
+              {
+                "value": "LATE",
+                "detail": "过晚",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "分清两个控制量",
+          "text": "加长租期和提前续期都可能令预算通过，但租期也决定异常退出后的最长等待量级。",
+          "picture": {
+            "caption": "分清两个控制量",
+            "cards": [
+              {
+                "value": "1021",
+                "detail": "最短租期",
+                "active": true
+              },
+              {
+                "value": "829",
+                "detail": "最迟间隔",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "保留越界保护",
+          "text": "对观测之外的暂停，仍要防止旧持有人恢复后覆盖新写。仅调整参数不能消除这种风险。",
+          "picture": {
+            "caption": "保留越界保护",
+            "cards": [
+              {
+                "value": "SHORT",
+                "detail": "固定租期",
+                "active": true
+              },
+              {
+                "value": "LATE",
+                "detail": "续期",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1000 850 110 50 10 850\n",
+          "output": "1021 829\nSHORT LATE\n"
+        },
+        {
+          "input": "1000 829 110 50 10 829\n",
+          "output": "1000 829\nFITS EARLY\n"
+        },
+        {
+          "input": "1000 830 110 50 10 830\n",
+          "output": "1001 829\nSHORT LATE\n"
+        },
+        {
+          "input": "1000 900 100 10 20 500\n",
+          "output": "1031 869\nSHORT EARLY\n"
+        },
+        {
+          "input": "5 0 2 2 1 1\n",
+          "output": "6 0\nSHORT LATE\n"
+        },
+        {
+          "input": "50 1 1 2 3 47\n",
+          "output": "8 43\nFITS LATE\n"
+        },
+        {
+          "input": "1000000000 1000000000 1000000000 1000000000 1000000000 1\n",
+          "output": "4000000001 0\nSHORT LATE\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,237 @@
+{
+  "prompt": "一次批量预热的键若在同一秒过期，会给数据库造成多大压力？输入键数 n、可提前刷新的秒数范围 w、每秒允许的额外回源数 c。n 和 c 在 0 至 10⁹ 之间，1≤w≤10⁶。每个键需一次等成本刷新。比较全部同秒刷新与轮流分配到 w 个秒槽的方案。每行输出每秒峰值和超过各秒预算的请求总数。",
+  "idea": "在允许的刷新窗口内为键安排不同的刷新时刻。批量构建时可以将第 i 个键放入 i 对 w 取余的秒槽。分散写入时可以给过期时间加随机偏移或按键散列，多个节点复用同一个键的刷新结果。窗口不得超过新鲜度约束。这里按可控批次做确定性分配，能严格计算峰值上界。",
+  "proof": "令 n=aw+b，0≤b<w。轮流分配后 b 个槽各有 a+1 个键，剩下 w−b 个槽各有 a 个。任意分配至少有一个槽包含不低于 ⌈n/w⌉ 个键，示例恰好达到下界。超过可用预算的工作应有界等待、合并或降级，不能直接全部透传。",
+  "complexity": "借助整除和余数按两类时间槽汇总，估算时间与空间均为 O(1)。若实际分配每个键的刷新时刻则需 O(n) 时间。生产测算应考虑不同键的重建成本与正常请求的基础负载。",
+  "boundary": "当整个缓存集群不可用时，错开过期时间无法解决问题。要靠副本和故障切换、隔离与回源限流保护存储层。只有业务允许时才可返回仍在可接受期限内的旧副本。恢复后按热度逐批预热，监控慢请求和失败率。示例假设各槽之间没有自动重试，也没有把积压转到下一槽。",
+  "form": "解答要点",
+  "reference": "https://aws.amazon.com/builders-library/caching-challenges-and-strategies/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        long n = in.nextLong(), w = in.nextLong(), c = in.nextLong();\n        if (n < 0 || n > 1_000_000_000 || c < 0 || c > 1_000_000_000\n                || w < 1 || w > 1_000_000) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        System.out.println(n + \" \" + Math.max(n - c, 0));\n        long base = n / w;\n        long extra = n % w;\n        long peak = base + (extra == 0 ? 0 : 1);\n        long burst = extra * Math.max(base + 1 - c, 0);\n        long rest = (w - extra) * Math.max(base - c, 0);\n        System.out.println(peak + \" \" + (burst + rest));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先保留回源预算",
+          "text": "10 个键可以安排在 4 秒内刷新，数据库每秒只额外接收 2 次。",
+          "picture": {
+            "caption": "先保留回源预算",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "键数",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "秒槽",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "每秒容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "集中在同一秒",
+          "text": "峰值达到 10，其中 8 次无法在该秒满足。",
+          "picture": {
+            "caption": "集中在同一秒",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "峰值",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "超出",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "每秒先放两项",
+          "text": "10 除以 4 商为 2，先放好前 8 个。",
+          "picture": {
+            "caption": "每秒先放两项",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第 1 秒",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "第 2 秒",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "第 3 秒",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "第 4 秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "分散剩下的两项",
+          "text": "第一个和第二个槽各多一个。",
+          "picture": {
+            "caption": "分散剩下的两项",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第 1 秒",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "第 2 秒",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "第 3 秒",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "第 4 秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "得到最小可能峰值",
+          "text": "只用每秒 2 次无法装下所有刷新，峰值至少为 3。",
+          "picture": {
+            "caption": "得到最小可能峰值",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "峰值",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "每秒容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "单看较忙的两个槽",
+          "text": "每槽多一次，总共超出两次。",
+          "picture": {
+            "caption": "单看较忙的两个槽",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第 1 秒",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第 2 秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "再看其余两个槽",
+          "text": "每槽恰好用完预算，没有超出。",
+          "picture": {
+            "caption": "再看其余两个槽",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第 3 秒",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "第 4 秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "合并两类结果",
+          "text": "峰值从 10 降到 3，超预算请求从 8 降到 2。还想无积压，可把允许的窗口扩到 5 秒再测。",
+          "picture": {
+            "caption": "合并两类结果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "新峰值",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "总超出",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 4 2\n",
+          "output": "10 8\n3 2\n"
+        },
+        {
+          "input": "10 5 2\n",
+          "output": "10 8\n2 0\n"
+        },
+        {
+          "input": "0 9 5\n",
+          "output": "0 0\n0 0\n"
+        },
+        {
+          "input": "1 1 0\n",
+          "output": "1 1\n1 1\n"
+        },
+        {
+          "input": "2 6 3\n",
+          "output": "2 0\n1 0\n"
+        },
+        {
+          "input": "20 3 2\n",
+          "output": "20 18\n7 14\n"
+        },
+        {
+          "input": "1000000000 1000000 1\n",
+          "output": "1000000000 999999999\n1000 999000000\n"
+        },
+        {
+          "input": "10 0 10\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

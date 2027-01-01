@@ -1,0 +1,324 @@
+{
+  "prompt": "一个处理器先替甲执行一条加法指令，再切到乙执行一条，最后切回甲。怎样避免把乙的中间结果和调用栈带到甲的后续指令中？",
+  "idea": "切换时要保存足以恢复执行的线程状态，常见内容包括程序计数、栈指针、通用寄存器、状态标志以及按需保存的其他处理器状态。调度器选择下一条可运行线程，再恢复它的上下文。",
+  "proof": "本例用三个整数表示下一条指令的位置、栈顶位置和累加寄存器。甲在第一条指令后保存 1、100、3，乙有独立的栈顶和初值。切回甲必须取回甲记录的三项，才能从第二条指令继续。",
+  "complexity": "同一进程的线程通常继续使用同一地址空间，栈内容留在各自的栈区域，切换栈指针不等于复制整块栈。跨进程切换还可能涉及地址空间切换和相关硬件状态。",
+  "boundary": "程序用 Java 记录对象模拟处理器状态，没有读取真实寄存器。不同架构和内核的保存位置与字段各有差异。缓存内容和共享堆不会作为整份线程私有数据随每次切换复制。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/cd/E19683-01/806-6867/mtintro-95600/index.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "public class Main {\n    record Context(int pc, int sp, int acc) {}\n\n    static Context step(Context c, int[] code) {\n        int delta = code[c.pc()];\n        return new Context(c.pc() + 1, c.sp(), c.acc() + delta);\n    }\n\n    public static void main(String[] args) throws Exception {\n        int[] instructions = {3, 4};\n        Context a = new Context(0, 100, 0);\n        Context b = new Context(0, 200, 10);\n        Context cpu = a;\n        cpu = step(cpu, instructions);\n        a = cpu;\n        cpu = b;\n        cpu = step(cpu, instructions);\n        b = cpu;\n        cpu = a;\n        cpu = step(cpu, instructions);\n        a = cpu;\n        System.out.println(a.pc() + \" \" + a.sp() + \" \" + a.acc());\n        System.out.println(b.pc() + \" \" + b.sp() + \" \" + b.acc());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "准备两条示意指令",
+          "text": "下标 0 把累加器加 3，下标 1 再加 4。两条线程执行相同的指令序列。",
+          "picture": {
+            "caption": "简化程序",
+            "cards": [
+              {
+                "value": "加三",
+                "detail": "指令零",
+                "active": true
+              },
+              {
+                "value": "加四",
+                "detail": "指令一",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "建立甲的初始状态",
+          "text": "甲从指令 0 开始，栈顶编号为 100，累加器初值 0。",
+          "picture": {
+            "caption": "甲的上下文",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "指令位置",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "栈顶",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "累加器",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "建立乙的初始状态",
+          "text": "乙的栈顶编号为 200，累加器初值为 10，和甲彼此独立。",
+          "picture": {
+            "caption": "乙的上下文",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "指令位置",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "栈顶",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "累加器",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "首先调度甲",
+          "text": "将甲的三项状态装入唯一的模拟处理器。",
+          "picture": {
+            "caption": "处理器属于甲",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "指令位置",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "栈顶",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "累加器",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "执行甲的第一条指令",
+          "text": "0 加 3 得到 3，下一条指令位置改为 1。该指令不改动栈。",
+          "picture": {
+            "caption": "甲暂停前",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "下条指令",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "栈顶",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "累加器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "切出前保存",
+          "text": "将处理器当前状态写回甲的保存位置。下一次甲应从指令 1 继续。",
+          "picture": {
+            "caption": "保存甲的进度",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "下条指令",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "中间结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "装入乙的状态",
+          "text": "处理器重新从乙保存的指令 0 开始，切换到栈顶 200，恢复累加器 10。",
+          "picture": {
+            "caption": "处理器属于乙",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "指令位置",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "栈顶",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "累加器",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "执行乙的第一条指令",
+          "text": "乙按自己的初值计算 10 加 3，得到 13。",
+          "picture": {
+            "caption": "乙暂停前",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "下条指令",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "栈顶",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "累加器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "保存乙的上下文",
+          "text": "先把乙的进度留在自己的保存位置，再去恢复甲。",
+          "picture": {
+            "caption": "乙的中间结果",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "乙累加器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "切回甲",
+          "text": "从甲的保存位置恢复指令 1、栈顶 100 和累加器 3。乙的 13 不会混入计算。",
+          "picture": {
+            "caption": "甲恢复执行",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "指令位置",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "栈顶",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "累加器",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "接着执行第二条指令",
+          "text": "甲现在执行加四，得到 7。位置推进到 2，已经到达示意程序末尾。",
+          "picture": {
+            "caption": "甲完成",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "指令位置",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "累加器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "输出甲的最终状态",
+          "text": "甲走完两条指令，栈顶保持在 100。",
+          "picture": {
+            "caption": "甲的记录",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "位置",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "栈顶",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对乙的保存状态",
+          "text": "乙仍停在下一条指令之前，独立保留值 13 和栈顶 200。",
+          "picture": {
+            "caption": "乙的记录",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "位置",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "栈顶",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "2 100 7\n1 200 13\n"
+        }
+      ]
+    }
+  ]
+}

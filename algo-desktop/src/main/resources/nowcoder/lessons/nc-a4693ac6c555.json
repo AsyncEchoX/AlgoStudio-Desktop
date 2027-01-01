@@ -1,0 +1,199 @@
+{
+  "prompt": "一次查询可能命中大量相邻切片，精排预算只够处理 B 份。输入 n、B、返回上限 K，接着是 n 行「切片号 文档号 粗排分 精排分」。每个切片号是唯一正整数。先按粗排取前 B 个，再按精排选至多 K 份，同一文档只保留一份。两次均按分数降序，同分按切片号升序。输出切片号，空集输出 NONE。n、B、K 在 0 到 10 万内。",
+  "idea": "粗排用低成本信号得到小候选集，精排对问题和候选做更细致的联合匹配。示例预先给出了整数分数，真实流程只对截断后的候选调用昂贵模型。按精排结果顺序扫描，用集合记录已经出现的文档。",
+  "proof": "同一文档第一次出现时分数最高，若并列则编号最小。跳过之后的同文档结果，不会丢失该文档更合适的候选。继续直到凑满 K 个不同文档或扫描结束。预算 B 之外的结果不会参与比较。",
+  "complexity": "设 b=min(B,n)。演示用两次排序，时间 O(n log(n+1)+b log(b+1))，空间 O(n)。大规模粗排通常由索引或小顶堆完成。昂贵的重排仅需处理 b 个候选。",
+  "boundary": "如果一篇文档需要多处证据，严格按文档去重可能过度，可以改用重叠区间去重或每篇设置上限。应同时监控候选召回、前几位相关性和重排延迟，不能只看最后一条答案。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/search/semantic-search-overview",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Part(int id, int source, int rough, int fine) {}\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), budget = in.nextInt(), k = in.nextInt();\n        var all = new ArrayList<Part>();\n        for (int i = 0; i < n; i++)\n            all.add(new Part(in.nextInt(), in.nextInt(), in.nextInt(), in.nextInt()));\n        all.sort(Comparator.comparingInt(Part::rough).reversed().thenComparingInt(Part::id));\n        var pool = all.subList(0, Math.min(budget, n));\n        pool.sort(Comparator.comparingInt(Part::fine).reversed().thenComparingInt(Part::id));\n        Set<Integer> used = new HashSet<>();\n        var ids = new ArrayList<String>();\n        for (Part p : pool) {\n            if (ids.size() == k) break;\n            if (!used.add(p.source())) continue;\n            ids.add(String.valueOf(p.id()));\n        }\n        System.out.println(ids.isEmpty() ? \"NONE\" : String.join(\" \", ids));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "先按粗排分比较",
+          "text": "示例中四个切片按编号 1、2、3、4 依次得到 95、90、82、80。",
+          "picture": {
+            "caption": "先按粗排分比较",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "95",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "90",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "82",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "80",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "执行预算限制",
+          "text": "B 为 3，排第四的切片 4 此轮没有精排资格。",
+          "picture": {
+            "caption": "执行预算限制",
+            "cards": [
+              {
+                "value": "1,2,3",
+                "detail": "精排集",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "未入围",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "调整顺序",
+          "text": "三个候选的精排分变为 70、90、68，新顺序为 2、1、3。",
+          "picture": {
+            "caption": "调整顺序",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "90",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "70",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "68",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "采用最相关切片",
+          "text": "2 来自文档 10，第一个位置留给它。",
+          "picture": {
+            "caption": "采用最相关切片",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "来源",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "过滤重复来源",
+          "text": "1 也来自文档 10，略过，继续寻找其他来源。",
+          "picture": {
+            "caption": "过滤重复来源",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "跳过",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "已用文档",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "补足不同来源",
+          "text": "3 来自文档 12，满足要求。",
+          "picture": {
+            "caption": "补足不同来源",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "文档 10",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "文档 12",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "展示检索结果",
+          "text": "返回两个切片 2、3，避免同一来源重复占位。",
+          "picture": {
+            "caption": "展示检索结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第 1",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "第 2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 3 2\n1 10 95 70\n2 10 90 90\n3 12 82 68\n4 15 80 99\n",
+          "output": "2 3\n"
+        },
+        {
+          "input": "1 0 2\n1 2 3 4\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "0 1 1\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "3 2 2\n7 7 1 5\n4 4 1 5\n5 5 1 5\n",
+          "output": "4 5\n"
+        },
+        {
+          "input": "3 5 5\n2 1 1 6\n1 1 4 2\n3 1 0 3\n",
+          "output": "2\n"
+        },
+        {
+          "input": "1 1 0\n1 1 1 1\n",
+          "output": "NONE\n"
+        }
+      ]
+    }
+  ]
+}

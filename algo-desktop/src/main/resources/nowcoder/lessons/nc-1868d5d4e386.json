@@ -1,0 +1,160 @@
+{
+  "prompt": "输入任务数 n，再给 n 组 完成时刻 结果。时刻为互不相同的正整数，结果为 +单词 或 -单词，分别表示成功值和失败原因。任务在时刻 0 已全部开始。三行依次给出 all、allSettled、race 的完成时刻和结果，pending 表示一直未完成。",
+  "idea": "Promise.all 需要全部成功，输出按输入顺序排列。某项先拒绝，组合就以遇到的第一个拒绝原因失败。Promise.allSettled 一直等到每个输入都结束，再按输入顺序提供各项状态、值或原因。本题保留正负前缀来展示这些记录。",
+  "proof": "Promise.race 采纳最先结算的那一个，可能成功也可能失败。如果要第一个成功值而容忍先出现的失败，应考虑 Promise.any。组合提前结束不会自动取消仍在处理的请求。",
+  "complexity": "输入为空时，all 与 allSettled 的结果都是空数组，race 则一直待定。结果已就绪也不代表 then 会同步执行。选择时先确认是否缺一个就无法工作、是否需要保留每项错误、是否仅关心最快回应。",
+  "boundary": "Java 按提供的时刻排序重放，耗时 O(n log n)，存储 O(n)。这只是离线推演的代价。假设各项按指定顺序独立结束，不计微任务耗时，使用紧凑记号替代 JavaScript 的状态对象。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Finish(int index, int time, String outcome) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        var events = new ArrayList<Finish>();\n        for (int i = 0; i < n; i++) events.add(new Finish(i, in.nextInt(), in.next()));\n        events.sort(Comparator.comparingInt(Finish::time));\n        String[] values = new String[n], details = new String[n];\n        String race = \"pending\", failed = null;\n        int end = 0;\n        for (Finish e : events) {\n            end = e.time();\n            if (race.equals(\"pending\")) race = end + \" \" + e.outcome();\n            details[e.index()] = e.outcome();\n            if (e.outcome().startsWith(\"+\")) values[e.index()] = e.outcome().substring(1);\n            else if (failed == null) failed = end + \" \" + e.outcome();\n        }\n        System.out.println(failed == null ? end + \" \" + Arrays.toString(values) : failed);\n        System.out.println(end + \" \" + Arrays.toString(details));\n        System.out.println(race);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "标记原始位置",
+          "text": "输入顺序是 A、E、C。失败原因 E 对应位置 1。",
+          "picture": {
+            "caption": "标记原始位置",
+            "cards": [
+              {
+                "value": "顺序",
+                "detail": "A E C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "按时间重排",
+          "text": "实际完成顺序是 2、4、7。",
+          "picture": {
+            "caption": "按时间重排",
+            "cards": [
+              {
+                "value": "时刻",
+                "detail": "2 4 7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "第一个就失败",
+          "text": "在时刻 2 遇到 -E，race 立即确定为失败。",
+          "picture": {
+            "caption": "第一个就失败",
+            "cards": [
+              {
+                "value": "race",
+                "detail": "2 -E",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "all 也结束",
+          "text": "all 不可能再全部成功，同样以 -E 拒绝。",
+          "picture": {
+            "caption": "all 也结束",
+            "cards": [
+              {
+                "value": "all",
+                "detail": "2 -E",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "其他任务继续",
+          "text": "时刻 4 到达 C，时刻 7 到达 A，分别放回位置 2 和 0。",
+          "picture": {
+            "caption": "其他任务继续",
+            "cards": [
+              {
+                "value": "完成",
+                "detail": "C A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "输出提前失败",
+          "text": "已有失败原因，无须使用完整成功数组。",
+          "picture": {
+            "caption": "输出提前失败",
+            "cards": [
+              {
+                "value": "第一行",
+                "detail": "2 -E",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "等所有结果",
+          "text": "直到时刻 7 才具备三条记录，顺序仍为 +A、-E、+C。",
+          "picture": {
+            "caption": "等所有结果",
+            "cards": [
+              {
+                "value": "时刻",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "最后看 race",
+          "text": "后续成功不会推翻第一次结算。",
+          "picture": {
+            "caption": "最后看 race",
+            "cards": [
+              {
+                "value": "第三行",
+                "detail": "2 -E",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 7 +A 2 -E 4 +C\n",
+          "output": "2 -E\n7 [+A, -E, +C]\n2 -E\n"
+        },
+        {
+          "input": "2 9 +A 1 +B\n",
+          "output": "9 [A, B]\n9 [+A, +B]\n1 +B\n"
+        },
+        {
+          "input": "2 1 +A 3 -E\n",
+          "output": "3 -E\n3 [+A, -E]\n1 +A\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 []\n0 []\npending\n"
+        },
+        {
+          "input": "2 5 -X 4 -Y\n",
+          "output": "4 -Y\n5 [-X, -Y]\n4 -Y\n"
+        }
+      ]
+    }
+  ]
+}

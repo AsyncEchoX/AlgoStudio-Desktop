@@ -1,0 +1,161 @@
+{
+  "prompt": "输入两个基础分数 A、B 及整数 x、y、z。普通函数使用 this 指向的基础分数计算 base + 10×第一参数 + 第二参数，并统计执行次数。先用 call 传 A、x、y，再用 apply 传 B 和参数列表 [x,y]。随后 bind 固定 A 和第一个参数 x，最后给绑定函数补上 z。",
+  "idea": "call 和 apply 都立即调用目标函数，首个参数用来指定 this。call 将剩余实参逐个传入，apply 接收数组或其他合适的类数组对象。函数内部看到的仍是独立的参数，apply 不是把整个数组当作第一项传给目标函数。",
+  "proof": "bind 只创建新函数，能提前固定普通调用的接收者及前几个参数。后来再调用时，其余实参追加在已固定的参数之后。用 call 试图给已绑定函数更换普通调用接收者，也不会覆盖先前的绑定。",
+  "complexity": "当参数已经放在数组里时，也可用展开语法配合 call。要延后执行或重复调用同一组基础配置，可选择 bind。箭头函数的 this 取自词法环境，不能靠这些方法改掉，构造调用也另有语义。",
+  "boundary": "Java 用 record 表示接收者，用可调用接口模拟绑定得到的新函数，用数组模拟 apply 的实参列表。只处理两个位置参数，所有整数运算都在 int 范围内。输出每次动作后的执行计数和本次结果。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.IntUnaryOperator;\n\npublic class Main {\n    record Score(int base) {}\n    static int calls;\n    static int compute(Score self, int x, int y) {\n        calls++;\n        return self.base() + x * 10 + y;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var a = new Score(in.nextInt());\n        var b = new Score(in.nextInt());\n        int x = in.nextInt(), y = in.nextInt(), z = in.nextInt();\n        int direct = compute(a, x, y);\n        System.out.println(calls + \" \" + direct);\n        int[] list = {x, y};\n        int applied = compute(b, list[0], list[1]);\n        System.out.println(calls + \" \" + applied);\n        IntUnaryOperator bound = second -> compute(a, x, second);\n        System.out.println(calls + \" bound\");\n        int result = bound.applyAsInt(z);\n        System.out.println(calls + \" \" + result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "读入输入",
+          "text": "A 为 100，B 为 200，三个参数分别为 2、3、8。",
+          "picture": {
+            "caption": "读入输入",
+            "cards": [
+              {
+                "value": "基础",
+                "detail": "100 200",
+                "active": true
+              },
+              {
+                "value": "参数",
+                "detail": "2 3 8",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "逐个传参",
+          "text": "call 使用 A 和 2、3，得到 123。",
+          "picture": {
+            "caption": "逐个传参",
+            "cards": [
+              {
+                "value": "执行",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "结果",
+                "detail": "123",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "组合参数",
+          "text": "此时只组织参数数组，参数顺序没有改变。",
+          "picture": {
+            "caption": "组合参数",
+            "cards": [
+              {
+                "value": "列表",
+                "detail": "2 3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "展开列表",
+          "text": "apply 使用 B 和同一对参数，得到 223。",
+          "picture": {
+            "caption": "展开列表",
+            "cards": [
+              {
+                "value": "执行",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "结果",
+                "detail": "223",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "固定部分参数",
+          "text": "现在只保存 A 和 2，仍缺第二个参数。",
+          "picture": {
+            "caption": "固定部分参数",
+            "cards": [
+              {
+                "value": "已存",
+                "detail": "100 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "检查次数",
+          "text": "创建绑定函数没有调用 compute，计数仍是 2。",
+          "picture": {
+            "caption": "检查次数",
+            "cards": [
+              {
+                "value": "执行",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "补齐参数",
+          "text": "传入 8，实际调用按 100 加 20 加 8 计算。",
+          "picture": {
+            "caption": "补齐参数",
+            "cards": [
+              {
+                "value": "执行",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "结果",
+                "detail": "128",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "100 200 2 3 8\n",
+          "output": "1 123\n2 223\n2 bound\n3 128\n"
+        },
+        {
+          "input": "0 0 1 2 3\n",
+          "output": "1 12\n2 12\n2 bound\n3 13\n"
+        },
+        {
+          "input": "5 7 -1 0 4\n",
+          "output": "1 -5\n2 -3\n2 bound\n3 -1\n"
+        },
+        {
+          "input": "1 2 0 0 0\n",
+          "output": "1 1\n2 2\n2 bound\n3 1\n"
+        }
+      ]
+    }
+  ]
+}

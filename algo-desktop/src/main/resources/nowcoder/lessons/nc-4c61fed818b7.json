@@ -1,0 +1,284 @@
+{
+  "prompt": "Redis 发生故障，希望本地缓存接住热点请求。每台机器都复制所有数据会占用多少内存？如果一个结果只有几 KiB，另一个却有几 MiB，只限制键的个数有什么风险？",
+  "idea": "先从进程可用堆预算中扣除业务峰值和应急余量，得到可留给缓存的上限。根据实测对象占用估算键、值和额外元数据的权重。Caffeine 可配置 maximumWeight 和 weigher。若条目可变，原地长大不会自动重新计算权重，宜改成替换整个缓存值。",
+  "proof": "演示以最近一次写入决定保留顺序。同键更新先移除旧副本并退回权重。新对象单独就超过预算则跳过，否则逐个移除最早写入的条目，直到剩余空间足够。每个已保留条目都在总用量中贡献一次，故处理完一次写入后不会超过预算。",
+  "complexity": "若有 n 次更新，每项最多插入一次并移除一次，哈希操作平均总时间 O(n)，额外空间 O(k)，k 为保留条目数。生产系统用真实堆占用与垃圾回收停顿校正估值，严格限制回源并发，容量不足时优先保留高价值热点。不能把估重上限当成 JVM 内存的精确硬边界。",
+  "boundary": "输入总堆、业务峰值、额外预留，随后为键和新值权重，均用同一内存单位。数量范围 0 至 10 亿，条目权重为正。输出预算、每次写入后的已用量与按写入时间排列的键。超大更新会清除同键旧值，防止继续读到过时数据。示例展示预算算法，淘汰顺序与 Caffeine 的真实策略不同。",
+  "form": "解答要点",
+  "reference": "https://github.com/ben-manes/caffeine/wiki/Eviction",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long heap = in.nextLong(), peak = in.nextLong(), reserve = in.nextLong();\n        long budget = Math.max(0, heap - peak - reserve);\n        System.out.println(\"BUDGET \" + budget);\n        LinkedHashMap<String, Long> cache = new LinkedHashMap<>();\n        long used = 0;\n        while (in.hasNext()) {\n            String key = in.next();\n            long weight = in.nextLong();\n            Long old = cache.remove(key);\n            if (old != null) used -= old;\n            if (weight <= budget) {\n                while (used > budget - weight) {\n                    String victim = cache.keySet().iterator().next();\n                    used -= cache.remove(victim);\n                }\n                cache.put(key, weight);\n                used += weight;\n            }\n            System.out.println(used + \" \" + cache.keySet());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "分开三个数字",
+          "text": "总堆二十个单位，业务高峰需要九个，再给突发负载留三个。",
+          "picture": {
+            "caption": "分开三个数字",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "堆预算",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "业务峰值",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "预留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "划出缓存预算",
+          "text": "只允许缓存占用剩下八个单位。若业务和预留已经超过堆，预算只能是零。",
+          "picture": {
+            "caption": "划出缓存预算",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "可缓存",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "估算 A 的占用",
+          "text": "第一项重量为四，单独就占了预算的一半。",
+          "picture": {
+            "caption": "估算 A 的占用",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "权重4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "先后存下 A 和 B",
+          "text": "A 占四，B 占三。累计用掉七个单位，目前还没有淘汰。",
+          "picture": {
+            "caption": "先后存下 A 和 B",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "权重4",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "权重3",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "A 发生更新",
+          "text": "更新后的 A 只要两个单位，移除旧条目并取回旧权重四。",
+          "picture": {
+            "caption": "A 发生更新",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "旧A",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "新A",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "先退旧权重",
+          "text": "已用量从七回到三，再加入新 A 就是五。此时 B 写入得更早。",
+          "picture": {
+            "caption": "先退旧权重",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新A",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "更新后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "C 需要五个单位",
+          "text": "要容纳 C，现有缓存最多占三。当前已用五，得先腾出空间。",
+          "picture": {
+            "caption": "C 需要五个单位",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "已用",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "C需要",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "预算",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "优先取出更早写入的 B",
+          "text": "B 占三，移除后只剩 A 的两个单位，能够容纳 C。",
+          "picture": {
+            "caption": "优先取出更早写入的 B",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "回收",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "剩余占用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "保留 A 和 C",
+          "text": "两项合计七个单位，没有越过预算。",
+          "picture": {
+            "caption": "保留 A 和 C",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "权重2",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "权重5",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "已用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "拒绝超过整个预算的 D",
+          "text": "D 单独就需要十一个单位，即使清空所有热点也放不下，所以不淘汰其他键。",
+          "picture": {
+            "caption": "拒绝超过整个预算的 D",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "D权重",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "预算",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "看当前保留结果",
+          "text": "A 更新时没有重复计算，B 只被淘汰一次。余量仍为一。",
+          "picture": {
+            "caption": "看当前保留结果",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "较早",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "较新",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "20 9 3 A 4 B 3 A 2 C 5 D 11\n",
+          "output": "BUDGET 8\n4 [A]\n7 [A, B]\n5 [B, A]\n7 [A, C]\n7 [A, C]\n"
+        },
+        {
+          "input": "10 10 4 A 1\n",
+          "output": "BUDGET 0\n0 []\n"
+        },
+        {
+          "input": "5 0 0 A 5 A 6\n",
+          "output": "BUDGET 5\n5 [A]\n0 []\n"
+        },
+        {
+          "input": "10 1 1 A 2 B 2 C 2 D 8\n",
+          "output": "BUDGET 8\n2 [A]\n4 [A, B]\n6 [A, B, C]\n8 [D]\n"
+        },
+        {
+          "input": "10 2 0\n",
+          "output": "BUDGET 8\n"
+        },
+        {
+          "input": "1000000000 0 0 A 1000000000 B 1\n",
+          "output": "BUDGET 1000000000\n1000000000 [A]\n1 [B]\n"
+        }
+      ]
+    }
+  ]
+}

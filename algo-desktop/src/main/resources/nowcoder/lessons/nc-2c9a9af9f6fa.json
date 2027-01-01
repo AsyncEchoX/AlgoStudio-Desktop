@@ -1,0 +1,289 @@
+{
+  "prompt": "商品详情已显示出来，用户点收藏却没有反应。服务端渲染为什么可能让正文更早出现，却让操作更晚生效？用一条简化时间线分别计算正文可见和按钮可用的时刻。",
+  "idea": "服务端可以在靠近数据源的地方获取数据，生成带标题和正文的 HTML。这样即使客户端还没下载和执行完脚本，也有机会先呈现主要内容。搜索引擎和预览工具能直接读取初始文档，降低对执行脚本的依赖。收录和排名还受可访问性、链接和内容质量影响。请求时生成 HTML 会占用服务器资源，慢数据源和排队会拉长首字节时间 TTFB。",
+  "proof": "这里的 SSR 页面仍需要浏览器执行脚本，接管已有 DOM 并绑定事件，这一步称为水合。客户端首次渲染的数据和结构应与服务端一致，否则可能出现匹配失败和额外渲染。脚本下载可与正文加载并行，水合须等两者都就绪，所以取两条路径中较晚的一条再加水合时间。可通过减少需水合的组件、推迟非关键脚本或流式输出减轻等待，最后用真实用户的首次操作验证。",
+  "complexity": "输入样本数 N，随后每条给七个非负 int 毫秒数，依次为基础首字节等待 B、脚本下载 J、CSR 请求数据 D、CSR 渲染并启用控件 R、SSR 额外服务端等待 S、SSR 首字节到正文可见 H、水合 A。假设两种方案均在收到首字节后开始下载同样的脚本。纯 CSR 依次等待 B、J、D、R，正文和控件一起就绪。时间 O(N)，额外空间 O(1)。",
+  "boundary": "每条依次输出 CSR 就绪时刻、SSR 首字节时刻、SSR 正文可见时刻、SSR 控件就绪时刻、正文提前量和控件提前量。提前量为 CSR 减 SSR，负数表示变晚。Java 计算理想化依赖关系，不实际加载网页。真实站点可能并行取数、流式渲染或局部水合，题中的可见和就绪时刻也不能直接替代 LCP 与 INP。",
+  "form": "解答要点",
+  "reference": "https://web.dev/articles/rendering-on-the-web",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "并排计算正文可见和控件可用的时刻",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            long base = in.nextLong(), js = in.nextLong(), data = in.nextLong();\n            long render = in.nextLong(), server = in.nextLong();\n            long html = in.nextLong(), hydrate = in.nextLong();\n            long clientDataReady = base + js + data;\n            long clientReady = clientDataReady + render;\n            long firstByte = base + server;\n            long visible = firstByte + html;\n            long scriptReady = firstByte + js;\n            long start = Math.max(visible, scriptReady);\n            long interactive = start + hydrate;\n            long visibleGain = clientReady - visible;\n            long actionGain = clientReady - interactive;\n            System.out.println(clientReady + \" \" + firstByte + \" \" + visible + \" \"\n                    + interactive + \" \" + visibleGain + \" \" + actionGain);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "固定一个可比较的样本",
+          "text": "第一条样本中两种方案的基础首字节等待均为 100 毫秒，脚本下载都需要 150 毫秒。",
+          "picture": {
+            "caption": "固定一个可比较的样本",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "基础等待",
+                "active": true
+              },
+              {
+                "value": "150",
+                "detail": "脚本下载",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "先推演客户端取数",
+          "text": "纯 CSR 等首字节、下载脚本，再花 220 毫秒获取数据。到 470 毫秒才拿齐正文信息。",
+          "picture": {
+            "caption": "先推演客户端取数",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "首字节",
+                "active": false
+              },
+              {
+                "value": "150",
+                "detail": "脚本",
+                "active": false
+              },
+              {
+                "value": "220",
+                "detail": "取数",
+                "active": false
+              },
+              {
+                "value": "470",
+                "detail": "齐备",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "算出客户端就绪时刻",
+          "text": "渲染和绑定事件又用 60 毫秒。练习中 530 毫秒时正文和按钮同时就绪。",
+          "picture": {
+            "caption": "算出客户端就绪时刻",
+            "cards": [
+              {
+                "value": "470",
+                "detail": "取数结束",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "渲染",
+                "active": false
+              },
+              {
+                "value": "530",
+                "detail": "就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "加上 SSR 的服务端工作",
+          "text": "本次服务器要额外花 100 毫秒生成 HTML。新的首字节到达时刻是 200。",
+          "picture": {
+            "caption": "加上 SSR 的服务端工作",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "基础等待",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "额外开销",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "首字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "标出正文第一次可见",
+          "text": "额外等待 50 毫秒后，正文已经显示，用户可能开始尝试点击。",
+          "picture": {
+            "caption": "标出正文第一次可见",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "首字节",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "呈现",
+                "active": false
+              },
+              {
+                "value": "250",
+                "detail": "正文可见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "画出并行的脚本下载",
+          "text": "从首字节起同时下载脚本，所以 200 加 150 等于 350。无需再串行加上正文呈现时间。",
+          "picture": {
+            "caption": "画出并行的脚本下载",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "350",
+                "detail": "脚本到达",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "找出水合的起点",
+          "text": "正文 250 就绪，脚本 350 就绪。两者中后到达的是脚本，因此从 350 开始水合。",
+          "picture": {
+            "caption": "找出水合的起点",
+            "cards": [
+              {
+                "value": "250",
+                "detail": "正文",
+                "active": false
+              },
+              {
+                "value": "350",
+                "detail": "较晚时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "计算真正可点击的时刻",
+          "text": "绑定事件和恢复状态需要 240 毫秒，按钮到 590 毫秒时才完成接管。",
+          "picture": {
+            "caption": "计算真正可点击的时刻",
+            "cards": [
+              {
+                "value": "350",
+                "detail": "开始",
+                "active": false
+              },
+              {
+                "value": "240",
+                "detail": "耗时",
+                "active": false
+              },
+              {
+                "value": "590",
+                "detail": "可交互",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "核算正文收益",
+          "text": "纯 CSR 的 530 减去 SSR 的 250，正文提前可见 280 毫秒。",
+          "picture": {
+            "caption": "核算正文收益",
+            "cards": [
+              {
+                "value": "280",
+                "detail": "正文提前",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "单独查看交互变化",
+          "text": "530 减 590 等于负 60。按钮反而晚 60 毫秒可用，需单独排查水合开销。",
+          "picture": {
+            "caption": "单独查看交互变化",
+            "cards": [
+              {
+                "value": "−60",
+                "detail": "控件提前量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "对照另两次实验",
+          "text": "第二次 SSR 等待服务器过久，正文和按钮均变慢。第三次正文路径更长，水合要等正文，最终按钮两种方案都在 260 毫秒就绪。",
+          "picture": {
+            "caption": "对照另两次实验",
+            "cards": [
+              {
+                "value": "−160",
+                "detail": "第二次正文提前",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "第三次正文提前",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "第三次控件提前",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n100 150 220 60 100 50 240\n120 90 160 40 340 110 60\n60 80 80 40 70 100 30\n",
+          "output": "530 200 250 590 280 -60\n410 460 570 630 -160 -220\n260 130 230 260 30 0\n"
+        },
+        {
+          "input": "1\n0 0 0 0 0 0 0\n",
+          "output": "0 0 0 0 0 0\n"
+        },
+        {
+          "input": "1\n10 5 6 4 0 5 1\n",
+          "output": "25 10 15 16 10 9\n"
+        },
+        {
+          "input": "1\n20 10 0 0 0 50 0\n",
+          "output": "30 20 70 70 -40 -40\n"
+        },
+        {
+          "input": "1\n5 20 150 25 15 10 0\n",
+          "output": "200 20 30 40 170 160\n"
+        },
+        {
+          "input": "1\n1000000000 1000000000 1000000000 1000000000 1000000000 1000000000 1000000000\n",
+          "output": "4000000000 2000000000 3000000000 4000000000 1000000000 0\n"
+        }
+      ]
+    }
+  ]
+}

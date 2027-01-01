@@ -1,0 +1,141 @@
+{
+  "prompt": "输入若干个 ok 或 fail。每次打开一个模拟资源，根据输入返回或抛出异常，打印资源标记与实际执行顺序。代码不会触发垃圾回收。",
+  "idea": "final 限制重新赋值，也能限制类被继承和方法被重写。final 引用仍然可指向能修改内容的对象。finally 是 try 结构的一部分，正常返回或异常向外传播时都会经过。",
+  "proof": "finalize 是 Object 上已弃用并计划移除的终结方法。在 Java 21 不能依赖它及时运行，甚至可能根本不运行。需要确定性释放的资源应使用 AutoCloseable 和 try-with-resources。",
+  "complexity": "本例资源关闭先于外层 finally。return 的值已经确定，finally 仍能把记录追加到同一个列表。finally 中若另行 return 或抛异常，可能覆盖原先的结果，应避免。",
+  "boundary": "只讨论程序按语言规则离开 try 的情况，进程被强制结束或一直未退出循环时不能据此保证清理。每次调用只记录固定数量的事件。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    interface Ticket extends AutoCloseable {\n        @Override void close();\n    }\n    static String work(String op, List<String> trace) {\n        try (Ticket ticket = () -> trace.add(\"close\")) {\n            trace.add(\"open\");\n            if (op.equals(\"fail\")) throw new IllegalArgumentException();\n            return \"done\";\n        } finally {\n            trace.add(\"finally\");\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        while (in.hasNext()) {\n            final var trace = new ArrayList<String>();\n            try {\n                String result = work(in.next(), trace);\n                trace.add(result);\n            } catch (IllegalArgumentException e) {\n                trace.add(\"caught\");\n            }\n            System.out.println(String.join(\" \", trace));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "固定引用",
+          "text": "输入 ok fail。trace 不能再指向其他列表，内容仍可改。",
+          "picture": {
+            "caption": "固定引用",
+            "cards": [
+              {
+                "value": "列表",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "调用资源方法",
+          "text": "第一次正常进入，记录 open。",
+          "picture": {
+            "caption": "调用资源方法",
+            "cards": [
+              {
+                "value": "日志",
+                "detail": "open",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "计算返回值",
+          "text": "返回值是 done，但调用者还没拿到。",
+          "picture": {
+            "caption": "计算返回值",
+            "cards": [
+              {
+                "value": "返回",
+                "detail": "待交付",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "自动关闭",
+          "text": "关闭回调先记录 close。",
+          "picture": {
+            "caption": "自动关闭",
+            "cards": [
+              {
+                "value": "资源",
+                "detail": "已关闭",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "经过 finally",
+          "text": "无论返回或异常，都会把 finally 追加到列表。",
+          "picture": {
+            "caption": "经过 finally",
+            "cards": [
+              {
+                "value": "追加",
+                "detail": "finally",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "交回结果",
+          "text": "正常路径最后追加 done。",
+          "picture": {
+            "caption": "交回结果",
+            "cards": [
+              {
+                "value": "末项",
+                "detail": "done",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "再看异常",
+          "text": "fail 抛出异常，仍经过相同的关闭和 finally，调用方末项改为 caught。",
+          "picture": {
+            "caption": "再看异常",
+            "cards": [
+              {
+                "value": "末项",
+                "detail": "caught",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ok fail\n",
+          "output": "open close finally done\nopen close finally caught\n"
+        },
+        {
+          "input": "fail\n",
+          "output": "open close finally caught\n"
+        },
+        {
+          "input": "ok\n",
+          "output": "open close finally done\n"
+        },
+        {
+          "input": "fail ok\n",
+          "output": "open close finally caught\nopen close finally done\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,353 @@
+{
+  "prompt": "产品手册经常修改。第 2 版有的分块已经生成向量，有的还在排队。用户这时提问，怎样防止回答把两版说明拼到一起？如果文档已删除，稍后送达的旧索引任务会不会让它重新出现？",
+  "idea": "以业务系统为源，按租户和文档登记单调递增的版本号，新增、修改和删除都产生独立版本。首次导入按快照构建，再从快照的变更位置继续消费事件，定期核对缺漏。新分块写入待发布版本，带文档号、版本、块号、权限和向量模型标识。校验块数、内容、索引可检索性和权限，必要时人工复核。通过后以最新版本号为条件，原子替换生效清单中的文档版本。",
+  "proof": "查询只接受生效清单对应版本且当前有权读取的分块。构建期间保留上一完整版本，各块完成通知按编号去重，少一块也不切换。新变更废弃旧构建，旧任务不得覆盖最新版本。删除立即撤下可见版本并保留删除版本号。检索和回答缓存也要失效，返回敏感内容前再次确认权限和删除状态，旧数据随后清理。",
+  "complexity": "单篇文档有 k 个分块，示例用集合登记已就绪块号，平均每个事件 O(1)，额外空间 O(k)，不含生成向量的代价。高频改动可按文档合并待处理版本。只有文本、切分规则及向量模型等条件兼容时才复用旧向量。模型或维度变动时可并行重建新索引，验证后连同查询模型一起切换。价格、库存等实时字段宜回查业务数据源。",
+  "boundary": "模拟一篇文档的串行事件。U v k 开始版本 v 的 k 块构建，C v i 表示块 i 已通过校验且可检索，P v 表示审批通过并尝试发布，D v 是删除事件，Q 查询可见版本，空时输出 NONE。版本号与块数为正整数，块号从 1 开始。只有更高版本的 U 或 D 才生效。提前发布被拒后需重新提交 P。示例用内存引用表示生效清单，实际跨服务切换需持久化条件更新。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/search/search-howto-reindex",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Edition(int version, int count) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int newest = 0;\n        Edition live = null, staging = null;\n        Set<Integer> ready = new HashSet<>();\n        while (in.hasNext()) {\n            switch (in.next()) {\n                case \"U\" -> {\n                    int v = in.nextInt(), count = in.nextInt();\n                    if (v > newest) {\n                        newest = v;\n                        staging = new Edition(v, count);\n                        ready = new HashSet<>();\n                    }\n                }\n                case \"C\" -> {\n                    int v = in.nextInt(), i = in.nextInt();\n                    if (staging != null && v == staging.version()\n                            && 1 <= i && i <= staging.count()) {\n                        ready.add(i);\n                    }\n                }\n                case \"P\" -> {\n                    int v = in.nextInt();\n                    if (staging != null && v == newest && ready.size() == staging.count()) {\n                        live = staging;\n                        staging = null;\n                        ready = new HashSet<>();\n                    }\n                }\n                case \"D\" -> {\n                    int v = in.nextInt();\n                    if (v > newest) {\n                        newest = v;\n                        live = staging = null;\n                        ready = new HashSet<>();\n                    }\n                }\n                case \"Q\" -> System.out.println(live == null ? \"NONE\" : live.version());\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "起初没有可检索版本",
+          "text": "生效清单和待发布清单都为空。没有材料时应明确说明缺少依据。",
+          "picture": {
+            "caption": "起初没有可检索版本",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "可见版本",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "待发布",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "接收第一次导入",
+          "text": "事件 U 1 2 要导入第 1 版，两块都就绪才能发布。",
+          "picture": {
+            "caption": "接收第一次导入",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已知版本",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新版本",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "所需块数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "创建待发布清单",
+          "text": "待发布版本记录预期块数，查询仍然只读生效清单。",
+          "picture": {
+            "caption": "创建待发布清单",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "可见版本",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "待发布",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "第二块先就绪",
+          "text": "块 2 通过校验。集合内只有一个编号，重复送达同一编号也不会多计。",
+          "picture": {
+            "caption": "第二块先就绪",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "块号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已就绪",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "拒绝提前发布",
+          "text": "P 1 的版本正确，但块数不足，不能切换。",
+          "picture": {
+            "caption": "拒绝提前发布",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已就绪",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "所需",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "读不到残缺内容",
+          "text": "第一次 Q 输出 NONE。第 1 版的一半即使已经存在于索引中，也不应成为回答依据。",
+          "picture": {
+            "caption": "读不到残缺内容",
+            "cards": [
+              {
+                "value": "NONE",
+                "detail": "查询结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "补齐第一块",
+          "text": "块 1 到达，合法的两个块号都在集合中，等待重新提交发布。",
+          "picture": {
+            "caption": "补齐第一块",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "新到块",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已就绪",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "首次发布",
+          "text": "再次收到 P 1，检查通过后一次替换生效引用。",
+          "picture": {
+            "caption": "首次发布",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可见版本",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "完整块数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "第二版开始构建",
+          "text": "U 2 1 表示第 2 版只有一块。准备新版的动作没有覆盖生效清单。",
+          "picture": {
+            "caption": "第二版开始构建",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可见版本",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "待发布",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "构建期间仍可查询",
+          "text": "第二次 Q 输出 1，用户看到上一完整版本。",
+          "picture": {
+            "caption": "构建期间仍可查询",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "查询结果",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新版就绪块",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "切换新版",
+          "text": "第 2 版唯一的块已经完成，P 2 成功。第三次 Q 将读到版本 2。",
+          "picture": {
+            "caption": "切换新版",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧版本",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "删除也有版本号",
+          "text": "D 3 保留最新变更号 3。后续旧版的导入和发布都不能回退这条记录。",
+          "picture": {
+            "caption": "删除也有版本号",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "上一版本",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "删除版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "撤下文档",
+          "text": "同时移除生效和待发布引用。物理清理旧向量可另行执行。",
+          "picture": {
+            "caption": "撤下文档",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "可见版本",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "待发布",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "拒绝迟到的发布",
+          "text": "旧任务又发来 P 2，此时没有待发布版本，且最新变更已是 3。",
+          "picture": {
+            "caption": "拒绝迟到的发布",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "迟到版本",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "最新变更",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "最后一次查询",
+          "text": "输出 NONE。若确实恢复文档，应从更高版本重新构建并审核。",
+          "picture": {
+            "caption": "最后一次查询",
+            "cards": [
+              {
+                "value": "NONE",
+                "detail": "查询结果",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "保留版本",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "U 1 2 C 1 2 P 1 Q C 1 1 P 1 U 2 1 Q C 2 1 P 2 Q D 3 P 2 Q\n",
+          "output": "NONE\n1\n2\nNONE\n"
+        },
+        {
+          "input": "Q D 3 U 1 1 C 1 1 P 1 Q U 4 1 C 4 1 P 4 Q\n",
+          "output": "NONE\nNONE\n4\n"
+        },
+        {
+          "input": "U 1 2 C 1 1 C 1 1 C 1 0 C 1 3 P 1 Q C 1 2 P 1 Q\n",
+          "output": "NONE\n1\n"
+        },
+        {
+          "input": "U 5 2 C 5 1 U 6 2 C 5 2 P 5 C 6 2 P 6 Q C 6 1 P 6 Q\n",
+          "output": "NONE\n6\n"
+        },
+        {
+          "input": "U 3 1 C 3 1 U 3 2 P 3 D 2 P 3 Q\n",
+          "output": "3\n"
+        },
+        {
+          "input": "U 1 1 C 1 1 P 1 U 2 1 C 2 1 D 3 C 2 1 P 2 U 2 1 Q\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "U 9 2 C 9 1 D 8 C 9 2 P 9 D 9 Q D 10 Q\n",
+          "output": "9\nNONE\n"
+        }
+      ]
+    }
+  ]
+}

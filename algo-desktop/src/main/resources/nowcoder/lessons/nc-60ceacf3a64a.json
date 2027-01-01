@@ -1,0 +1,275 @@
+{
+  "prompt": "拿到一份接口文档，怎样设计并自动执行用例？以 POST /bookshelf 为例，假设请求体是 JSON 对象，id 必须是 1 到 100 的整数。首次添加返回 201，重复添加返回 200，字段不合规则返回 422。",
+  "idea": "从文档提取方法、路径、请求头、参数类型与必填项，列出成功、重复、缺失、错类型、边界值和依赖异常。每条用例写明初始数据、请求、预期状态码、响应体和最终数据。这里用一组按顺序执行的用例检验书架，组内共享数据，每次重跑从空书架开始。",
+  "proof": "状态码正确时，仍可能回错书号或多写一条记录。测试表独立给出预期书号列表，逐步比对实际列表。只比较集合会掩盖重复项。输入 normal 运行正常版本，double、lost、wrong、status 分别模拟重复写、漏写、响应类型错误和状态码错误。",
+  "complexity": "在 Postman 中把地址与用例数据参数化，收到响应后用 pm.test 断言状态、响应头、字段类型和值，再通过查询接口核对写入结果。异步写入设置有截止时间的轮询。不同测试组隔离数据并清理，另测并发提交和超时重试。",
+  "boundary": "Java 示例用 Map 和本地函数代替 JSON 与 HTTP 服务，不覆盖网络与真实反序列化。在这个小范围内约定只接收 Integer 类型的书号，字符串和布尔值都应拒绝。实际接口的数字解析方式、重复请求规则和错误码应以接口契约为准。",
+  "form": "解答要点",
+  "reference": "https://learning.postman.com/docs/tests-and-scripts/write-scripts/test-examples",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Probe(Map<String, Object> data, int code,\n                 Map<String, Object> wanted, List<Integer> after) {}\n    record Reply(int code, Map<String, Object> body) {}\n\n    static Reply post(Map<String, Object> body, String mode, List<Integer> shelf) {\n        if (!(body.get(\"id\") instanceof Integer book) || book < 1 || book > 100) {\n            return new Reply(422, Map.of(\"error\", \"id\"));\n        }\n        if (shelf.contains(book)) {\n            if (mode.equals(\"double\")) shelf.add(book);\n            return new Reply(200, Map.of(\"id\", book));\n        }\n        if (!mode.equals(\"lost\")) shelf.add(book);\n        int code = mode.equals(\"status\") ? 200 : 201;\n        Object echo = mode.equals(\"wrong\") ? Boolean.TRUE : book;\n        return new Reply(code, Map.of(\"id\", echo));\n    }\n\n    public static void main(String[] args) {\n        String mode = new Scanner(System.in).next();\n        var shelf = new ArrayList<Integer>();\n        var cases = new ArrayList<Probe>();\n        cases.add(new Probe(Map.of(\"id\", 1), 201, Map.of(\"id\", 1), List.of(1)));\n        cases.add(new Probe(Map.of(\"id\", 1), 200, Map.of(\"id\", 1), List.of(1)));\n        cases.add(new Probe(Map.of(\"id\", 100), 201, Map.of(\"id\", 100), List.of(1, 100)));\n        for (Object bad : Arrays.<Object>asList(null, 0, 101, \"1\", true)) {\n            Map<String, Object> data = bad == null ? Map.of() : Map.of(\"id\", bad);\n            cases.add(new Probe(data, 422, Map.of(\"error\", \"id\"), List.of(1, 100)));\n        }\n\n        for (int i = 0; i < cases.size(); i++) {\n            Probe test = cases.get(i);\n            Reply reply = post(test.data(), mode, shelf);\n            var errors = new ArrayList<String>();\n            if (reply.code() != test.code()) errors.add(\"status\");\n            if (!reply.body().equals(test.wanted())) errors.add(\"body\");\n            if (!shelf.equals(test.after())) errors.add(\"shelf\");\n            if (!errors.isEmpty()) {\n                System.out.println(\"case \" + (i + 1) + \" \" + String.join(\" \", errors));\n                return;\n            }\n        }\n        System.out.println(\"PASS \" + cases.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "选择有缺陷的版本",
+          "text": "输入 double，模拟重复请求依然写入。先把书架清空，避免上次运行的记录干扰判断。",
+          "picture": {
+            "caption": "一组用例共用一个初始书架",
+            "cards": [
+              {
+                "value": "double",
+                "detail": "测试版本",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "初始书架",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "先独立写预期",
+          "text": "前三条检查最小合法值、重复添加和最大合法值。后五条用不合规字段验证书架保持不变。",
+          "picture": {
+            "caption": "八条用例的覆盖范围",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "合法请求",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "不合规请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "取第一条用例",
+          "text": "从空书架添加 1 号书，预期状态码为 201，响应和最终书架都应包含 1。",
+          "picture": {
+            "caption": "最小合法书号对应的结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "书号",
+                "active": true
+              },
+              {
+                "value": "201",
+                "detail": "预期状态",
+                "active": false
+              },
+              {
+                "value": "[1]",
+                "detail": "预期书架",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "检查类型和范围",
+          "text": "整数 1 恰好在下界。显式比较类型还能排除布尔值。",
+          "picture": {
+            "caption": "输入必须同时满足两项条件",
+            "cards": [
+              {
+                "value": "Integer",
+                "detail": "类型",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "下界",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "上界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "首次添加",
+          "text": "原书架中没有 1，写入后书架为 [1]，三项断言都通过。",
+          "picture": {
+            "caption": "第一次请求通过",
+            "cards": [
+              {
+                "value": "[1]",
+                "detail": "实际书架",
+                "active": true
+              },
+              {
+                "value": "201",
+                "detail": "状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "再发相同请求",
+          "text": "用例 2 复用第一条的结果，预期状态为 200，书架仍只有一本书。",
+          "picture": {
+            "caption": "第二次请求的预期",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "相同书号",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "预期状态",
+                "active": true
+              },
+              {
+                "value": "[1]",
+                "detail": "预期书架",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "进入重复分支",
+          "text": "检测到书架已有 1。正常实现应直接返回原书号。",
+          "picture": {
+            "caption": "同一书号只应保留一份",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已存在",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "原数量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "观察重复写入",
+          "text": "double 版本多执行一次追加，列表现在包含两个 1。",
+          "picture": {
+            "caption": "第二条记录从哪里来",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已有记录",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "多余记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "校验响应",
+          "text": "状态码和书号均正确。本例的 Map.equals 还会比较字段值，Boolean.TRUE 与 Integer 类型的 1 不相等，因此能发现 wrong 版本的响应类型错误。",
+          "picture": {
+            "caption": "对外响应仍然正常",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "状态正确",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "书号正确",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "核对写入结果",
+          "text": "实际列表 [1, 1] 与预期 [1] 不同，把 shelf 记入问题清单。",
+          "picture": {
+            "caption": "实际数据暴露了缺陷",
+            "cards": [
+              {
+                "value": "[1, 1]",
+                "detail": "实际",
+                "active": true
+              },
+              {
+                "value": "[1]",
+                "detail": "预期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "报告首个不一致",
+          "text": "输出 case 2 shelf。改用 normal 能跑完全部 8 条，再切换其他版本检查三类断言是否有效。",
+          "picture": {
+            "caption": "用例编号与失败项",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "用例编号",
+                "active": true
+              },
+              {
+                "value": "shelf",
+                "detail": "数据不一致",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "double\n",
+          "output": "case 2 shelf\n"
+        },
+        {
+          "input": "normal\n",
+          "output": "PASS 8\n"
+        },
+        {
+          "input": "lost\n",
+          "output": "case 1 shelf\n"
+        },
+        {
+          "input": "wrong\n",
+          "output": "case 1 body\n"
+        },
+        {
+          "input": "status\n",
+          "output": "case 1 status\n"
+        }
+      ]
+    }
+  ]
+}

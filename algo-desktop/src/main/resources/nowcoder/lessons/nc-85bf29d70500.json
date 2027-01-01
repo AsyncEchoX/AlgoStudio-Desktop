@@ -1,0 +1,159 @@
+{
+  "prompt": "预先按顺序写入四个自定义键，1 对应 red，5 对应 null，9 对应 blue，2 对应 gold。输入查询编号和取键方式，new 表示等值的新实例，same 表示若存在就复用保存的键对象。依次输出推算桶号、查询键执行 equals 时遇到的编号，以及查找结果。",
+  "idea": "Java 中按相等关系查找键。以 OpenJDK 21 的 HashMap 为例，非空键的 hashCode 高 16 位与原值异或，配合容量减一的掩码取桶下标。代码故意把哈希码限制在 0 至 3，让 1、5、9 三个不同键形成短链。相等的键须有相同哈希码，反过来不成立。",
+  "proof": "在定位到的桶内，节点的哈希值相符后先检查是否是同一个引用，仍不同才可能执行查询键的 equals。链表要继续检查后继，树桶则有独立查找逻辑。遇到匹配项就返回对应值。键的相等字段在放入映射后应保持稳定，否则可能再也找不到它。",
+  "complexity": "get 找不到键和找到空值都会返回 null，可用 containsKey 区分。这里使用 getOrDefault 和一个不属于任何已存值的 MISS 标记，避免第二次查找污染比较记录。散列均匀时查找平均 O(1)，长度为 k 的链至多检查 k 个节点。",
+  "boundary": "示例在 Java 21 实际调用 HashMap。容量 16、链内顺序和引用短路用于解释 OpenJDK 21 的这组输入，不属于 Map 对所有实现的承诺。日志只显示 equals 被调用的对象，不等于访问过的全部节点。哈希函数仅为制造碰撞而设计。",
+  "form": "解答要点",
+  "reference": "https://github.com/openjdk/jdk/blob/jdk-21%2B35/src/java.base/share/classes/java/util/HashMap.java",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final List<Integer> comparisons = new ArrayList<>();\n    static final class Key {\n        final int id;\n        Key(int id) { this.id = id; }\n        @Override public int hashCode() { return id & 3; }\n        @Override public boolean equals(Object other) {\n            if (!(other instanceof Key that)) return false;\n            comparisons.add(that.id);\n            return id == that.id;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int id = in.nextInt();\n        boolean reuse = in.next().equals(\"same\");\n        Key[] keys = {new Key(1), new Key(5), new Key(9), new Key(2)};\n        String[] values = {\"red\", null, \"blue\", \"gold\"};\n        var map = new HashMap<Key, String>(16);\n        for (int i = 0; i < keys.length; i++) map.put(keys[i], values[i]);\n        Key query = new Key(id);\n        if (reuse) {\n            for (Key k : keys) if (k.id == id) query = k;\n        }\n        int h = query.hashCode();\n        int bucket = (h ^ (h >>> 16)) & 15;\n        comparisons.clear();\n        String result = map.getOrDefault(query, \"MISS\");\n        System.out.println(bucket + \" \" + comparisons + \" \" + result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "插入固定数据",
+          "text": "1、5、9 的哈希码相同。2 被放进另一个桶。",
+          "picture": {
+            "caption": "插入固定数据",
+            "cards": [
+              {
+                "value": "桶 1",
+                "detail": "1 5 9",
+                "active": true
+              },
+              {
+                "value": "桶 2",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "生成查询键",
+          "text": "输入 9 new，编号与已存的 9 相同，引用不同，9 与 3 按位与得到 1。",
+          "picture": {
+            "caption": "生成查询键",
+            "cards": [
+              {
+                "value": "哈希码",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "定位候选桶",
+          "text": "高 16 位为 0，扰动后仍为 1。用 15 掩码计算桶号 1。",
+          "picture": {
+            "caption": "定位候选桶",
+            "cards": [
+              {
+                "value": "桶号",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "清空准备阶段的日志",
+          "text": "插入时也发生过比较，只保留接下来查询的记录。",
+          "picture": {
+            "caption": "清空准备阶段的日志",
+            "cards": [
+              {
+                "value": "比较",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "开始查找",
+          "text": "先看编号 1，再看 5，二者都与查询编号不同。",
+          "picture": {
+            "caption": "开始查找",
+            "cards": [
+              {
+                "value": "已比较",
+                "detail": "1 5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "比较等值对象",
+          "text": "来到编号 9，新引用不相同，于是调用 equals 并匹配编号。",
+          "picture": {
+            "caption": "比较等值对象",
+            "cards": [
+              {
+                "value": "匹配",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "取得值",
+          "text": "本次得到 blue。换成 9 same，最后一个引用检查直接成功，日志只留下 1 和 5。",
+          "picture": {
+            "caption": "取得值",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "blue",
+                "active": true
+              },
+              {
+                "value": "调用",
+                "detail": "3 次",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "9 new\n",
+          "output": "1 [1, 5, 9] blue\n"
+        },
+        {
+          "input": "9 same\n",
+          "output": "1 [1, 5] blue\n"
+        },
+        {
+          "input": "5 new\n",
+          "output": "1 [1, 5] null\n"
+        },
+        {
+          "input": "13 new\n",
+          "output": "1 [1, 5, 9] MISS\n"
+        },
+        {
+          "input": "2 same\n",
+          "output": "2 [] gold\n"
+        },
+        {
+          "input": "3 new\n",
+          "output": "3 [] MISS\n"
+        }
+      ]
+    }
+  ]
+}

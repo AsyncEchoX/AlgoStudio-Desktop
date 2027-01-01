@@ -1,0 +1,190 @@
+{
+  "prompt": "输入任务数量 n、n 个整数到期时刻和一个查询时刻 t，n 为 0 到 1000。同一时刻能有多项任务。输出不早于 t 的最早到期时刻及对应任务数。若不存在，输出 none。",
+  "idea": "红黑树是带颜色约束的二叉搜索树。根与空叶为黑色，相邻红节点不能形成父子关系，从任一节点到其后代空叶的路径具有相同黑高度。通过旋转和重新着色，树高能保持在 O(log n)。",
+  "proof": "Java 的 TreeMap 用红黑树维护键的顺序，TreeSet 也可借助 TreeMap 组织元素。需要前驱、后继、范围查找和有序迭代时，这种结构很合适。HashMap 中较长的冲突链在满足条件时也可能树化，但不会使整个映射按键有序。",
+  "complexity": "用到期时刻作为键，每次插入用 merge 累加计数。查询用 ceilingEntry 找到满足键大于等于 t 的首项。搜索中遇到小于 t 的节点就向右走，遇到更大的节点则保留它作为候选，并继续向左缩小答案。",
+  "boundary": "令 k 为不同时间点的数量。建表耗时 O(n log(k+1))，一次下界查找耗时 O(log(k+1))，非空树占额外空间 O(k)。空表或 t 超过所有时刻时单独处理，避免访问空结果。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        TreeMap<Integer, Integer> times = new TreeMap<>();\n        for (int i = 0; i < n; i++) {\n            int key = in.nextInt();\n            times.merge(key, 1, Integer::sum);\n        }\n        int target = in.nextInt();\n        var next = times.ceilingEntry(target);\n        if (next == null) System.out.println(\"none\");\n        else System.out.println(next.getKey() + \" \" + next.getValue());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "建立时间索引",
+          "text": "TreeMap 的键顺序由整数大小决定。",
+          "picture": {
+            "caption": "建立时间索引",
+            "cards": [
+              {
+                "value": "不同时间",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "读取第一项",
+          "text": "第一项到期时刻为 9。",
+          "picture": {
+            "caption": "读取第一项",
+            "cards": [
+              {
+                "value": "时刻",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "新增键 9",
+          "text": "首次插入的计数为 1。",
+          "picture": {
+            "caption": "新增键 9",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "加入较小的键",
+          "text": "读入 3 后，键序为 3、9。",
+          "picture": {
+            "caption": "加入较小的键",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "合并重复时刻",
+          "text": "再读到 9，更新它的任务数量。",
+          "picture": {
+            "caption": "合并重复时刻",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "读取下界",
+          "text": "只接受在 5 或其后到期的任务。",
+          "picture": {
+            "caption": "读取下界",
+            "cards": [
+              {
+                "value": "下界",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "查询第一项",
+          "text": "3 太早，最小的合格时间是 9。",
+          "picture": {
+            "caption": "查询第一项",
+            "cards": [
+              {
+                "value": "候选",
+                "detail": "9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查是否存在",
+          "text": "查找到一个有效条目，跳过 none 分支。",
+          "picture": {
+            "caption": "检查是否存在",
+            "cards": [
+              {
+                "value": "存在",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "输出任务批次",
+          "text": "时刻 9 有两项任务到期。",
+          "picture": {
+            "caption": "输出任务批次",
+            "cards": [
+              {
+                "value": "时间",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "数量",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 9 3 9 5\n",
+          "output": "9 2\n"
+        },
+        {
+          "input": "0 1\n",
+          "output": "none\n"
+        },
+        {
+          "input": "3 2 2 5 2\n",
+          "output": "2 2\n"
+        },
+        {
+          "input": "2 1 4 8\n",
+          "output": "none\n"
+        },
+        {
+          "input": "2 -1 2 -3\n",
+          "output": "-1 1\n"
+        }
+      ]
+    }
+  ]
+}

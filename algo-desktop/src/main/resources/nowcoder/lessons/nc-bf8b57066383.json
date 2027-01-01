@@ -1,0 +1,156 @@
+{
+  "prompt": "候选函数只有 f(int) 和 f(char*)。输入 zero 表示字面量 0，nil 表示 nullptr，NULL 表示题设中展开为 0 的宏，longZero 表示 0L，number 表示非零整数字面量。依次判断重载目标或歧义。",
+  "idea": "C++11 起，nullptr 是类型为 std::nullptr_t 的纯右值，可以转换到指针和成员指针类型。本题没有接收 nullptr_t 的重载。nullptr 不能隐式转换为 int，因此只有指针版本可用。",
+  "proof": "字面量 0 既可精确匹配 int，也能进行空指针转换，前者更优。0L 也是空指针常量，但从 long 转 int 需要整数转换，与空指针转换同属转换等级，这两个候选在此没有优劣之分。",
+  "complexity": "NULL 是实现定义的空指针常量宏，不能断言所有环境都把它展开成 int 类型的 0。需要表达空指针意图时优先用 nullptr。若两个候选都只接收不同的普通指针，nullptr 也可能产生歧义。",
+  "boundary": "Java 将表达式编码为类别并比较本题候选的可行性和等级。这里 0 表示精确匹配，1 表示普通转换，2 表示不可行。仅覆盖这些给定的 C++ 表达式，没有套用 Java 的 null 重载规则。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/conv.ptr",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            String arg = in.next();\n            if (arg.equals(\"NULL\")) arg = \"zero\";\n            int toInt = switch (arg) {\n                case \"nil\" -> 2;\n                case \"longZero\" -> 1;\n                default -> 0;\n            };\n            int toPtr = arg.equals(\"number\") ? 2 : 1;\n            String target = toInt < toPtr ? \"int\" : toPtr < toInt ? \"char*\" : \"ambiguous\";\n            System.out.println(target);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "比较四项",
+          "text": "先处理 NULL，其次 nil、longZero 和 number。",
+          "picture": {
+            "caption": "比较四项",
+            "cards": [
+              {
+                "value": "候选",
+                "detail": "int 或 char*",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "按题设展开",
+          "text": "NULL 在这里替换为字面量 0。",
+          "picture": {
+            "caption": "按题设展开",
+            "cards": [
+              {
+                "value": "参数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "比较精确匹配",
+          "text": "int 版本不需改变类型，比空指针转换更优。",
+          "picture": {
+            "caption": "比较精确匹配",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "int",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "处理 nullptr",
+          "text": "int 版本不可行，指针版本可用。",
+          "picture": {
+            "caption": "处理 nullptr",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "char*",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "处理长整数零",
+          "text": "0L 转成 int 也要一次转换。",
+          "picture": {
+            "caption": "处理长整数零",
+            "cards": [
+              {
+                "value": "到 int",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "对照指针候选",
+          "text": "0L 转为 char* 也是普通转换。",
+          "picture": {
+            "caption": "对照指针候选",
+            "cards": [
+              {
+                "value": "到指针",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "比较等级",
+          "text": "两个等级相同，这一次选不出更优项。",
+          "picture": {
+            "caption": "比较等级",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "ambiguous",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查非零数",
+          "text": "最后一项 number 不是空指针常量，只能选 int。",
+          "picture": {
+            "caption": "检查非零数",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "int",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "NULL nil longZero number\n",
+          "output": "int\nchar*\nambiguous\nint\n"
+        },
+        {
+          "input": "zero NULL\n",
+          "output": "int\nint\n"
+        },
+        {
+          "input": "nil nil\n",
+          "output": "char*\nchar*\n"
+        },
+        {
+          "input": "longZero nil\n",
+          "output": "ambiguous\nchar*\n"
+        }
+      ]
+    }
+  ]
+}

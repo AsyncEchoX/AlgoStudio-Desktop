@@ -1,0 +1,176 @@
+{
+  "prompt": "输入初值 x 和增量 d，使用长整数且加法不溢出。工厂函数保存数字副本、创建一个含数字字段的对象并复制该对象引用，再创建一个读取局部绑定的闭包。离开工厂前把局部数字与共享对象的字段各增加 d。离开后观察副本、共享字段和闭包分别返回多少。",
+  "idea": "JavaScript 的原始值包括 undefined、null、布尔、数字、大整数、字符串和符号。它们都是不可变的。把原始值赋给另一个变量后，给原变量重新赋值不会影响副本。对象赋值复制的是指向同一对象的值，修改该对象的可写字段能通过别的引用看到。",
+  "proof": "闭包保留的是可继续访问的词法绑定。外层函数调用结束后，若返回的函数仍引用该绑定，所需状态就得继续有效。并不要求调用栈上那一整帧永久保留，也不能据此断言所有数字都在堆上。",
+  "complexity": "调用栈便于组织嵌套调用，堆便于管理生存期不固定的数据。实际引擎可能用寄存器、立即值、堆对象或优化掉一次分配，字符串和大整数也需要考虑具体表示。语言保证可观察行为，不能从值的种类唯一推出物理位置。",
+  "boundary": "Java 用一个可变盒子表示闭包能读取的绑定，用另一对象表示共享字段。示例在工厂返回后真实调用闭包，但没有探测 JavaScript 引擎或 JVM 的地址和内存区域。Java 的 long 类型也不是 JavaScript 的 Number 类型。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Memory_management",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.LongSupplier;\n\npublic class Main {\n    record Result(long copied, long[] alias, LongSupplier read) {}\n    static Result factory(long x, long d) {\n        long[] binding = {x};\n        long copy = binding[0];\n        long[] object = {x};\n        long[] alias = object;\n        LongSupplier read = () -> binding[0];\n        binding[0] += d;\n        object[0] += d;\n        return new Result(copy, alias, read);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Result r = factory(in.nextLong(), in.nextLong());\n        System.out.println(r.copied());\n        System.out.println(r.alias()[0]);\n        System.out.println(r.read().getAsLong());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "复制基本值",
+          "text": "初值为 4，副本保存当前的 4。",
+          "picture": {
+            "caption": "复制基本值",
+            "cards": [
+              {
+                "value": "副本",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "复制对象引用",
+          "text": "alias 和 object 指向同一个对象。",
+          "picture": {
+            "caption": "复制对象引用",
+            "cards": [
+              {
+                "value": "字段",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "留下读取方法",
+          "text": "闭包记录如何在将来找到局部绑定。",
+          "picture": {
+            "caption": "留下读取方法",
+            "cards": [
+              {
+                "value": "绑定",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "修改绑定",
+          "text": "局部数字加 3，变到 7。独立副本还是 4。",
+          "picture": {
+            "caption": "修改绑定",
+            "cards": [
+              {
+                "value": "绑定",
+                "detail": "7",
+                "active": true
+              },
+              {
+                "value": "副本",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "修改对象",
+          "text": "共享对象中的字段也被改为 7。",
+          "picture": {
+            "caption": "修改对象",
+            "cards": [
+              {
+                "value": "字段",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "工厂已返回",
+          "text": "局部函数调用结束，返回的读取方法仍可调用。",
+          "picture": {
+            "caption": "工厂已返回",
+            "cards": [
+              {
+                "value": "调用",
+                "detail": "结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "核对副本",
+          "text": "第一行保持原值 4。",
+          "picture": {
+            "caption": "核对副本",
+            "cards": [
+              {
+                "value": "副本",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对别名",
+          "text": "第二行沿别名读到已更新的 7。",
+          "picture": {
+            "caption": "核对别名",
+            "cards": [
+              {
+                "value": "字段",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "再调用闭包",
+          "text": "最后一行是绑定的最新值 7。结果说明可访问性，没有透露地址。",
+          "picture": {
+            "caption": "再调用闭包",
+            "cards": [
+              {
+                "value": "闭包",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 3\n",
+          "output": "4\n7\n7\n"
+        },
+        {
+          "input": "2 -5\n",
+          "output": "2\n-3\n-3\n"
+        },
+        {
+          "input": "0 1\n",
+          "output": "0\n1\n1\n"
+        },
+        {
+          "input": "7 0\n",
+          "output": "7\n7\n7\n"
+        }
+      ]
+    }
+  ]
+}

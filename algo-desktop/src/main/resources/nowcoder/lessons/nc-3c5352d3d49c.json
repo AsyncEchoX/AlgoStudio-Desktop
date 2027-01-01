@@ -1,0 +1,151 @@
+{
+  "prompt": "输入多组接收者和消息。接收者为 normal 或 urgent，消息是不带空格的文字。调用两次同名 send，第一次实参声明为 Object，第二次为 String。再通过一个接口引用调用接收者的格式化方法。",
+  "idea": "编译时先根据接收者声明类型、方法名和参数的静态类型选择可用重载。选好签名后，实例方法的重写实现取决于调用时接收对象的实际类型。",
+  "proof": "即使 Object 变量指向字符串，也不会把已选中的 send(Object) 自动改成 send(String)。若真实接收者是子类，子类重写了 Object 版本就会进入子类。没有重写的 String 版本仍用父类实现。",
+  "complexity": "接口也支持运行时分派。调用方依赖统一行为，不必为每个实现单独写分支。JVM 可借助方法表、类型检查及内联等方式实现或优化分派，规范规定可观察结果，不要求固定的数据结构。",
+  "boundary": "静态方法隐藏、字段访问、构造器和私有方法不能照搬这个重写规则。示例只用公开实例方法，三次调用固定，文字处理时间与消息长度相关。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    interface Format { String format(String text); }\n    static class Sender implements Format {\n        public String send(Object x) { return \"object\"; }\n        public String send(String x) { return \"string\"; }\n        public String format(String x) { return x; }\n    }\n    static class Urgent extends Sender {\n        @Override public String send(Object x) { return \"urgent\"; }\n        @Override public String format(String x) { return \"!\" + x; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            Sender sender = in.next().equals(\"urgent\") ? new Urgent() : new Sender();\n            String text = in.next();\n            Object alias = text;\n            String first = sender.send(alias);\n            String second = sender.send(text);\n            Format view = sender;\n            System.out.println(first + \" \" + second + \" \" + view.format(text));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "选择真实对象",
+          "text": "输入 urgent hi，变量声明为 Sender，实际对象是 Urgent。",
+          "picture": {
+            "caption": "选择真实对象",
+            "cards": [
+              {
+                "value": "声明",
+                "detail": "Sender",
+                "active": true
+              },
+              {
+                "value": "实例",
+                "detail": "Urgent",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "同一字符串",
+          "text": "新变量只改变静态类型，没有复制文字。",
+          "picture": {
+            "caption": "同一字符串",
+            "cards": [
+              {
+                "value": "alias",
+                "detail": "Object",
+                "active": true
+              },
+              {
+                "value": "text",
+                "detail": "String",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "选择第一个签名",
+          "text": "alias 让编译器选 send(Object)。",
+          "picture": {
+            "caption": "选择第一个签名",
+            "cards": [
+              {
+                "value": "重载",
+                "detail": "Object",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "查找重写",
+          "text": "真实对象覆盖了 Object 版本，返回 urgent。",
+          "picture": {
+            "caption": "查找重写",
+            "cards": [
+              {
+                "value": "实现",
+                "detail": "Urgent",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "切换参数类型",
+          "text": "text 选 send(String)。子类没有重写，返回 string。",
+          "picture": {
+            "caption": "切换参数类型",
+            "cards": [
+              {
+                "value": "签名",
+                "detail": "String",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "改用接口",
+          "text": "通过 Format 仍然指向同一个对象。",
+          "picture": {
+            "caption": "改用接口",
+            "cards": [
+              {
+                "value": "接口",
+                "detail": "Format",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "调用接口方法",
+          "text": "运行时找到子类实现，第一行输出 urgent string !hi。",
+          "picture": {
+            "caption": "调用接口方法",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "!hi",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "urgent hi normal hi\n",
+          "output": "urgent string !hi\nobject string hi\n"
+        },
+        {
+          "input": "normal A\n",
+          "output": "object string A\n"
+        },
+        {
+          "input": "urgent A\n",
+          "output": "urgent string !A\n"
+        },
+        {
+          "input": "normal z urgent k\n",
+          "output": "object string z\nurgent string !k\n"
+        }
+      ]
+    }
+  ]
+}

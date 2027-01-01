@@ -1,0 +1,306 @@
+{
+  "prompt": "一个长度为 4 的表将扩成 8。已经过散列扰动的键 1、5、9 都在旧桶 1，扩容时各自去哪？多个写线程遇到迁移中的桶怎么办？读取是不是要等整张表搬完？",
+  "idea": "以 OpenJDK 21 为例。达到扩容条件的线程协调建立 nextTable，其他满足条件的更新线程也能参加。线程通过 CAS 更新 transferIndex，从高位向低位分领区间。sizeCtl 在迁移期间协调整轮扩容的标识与参与计数。读取遇到转发节点可沿它查新表。",
+  "proof": "容量翻倍只新增一个索引位。旧容量为 n，若散列值与 n 按位与为零，就留在原下标 i，否则到 i+n。迁移普通非空链表桶会锁住桶头并复核，先发布两个新桶，最后给旧桶装上转发节点。空桶可用 CAS 放标记，已经迁移的桶直接跳过。",
+  "complexity": "写入碰到迁移标记后可尝试协助并转向新表重试。最后一个迁移者复查并切换主表引用。迁移分摊到多个线程，其他桶仍可服务，热点桶内部仍有同步开销。预估规模并设置合理初始容量能少做几轮迁移。",
+  "boundary": "程序是缩小的只读键集模型，两个任务各领取两个桶。旧表用空列表表示空桶，用 null 表示已转发，真实实现用 ForwardingNode。示例省去并发写入、树桶、容量控制与收尾协议，不能替代并发容器。演示次序是允许的一种，输出不依赖哪个线程先领取。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.*;\n\npublic class Main {\n    static final int N = 4;\n    static final AtomicInteger cursor = new AtomicInteger(N);\n    static final AtomicReferenceArray<List<Integer>> old = new AtomicReferenceArray<>(N);\n    static final AtomicReferenceArray<List<Integer>> next = new AtomicReferenceArray<>(2 * N);\n\n    static void move() {\n        int end = cursor.getAndAdd(-2);\n        for (int i = end - 1; i >= end - 2; i--) {\n            var low = new ArrayList<Integer>();\n            var high = new ArrayList<Integer>();\n            for (int hash : old.get(i)) {\n                ((hash & N) == 0 ? low : high).add(hash);\n            }\n            next.set(i, List.copyOf(low));\n            next.set(i + N, List.copyOf(high));\n            old.set(i, null);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        int key = new Scanner(System.in).nextInt();\n        for (int i = 0; i < N; i++) old.set(i, List.of());\n        old.set(1, List.of(1, 5, 9));\n        old.set(3, List.of(3, 7));\n        int before = key & (N - 1);\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var a = pool.submit(Main::move);\n            var b = pool.submit(Main::move);\n            a.get();\n            b.get();\n        }\n        int after = key & (2 * N - 1);\n        var source = old.get(before);\n        var found = source == null ? next.get(after) : source;\n        System.out.println(before + \" \" + after + \" \" + found.contains(key));\n        System.out.println(next.get(1) + \" \" + next.get(5));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 26,
+          "title": "指定查询键",
+          "text": "输入 5。示例直接以整数作处理过的散列值。",
+          "picture": {
+            "caption": "目标",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "待查键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "放入旧表",
+          "text": "1、5、9 的低两位都是 01，原先在同一个桶。",
+          "picture": {
+            "caption": "旧桶一",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首项",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "次项",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "末项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "求旧位置",
+          "text": "5 与 3 按位与得 1，记录迁移前的下标。",
+          "picture": {
+            "caption": "旧掩码",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "掩码",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "下标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "交给两个迁移任务",
+          "text": "每个领取两格。演示先看拿到高位区间的任务，领取顺序不影响最终拆分结果。",
+          "picture": {
+            "caption": "待领取",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "游标",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "每份桶数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "领取高位区间",
+          "text": "原子减二返回旧值 4，领取桶 3、2。游标降到 2，另一个领取者只能拿低位区间。",
+          "picture": {
+            "caption": "区间不重叠",
+            "cards": [
+              {
+                "value": "3和2",
+                "detail": "高位",
+                "active": true
+              },
+              {
+                "value": "1和0",
+                "detail": "低位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "另一任务领取低位区间",
+          "text": "读到旧游标 2，再减二变为 0，准备处理桶 1 与桶 0。",
+          "picture": {
+            "caption": "分工完成",
+            "cards": [
+              {
+                "value": "1和0",
+                "detail": "目标",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余桶",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "按新增的位分组",
+          "text": "在桶 1 中，1 和 9 与 4 按位与均为 0，5 与 4 按位与为 4。",
+          "picture": {
+            "caption": "分裂旧桶",
+            "cards": [
+              {
+                "value": "1和9",
+                "detail": "低组",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "高组",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "先发布两个新桶",
+          "text": "低组写到新表下标 1，高组写到下标 5，不能先告诉读者已经搬完。",
+          "picture": {
+            "caption": "新表已可读",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "低组下标",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "高组下标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "再标记旧桶",
+          "text": "模型以 null 表示旧表这一格已转发。其他桶可按自己的进度迁移。",
+          "picture": {
+            "caption": "旧桶一",
+            "cards": [
+              {
+                "value": "转发",
+                "detail": "旧表",
+                "active": true
+              },
+              {
+                "value": "已就绪",
+                "detail": "新表",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "等两份工作结束",
+          "text": "主线程取回两个任务的结果，确认演示的四个桶都处理完。",
+          "picture": {
+            "caption": "迁移结束",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "已完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "求新位置",
+          "text": "5 与 7 按位与得 5，这次新增加的那一位有效。",
+          "picture": {
+            "caption": "新掩码",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "掩码",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "新下标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "从旧桶追到新桶",
+          "text": "旧桶 1 已标记转发，进入新桶 5，而非把旧表空标志判作未找到。",
+          "picture": {
+            "caption": "转发路线",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧桶",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "新桶",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "核对目标是否存在",
+          "text": "新桶 5 中确有键 5。若输入 13，进入同一新桶却会返回 false，还须比较键。",
+          "picture": {
+            "caption": "查找结果",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "键存在",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "核对原来冲突的三项",
+          "text": "输出低组 [1, 9] 和高组 [5]。索引相同的两项仍要在桶内区分。",
+          "picture": {
+            "caption": "迁移结果",
+            "cards": [
+              {
+                "value": "1和9",
+                "detail": "新桶一",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "新桶五",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\n",
+          "output": "1 5 true\n[1, 9] [5]\n"
+        },
+        {
+          "input": "9\n",
+          "output": "1 1 true\n[1, 9] [5]\n"
+        },
+        {
+          "input": "13\n",
+          "output": "1 5 false\n[1, 9] [5]\n"
+        },
+        {
+          "input": "2\n",
+          "output": "2 2 false\n[1, 9] [5]\n"
+        }
+      ]
+    }
+  ]
+}

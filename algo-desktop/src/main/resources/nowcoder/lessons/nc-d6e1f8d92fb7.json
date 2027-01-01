@@ -1,0 +1,169 @@
+{
+  "prompt": "解释 DispatcherServlet 如何将请求交给处理方法。演示以不依赖 Spring 的 Java 小程序模拟关键角色，输入一行 HTTP 方法与路径。GET /api/book 返回 JSON 文本，GET /book 生成 HTML。不存在的路径返回 404，路径存在但方法不受支持则返回 405。示例只接收 GET 和 POST，忽略查询串、上下文路径等因素。",
+  "idea": "容器完成过滤器链的前置处理后，把匹配的请求交给 DispatcherServlet。它向 HandlerMapping 查找处理器与拦截器链，然后选择支持该处理器的 HandlerAdapter。常见的注解控制器由适配器组织参数解析、校验、调用与返回值处理。带 @ResponseBody 的结果由消息转换器按协商的媒体类型写出。返回逻辑视图和模型时由视图解析器找到视图，再进行渲染。",
+  "proof": "路由匹配解决的是调用目标，适配器解决的是怎样调用它，返回值处理解决的是响应如何产生。例中两条路径共用适配器，返回值类型区分写出与渲染两条路径，因此同一请求不会既写 JSON 又渲染模板。真实 Spring MVC 中并不靠判断对象是否为字符串来区分这两种情况。",
+  "complexity": "示例对固定映射表做一次查找，在散列分布良好且路径长度固定时，分发期望 O(1)。写出长度为 m 的结果需 O(m) 时间。真实系统还应计入路径模式匹配、拦截器、业务、序列化与模板执行的开销。",
+  "boundary": "前后端分离通常使用响应体，也能返回文件或其他媒体类型。服务端渲染通常使用模型与模板。认证过滤、拦截器短路、校验失败、异常解析与异步分发会改变路径。演示只使用固定的可信数据，无实际网络或模板引擎。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/sequence.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    interface Handler { Result invoke(); }\n    sealed interface Result permits Body, View {}\n    record Body(String json) implements Result {}\n    record View(String name, String title) implements Result {}\n\n    static String adapt(Handler handler) {\n        Result value = handler.invoke();\n        return switch (value) {\n            case Body b -> \"200 application/json \" + b.json();\n            case View v -> renderView(v);\n        };\n    }\n    static String renderView(View v) {\n        if (!v.name().equals(\"book\")) throw new IllegalArgumentException();\n        return \"200 text/html <h1>\" + v.title() + \"</h1>\";\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        String method = in.next(), path = in.next();\n        Map<String, Handler> routes = Map.of(\n            \"/api/book\", () -> new Body(\"{\\\"id\\\":7}\"),\n            \"/book\", () -> new View(\"book\", \"Java\")\n        );\n        Handler handler = routes.get(path);\n        if (handler == null) {\n            System.out.println(\"404\");\n            return;\n        }\n        if (!method.equals(\"GET\")) {\n            System.out.println(\"405\");\n            return;\n        }\n        System.out.println(adapt(handler));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "接收方法和路径",
+          "text": "示例输入 GET /api/book。这里从前端控制器开始，省略网络传输。",
+          "picture": {
+            "caption": "接收方法和路径",
+            "cards": [
+              {
+                "value": "GET",
+                "detail": "请求方法",
+                "active": true
+              },
+              {
+                "value": "/api/book",
+                "detail": "路径",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "查找路由",
+          "text": "通过路径匹配到返回图书数据的处理器。",
+          "picture": {
+            "caption": "查找路由",
+            "cards": [
+              {
+                "value": "/api/book",
+                "detail": "匹配",
+                "active": true
+              },
+              {
+                "value": "/book",
+                "detail": "另一路由",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "核对请求方法",
+          "text": "当前路由处理 GET。实际的映射条件还可以包括参数、请求头和媒体类型。",
+          "picture": {
+            "caption": "核对请求方法",
+            "cards": [
+              {
+                "value": "GET",
+                "detail": "符合",
+                "active": true
+              },
+              {
+                "value": "POST",
+                "detail": "不支持",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "交给适配器",
+          "text": "分发器只知道应使用哪个处理器，调用和返回值处理交给适配器。",
+          "picture": {
+            "caption": "交给适配器",
+            "cards": [
+              {
+                "value": "Dispatcher",
+                "detail": "入口",
+                "active": false
+              },
+              {
+                "value": "adapt",
+                "detail": "示例适配器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "调用处理器",
+          "text": "示例处理器不需要参数，直接返回已构造好的 Body。",
+          "picture": {
+            "caption": "调用处理器",
+            "cards": [
+              {
+                "value": "Body",
+                "detail": "结果类型",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "图书编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "写响应体",
+          "text": "小程序使用预先写好的 JSON 文本模拟消息转换结果。响应体分支不经过视图解析器。",
+          "picture": {
+            "caption": "写响应体",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "状态",
+                "active": false
+              },
+              {
+                "value": "JSON",
+                "detail": "媒体内容",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "图书编号",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "GET /api/book\n",
+          "output": "200 application/json {\"id\":7}\n"
+        },
+        {
+          "input": "GET /book\n",
+          "output": "200 text/html <h1>Java</h1>\n"
+        },
+        {
+          "input": "POST /api/book\n",
+          "output": "405\n"
+        },
+        {
+          "input": "GET /missing\n",
+          "output": "404\n"
+        },
+        {
+          "input": "POST /book\n",
+          "output": "405\n"
+        },
+        {
+          "input": "POST /missing\n",
+          "output": "404\n"
+        }
+      ]
+    }
+  ]
+}

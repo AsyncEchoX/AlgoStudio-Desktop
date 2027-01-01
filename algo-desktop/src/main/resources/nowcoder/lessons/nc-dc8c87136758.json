@@ -1,0 +1,312 @@
+{
+  "prompt": "程序运行很久后占用的内存持续上升，接入的第三方库很多，怎样判断是否泄漏并尽快缩小到某个组件？用三次业务收尾时的未释放字节数找出优先调查对象。",
+  "idea": "先对齐版本、预热阶段、请求量和在途任务，在同等负载结束后比较常驻内存、存活对象、线程数与缓存上限。常驻内存升高也可能来自分配器保留、碎片或缓存扩容。Java 先看可比回收周期后的存活量，再结合 JFR 分配栈与到 GC 根的引用链核实谁在长期持有对象。",
+  "proof": "堆稳定而进程持续增大时检查直接缓冲区、线程栈和原生库。HotSpot 的 NMT 侧重虚拟机内部，不能覆盖所有第三方分配。原生程序可在隔离复现环境用 LeakSanitizer 或 Valgrind Memcheck，再按模块与分配栈聚合。替换或逐组停用可疑依赖，复现同一输入，修复后重新跑相同轮次。",
+  "complexity": "Java 离线示例用 A 编号 模块 字节数 和 F 编号 模拟分配与释放，用三个 S 记录同等工作量完成后的快照。选出两段都严格增长、且首尾净增最大的模块，并列取名称字典序最小者。E 个事件、M 个模块、最多 L 个同时存活的编号，三次快照共需 O(M)，总期望时间 O(E + M)，空间 O(M + L)。",
+  "boundary": "编号只在存活期内唯一，字节数为正且合计能用 long 表示。重复分配同一存活编号或释放未知编号说明轨迹有误。持续增长只是候选，仍须确认生命周期和引用来源。固定采样可能漏掉间歇性问题。示例没有分析真实进程，也没有按输入大小申请内存。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Allocation(String module, long size) {}\n    static void invalid() { System.out.println(\"invalid trace\"); }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        Map<String, Allocation> live = new HashMap<>();\n        Map<String, long[]> usage = new HashMap<>();\n        int checkpoints = 0;\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"S\")) {\n                if (checkpoints == 3) { invalid(); return; }\n                for (long[] a : usage.values()) a[checkpoints] = a[3];\n                checkpoints++;\n                continue;\n            }\n            if (checkpoints == 3) { invalid(); return; }\n            String id = in.next();\n            if (op.equals(\"A\")) {\n                Allocation item = new Allocation(in.next(), in.nextLong());\n                if (item.size() <= 0 || live.putIfAbsent(id, item) != null) { invalid(); return; }\n                long[] a = usage.computeIfAbsent(item.module(), k -> new long[4]);\n                a[3] += item.size();\n            } else if (op.equals(\"F\")) {\n                Allocation item = live.remove(id);\n                if (item == null) { invalid(); return; }\n                usage.get(item.module())[3] -= item.size();\n            } else { invalid(); return; }\n        }\n        if (checkpoints != 3) { invalid(); return; }\n        String best = null;\n        long largest = 0;\n        for (var entry : usage.entrySet()) {\n            String name = entry.getKey();\n            long[] a = entry.getValue();\n            if (!(a[0] < a[1] && a[1] < a[2])) continue;\n            long growth = a[2] - a[0];\n            if (best == null || growth > largest || (growth == largest && name.compareTo(best) < 0)) {\n                largest = growth;\n                best = name;\n            }\n        }\n        if (best == null) System.out.println(\"no steady growth\");\n        else {\n            long[] a = usage.get(best);\n            System.out.printf(\"check %s %d %d %d%n\", best, a[0], a[1], a[2]);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "建立两份记录",
+          "text": "live 负责从编号找回原来的模块和大小。每个模块的数组前三格存快照，最后一格存当前未释放量。",
+          "picture": {
+            "caption": "建立两份记录",
+            "cards": [
+              {
+                "value": "live",
+                "detail": "编号到分配",
+                "active": true
+              },
+              {
+                "value": "usage",
+                "detail": "模块到总量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "跟踪首批资源",
+          "text": "q0 属于 pool，大小为 32。c0 属于 codec，大小为 4。字节数只参与加减。",
+          "picture": {
+            "caption": "跟踪首批资源",
+            "cards": [
+              {
+                "value": "q0",
+                "detail": "32 字节",
+                "active": true
+              },
+              {
+                "value": "c0",
+                "detail": "4 字节",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查轨迹是否可信",
+          "text": "活跃的编号不能被再次占用，否则释放同一编号时无法确定对应的分配。",
+          "picture": {
+            "caption": "检查轨迹是否可信",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "有效编号",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "重复编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "记录第一次基线",
+          "text": "在第一轮任务已结束时记录两个模块的当前总量。此后新增模块的历史快照默认是零。",
+          "picture": {
+            "caption": "记录第一次基线",
+            "cards": [
+              {
+                "value": "32",
+                "detail": "pool",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "codec",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "比较两类增长",
+          "text": "q1 让 pool 达到 64，c1 让 codec 达到 8。随后 work 临时申请 65。峰值最大的模块此时是 work。",
+          "picture": {
+            "caption": "比较两类增长",
+            "cards": [
+              {
+                "value": "64",
+                "detail": "pool",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "codec",
+                "active": false
+              },
+              {
+                "value": "65",
+                "detail": "work",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "查找释放对象",
+          "text": "F t1 根据唯一编号找到临时资源，并把记录从活跃表删除。",
+          "picture": {
+            "caption": "查找释放对象",
+            "cards": [
+              {
+                "value": "t1",
+                "detail": "待释放",
+                "active": true
+              },
+              {
+                "value": "work",
+                "detail": "所属模块",
+                "active": false
+              },
+              {
+                "value": "65",
+                "detail": "字节数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "扣回临时分配",
+          "text": "临时资源全部归还，work 回到零。持续保留与瞬时峰值因此可分开观察。",
+          "picture": {
+            "caption": "扣回临时分配",
+            "cards": [
+              {
+                "value": "65",
+                "detail": "原占用",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "释放后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "同一时机再采两次",
+          "text": "第二次快照记录 pool 为 64、codec 为 8。最后 codec 再分配 6，第三次快照时达到 14。",
+          "picture": {
+            "caption": "同一时机再采两次",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "第一次",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "第二次",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "第三次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "过滤只增长一次的模块",
+          "text": "pool 依次为 32、64、64，最后一段没有增加。work 三次均为零。",
+          "picture": {
+            "caption": "过滤只增长一次的模块",
+            "cards": [
+              {
+                "value": "32",
+                "detail": "第一次",
+                "active": false
+              },
+              {
+                "value": "64",
+                "detail": "第二次",
+                "active": false
+              },
+              {
+                "value": "64",
+                "detail": "第三次持平",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "计算候选的净增量",
+          "text": "codec 连续两轮增长，14 减 4 得到 10 字节。比较时只在满足趋势的候选之间选择。",
+          "picture": {
+            "caption": "计算候选的净增量",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "首尾净增",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "连续增长区间",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "缩小到模块",
+          "text": "codec 是唯一满足条件的模块。进一步对照分配栈和释放职责，检查业务是否仍需要这些对象。",
+          "picture": {
+            "caption": "缩小到模块",
+            "cards": [
+              {
+                "value": "codec",
+                "detail": "优先核查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "输出证据",
+          "text": "展示三个原始读数，便于按相同负载复验。这个结果只说明值得进一步检查。",
+          "picture": {
+            "caption": "输出证据",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "基线",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "中间",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "末次",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A q0 pool 32 A c0 codec 4 S A q1 pool 32 A c1 codec 4 A t1 work 65 F t1 S A c2 codec 6 S\n",
+          "output": "check codec 4 8 14\n"
+        },
+        {
+          "input": "A t pool 8 S F t S A t pool 8 S\n",
+          "output": "no steady growth\n"
+        },
+        {
+          "input": "S A x beta 3 A y alpha 2 S A z alpha 3 A w beta 2 S\n",
+          "output": "check alpha 0 2 5\n"
+        },
+        {
+          "input": "S A x lib 2 S A y lib 7 A k other 10 S\n",
+          "output": "check lib 0 2 9\n"
+        },
+        {
+          "input": "S S S\n",
+          "output": "no steady growth\n"
+        },
+        {
+          "input": "A x a 1 A x b 2 S S S\n",
+          "output": "invalid trace\n"
+        },
+        {
+          "input": "S F unknown S S\n",
+          "output": "invalid trace\n"
+        },
+        {
+          "input": "S S\n",
+          "output": "invalid trace\n"
+        }
+      ]
+    }
+  ]
+}

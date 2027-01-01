@@ -1,0 +1,266 @@
+{
+  "prompt": "订单在第 100 秒创建，要求过 6 秒检查是否仍未支付。延迟消息在等待期间存在哪个阶段？为什么定时任务到了也不能直接把订单改成已取消？",
+  "idea": "RocketMQ 5.x 的定时消息使用支持延迟类型的主题，并传入毫秒级的目标时间戳。消息先进入服务端的定时存储，到期后进入普通可消费阶段。运行时可以用时间轮按时间槽组织定时索引，再依据实际到期时间推进投递，避免业务线程逐条睡眠。",
+  "proof": "区分版本和部署。4.x 官方示例给出 18 个固定延迟级别，从 1 秒到 2 小时，其中没有精确 6 秒这一档。5.x 的功能文档给出的默认最大范围为 24 小时，默认时间粒度为 1000 毫秒。具体以部署版本和配置为准，时间戳以毫秒表示也不能保证毫秒级准时消费。",
+  "complexity": "发送前校验时间范围、单位和时钟偏差，超出支持范围时可把远期计划持久化，临近时再提交。消费时按订单号、版本、业务截止时刻和待支付状态做条件更新，支付和关单只能有一方成功。即使重复投递也不能撤销已完成的付款。",
+  "boundary": "Java 用四槽环和完整到期时刻解释转圈问题，简化为秒级扫描，不复刻服务端持久化或索引文件。输入延迟秒数 1 到 12、实际付款时刻 100 到 120，负一表示未付款。同一时刻约定付款先发生，晚于关单的付款回调需另行核实。",
+  "form": "解答要点",
+  "reference": "https://rocketmq.apache.org/docs/featureBehavior/02delaymessage/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int delay = in.nextInt(), paidAt = in.nextInt();\n        if (delay < 1 || delay > 12 || (paidAt != -1 && (paidAt < 100 || paidAt > 120)))\n            throw new IllegalArgumentException();\n        int created = 100, due = created + delay;\n        long timestamp = due * 1000L;\n        var wheel = new ArrayList<List<Integer>>();\n        for (int i = 0; i < 4; i++) wheel.add(new ArrayList<>());\n        wheel.get(due % 4).add(due);\n        var visited = new ArrayList<Integer>();\n        String order = \"OPEN\";\n        for (int now = created + 1; now <= due; now++) {\n            if (paidAt >= 0 && paidAt <= now) order = \"PAID\";\n            var bucket = wheel.get(now % 4);\n            if (bucket.isEmpty()) continue;\n            visited.add(now);\n            if (bucket.get(0) > now) continue;\n            bucket.remove(0);\n            if (order.equals(\"OPEN\")) order = \"CLOSED\";\n        }\n        System.out.println(timestamp + \" \" + visited);\n        System.out.println(order);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "设置延迟与支付条件",
+          "text": "输入 6 和负一，过六秒检查，期间没有付款。",
+          "picture": {
+            "caption": "计划",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "延迟秒数",
+                "active": true
+              },
+              {
+                "value": "未付",
+                "detail": "订单",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "算出绝对时刻",
+          "text": "第 100 秒创建，加 6 秒得到目标时刻 106。",
+          "picture": {
+            "caption": "截止点",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "开始",
+                "active": false
+              },
+              {
+                "value": "106",
+                "detail": "目标秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "转成毫秒时间戳",
+          "text": "模型的原点是纪元零点，所以对应时间戳为 106000。实际系统要使用真实的纪元毫秒时间。",
+          "picture": {
+            "caption": "传入单位",
+            "cards": [
+              {
+                "value": "106000",
+                "detail": "毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "选择存放槽",
+          "text": "106 除以 4 余 2，放进二号槽，并在槽里保留完整的 106。",
+          "picture": {
+            "caption": "时间轮位置",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "存有106",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "扫过第一个空槽",
+          "text": "第 101 秒对应一号槽，没有任何工作要触发。",
+          "picture": {
+            "caption": "扫描中",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前槽",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "有计划",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第一次遇到二号槽",
+          "text": "第 102 秒已经走到二号槽。记录检查时刻，却还不能投递。",
+          "picture": {
+            "caption": "同槽较早一轮",
+            "cards": [
+              {
+                "value": "102",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "106",
+                "detail": "目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "用完整时刻过滤",
+          "text": "106 大于 102，保留记录，继续扫描下一圈。",
+          "picture": {
+            "caption": "防止提前交付",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "还差秒数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查是否已经支付",
+          "text": "整段等待中都没有付款事件，订单仍然是 OPEN。若时刻 105 已付，这一步会把状态改为 PAID。",
+          "picture": {
+            "caption": "业务状态",
+            "cards": [
+              {
+                "value": "OPEN",
+                "detail": "仍未付",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第二次到达同一槽",
+          "text": "第 106 秒再次经过二号槽，完整时刻终于满足条件。",
+          "picture": {
+            "caption": "检查轨迹",
+            "cards": [
+              {
+                "value": "102",
+                "detail": "首次",
+                "active": false
+              },
+              {
+                "value": "106",
+                "detail": "本次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "到期后才交付",
+          "text": "从定时槽移除这一条检查任务，交给业务处理。",
+          "picture": {
+            "caption": "到期可见",
+            "cards": [
+              {
+                "value": "106",
+                "detail": "交付秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "根据业务条件更新",
+          "text": "待支付状态仍成立，允许关单。如果订单已付，这个条件便不成立。",
+          "picture": {
+            "caption": "条件更新",
+            "cards": [
+              {
+                "value": "OPEN",
+                "detail": "原状态",
+                "active": false
+              },
+              {
+                "value": "CLOSED",
+                "detail": "新状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "核对没有提前触发",
+          "text": "输出时间戳 106000 和访问时刻 [102, 106]，末行 CLOSED。若输入 6 105，末行改为 PAID。",
+          "picture": {
+            "caption": "执行结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "访问次数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "实际交付",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 -1\n",
+          "output": "106000 [102, 106]\nCLOSED\n"
+        },
+        {
+          "input": "6 105\n",
+          "output": "106000 [102, 106]\nPAID\n"
+        },
+        {
+          "input": "1 101\n",
+          "output": "101000 [101]\nPAID\n"
+        },
+        {
+          "input": "9 -1\n",
+          "output": "109000 [101, 105, 109]\nCLOSED\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "prompt": "一个普通外层函数以接收者 outer 和参数 a 执行，内部同时创建普通函数和箭头函数。输入 outer、a，再给出若干组接收者 inner 和参数 b。用 call(inner, b) 分别调用两者。每组输出普通函数和箭头函数读取的 this、arguments[0]、显式形参值。",
+  "idea": "普通函数在调用时得到自己的 this 和 arguments。箭头函数没有自己的这两项，直接使用外围词法环境能找到的绑定。即使 call 指定 inner，箭头函数读到的 this 仍是外层的 outer。",
+  "proof": "箭头函数仍可以定义自己的形参，所以 b 与它读取的 arguments[0] 可以不同。若要取得本次所有参数，用剩余参数更直观。若外层根本没有 arguments，直接引用该标识符还可能报错。",
+  "complexity": "依赖调用对象的原型方法通常适合普通方法，需要保留外围 this 的内联回调适合箭头。箭头不能 new，也不能直接作为生成器。普通函数是否能构造仍要看具体种类，不能把所有非箭头函数一概视为构造函数。",
+  "boundary": "Java 用函数参数表示模拟的调用接收者，闭包保留外层输入。只比较有一个实参的普通严格函数以及它内部的箭头，不涉及顶层脚本、模块或宿主对象。程序的两个函数都实际执行。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.BiFunction;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String outer = in.next(), a = in.next();\n        BiFunction<String, String, String> normal =\n            (inner, b) -> inner + \" \" + b + \" \" + b;\n        BiFunction<String, String, String> arrow =\n            (inner, b) -> outer + \" \" + a + \" \" + b;\n        while (in.hasNext()) {\n            String inner = in.next(), b = in.next();\n            System.out.println(normal.apply(inner, b));\n            System.out.println(arrow.apply(inner, b));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "外层开始执行",
+          "text": "以 page 为 this，参数值是 first。",
+          "picture": {
+            "caption": "外层开始执行",
+            "cards": [
+              {
+                "value": "外层",
+                "detail": "page",
+                "active": true
+              },
+              {
+                "value": "参数",
+                "detail": "first",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "普通函数",
+          "text": "读取自己的 this、arguments 和形参。",
+          "picture": {
+            "caption": "普通函数",
+            "cards": [
+              {
+                "value": "来源",
+                "detail": "本次调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "箭头函数",
+          "text": "前两项从外层取得，第三项仍用自己的形参。",
+          "picture": {
+            "caption": "箭头函数",
+            "cards": [
+              {
+                "value": "来源",
+                "detail": "外 外 内",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "传入新参数",
+          "text": "首次传入 row 和 second。",
+          "picture": {
+            "caption": "传入新参数",
+            "cards": [
+              {
+                "value": "接收者",
+                "detail": "row",
+                "active": true
+              },
+              {
+                "value": "参数",
+                "detail": "second",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "普通版本",
+          "text": "它读取到 row、second、second。",
+          "picture": {
+            "caption": "普通版本",
+            "cards": [
+              {
+                "value": "this",
+                "detail": "row",
+                "active": true
+              },
+              {
+                "value": "arguments",
+                "detail": "second",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "箭头版本",
+          "text": "输出 page first second。换成 tile 和 third 时，最后一项才变为 third。",
+          "picture": {
+            "caption": "箭头版本",
+            "cards": [
+              {
+                "value": "this",
+                "detail": "page",
+                "active": true
+              },
+              {
+                "value": "arguments",
+                "detail": "first",
+                "active": false
+              },
+              {
+                "value": "形参",
+                "detail": "second",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "page first row second tile third\n",
+          "output": "row second second\npage first second\ntile third third\npage first third\n"
+        },
+        {
+          "input": "A 1 B 2\n",
+          "output": "B 2 2\nA 1 2\n"
+        },
+        {
+          "input": "m x m y\n",
+          "output": "m y y\nm x y\n"
+        },
+        {
+          "input": "x z y z\n",
+          "output": "y z z\nx z z\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,353 @@
+{
+  "prompt": "输入两行，第一行是原文，第二行是非空模式串。保留空格，区分大小写。输出两个整数，依次是允许匹配区间重叠时的出现次数和最多能选出的互不重叠的次数。原文可为空，模式串为空时输出 INVALID。例子 ababa 中的 aba 出现于下标 0 和 2，计入重叠为 2，不计重叠为 1。",
+  "idea": "给模式串建立 KMP 前缀表。逐字符推进原文下标，失配时只缩短已匹配的前缀长度。每遇到一次完整匹配就记入总数，随后接着使用最长相同前后缀。第二个计数只接受起点不早于上次所选区间右端点之后的匹配，等价于按结束位置从早到晚取不相交区间。",
+  "proof": "扫描时 j 表示当前后缀能匹配的模式前缀长度。失配时更短的可行长度一定也是已匹配前缀的相同前后缀，沿前缀表回退不会漏解。完整匹配后保留这个值，下一次匹配可从刚刚匹配的区间内开始。对不重叠计数，把任意最优选择的首个区间换为最早结束的可用区间，后面的可选空间不会变小，重复即可。",
+  "complexity": "原文长度 n、模式长度 m。建表用 O(m)，扫描用 O(n)，因为每次回退都会减少此前增加过的 j。总用时 O(n+m)，除输入字符串外只使用 O(m) 的前缀表和常数个计数器。",
+  "boundary": "面试应先问清是否允许重叠。aaa 中的 aa 是能区分两种口径的最小示例。再测空原文、模式更长、连续相同字符和不存在的片段。Java 这里比较原样 UTF-16 序列，若业务要求忽略大小写或统一 Unicode 规范形式，在匹配前先做约定的转换。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.io.*;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    static int[] counts(String s, String p) {\n        int m = p.length();\n        if (m == 0) throw new IllegalArgumentException(\"empty pattern\");\n        int[] pi = new int[m];\n        for (int i = 1, j = 0; i < m; i++) {\n            while (j > 0 && p.charAt(i) != p.charAt(j)) j = pi[j - 1];\n            if (p.charAt(i) == p.charAt(j)) j++;\n            pi[i] = j;\n        }\n        int all = 0, disjoint = 0, next = 0;\n        for (int i = 0, j = 0; i < s.length(); i++) {\n            while (j > 0 && s.charAt(i) != p.charAt(j)) j = pi[j - 1];\n            if (s.charAt(i) == p.charAt(j)) j++;\n            if (j != m) continue;\n            all++;\n            if (i - m + 1 >= next) {\n                disjoint++;\n                next = i + 1;\n            }\n            j = pi[m - 1];\n        }\n        return new int[]{all, disjoint};\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));\n        String text = in.readLine(), pattern = in.readLine();\n        if (text == null || pattern == null || pattern.isEmpty()) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        int[] result = counts(text, pattern);\n        System.out.println(result[0] + \" \" + result[1]);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 36,
+          "title": "读入两行",
+          "text": "在 ababa 中搜索 aba，要给出两种计数。",
+          "picture": {
+            "caption": "读入两行",
+            "cards": [
+              {
+                "value": "ababa",
+                "detail": "原文",
+                "active": true
+              },
+              {
+                "value": "aba",
+                "detail": "模式",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "先处理模式串",
+          "text": "前缀表初始全为 0。长度 1 的片段没有非空的真前缀。",
+          "picture": {
+            "caption": "先处理模式串",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "首字符 a",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "b",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "尾字符 a",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查 ab",
+          "text": "第二个字符 b 不等于首字符 a，这个位置仍是 0。",
+          "picture": {
+            "caption": "检查 ab",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "前缀",
+                "active": false
+              },
+              {
+                "value": "b",
+                "detail": "后缀",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "得到 aba 的边界",
+          "text": "首尾都是 a。完整匹配后可以保留长度 1。",
+          "picture": {
+            "caption": "得到 aba 的边界",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "b",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "a",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "第一次读到 a",
+          "text": "原文位置 0 与模式首字符相同，j 变为 1。",
+          "picture": {
+            "caption": "第一次读到 a",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "位置",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "j",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "接着读 b 和 a",
+          "text": "下标 1 匹配 b，下标 2 匹配 a，第一次凑齐 aba。",
+          "picture": {
+            "caption": "接着读 b 和 a",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "b 的位置",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "a 的位置",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "j",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "找到区间 [0,2]",
+          "text": "起点为 2−3+1，允许重叠时先记 1。",
+          "picture": {
+            "caption": "找到区间 [0,2]",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "全部匹配",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "可以选择这一段",
+          "text": "下次不重叠区间的起点至少是 3。",
+          "picture": {
+            "caption": "可以选择这一段",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "不重叠",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "可用起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "保留最后一个 a",
+          "text": "前缀表末项为 1，把刚才的末尾当成下一次匹配的开头。",
+          "picture": {
+            "caption": "保留最后一个 a",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "j",
+                "active": true
+              },
+              {
+                "value": "a",
+                "detail": "已匹配",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "再读 b 和 a",
+          "text": "原文下标继续向前。到位置 4 时，又一次完整匹配。",
+          "picture": {
+            "caption": "再读 b 和 a",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "b 的位置",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "a 的位置",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "j",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "找到区间 [2,4]",
+          "text": "允许重叠时记入第二次匹配。",
+          "picture": {
+            "caption": "找到区间 [2,4]",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "全部匹配",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "起点太早",
+          "text": "2 小于 3，这次和上次共用下标 2，不计入第二个答案。",
+          "picture": {
+            "caption": "起点太早",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "本次起点",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "可用起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "对照两个结果",
+          "text": "允许重叠共有 2 次，最多选一个互不重叠的区间。",
+          "picture": {
+            "caption": "对照两个结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "全部",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "不重叠",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ababa\naba\n",
+          "output": "2 1\n"
+        },
+        {
+          "input": "aaa\naa\n",
+          "output": "2 1\n"
+        },
+        {
+          "input": "aaaaa\naa\n",
+          "output": "4 2\n"
+        },
+        {
+          "input": "aaaa\na\n",
+          "output": "4 4\n"
+        },
+        {
+          "input": "ababab\nab\n",
+          "output": "3 3\n"
+        },
+        {
+          "input": "short\nlonger\n",
+          "output": "0 0\n"
+        },
+        {
+          "input": "abababcababababc\nabababc\n",
+          "output": "2 2\n"
+        },
+        {
+          "input": "你好你好你\n你好你\n",
+          "output": "2 1\n"
+        },
+        {
+          "input": "a a a a\na a\n",
+          "output": "3 2\n"
+        },
+        {
+          "input": "abc\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "nothing\nz\n",
+          "output": "0 0\n"
+        },
+        {
+          "input": "xyz\nxyz\n",
+          "output": "1 1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,288 @@
+{
+  "prompt": "要让一亿个不同用户编号进入布隆过滤器，希望一百万次不存在的查询中，假阳性比例不超过百分之一。位图容量应从多少开始估？每个编号要定位几次？为什么这个数字不能直接拿作 Redis 进程内存上限？",
+  "idea": "先估算容量周期内会加入的不同编号数 n，再给定可容忍的假阳性概率 p。对单张位图和独立均匀映射，连续近似需要 m ≈ -n × ln(p) ÷ ln(2)² 位。Redis 的 BF.RESERVE 文档给出的映射次数估计为 -ln(p) ÷ ln(2) 向上取整。百分之一对应每项约 9.585 位、七次定位。",
+  "proof": "映射次数只能是整数。固定选定的 k，把常用近似式 p ≈ (1 - exp(-kn/m)) 的 k 次方反解，可得 m ≈ -kn ÷ ln(1 - p 的 k 次方根)。据此再次向上取整并与初算位数取大值。后一项是教学模型对整数次数的复算，不能当作 Redis 内部精确分配公式。",
+  "complexity": "本例只做算术，不分配巨型数组。输入范围内最多二十次比较，额外空间 O(1)。位数除以八才是字节数，一 MiB 等于 1048576 字节。真实部署需留出元数据、对齐、扩展子过滤器、复制和重建期间的空间，还要用真实分布测量误判率。",
+  "boundary": "输入不同编号数 n 和每百万次未录入查询可接受的误命中数 q，1 ≤ n ≤ 10 亿，1 ≤ q ≤ 500000。第一行输出 k 和初算位数，第二行输出整数 k 复算后的位数、整字节数、向上取整的 MiB 数。超界输出 INVALID。这里估计的是概率，单批实际误命中数可能偏离期望。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/bf.reserve/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long n = in.nextLong(), q = in.nextLong();\n        if (n < 1 || n > 1_000_000_000L || q < 1 || q > 500_000) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        double p = q / 1_000_000.0;\n        double ln2 = StrictMath.log(2);\n        double perItem = -StrictMath.log(p) / (ln2 * ln2);\n        long estimate = (long) StrictMath.ceil(n * perItem);\n        int k = 0;\n        for (long scaled = q; scaled < 1_000_000; scaled *= 2) k++;\n        double root = StrictMath.exp(StrictMath.log(p) / k);\n        double fixed = -(double) k * n / StrictMath.log1p(-root);\n        long bits = Math.max(estimate, (long) StrictMath.ceil(fixed));\n        long bytes = (bits + 7) / 8;\n        long mib = (bytes + 1_048_575) / 1_048_576;\n        System.out.println(k + \" \" + estimate);\n        System.out.println(bits + \" \" + bytes + \" \" + mib);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先问需要容纳多少不同编号",
+          "text": "用户数是一亿。允许每百万次不存在的查询中，平均一万次误命中。",
+          "picture": {
+            "caption": "先问需要容纳多少不同编号",
+            "cards": [
+              {
+                "value": "100000000",
+                "detail": "不同编号",
+                "active": true
+              },
+              {
+                "value": "10000",
+                "detail": "百万分额",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "校验概率和规模",
+          "text": "目标误判数为正，用户数也在估算范围内。若要求完全没有假阳性，应考虑精确集合。",
+          "picture": {
+            "caption": "校验概率和规模",
+            "cards": [
+              {
+                "value": "通过",
+                "detail": "范围检查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "将百万分额换成概率",
+          "text": "一万除以一百万得到 0.01，等于百分之一。不能直接把百分数 1 代进对数。",
+          "picture": {
+            "caption": "将百万分额换成概率",
+            "cards": [
+              {
+                "value": "0.01",
+                "detail": "目标概率",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "先算单个编号的预算",
+          "text": "负的自然对数除以 ln(2) 的平方，得到每个编号约 9.585 位。计算时保留完整精度。",
+          "picture": {
+            "caption": "先算单个编号的预算",
+            "cards": [
+              {
+                "value": "9.585",
+                "detail": "每项位数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "放大到一亿个编号",
+          "text": "按未截断的小数乘以一亿，再向上取整，得到 958505838 位。",
+          "picture": {
+            "caption": "放大到一亿个编号",
+            "cards": [
+              {
+                "value": "958505838",
+                "detail": "初算位数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "确定整数映射次数",
+          "text": "将一万连续翻倍六次得到六十四万，再翻倍就达到一百二十八万。因此满足阈值的最小次数是七。",
+          "picture": {
+            "caption": "确定整数映射次数",
+            "cards": [
+              {
+                "value": "640000",
+                "detail": "六次",
+                "active": false
+              },
+              {
+                "value": "1280000",
+                "detail": "七次",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "选定次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "固定七次定位",
+          "text": "对 0.01 取七次方根，得到约 0.518。可把它理解为模型允许的置一比例。",
+          "picture": {
+            "caption": "固定七次定位",
+            "cards": [
+              {
+                "value": "0.518",
+                "detail": "目标占用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "重新解出位图长度",
+          "text": "用固定七次定位的近似式复算。强制取整数后，连续模型的最小位数可能稍微偏小。",
+          "picture": {
+            "caption": "重新解出位图长度",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "固定次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "取更保守的估算",
+          "text": "复算得到 959295472 位，略大于初算值。",
+          "picture": {
+            "caption": "取更保守的估算",
+            "cards": [
+              {
+                "value": "958505838",
+                "detail": "初算",
+                "active": false
+              },
+              {
+                "value": "959295472",
+                "detail": "复算",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "换算整字节",
+          "text": "一个字节有八位，除不尽要多留一个字节。本例正好得到 119911934 字节。",
+          "picture": {
+            "caption": "换算整字节",
+            "cards": [
+              {
+                "value": "119911934",
+                "detail": "字节数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "换算二进制容量",
+          "text": "除以 1048576 再向上取整，单份位图占用预算约 115 MiB。",
+          "picture": {
+            "caption": "换算二进制容量",
+            "cards": [
+              {
+                "value": "115",
+                "detail": "整MiB",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "报告初算依据",
+          "text": "告诉面试官实际使用的是一亿个不同用户、百分之一目标和七次映射。",
+          "picture": {
+            "caption": "报告初算依据",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "次数",
+                "active": true
+              },
+              {
+                "value": "958505838",
+                "detail": "初算位数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "将位图预算与部署预算分开",
+          "text": "115 MiB 只是教学模型中的单份位图预算。实例内存还需计入其他数据、复制和重建开销。",
+          "picture": {
+            "caption": "将位图预算与部署预算分开",
+            "cards": [
+              {
+                "value": "115",
+                "detail": "位图MiB",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "100000000 10000\n",
+          "output": "7 958505838\n959295472 119911934 115\n"
+        },
+        {
+          "input": "100000000 1000\n",
+          "output": "10 1437758757\n1437763934 179720492 172\n"
+        },
+        {
+          "input": "1 500000\n",
+          "output": "1 2\n2 1 1\n"
+        },
+        {
+          "input": "1000 1\n",
+          "output": "20 28756\n28756 3595 1\n"
+        },
+        {
+          "input": "1000 125000\n",
+          "output": "3 4329\n4329 542 1\n"
+        },
+        {
+          "input": "1000000000 1\n",
+          "output": "20 28755175133\n28755278678 3594409835 3428\n"
+        },
+        {
+          "input": "15000 20000\n",
+          "output": "6 122136\n122274 15285 1\n"
+        },
+        {
+          "input": "10 400000\n",
+          "output": "2 20\n20 3 1\n"
+        },
+        {
+          "input": "0 20000\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1000000001 1\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "100 500001\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

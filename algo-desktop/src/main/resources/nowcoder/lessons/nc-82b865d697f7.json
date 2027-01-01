@@ -1,0 +1,180 @@
+{
+  "prompt": "从点击图片链接或页面发现图片地址开始，模拟一张静态位图的加载。输入来源 local、edge、origin、missing 或 broken，之后依次给出响应正文的字节数、图片宽和高。打印处理路径、需要从网络读取的正文大小、最终一份完整解码像素的估算大小。缺少图片时三个数字填零。",
+  "idea": "浏览器先得到资源地址。直接打开图片链接时，地址就是图片资源。页面中的 img 可能先根据 srcset 和显示条件选取资源。新鲜的本地副本可直接使用，否则浏览器复用连接或解析域名并建立连接，向服务端发出 HTTP 请求。",
+  "proof": "若边缘缓存未命中，请求可能继续到源站。服务器的网络协议栈接收数据，服务程序读取请求并按资源路径查找文件或对象，经操作系统的网络接口发回响应。浏览器检查响应并解码图片。返回 200 也可能因图片内容损坏而无法解码。",
+  "complexity": "成功解码后，浏览器按页面布局绘制和合成图片。预留宽高可以减少图片到达时的布局变化。压缩正文大小与解码后的像素体积不等价，估算 RGBA 像素占用时按宽乘高再乘 4。在显示尺寸很小的地方请求过大原图会浪费资源。",
+  "boundary": "Java 是本地流程模型，不读取文件或访问网络。假设 local 只缓存压缩正文，edge 表示边缘命中，origin 表示回源，missing 返回空正文 404，broken 为收到损坏的正文。忽略首部、渐进解码、缩放和额外缓冲。宽高各不超过三万，正文不超过十亿字节。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/decode",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String route = in.next();\n        long encoded = in.nextLong(), w = in.nextLong(), h = in.nextLong();\n        var path = new ArrayList<String>();\n        long received = 0;\n        if (route.equals(\"local\")) {\n            path.add(\"cache\");\n        } else {\n            path.add(\"GET\");\n            path.add(\"edge\");\n            if (!route.equals(\"edge\")) path.add(\"origin\");\n            received = encoded;\n        }\n        long pixels = 0;\n        if (route.equals(\"missing\")) {\n            path.add(\"404\");\n        } else {\n            if (!route.equals(\"local\")) path.add(\"200\");\n            if (route.equals(\"broken\")) path.add(\"decode-error\");\n            else {\n                path.add(\"decode\");\n                pixels = w * h * 4;\n                path.add(\"paint\");\n            }\n        }\n        System.out.println(String.join(\" \", path));\n        System.out.println(received + \" \" + pixels);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "识别来源",
+          "text": "输入 origin，图片为 1200 乘 800 像素，压缩正文 90000 字节。",
+          "picture": {
+            "caption": "识别来源",
+            "cards": [
+              {
+                "value": "来源",
+                "detail": "origin",
+                "active": true
+              },
+              {
+                "value": "正文",
+                "detail": "90000",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "向网络请求",
+          "text": "没有可直接使用的本地副本，浏览器发起 GET。",
+          "picture": {
+            "caption": "向网络请求",
+            "cards": [
+              {
+                "value": "请求",
+                "detail": "GET",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "边缘继续回源",
+          "text": "边缘没有命中，尝试向源站读取图片。",
+          "picture": {
+            "caption": "边缘继续回源",
+            "cards": [
+              {
+                "value": "边缘",
+                "detail": "未命中",
+                "active": false
+              },
+              {
+                "value": "源站",
+                "detail": "查找资源",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "记录接收量",
+          "text": "浏览器收到 90000 字节正文，回源不会让浏览器收到两份图片。",
+          "picture": {
+            "caption": "记录接收量",
+            "cards": [
+              {
+                "value": "网络",
+                "detail": "90000",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "读取状态",
+          "text": "当前网络路径返回 200，还需检查是否能正确解码。",
+          "picture": {
+            "caption": "读取状态",
+            "cards": [
+              {
+                "value": "响应",
+                "detail": "200",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "还原像素",
+          "text": "960000 个像素各用 4 字节，估算需要 3840000 字节。",
+          "picture": {
+            "caption": "还原像素",
+            "cards": [
+              {
+                "value": "像素",
+                "detail": "960000",
+                "active": true
+              },
+              {
+                "value": "字节",
+                "detail": "3840000",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "准备显示",
+          "text": "成功解码后把图片画到对应区域。",
+          "picture": {
+            "caption": "准备显示",
+            "cards": [
+              {
+                "value": "显示",
+                "detail": "paint",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "对照两个量",
+          "text": "网络正文只有 90000 字节，完整像素估算为 3840000 字节。",
+          "picture": {
+            "caption": "对照两个量",
+            "cards": [
+              {
+                "value": "正文",
+                "detail": "90000",
+                "active": true
+              },
+              {
+                "value": "像素",
+                "detail": "3840000",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "origin 90000 1200 800\n",
+          "output": "GET edge origin 200 decode paint\n90000 3840000\n"
+        },
+        {
+          "input": "local 4000 100 100\n",
+          "output": "cache decode paint\n0 40000\n"
+        },
+        {
+          "input": "edge 21000 320 240\n",
+          "output": "GET edge 200 decode paint\n21000 307200\n"
+        },
+        {
+          "input": "missing 0 0 0\n",
+          "output": "GET edge origin 404\n0 0\n"
+        },
+        {
+          "input": "broken 200 0 0\n",
+          "output": "GET edge origin 200 decode-error\n200 0\n"
+        }
+      ]
+    }
+  ]
+}

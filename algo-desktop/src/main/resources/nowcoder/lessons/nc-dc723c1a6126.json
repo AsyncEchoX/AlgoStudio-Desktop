@@ -1,0 +1,314 @@
+{
+  "prompt": "智能体准备查询资料或创建一条记录。遇到参数不合法、工具繁忙、超时或明确的业务拒绝，如何决定是否重试、使用备用结果或请求核实？请对给定的模拟响应逐条推演，输出采取的动作、尝试次数和累计预算消耗。",
+  "idea": "调用前用工具的参数定义核对必填项、类型、范围和业务约束，检查允许调用的工具、当前授权与必要审批。缺少关键信息就请用户补充。调用后分别检查协议是否成功、工具返回的错误标识和业务结果是否满足要求。明确拒绝应报告具体原因，不能把异常文本当成任务成功的证据。",
+  "proof": "只对允许重试的暂时性错误设置总期限、单次超时和次数上限，集中在一层退避，生产中加入随机抖动。写入超时可能已经生效，应先用原业务编号查结果。若服务提供可靠的幂等保证，也要沿用原幂等键。读操作耗尽预算后，只有在授权、范围和时效均符合要求时才可展示注明来源与时间的缓存。记录调用编号、脱敏参数、耗时和最终状态。",
+  "complexity": "输入正整数 T，每行依次是 READ 或 WRITE、整数对象编号、授权标记、非负毫秒预算、可用缓存标记和三个预设响应。标记为 0 或 1。编号必须为正，否则 ASK，无授权报 DENIED。响应 OK 表示结果已核验，REJECT 表示明确拒绝，BUSY 表示尚未执行，TIMEOUT 表示结果未知。模拟每次尝试消耗 100 毫秒，仅查询在繁忙或超时时允许重试两次，重试前分别计入 50、100 毫秒。时间 O(T)，额外空间 O(1)。",
+  "boundary": "每行输出动作、尝试次数、已用毫秒数。成功为 DONE，明确拒绝或写操作繁忙为 REPORT，写入超时为 VERIFY。预算不足时不启动下一次等待或调用，尝试用尽也停止。此时查询有可用缓存才报 CACHED，其他情况报 REPORT。Java 只回放固定响应，未使用的响应不计费，未执行真实调用、写入或等待。",
+  "form": "解答要点",
+  "reference": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按剩余预算和操作类型决定下一步",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            boolean read = in.next().equals(\"READ\");\n            int id = in.nextInt();\n            boolean allowed = in.nextInt() == 1;\n            int budget = in.nextInt();\n            boolean cached = in.nextInt() == 1;\n            String[] replies = {in.next(), in.next(), in.next()};\n            int attempts = 0, spent = 0;\n            String action = \"REPORT\";\n            if (id <= 0) action = \"ASK\";\n            else if (!allowed) action = \"DENIED\";\n            else {\n                for (int delay : new int[]{0, 50, 100}) {\n                    if (spent + delay + 100 > budget) break;\n                    spent += delay + 100;\n                    String result = replies[attempts++];\n                    if (result.equals(\"OK\")) { action = \"DONE\"; break; }\n                    if (result.equals(\"REJECT\")) { action = \"REPORT\"; break; }\n                    if (!read) {\n                        action = result.equals(\"TIMEOUT\") ? \"VERIFY\" : \"REPORT\";\n                        break;\n                    }\n                    action = cached ? \"CACHED\" : \"REPORT\";\n                }\n                if (attempts == 0 && read && cached) action = \"CACHED\";\n            }\n            System.out.println(action + \" \" + attempts + \" \" + spent);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "独立分析四个任务",
+          "text": "示例包括能在期限内成功的读、结果未知的写、预算不足的读和参数无效的请求。每个任务重新计数。",
+          "picture": {
+            "caption": "独立分析四个任务",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "任务数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "区分预设响应与实际调用",
+          "text": "第一个任务准备了 BUSY、TIMEOUT 和 OK 三个响应。只有通过预算检查才读取下一个响应。",
+          "picture": {
+            "caption": "区分预设响应与实际调用",
+            "cards": [
+              {
+                "value": "BUSY",
+                "detail": "首次",
+                "active": true
+              },
+              {
+                "value": "TIMEOUT",
+                "detail": "第二次",
+                "active": false
+              },
+              {
+                "value": "OK",
+                "detail": "第三次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "尝试第一次查询",
+          "text": "编号 7 合法且有授权，预算 450 毫秒。第一次不等待，模拟调用用去 100 毫秒。",
+          "picture": {
+            "caption": "尝试第一次查询",
+            "cards": [
+              {
+                "value": "450",
+                "detail": "预算",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "已用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "收到暂时繁忙",
+          "text": "第一次没有得到业务结果。该操作只读，可在期限和次数允许时重试。若后续不再允许尝试，本次没有可用缓存。",
+          "picture": {
+            "caption": "收到暂时繁忙",
+            "cards": [
+              {
+                "value": "BUSY",
+                "detail": "暂时失败",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "尝试次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "留出重试间隔",
+          "text": "第二次尝试需先等 50 毫秒，再花 100 毫秒。合计已用 250 毫秒，返回 TIMEOUT。",
+          "picture": {
+            "caption": "留出重试间隔",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "退避",
+                "active": false
+              },
+              {
+                "value": "250",
+                "detail": "累计",
+                "active": true
+              },
+              {
+                "value": "TIMEOUT",
+                "detail": "响应",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "允许刚好耗尽预算",
+          "text": "第三次需要 100 毫秒退避和 100 毫秒调用，合计 450 毫秒，等于上限，仍可开始。",
+          "picture": {
+            "caption": "允许刚好耗尽预算",
+            "cards": [
+              {
+                "value": "250",
+                "detail": "此前",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "新增",
+                "active": false
+              },
+              {
+                "value": "450",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "报告已核实的结果",
+          "text": "第三次读成功，以 DONE 结束。虽然前两次失败，它们消耗的预算仍计入总数。",
+          "picture": {
+            "caption": "报告已核实的结果",
+            "cards": [
+              {
+                "value": "DONE",
+                "detail": "成功",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "尝试",
+                "active": false
+              },
+              {
+                "value": "450",
+                "detail": "毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "区分写入与查询",
+          "text": "第二个任务尝试创建记录。首次调用后超时，可能只是确认响应没能返回。",
+          "picture": {
+            "caption": "区分写入与查询",
+            "cards": [
+              {
+                "value": "WRITE",
+                "detail": "有副作用",
+                "active": true
+              },
+              {
+                "value": "TIMEOUT",
+                "detail": "状态未知",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "保留待核实状态",
+          "text": "不消费后面两个 OK，不再触发写入。对外说明结果待核实，后续按业务编号查询操作状态。",
+          "picture": {
+            "caption": "保留待核实状态",
+            "cards": [
+              {
+                "value": "VERIFY",
+                "detail": "需要核实",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "尝试",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "预算不足时使用已验证缓存",
+          "text": "第三个任务首次读超时，已经用去 100 毫秒。预算只有 249 毫秒，第二次最少要到 250 毫秒才能完成，因此保留缓存方案。",
+          "picture": {
+            "caption": "预算不足时使用已验证缓存",
+            "cards": [
+              {
+                "value": "249",
+                "detail": "预算",
+                "active": false
+              },
+              {
+                "value": "CACHED",
+                "detail": "可降级",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "实际消耗",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "在调用前发现缺项",
+          "text": "第四个任务的对象编号为 0，先要求补全信息。即使预设响应里有 OK，也不能跳过参数校验。",
+          "picture": {
+            "caption": "在调用前发现缺项",
+            "cards": [
+              {
+                "value": "ASK",
+                "detail": "补充参数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "尝试",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "输出已有证据",
+          "text": "三个输出字段依次表明任务的实际处置、尝试数和已消耗的毫秒数。参数缺失这一行没有任何调用成本。",
+          "picture": {
+            "caption": "输出已有证据",
+            "cards": [
+              {
+                "value": "ASK",
+                "detail": "处置",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "尝试",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "毫秒",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\nREAD 7 1 450 0 BUSY TIMEOUT OK\nWRITE 2 1 450 0 TIMEOUT OK OK\nREAD 5 1 249 1 TIMEOUT OK OK\nREAD 0 1 500 1 OK OK OK\n",
+          "output": "DONE 3 450\nVERIFY 1 100\nCACHED 1 100\nASK 0 0\n"
+        },
+        {
+          "input": "3\nREAD 1 0 500 1 OK OK OK\nWRITE 7 0 0 1 OK OK OK\nWRITE -1 0 100 0 OK OK OK\n",
+          "output": "DENIED 0 0\nDENIED 0 0\nASK 0 0\n"
+        },
+        {
+          "input": "3\nREAD 3 1 99 1 OK OK OK\nWRITE 3 1 99 1 OK OK OK\nREAD 3 1 0 0 OK OK OK\n",
+          "output": "CACHED 0 0\nREPORT 0 0\nREPORT 0 0\n"
+        },
+        {
+          "input": "3\nWRITE 1 1 100 1 BUSY OK OK\nWRITE 2 1 100 0 OK OK OK\nWRITE 2 1 900 1 REJECT OK OK\n",
+          "output": "REPORT 1 100\nDONE 1 100\nREPORT 1 100\n"
+        },
+        {
+          "input": "2\nREAD 9 1 450 1 TIMEOUT BUSY TIMEOUT\nREAD 8 1 1000 0 TIMEOUT TIMEOUT BUSY\n",
+          "output": "CACHED 3 450\nREPORT 3 450\n"
+        },
+        {
+          "input": "3\nREAD 8 1 250 1 BUSY REJECT OK\nREAD 8 1 250 1 BUSY OK OK\nREAD 8 1 449 0 BUSY BUSY OK\n",
+          "output": "REPORT 2 250\nDONE 2 250\nREPORT 2 250\n"
+        }
+      ]
+    }
+  ]
+}

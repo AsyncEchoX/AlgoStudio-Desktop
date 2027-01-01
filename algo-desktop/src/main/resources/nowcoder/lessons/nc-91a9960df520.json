@@ -1,0 +1,251 @@
+{
+  "prompt": "给一个支持短信验证码的登录页，怎样证明它能登录，出错后还能重试？用虚拟时间演练连点、超时和晚到的回包。示例只收位数和模拟事件，不接短信服务。",
+  "idea": "先约定规则。页面在第 0 秒收到验证码，限 6 位，提交时年龄小于 60 秒。把输入分成空、短、合规、过长，再按就绪、等待、可重试、已登录画状态图。每步同时核对页面和累计请求数。",
+  "proof": "连点时页面可能看起来没变，后台却多出一次请求。等待期间只允许一个请求，超时后作废其编号。旧请求晚到时，编号对不上就保持原状态。这里用 wait、retry、home 分别表示等待、重试和进入首页。",
+  "complexity": "首行是事件数。随后每行写秒数、事件、参数、期望状态、期望请求数。tap 的参数是位数，ok、no、timeout 的参数是请求编号。线上交付还要在测试环境模拟短信延迟、服务切换和恢复，按约定验收成功率、P95 耗时与恢复时间。",
+  "boundary": "位数合规只代表允许提交，验证结果由服务返回。把 59、60、61 秒都测到，另查重发倒计时、前后台切换、断网提示和登录后的会话状态。只验首页跳转会漏掉重复提交与旧回包覆盖。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf#page=39",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String page = \"ready\";\n        int sent = 0, pending = 0;  // 0 代表没有等待中的请求\n        var results = Map.of(\"ok\", \"home\", \"no\", \"invalid\", \"timeout\", \"retry\");\n        int n = in.nextInt();\n        for (int i = 1; i <= n; i++) {\n            int sec = in.nextInt();\n            String event = in.next();\n            int value = in.nextInt();\n            String want = in.next();\n            int calls = in.nextInt();\n            if (event.equals(\"tap\")) {\n                if (pending == 0 && !page.equals(\"home\")) {\n                    if (value != 6) page = \"format\";\n                    else if (sec >= 60) page = \"expired\";\n                    else {\n                        sent++;\n                        pending = sent;\n                        page = \"wait\";\n                    }\n                }\n            } else if (pending != 0 && pending == value && results.containsKey(event)) {\n                pending = 0;\n                page = results.get(event);\n            }\n            boolean passed = page.equals(want) && sent == calls;\n            System.out.println(i + \" \" + page + \" \" + sent + (passed ? \" PASS\" : \" FAIL\"));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "先把预期写进用例",
+          "text": "第 56 秒提交 6 位输入。预期进入 wait，累计发出 1 次请求。",
+          "picture": {
+            "caption": "点击时刻与预期结果",
+            "cards": [
+              {
+                "value": "56 秒",
+                "detail": "点击提交",
+                "active": true
+              },
+              {
+                "value": "6 位",
+                "detail": "输入长度",
+                "active": false
+              },
+              {
+                "value": "wait",
+                "detail": "预期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "发出第一笔请求",
+          "text": "长度和时间均合规，累计请求数从 0 变为 1。",
+          "picture": {
+            "caption": "本次请求有了唯一编号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "请求数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "当前编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "等待回包",
+          "text": "保存编号 1，等待时保留这个编号来识别后续事件。",
+          "picture": {
+            "caption": "页面与等待中的请求",
+            "cards": [
+              {
+                "value": "wait",
+                "detail": "页面",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "当前编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "同一秒再点",
+          "text": "编号 1 仍在等待。条件不成立，第二次点击没有发出请求。",
+          "picture": {
+            "caption": "两次点击只提交一次",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "点击次数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "请求数",
+                "active": true
+              },
+              {
+                "value": "wait",
+                "detail": "页面",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "首次请求超时",
+          "text": "第 57 秒的 timeout 指向当前编号 1。清掉编号，页面随后进入 retry。",
+          "picture": {
+            "caption": "作废过期的请求编号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "超时编号",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "无待处理请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "再次提交",
+          "text": "第 58 秒还有时间可用，这次请求的编号变为 2。",
+          "picture": {
+            "caption": "重试必须使用新编号",
+            "cards": [
+              {
+                "value": "retry",
+                "detail": "原页面",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "旧成功回包晚到",
+          "text": "第 58 秒收到编号 1 的成功回包，它与当前编号 2 不同，保留等待状态。",
+          "picture": {
+            "caption": "晚到的结果不能改变当前页面",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧回包",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "仍在等待",
+                "active": true
+              },
+              {
+                "value": "wait",
+                "detail": "页面",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "只接受当前结果",
+          "text": "第 59 秒编号 2 验证成功，状态从 wait 转到 home。",
+          "picture": {
+            "caption": "当前请求验证成功",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "匹配成功",
+                "active": false
+              },
+              {
+                "value": "home",
+                "detail": "新页面",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "比对两项观察值",
+          "text": "最后一行预期 home 和 2。页面正确且没有多发请求，两个条件同时满足。",
+          "picture": {
+            "caption": "页面与请求总数都符合预期",
+            "cards": [
+              {
+                "value": "home",
+                "detail": "已登录",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "累计请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "读测试报告",
+          "text": "每行都打印实测状态和次数。试把第 2 行事件的预期次数改为 2，该行就会报 FAIL。",
+          "picture": {
+            "caption": "六步测试小结",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "通过步骤",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "失败步骤",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6\n56 tap 6 wait 1\n56 tap 6 wait 1\n57 timeout 1 retry 1\n58 tap 6 wait 2\n58 ok 1 wait 2\n59 ok 2 home 2\n",
+          "output": "1 wait 1 PASS\n2 wait 1 PASS\n3 retry 1 PASS\n4 wait 2 PASS\n5 wait 2 PASS\n6 home 2 PASS\n"
+        },
+        {
+          "input": "6\n0 tap 0 format 0\n1 tap 5 format 0\n2 tap 7 format 0\n3 tap 6 wait 1\n4 no 1 invalid 1\n5 tap 6 wait 2\n",
+          "output": "1 format 0 PASS\n2 format 0 PASS\n3 format 0 PASS\n4 wait 1 PASS\n5 invalid 1 PASS\n6 wait 2 PASS\n"
+        },
+        {
+          "input": "3\n59 tap 6 wait 1\n60 ok 1 home 1\n61 tap 6 home 1\n",
+          "output": "1 wait 1 PASS\n2 home 1 PASS\n3 home 1 PASS\n"
+        },
+        {
+          "input": "2\n60 tap 6 expired 0\n61 tap 6 expired 0\n",
+          "output": "1 expired 0 PASS\n2 expired 0 PASS\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "prompt": "输入 row 或 column、容器宽高、项目宽高、项目数 n，再输入主轴分布方式 between、around 或 evenly。交叉轴统一居中。输出每个项目左上角的 x 和 y 坐标，保留两位小数。尺寸为正整数，项目能完全放下且不伸缩。",
+  "idea": "令父容器 display: flex，使用 flex-direction 选择主轴，默认 row。在水平书写、从左向右的条件下，row 主轴向右，column 主轴向下。justify-content 分配主轴空间，align-items: center 在交叉轴居中。",
+  "proof": "从主轴总长扣掉 n 个项目长度，得到剩余量。space-between 把它分给 n-1 个内间隙，只有一个项目时靠起点。space-around 平均分给每个项目两侧，边缘留白是内部间距的一半。space-evenly 则让两端和内部留白一样大。",
+  "complexity": "先确定第一个项目的主轴起点，再按项目长度加内间距前进。换成 column 时记得把主轴坐标写回 y。align-self 可覆盖单个项目的交叉轴对齐，align-content 关注多行整体分布。",
+  "boundary": "Java 只算单行或单列，假设没有外边距、额外 gap 或反向排列。n 为 1 到 100，坐标相对于容器内容区。若使用不同书写模式，主轴和交叉轴对应的物理方向可能变化。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/CSS/justify-content",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean row = in.next().equals(\"row\");\n        double w = in.nextInt(), h = in.nextInt(), iw = in.nextInt(), ih = in.nextInt();\n        int n = in.nextInt();\n        String style = in.next();\n        double step = row ? iw : ih;\n        double free = (row ? w : h) - n * step;\n        double gap = switch (style) {\n            case \"between\" -> n == 1 ? 0 : free / (n - 1);\n            case \"around\" -> free / n;\n            default -> free / (n + 1);\n        };\n        double edge = style.equals(\"between\") ? 0 : style.equals(\"around\") ? gap / 2 : gap;\n        double cross = (row ? h - ih : w - iw) / 2;\n        for (int i = 0; i < n; i++) {\n            double main = edge + i * (step + gap);\n            System.out.printf(Locale.ROOT, \"%.2f %.2f%n\", row ? main : cross, row ? cross : main);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "判断方向",
+          "text": "row 让三个项目从左往右排。",
+          "picture": {
+            "caption": "判断方向",
+            "cards": [
+              {
+                "value": "主轴",
+                "detail": "水平",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "扣掉项目宽",
+          "text": "容器宽 360，三个项目各宽 60，还剩 180。",
+          "picture": {
+            "caption": "扣掉项目宽",
+            "cards": [
+              {
+                "value": "自由空间",
+                "detail": "180",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "计算内间隙",
+          "text": "around 将剩余均分为三份，项目间距为 60。",
+          "picture": {
+            "caption": "计算内间隙",
+            "cards": [
+              {
+                "value": "间距",
+                "detail": "60",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "分配端部",
+          "text": "两端各留半份，即 30。",
+          "picture": {
+            "caption": "分配端部",
+            "cards": [
+              {
+                "value": "起点",
+                "detail": "30",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "交叉轴居中",
+          "text": "容器高 100，项目高 40，y 固定为 30。",
+          "picture": {
+            "caption": "交叉轴居中",
+            "cards": [
+              {
+                "value": "y",
+                "detail": "30",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "沿主轴推进",
+          "text": "每个项目增加自身宽 60 和间距 60，横坐标为 30、150、270。",
+          "picture": {
+            "caption": "沿主轴推进",
+            "cards": [
+              {
+                "value": "x",
+                "detail": "30 150 270",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核验右边距",
+          "text": "最后一项到 330 结束，距右边缘也是 30。",
+          "picture": {
+            "caption": "核验右边距",
+            "cards": [
+              {
+                "value": "右留白",
+                "detail": "30",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "row 360 100 60 40 3 around\n",
+          "output": "30.00 30.00\n150.00 30.00\n270.00 30.00\n"
+        },
+        {
+          "input": "column 100 300 40 60 3 between\n",
+          "output": "30.00 0.00\n30.00 120.00\n30.00 240.00\n"
+        },
+        {
+          "input": "row 200 50 40 20 2 evenly\n",
+          "output": "40.00 15.00\n120.00 15.00\n"
+        },
+        {
+          "input": "row 80 60 10 10 1 between\n",
+          "output": "0.00 25.00\n"
+        }
+      ]
+    }
+  ]
+}

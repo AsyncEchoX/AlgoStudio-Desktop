@@ -1,0 +1,186 @@
+{
+  "prompt": "页面和接口域名相同就一定能直接读取结果吗？输入页面 URL、接口 URL 和方案 direct、cors 或 proxy。只考虑规范写法的 HTTP 或 HTTPS 地址以及无凭据的普通 GET。输出浏览器访问的源和读取结果。",
+  "idea": "浏览器用协议、主机、有效端口确定源。路径和查询参数不参与。若同源，脚本可直接读取本例的成功响应。若跨源，前端 fetch 能否读取取决于服务端是否按 CORS 规则允许当前页面源。",
+  "proof": "本例假设 cors 方案已由接口明确允许该页面，direct 没有允许头。proxy 表示站点在自身源提供一个固定接口路径，由受控后端转发给预先配置的业务服务。浏览器只与同源入口通信，后端请求由自己的访问规则决定。",
+  "complexity": "开发环境可由开发服务器代理，生产环境需部署等价的网关或配置真实接口的 CORS。历史 JSONP 依赖服务端返回可执行脚本，限于传统 GET 用法，不能当作任意 API 的通用方案。不同窗口交换消息可选校验来源的 postMessage。",
+  "boundary": "Java 只在内存解析 URL，不发请求。省略重定向、沙箱、特殊 URL 和其他浏览器策略。程序的 blocked 指脚本不能读响应，不代表请求一定没有到达。CORS 本身也不能代替业务身份和权限检查。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.net.URI;\n\npublic class Main {\n    record Origin(String scheme, String host, int port) {\n        String text() { return scheme + \"://\" + host + \":\" + port; }\n    }\n    static Origin origin(String url) {\n        var u = URI.create(url);\n        String scheme = u.getScheme().toLowerCase(Locale.ROOT);\n        int port = u.getPort();\n        if (port < 0) port = scheme.equals(\"https\") ? 443 : 80;\n        return new Origin(scheme, u.getHost().toLowerCase(Locale.ROOT), port);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Origin page = origin(in.next());\n        Origin api = origin(in.next());\n        String plan = in.next();\n        Origin target = plan.equals(\"proxy\") ? page : api;\n        boolean same = page.equals(target);\n        String allowed = plan.equals(\"cors\") ? page.text() : \"-\";\n        String result = same ? \"same-origin\" :\n            page.text().equals(allowed) ? \"cors\" : \"blocked\";\n        System.out.println(target.text() + \" \" + result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "解析页面地址",
+          "text": "输入 https://app.test/home https://app.test:8443/items direct。页面省略 HTTPS 默认端口，模型补成 443。",
+          "picture": {
+            "caption": "页面源",
+            "cards": [
+              {
+                "value": "https",
+                "detail": "协议",
+                "active": false
+              },
+              {
+                "value": "app.test",
+                "detail": "主机",
+                "active": false
+              },
+              {
+                "value": "443",
+                "detail": "端口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "对照接口地址",
+          "text": "接口使用 8443。即使主机名相同，仍然是不同的源。",
+          "picture": {
+            "caption": "接口源",
+            "cards": [
+              {
+                "value": "https",
+                "detail": "协议",
+                "active": false
+              },
+              {
+                "value": "app.test",
+                "detail": "主机",
+                "active": false
+              },
+              {
+                "value": "8443",
+                "detail": "端口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "明确部署方案",
+          "text": "direct 没有提供跨源读取许可。",
+          "picture": {
+            "caption": "当前方案",
+            "cards": [
+              {
+                "value": "direct",
+                "detail": "直接请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "浏览器访问谁",
+          "text": "在 direct 和 cors 下浏览器访问接口源。proxy 下它访问页面源下预先部署的业务入口。",
+          "picture": {
+            "caption": "可见目标",
+            "cards": [
+              {
+                "value": "8443",
+                "detail": "接口",
+                "active": true
+              },
+              {
+                "value": "443",
+                "detail": "代理入口",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "比较三项",
+          "text": "端口 443 与 8443 不匹配，same 为 false。",
+          "picture": {
+            "caption": "同源判定",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "需要跨源许可",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "查找许可",
+          "text": "direct 使用缺失标记。若改成 cors，本例假设响应会明确列出页面的源。",
+          "picture": {
+            "caption": "服务端配置",
+            "cards": [
+              {
+                "value": "缺失",
+                "detail": "未允许",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "得出可见性",
+          "text": "既不同源也没有允许头，脚本不能读取该响应。",
+          "picture": {
+            "caption": "结果",
+            "cards": [
+              {
+                "value": "blocked",
+                "detail": "无法读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "改变一个条件",
+          "text": "保持两个 URL，改成 proxy。浏览器看到的入口变为 https://app.test:443，输出 same-origin。",
+          "picture": {
+            "caption": "同源代理",
+            "cards": [
+              {
+                "value": "443",
+                "detail": "页面和入口",
+                "active": true
+              },
+              {
+                "value": "8443",
+                "detail": "仅后端访问",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "https://app.test/home https://app.test:8443/items direct\n",
+          "output": "https://app.test:8443 blocked\n"
+        },
+        {
+          "input": "https://app.test/home https://app.test:8443/items proxy\n",
+          "output": "https://app.test:443 same-origin\n"
+        },
+        {
+          "input": "https://app.test/a https://api.test/b cors\n",
+          "output": "https://api.test:443 cors\n"
+        },
+        {
+          "input": "http://app.test/home http://app.test:80/items direct\n",
+          "output": "http://app.test:80 same-origin\n"
+        }
+      ]
+    }
+  ]
+}

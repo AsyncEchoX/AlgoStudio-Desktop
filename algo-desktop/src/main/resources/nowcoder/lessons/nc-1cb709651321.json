@@ -1,0 +1,192 @@
+{
+  "prompt": "父类有 pick(Number) 和 pick(Integer)，子类重写前者并增加 pick(Double)。输入 0 到 100 的整数，先后改变参数和接收者的声明类型，预测四次调用各会执行哪个方法。",
+  "idea": "分两步判断。先在编译期根据接收者的声明类型、实参的编译期类型和适用性规则选出签名，这是重载决议。再对选中的实例方法，按接收对象的实际类型寻找重写实现。",
+  "proof": "Number 变量即便装着一个 Integer，调用时也不会自动缩窄成 Integer 来选重载。父类视角看不到子类新增的 pick(Double)。只有编译期选中了相应的签名，运行时才会查找这个签名的实现。",
+  "complexity": "重载用不同参数列表表达不同输入形式。重写让子类改变继承来的实例行为，标上 @Override 可以请编译器检查。返回类型可以满足协变规则，但只改变返回类型不足以定义重载。",
+  "boundary": "静态方法只会隐藏，不参与这里的动态派发。若把最后一次调用的参数直接换成 null，Integer 与 Double 之间没有更具体的一方，会产生重载歧义。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Base {\n        String pick(Number n) { return \"base Number \" + n; }\n        String pick(Integer n) { return \"base Integer \" + n; }\n    }\n    static class Child extends Base {\n        @Override String pick(Number n) { return \"child Number \" + n; }\n        String pick(Double n) { return \"child Double \" + n; }\n    }\n\n    public static void main(String[] args) {\n        Integer small = new Scanner(System.in).nextInt();\n        Number general = small;\n        Double decimal = small.doubleValue();\n        Child child = new Child();\n        Base base = child;\n        System.out.println(base.pick(general));\n        System.out.println(base.pick(small));\n        System.out.println(base.pick(decimal));\n        System.out.println(child.pick(decimal));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "同一个整数换个声明类型",
+          "text": "输入 7。small 和 general 指向同一个 Integer，但后者的声明类型是 Number。",
+          "picture": {
+            "caption": "编译器看到的两种类型",
+            "cards": [
+              {
+                "value": "Integer",
+                "detail": "small",
+                "active": false
+              },
+              {
+                "value": "Number",
+                "detail": "general",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "准备另一个实参",
+          "text": "decimal 的声明类型和运行时类型都是 Double，数值为 7.0。",
+          "picture": {
+            "caption": "用来检验新增重载",
+            "cards": [
+              {
+                "value": "Double",
+                "detail": "参数类型",
+                "active": true
+              },
+              {
+                "value": "7.0",
+                "detail": "数值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "接收对象只有一个",
+          "text": "base 和 child 都指向 Child 对象。base 能用于选择的重载来自 Base 的可见方法。",
+          "picture": {
+            "caption": "引用视角与实际对象",
+            "cards": [
+              {
+                "value": "Base",
+                "detail": "声明类型",
+                "active": true
+              },
+              {
+                "value": "Child",
+                "detail": "实际类型",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "先选 Number 签名",
+          "text": "第一次调用的参数 general 声明为 Number，因此选 pick(Number)。",
+          "picture": {
+            "caption": "编译期决定调用签名",
+            "cards": [
+              {
+                "value": "Number",
+                "detail": "入选",
+                "active": true
+              },
+              {
+                "value": "Integer",
+                "detail": "不能缩窄",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "再找到子类重写",
+          "text": "Child 重写了 pick(Number)，第一行打印 child Number 7。",
+          "picture": {
+            "caption": "运行时决定方法体",
+            "cards": [
+              {
+                "value": "Child",
+                "detail": "实现类",
+                "active": true
+              },
+              {
+                "value": "Number",
+                "detail": "签名参数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "换成 Integer 实参",
+          "text": "pick(Integer) 比 pick(Number) 更具体，Child 没有重写这个签名，第二行由 Base 处理。",
+          "picture": {
+            "caption": "第二行打印 base Integer 7",
+            "cards": [
+              {
+                "value": "Base",
+                "detail": "实现类",
+                "active": true
+              },
+              {
+                "value": "Integer",
+                "detail": "签名参数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "仍通过父类引用调用",
+          "text": "Base 没有 pick(Double)，Double 可以向上转成 Number，所以第三行打印 child Number 7.0。",
+          "picture": {
+            "caption": "仍然命中重写的方法",
+            "cards": [
+              {
+                "value": "Child",
+                "detail": "实现类",
+                "active": true
+              },
+              {
+                "value": "Number",
+                "detail": "签名参数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "改用子类引用",
+          "text": "child 视角能看到新增的 pick(Double)。同一个 7.0 最终得到 child Double 7.0。",
+          "picture": {
+            "caption": "第四行采用子类重载",
+            "cards": [
+              {
+                "value": "Child",
+                "detail": "实现类",
+                "active": false
+              },
+              {
+                "value": "Double",
+                "detail": "签名参数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\n",
+          "output": "child Number 7\nbase Integer 7\nchild Number 7.0\nchild Double 7.0\n"
+        },
+        {
+          "input": "0\n",
+          "output": "child Number 0\nbase Integer 0\nchild Number 0.0\nchild Double 0.0\n"
+        },
+        {
+          "input": "100\n",
+          "output": "child Number 100\nbase Integer 100\nchild Number 100.0\nchild Double 100.0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "prompt": "按顺序输入外部是否有事务（1 或 0）、传播行为、退出结果和回滚规则。示例支持 REQUIRED、REQUIRES_NEW、SUPPORTS、MANDATORY、NEVER。结果 ok、checked、runtime 表示成功、指定受检异常和指定运行时异常。输出当前方法使用的事务范围和这层拦截器应做的动作。",
+  "idea": "Spring 的 @Transactional 用 propagation 决定是否加入已有事务。默认 REQUIRED 有则加入、无则创建。REQUIRES_NEW 独立开启，必要时挂起外层。SUPPORTS 可以无事务执行。MANDATORY 要求已有事务，NEVER 要求不能有事务。不满足这两个前置条件时，在进入业务方法前就会拒绝。",
+  "proof": "default 使用通常的默认规则，运行时异常和 Error 引发回滚，受检异常默认不回滚。strict 代表加上针对该受检异常的 rollbackFor。allow 代表针对该运行时异常添加 noRollbackFor。若参与外层事务，当前范围结束通常只会标记回滚或交还控制，最终提交由外层负责。",
+  "complexity": "transactionManager 选择管理器，isolation 和 timeout 主要针对新事务，readOnly 通常是提示，不能作为禁止写入的保证。其余传播行为还包括 NOT_SUPPORTED 的暂停与 NESTED 的嵌套范围，保存点支持取决于管理器。",
+  "boundary": "Java 只计算经过代理后当前一层的决策。假定异常抛到事务边界，事务管理器支持挂起并按通常规则处理参与者失败，未更改全局默认值。独立事务已经提交也不表示异常会被吞掉。外层收到异常后的动作不在第二列的范围内。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/transaction/annotation/Transactional.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean active = in.nextInt() == 1;\n        String propagation = in.next(), exit = in.next(), rule = in.next();\n        String scope = switch (propagation) {\n            case \"REQUIRED\" -> active ? \"join\" : \"new\";\n            case \"REQUIRES_NEW\" -> active ? \"suspend-new\" : \"new\";\n            case \"SUPPORTS\" -> active ? \"join\" : \"none\";\n            case \"MANDATORY\" -> active ? \"join\" : \"reject\";\n            case \"NEVER\" -> active ? \"reject\" : \"none\";\n            default -> throw new IllegalArgumentException();\n        };\n        boolean rollback = switch (exit) {\n            case \"checked\" -> rule.equals(\"strict\");\n            case \"runtime\" -> !rule.equals(\"allow\");\n            default -> false;\n        };\n        String action = switch (scope) {\n            case \"reject\" -> \"skip\";\n            case \"none\" -> \"no-tx\";\n            case \"join\" -> rollback ? \"mark-only\" : \"defer\";\n            default -> rollback ? \"rollback\" : \"commit\";\n        };\n        System.out.println(scope + \" \" + action);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先看调用上下文",
+          "text": "1 表示外部事务已存在。",
+          "picture": {
+            "caption": "先看调用上下文",
+            "cards": [
+              {
+                "value": "外部",
+                "detail": "有事务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "读取传播设置",
+          "text": "本次使用默认传播行为 REQUIRED。",
+          "picture": {
+            "caption": "读取传播设置",
+            "cards": [
+              {
+                "value": "传播",
+                "detail": "REQUIRED",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "选择当前范围",
+          "text": "已有事务，所以加入外部范围，无需创建独立事务。",
+          "picture": {
+            "caption": "选择当前范围",
+            "cards": [
+              {
+                "value": "范围",
+                "detail": "join",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查回滚规则",
+          "text": "抛出指定受检异常，strict 让它命中 rollbackFor。",
+          "picture": {
+            "caption": "检查回滚规则",
+            "cards": [
+              {
+                "value": "异常",
+                "detail": "checked",
+                "active": true
+              },
+              {
+                "value": "策略",
+                "detail": "strict",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "记录回滚要求",
+          "text": "当前方法参与外层事务，只能在这里标记需要回滚。",
+          "picture": {
+            "caption": "记录回滚要求",
+            "cards": [
+              {
+                "value": "动作",
+                "detail": "mark-only",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "读懂输出",
+          "text": "join mark-only 说明外层不能再按通常路径成功提交。换成 default 时本层将输出 join defer。",
+          "picture": {
+            "caption": "读懂输出",
+            "cards": [
+              {
+                "value": "范围",
+                "detail": "join",
+                "active": true
+              },
+              {
+                "value": "动作",
+                "detail": "mark-only",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 REQUIRED checked strict\n",
+          "output": "join mark-only\n"
+        },
+        {
+          "input": "1 REQUIRED checked default\n",
+          "output": "join defer\n"
+        },
+        {
+          "input": "0 REQUIRED checked default\n",
+          "output": "new commit\n"
+        },
+        {
+          "input": "1 REQUIRES_NEW runtime default\n",
+          "output": "suspend-new rollback\n"
+        },
+        {
+          "input": "1 REQUIRES_NEW runtime allow\n",
+          "output": "suspend-new commit\n"
+        },
+        {
+          "input": "0 SUPPORTS runtime default\n",
+          "output": "none no-tx\n"
+        },
+        {
+          "input": "0 MANDATORY ok default\n",
+          "output": "reject skip\n"
+        },
+        {
+          "input": "1 NEVER ok default\n",
+          "output": "reject skip\n"
+        }
+      ]
+    }
+  ]
+}

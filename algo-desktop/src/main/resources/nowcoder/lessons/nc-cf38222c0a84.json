@@ -1,0 +1,270 @@
+{
+  "prompt": "只有一个 CPU 核。A、B 都要订最后一个座位，先看是否空闲，再登记姓名并回复成功。既然没有两个线程同时执行指令，还需要同步吗？",
+  "idea": "单核仍可并发。线程可能在看见空座之后、写入姓名之前被切走。另一线程也能看到空座。若稍后各自沿用早先判断，就可能发出两张成功回执。这个反例不依赖并行执行，也不依赖缓存可见性故障。",
+  "proof": "把最终检查和登记合为一个受保护的操作，所有修改者遵守同一协议。可以使用同一把锁，也可以对单一状态执行条件更新。只保护写入而沿用锁外判断，仍会把过期结论带进临界区。若没有共享可变状态，或者所有修改已由同一个事件循环串行完成，未必还需要加锁。",
+  "complexity": "不要在单核上无条件忙等。等待者占着 CPU 自旋时，持锁者本身可能正在等调度。可用能阻塞等待的互斥量，缩短临界区并避免持锁做慢操作。C++ 中对普通共享对象的未同步冲突访问还可能构成数据竞争并引发未定义行为，不能用单核推断安全。",
+  "boundary": "Java 用单线程按输入的四个时间片模拟交错，A 和 B 必须各出现两次。第一次观察，第二次提交。两套状态分别沿用旧观察和执行不可分割的检查登记。输出各自的成功回执顺序与最后登记人，不启动竞态线程，也不依赖某次真实调度。",
+  "form": "解答要点",
+  "reference": "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-locks.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String plan = new Scanner(System.in).next();\n        if (!plan.matches(\"[AB]{4}\") || plan.chars().filter(c -> c == 'A').count() != 2)\n            throw new IllegalArgumentException();\n        Map<Character, Boolean> sawFree = new HashMap<>();\n        char loose = '-', guarded = '-';\n        StringBuilder receipts = new StringBuilder(), safe = new StringBuilder();\n        for (char who : plan.toCharArray()) {\n            if (!sawFree.containsKey(who)) {\n                sawFree.put(who, loose == '-');\n                continue;\n            }\n            if (sawFree.get(who)) {\n                loose = who;\n                receipts.append(who);\n            }\n            if (guarded == '-') {\n                guarded = who;\n                safe.append(who);\n            }\n        }\n        System.out.println(receipts + \" \" + loose);\n        System.out.println(safe + \" \" + guarded);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "指定交错次序",
+          "text": "输入 ABAB。四个时间片内每次只有一个执行者，先后顺序已经完全确定。",
+          "picture": {
+            "caption": "一次一个执行者",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "观察",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "观察",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "提交",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "提交",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "保存各自看到的旧结果",
+          "text": "两个执行者拥有各自的局部判断，稍后继续执行时这些判断不会自动刷新。",
+          "picture": {
+            "caption": "局部记忆",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "还未观察",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "复制同一个初始场景",
+          "text": "两套试验都只有一个空座，各自维护最终姓名和已经发出的成功回执。",
+          "picture": {
+            "caption": "两个空座模型",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "沿用旧判断",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "提交时复查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "把一次预订拆成两步",
+          "text": "串行扫描 A、B、A、B，模拟一次查询之后线程被切走。",
+          "picture": {
+            "caption": "当前时间片",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "第一次出现",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "A 看见空闲",
+          "text": "记下 true 就让出执行机会，此时还没有写入姓名。",
+          "picture": {
+            "caption": "第一次观察",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "A 所见",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "登记人",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "B 也看见空闲",
+          "text": "轮到 B 查询，座位仍是空的。两个线程都拿到了当时正确的判断。",
+          "picture": {
+            "caption": "第二次观察",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "A 所见",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "B 所见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "A 沿用旧判断提交",
+          "text": "第三个时间片轮到 A 登记并收到成功回执。",
+          "picture": {
+            "caption": "第一份回执",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "在受保护路径中重新判断",
+          "text": "在同一个不可分割步骤内确认座位仍为空并登记 A，第一项预订成功。",
+          "picture": {
+            "caption": "受保护的座位",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已登记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "B 依据过期结果覆盖",
+          "text": "B 保存着 true，第四个时间片沿用它登记 B。A 已收到成功回执，无法靠覆盖姓名撤销。",
+          "picture": {
+            "caption": "重复承诺",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已成功",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "也成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "受保护路径拒绝第二次登记",
+          "text": "提交时看见登记人为 A，B 不能再收到成功回执。",
+          "picture": {
+            "caption": "只成功一次",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "登记人",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "失败",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "第一个结果暴露冲突",
+          "text": "第一行输出 AB B。两人都拿到成功回执，最后只留下 B 的姓名。",
+          "picture": {
+            "caption": "未复查",
+            "cards": [
+              {
+                "value": "AB",
+                "detail": "成功顺序",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "最终登记",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "比较无交错输入",
+          "text": "第二行输出 A A。输入 AABB 时，旧方案也只卖出一次，这个顺序下没有出错不能证明程序安全。",
+          "picture": {
+            "caption": "最终复查",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "仅一份回执",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "登记人",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ABAB\n",
+          "output": "AB B\nA A\n"
+        },
+        {
+          "input": "ABBA\n",
+          "output": "BA A\nB B\n"
+        },
+        {
+          "input": "AABB\n",
+          "output": "A A\nA A\n"
+        },
+        {
+          "input": "BBAA\n",
+          "output": "B B\nB B\n"
+        },
+        {
+          "input": "BABA\n",
+          "output": "BA A\nB B\n"
+        }
+      ]
+    }
+  ]
+}

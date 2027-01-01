@@ -1,0 +1,151 @@
+{
+  "prompt": "输入多组商品名和回调标识，标识相同代表同一个函数引用。比较父级每次创建新匿名回调，与依赖不变时复用回调两种传参方式。输出累计的子组件执行次数。两边都假定使用 memo 且仅比较这两个属性。",
+  "idea": "先定位耗时的组件和更新来源。将局部状态放在真正需要它的组件附近，减少不必要的状态同步。若父级经常刷新，子级渲染较贵且属性常相同，再考虑 memo。",
+  "proof": "默认 memo 逐个比较属性。相同功能的新函数仍是新引用，比较会失败。给回调稳定的引用需要列出它读到的所有响应式依赖，少列依赖可能留下旧数据。",
+  "complexity": "保持属性简单，避免每次构造无意义的新对象。可用性能分析器复测优化前后的提交耗时。比较和缓存也有代价，不能为了跳过渲染而忽略真正变化的属性。",
+  "boundary": "Java 用对象身份代表回调，用单词代表基础属性。只模拟普通父级更新的判断，没有上下文或内部状态变化。真实 memo 仅提供优化机会，编译器和开发模式也会改变执行次数。",
+  "form": "解答要点",
+  "reference": "https://react.dev/reference/react/memo",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String lastName = null, lastId = null;\n        Object previousFresh = null, previousStable = null;\n        int first = 0, second = 0;\n        while (in.hasNext()) {\n            String name = in.next(), id = in.next();\n            Object fresh = new Object();\n            Object stable = id.equals(lastId) ? previousStable : new Object();\n            boolean changed = !name.equals(lastName);\n            if (changed || fresh != previousFresh) first++;\n            if (changed || stable != previousStable) second++;\n            System.out.println(first + \" \" + second);\n            previousFresh = fresh;\n            previousStable = stable;\n            lastName = name;\n            lastId = id;\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "初次挂载",
+          "text": "第一组 tea A，两个子组件都运行，输出 1 1。",
+          "picture": {
+            "caption": "初次挂载",
+            "cards": [
+              {
+                "value": "商品",
+                "detail": "tea",
+                "active": true
+              },
+              {
+                "value": "回调",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "重复传值",
+          "text": "第二组也是 tea A，第一种方案依然生成新的函数身份。",
+          "picture": {
+            "caption": "重复传值",
+            "cards": [
+              {
+                "value": "引用",
+                "detail": "新",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "查看依赖",
+          "text": "回调标识还是 A，第二种方案可以用原函数。",
+          "picture": {
+            "caption": "查看依赖",
+            "cards": [
+              {
+                "value": "引用",
+                "detail": "复用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "逐项比较",
+          "text": "名字未变，但新回调与上一轮不同，第一列变为 2。",
+          "picture": {
+            "caption": "逐项比较",
+            "cards": [
+              {
+                "value": "方案一",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "跳过一次",
+          "text": "第二种方案的两项属性都没变，第二列仍为 1。",
+          "picture": {
+            "caption": "跳过一次",
+            "cards": [
+              {
+                "value": "方案二",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "商品变化",
+          "text": "第三组 milk A 使两个子组件都得重新执行。",
+          "picture": {
+            "caption": "商品变化",
+            "cards": [
+              {
+                "value": "商品",
+                "detail": "milk",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "回调变化",
+          "text": "第四组 milk B 则由回调变化触发，最后为 4 3。",
+          "picture": {
+            "caption": "回调变化",
+            "cards": [
+              {
+                "value": "新回调",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "稳定回调",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "tea A tea A milk A milk B\n",
+          "output": "1 1\n2 1\n3 2\n4 3\n"
+        },
+        {
+          "input": "tea A tea A tea A\n",
+          "output": "1 1\n2 1\n3 1\n"
+        },
+        {
+          "input": "x A x B x A\n",
+          "output": "1 1\n2 2\n3 3\n"
+        },
+        {
+          "input": "x A y A\n",
+          "output": "1 1\n2 2\n"
+        }
+      ]
+    }
+  ]
+}

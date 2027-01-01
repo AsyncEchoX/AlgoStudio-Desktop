@@ -1,0 +1,194 @@
+{
+  "prompt": "复盘 n 个有投诉的会话。每行四个检查结果，依次是 INTENT 意图、RETRIEVAL 检索、TOOL 工具、ANSWER 回答。P 表示通过，F 表示已确认偏差，? 表示缺记录，- 表示该会话不需要此环节。若有失败，输出首个失败环节。若在首个失败前信息就不全，或全程没有失败但有缺失，输出 TRACE_GAP。其余会话输出 REVIEW。首行给出 n。",
+  "idea": "先确定用户预期和失败表现，再对照同一请求的重放轨迹。依次核对路由意图、返回材料、工具参数及结果、回答依据。对第一个偏差保存可复现用例，尝试只替换这一环的输出，再看下游是否恢复。检查项和展示给用户的症状要分开记录。",
+  "proof": "扫描位置之前的关卡都已通过或可跳过。遇到 F 时它一定是可确认的最早异常，看到 ? 则无法排除这里先出错。跳过 - 不影响当前请求。所有关卡都通过仍有投诉时，原检查清单可能没有覆盖用户的真实目标。",
+  "complexity": "n 在 1 到 10 万内，每条记录有 4 项。总时间 O(4n)，额外空间 O(4)，用一般的 m 级流程描述即 O(nm) 时间和 O(m) 空间。",
+  "boundary": "最早偏差只是一个定位线索，不足以证明因果。串行流程可以这样扫描，分支流程还需按依赖关系回溯。区分权限正常拒绝与权限配置错误，复现时使用脱敏样本，避免重复触发有副作用的工具。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/evaluation-evaluators/rag-evaluators",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        String[] stages = {\"INTENT\", \"RETRIEVAL\", \"TOOL\", \"ANSWER\"};\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            String[] checks = new String[stages.length];\n            for (int j = 0; j < checks.length; j++) checks[j] = in.next();\n            String result = \"REVIEW\";\n            for (int j = 0; j < checks.length; j++) {\n                if (checks[j].equals(\"?\")) {\n                    result = \"TRACE_GAP\";\n                    break;\n                }\n                if (checks[j].equals(\"F\")) {\n                    result = stages[j];\n                    break;\n                }\n            }\n            System.out.println(result);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "读完一条记录",
+          "text": "首条会话中意图通过，检索偏离，工具无需调用，最终回答也错了。",
+          "picture": {
+            "caption": "读完一条记录",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "意图",
+                "active": false
+              },
+              {
+                "value": "F",
+                "detail": "检索",
+                "active": true
+              },
+              {
+                "value": "-",
+                "detail": "工具",
+                "active": false
+              },
+              {
+                "value": "F",
+                "detail": "回答",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "记录第一处偏差",
+          "text": "按依赖顺序，先看检索为何取回了不相干的材料。",
+          "picture": {
+            "caption": "记录第一处偏差",
+            "cards": [
+              {
+                "value": "检索",
+                "detail": "先查",
+                "active": true
+              },
+              {
+                "value": "回答",
+                "detail": "症状",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "防止重复归类",
+          "text": "一条会话在这张表里只占一个首要排查位置。",
+          "picture": {
+            "caption": "防止重复归类",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "归类次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "输出排查入口",
+          "text": "首条会话输出 RETRIEVAL，后面需要用正确材料重放。",
+          "picture": {
+            "caption": "输出排查入口",
+            "cards": [
+              {
+                "value": "检索",
+                "detail": "第 1 条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "看不到完整轨迹",
+          "text": "第二条会话缺少检索记录，不能把下游工具错误断定为最早问题。",
+          "picture": {
+            "caption": "看不到完整轨迹",
+            "cards": [
+              {
+                "value": "?",
+                "detail": "检索",
+                "active": false
+              },
+              {
+                "value": "F",
+                "detail": "工具",
+                "active": false
+              },
+              {
+                "value": "缺记录",
+                "detail": "第 2 条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "所有必经环节通过",
+          "text": "第三条没有工具步骤，各检查通过，保留人工复核。",
+          "picture": {
+            "caption": "所有必经环节通过",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "意图",
+                "active": false
+              },
+              {
+                "value": "P",
+                "detail": "检索",
+                "active": false
+              },
+              {
+                "value": "-",
+                "detail": "工具",
+                "active": false
+              },
+              {
+                "value": "P",
+                "detail": "回答",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "回到用户预期",
+          "text": "第三条输出 REVIEW，需要重新核对评价标准。",
+          "picture": {
+            "caption": "回到用户预期",
+            "cards": [
+              {
+                "value": "复核",
+                "detail": "第 3 条",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\nP F - F\nP ? F F\nP P - P\n",
+          "output": "RETRIEVAL\nTRACE_GAP\nREVIEW\n"
+        },
+        {
+          "input": "1\nF ? ? ?\n",
+          "output": "INTENT\n"
+        },
+        {
+          "input": "1\nP - F ?\n",
+          "output": "TOOL\n"
+        },
+        {
+          "input": "1\nP P P F\n",
+          "output": "ANSWER\n"
+        },
+        {
+          "input": "1\n- - - -\n",
+          "output": "REVIEW\n"
+        },
+        {
+          "input": "2\n? F F F\nP - P ?\n",
+          "output": "TRACE_GAP\nTRACE_GAP\n"
+        }
+      ]
+    }
+  ]
+}

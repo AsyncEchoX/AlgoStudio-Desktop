@@ -1,0 +1,252 @@
+{
+  "prompt": "C++ 文件内辅助函数、局部计数器、类级计数器和静态成员函数都用 static，含义有何区别？输入由 A、B 组成的非空字符串，让 Java 依次分配编号并核对两份接收次数。",
+  "idea": "在普通命名空间作用域中，显式 static 声明的变量或函数名具有内部链接。函数内的静态局部变量具有静态存储期，离开函数后仍保留值。类的普通静态数据成员由所有实例共享，静态成员函数没有隐含的 this。",
+  "proof": "每次编号调用都新建一个普通局部变量，但复用同一个静态局部计数器。每个对象有自己的 received，同一类的 total 则只有一份，因此 A 和 B 的接收次数之和始终等于 total。",
+  "complexity": "静态局部变量若需要动态初始化，一般在控制流首次经过该声明时完成。仅想限制辅助函数的可见链接范围时也可用匿名命名空间。类级操作不依赖具体实例时适合静态成员函数。",
+  "boundary": "Java 没有 C++ 的命名空间内部链接和函数内 static 局部变量。示例以 private static 字段保留编号，方法的 private 表示 Java 访问控制。C++11 起局部静态变量的首次动态初始化有并发保障，之后的自增仍需同步。本例为单线程。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.static",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    // Java 没有静态局部变量，使用私有类字段保存跨调用状态。\n    private static int serial;\n\n    private static int nextId() {\n        int local = 0;\n        int previous = serial;\n        System.out.print(++local + \" \");\n        return serial = previous + 1;\n    }\n    static final class Inbox {\n        int received;\n        static int total;\n        void accept() {\n            received++;\n            total++;\n        }\n        static int count() { return total; }\n    }\n\n    public static void main(String[] args) {\n        String order = new Scanner(System.in).next();\n        Inbox a = new Inbox(), b = new Inbox();\n        for (char task : order.toCharArray()) {\n            int id = nextId();\n            (task == 'A' ? a : b).accept();\n            System.out.println(id + \" \" + a.received + \" \" + b.received + \" \" + Inbox.count());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "分配第一个编号",
+          "text": "输入 ABA。每个字符对应一次调用，先处理 A。每行依次记录普通局部值、编号、A 次数、B 次数和总次数。",
+          "picture": {
+            "caption": "五列输出",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "第二项",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "第三项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "识别辅助函数的链接范围",
+          "text": "如果在 C++ 命名空间作用域用 static 声明 nextId，它的名字具有内部链接。这里 Java 的 private 只表示访问范围。",
+          "picture": {
+            "caption": "区分函数名与函数内的变量",
+            "cards": [
+              {
+                "value": "C++ nextId",
+                "detail": "内部链接",
+                "active": true
+              },
+              {
+                "value": "serial",
+                "detail": "保留状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "进入函数创建普通变量",
+          "text": "local 每次调用都从 0 开始，前置自增后总是输出 1。",
+          "picture": {
+            "caption": "第一列每轮相同",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "普通局部值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "找到唯一的计数器",
+          "text": "C++ 局部 static 的值能跨调用保存。Java 模型中的类字段 serial 初值为 0，不会被每次调用重新置零。",
+          "picture": {
+            "caption": "首次读取前",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "serial",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "增加并返回编号",
+          "text": "serial 从 0 增至 1。函数返回后 local 的寿命结束，serial 的值保留下来。",
+          "picture": {
+            "caption": "第一次编号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "serial",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "修改当前实例",
+          "text": "接收方是 a，只增加 a.received，b.received 仍然为 0。",
+          "picture": {
+            "caption": "两份实例计数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "修改类共有数据",
+          "text": "这两个对象访问的是同一个 total，本轮把它从 0 增到 1。",
+          "picture": {
+            "caption": "仅有一份总数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "total",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "通过类名读取",
+          "text": "Inbox.count() 直接读取 total，无须一个当前对象。第一行是 1 1 1 0 1。",
+          "picture": {
+            "caption": "读取类级数据",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "汇总结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "第二轮改由 B 接收",
+          "text": "新 local 仍打印 1，旧 serial 增为 2。B 的次数加一，类总数也加一。",
+          "picture": {
+            "caption": "第二行是 1 2 1 1 2",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "局部",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "总计",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "第三轮核对合计",
+          "text": "A 再收一次，第三行输出 1 3 2 1 3。两份实例数据相加等于共用计数。",
+          "picture": {
+            "caption": "状态随三轮调用推进",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "局部",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "编号",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "总计",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ABA\n",
+          "output": "1 1 1 0 1\n1 2 1 1 2\n1 3 2 1 3\n"
+        },
+        {
+          "input": "B\n",
+          "output": "1 1 0 1 1\n"
+        },
+        {
+          "input": "AA\n",
+          "output": "1 1 1 0 1\n1 2 2 0 2\n"
+        }
+      ]
+    }
+  ]
+}

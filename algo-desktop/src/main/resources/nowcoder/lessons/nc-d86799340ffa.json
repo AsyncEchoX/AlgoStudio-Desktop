@@ -1,0 +1,181 @@
+{
+  "prompt": "同样写宽度 100，为什么加内边距和边框后，一个元素变宽，另一个却挤压内容？输入声明宽度、单侧内边距、单侧边框宽度、单侧外边距。输出两种盒模型的内容宽、边框盒宽和加上左右外边距后的占用宽。",
+  "idea": "content-box 把指定的 width 用于内容区。padding 与 border 在内容区外侧继续增加宽度。border-box 则尽量把内容、内边距和边框装进指定宽度里。两种情况下 margin 都不算在 width 内。",
+  "proof": "把左右内边距和边框先相加。标准内容盒直接用指定宽再加这些尺寸。边框盒则从指定宽减去这些尺寸，内容宽下限为零，因此边框和内边距过大时实际边框盒仍会超出声明值。",
+  "complexity": "设计固定宽度卡片时 border-box 更便于控制总宽。若要固定的是内容区域，content-box 更直接。判断换行或溢出时应连同外边距与相邻元素占用一起检查。",
+  "boundary": "Java 仅模拟左右对称、给定非负整数像素的水平普通盒。假定没有最小最大宽度、自动外边距、滚动条，也没有弹性伸缩。不要把这里的左右相加规则直接搬到垂直外边距折叠上。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/box-sizing",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long width = in.nextInt(), padding = in.nextInt();\n        long border = in.nextInt(), margin = in.nextInt();\n        long extra = 2 * (padding + border);\n        for (boolean inside : new boolean[]{false, true}) {\n            long content = inside ? Math.max(0, width - extra) : width;\n            long box = content + extra;\n            long occupied = box + 2 * margin;\n            String mode = inside ? \"border-box\" : \"content-box\";\n            System.out.println(mode + \" \" + content + \" \" + box + \" \" + occupied);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先读声明宽度",
+          "text": "输入 100 10 2 5。给定宽 100，左右内边距各 10。",
+          "picture": {
+            "caption": "基本尺寸",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "声明宽",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "单侧内边距",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "补全边界",
+          "text": "边框各 2，外边距各 5，后者在两种模型中都独立计算。",
+          "picture": {
+            "caption": "两种间隔",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "边框",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "外边距",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "计算附加宽度",
+          "text": "左右内边距加边框，一共是 2 乘以 12，得到 24。",
+          "picture": {
+            "caption": "附加尺寸",
+            "cards": [
+              {
+                "value": "24",
+                "detail": "两侧合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "内容盒先算",
+          "text": "第一轮 inside 为 false，内容区保留 100。",
+          "picture": {
+            "caption": "content-box",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "内容区",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "加入两侧",
+          "text": "边框盒宽变为 124。",
+          "picture": {
+            "caption": "可见部分",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "内容",
+                "active": false
+              },
+              {
+                "value": "24",
+                "detail": "附加",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "再加左右外边距",
+          "text": "占用宽为 134，第一行三个数字是 100、124、134。",
+          "picture": {
+            "caption": "外部占用",
+            "cards": [
+              {
+                "value": "134",
+                "detail": "总宽",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "边框盒再算",
+          "text": "第二轮减去 24，内容区只剩 76。若声明宽只有 10，内容宽会降到 0 而不会变成负数。",
+          "picture": {
+            "caption": "border-box",
+            "cards": [
+              {
+                "value": "76",
+                "detail": "内容区",
+                "active": true
+              },
+              {
+                "value": "24",
+                "detail": "附加",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "比较结果",
+          "text": "第二行三个数字是 76、100、110。宽度差来自两个模型对声明宽度的不同解释。",
+          "picture": {
+            "caption": "占用宽",
+            "cards": [
+              {
+                "value": "134",
+                "detail": "内容盒",
+                "active": false
+              },
+              {
+                "value": "110",
+                "detail": "边框盒",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "100 10 2 5\n",
+          "output": "content-box 100 124 134\nborder-box 76 100 110\n"
+        },
+        {
+          "input": "10 5 2 1\n",
+          "output": "content-box 10 24 26\nborder-box 0 14 16\n"
+        },
+        {
+          "input": "80 0 0 4\n",
+          "output": "content-box 80 80 88\nborder-box 80 80 88\n"
+        },
+        {
+          "input": "20 8 2 0\n",
+          "output": "content-box 20 40 40\nborder-box 0 20 20\n"
+        }
+      ]
+    }
+  ]
+}

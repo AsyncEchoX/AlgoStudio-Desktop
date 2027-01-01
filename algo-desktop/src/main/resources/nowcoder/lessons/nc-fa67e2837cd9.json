@@ -1,0 +1,298 @@
+{
+  "prompt": "页面有一个必填的显示名输入框和一个提交按钮。怎样设计测试，既能发现长度校验错误，又能发现提示已经正确但按钮仍能点击的情况？给出一组编辑后的页面记录，独立推导预期提示和按钮状态，找出不符的步骤。",
+  "idea": "先问清空白如何处理、长度按什么计数、何时触发校验。本题在每次编辑完成后按 Java 的 strip 去掉两端空白，再按 Unicode 码点数判定。空值应提示 REQUIRED，非空但少于下限为 SHORT，超过上限为 LONG，其余为 OK。只有 OK 时允许提交。中间空格计入长度，不进行字符归一化。",
+  "proof": "围绕下限前后和上限前后取样，补充空输入、全空白、中文、组合字符和补充平面字符。再串成输入、粘贴、删除、清空、修正的连续步骤，观察旧提示与按钮禁用状态能否恢复。还应覆盖输入法组合过程、键盘提交、焦点与可访问提示，并用提交后的真实显示名核对保存结果。浏览器原生 maxlength 按 UTF-16 码元计数，须留意它与业务规则的差异。",
+  "complexity": "第一行输入最小长度 L、最大长度 U 和步骤数 N，满足 1 ≤ L ≤ U ≤ 十万，N 为一至十万。后续每行是已观察到的提示码、按钮是否启用的 0 或 1、方括号括住的完整单行文本，字段间一个空格。文本来自 UTF-8 输入。所有文本共 B 个码元，最长一行 M 个码元，时间 O(N + B)，额外空间 O(M + 1)。",
+  "boundary": "每步输出序号、处理后码点数、预期提示、预期按钮状态和核查结果。两项均正确为 PASS，否则标出仅提示错误 HINT、仅按钮错误 BUTTON 或两项都错 BOTH。最后输出 failed 和失败步数。Java 回放的是已完成编辑的快照，没有操作真实页面。码点数也可能不同于用户感知的字符数，若产品按字素簇限制长度，应改用相应的分段规则。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按码点检查输入长度并核对提示和按钮状态",
+      "code": "import java.io.*;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader in = new BufferedReader(\n                new InputStreamReader(System.in, StandardCharsets.UTF_8));\n        String[] header = in.readLine().split(\" \");\n        int low = Integer.parseInt(header[0]), high = Integer.parseInt(header[1]);\n        int n = Integer.parseInt(header[2]), failed = 0;\n        for (int i = 1; i <= n; i++) {\n            String[] row = in.readLine().split(\" \", 3);\n            String raw = row[2].substring(1, row[2].length() - 1);\n            String value = raw.strip();\n            int size = value.codePointCount(0, value.length());\n            String hint;\n            if (size == 0) hint = \"REQUIRED\";\n            else if (size < low) hint = \"SHORT\";\n            else if (size > high) hint = \"LONG\";\n            else hint = \"OK\";\n            int enabled = hint.equals(\"OK\") ? 1 : 0;\n            boolean wrongHint = !row[0].equals(hint);\n            boolean wrongButton = Integer.parseInt(row[1]) != enabled;\n            String result = wrongHint ? (wrongButton ? \"BOTH\" : \"HINT\")\n                                      : (wrongButton ? \"BUTTON\" : \"PASS\");\n            if (wrongHint || wrongButton) failed++;\n            System.out.println(i + \" \" + size + \" \" + hint + \" \" + enabled + \" \" + result);\n        }\n        System.out.println(\"failed \" + failed);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "固定验收规则",
+          "text": "显示名必须含 2 至 4 个码点，两端均包含。每一步都同时检查提示和按钮。",
+          "picture": {
+            "caption": "固定验收规则",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "下限",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "上限",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "步骤",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "保留空白测试数据",
+          "text": "第一步实际提示 REQUIRED，按钮禁用。只切分前两个空格，方括号内部的三个空格保持完整。",
+          "picture": {
+            "caption": "保留空白测试数据",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "原始空格数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "实际按钮",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "业务处理后再量长度",
+          "text": "去除两端空白后，第一步内容为空。去空白是本题明确要求的业务动作。",
+          "picture": {
+            "caption": "业务处理后再量长度",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "处理后长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "区分必填与过短",
+          "text": "空值优先提示 REQUIRED。若直接检查长度是否小于 2，会把空值误报为 SHORT。",
+          "picture": {
+            "caption": "区分必填与过短",
+            "cards": [
+              {
+                "value": "REQUIRED",
+                "detail": "预期提示",
+                "active": true
+              },
+              {
+                "value": "PASS",
+                "detail": "核查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "验证下限前一个值",
+          "text": "第二步输入一个汉字，长度 1 应提示 SHORT。实际显示 OK 且按钮启用，两项都错。",
+          "picture": {
+            "caption": "验证下限前一个值",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "长度",
+                "active": true
+              },
+              {
+                "value": "SHORT",
+                "detail": "预期",
+                "active": false
+              },
+              {
+                "value": "BOTH",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "用补充字符验证计数规则",
+          "text": "第三步为汉字和一枚表情，Java 字符串有三个 UTF-16 码元，但只有两个码点。",
+          "picture": {
+            "caption": "用补充字符验证计数规则",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "码元数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "码点数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查刚好达到下限",
+          "text": "第三步期望 OK 且可提交。第四步的 abcd 正好达到上限 4，也应接受。",
+          "picture": {
+            "caption": "检查刚好达到下限",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "下限",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "上限",
+                "active": false
+              },
+              {
+                "value": "OK",
+                "detail": "提示",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "越过上限一步",
+          "text": "第五步输入 abcde，有五个码点，应该提示 LONG 并禁用按钮。",
+          "picture": {
+            "caption": "越过上限一步",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "长度",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "识别提示正确的错误页面",
+          "text": "第五步实际提示 LONG，但按钮仍为 1。只看提示会漏掉这个问题，结果为 BUTTON。",
+          "picture": {
+            "caption": "识别提示正确的错误页面",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "预期按钮",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "实际按钮",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "从超长修正到有效值",
+          "text": "第六步去掉两端空格后剩 a 空格 b，共三个码点。按钮已恢复，旧的 LONG 提示没有清除。",
+          "picture": {
+            "caption": "从超长修正到有效值",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "长度",
+                "active": false
+              },
+              {
+                "value": "HINT",
+                "detail": "仅提示不符",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "清空后应再次禁用",
+          "text": "第七步内容为空，按钮回到 0，提示 REQUIRED。检查这一步可以发现有效值状态残留。",
+          "picture": {
+            "caption": "清空后应再次禁用",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "预期按钮",
+                "active": true
+              },
+              {
+                "value": "PASS",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "汇总失败步骤",
+          "text": "第二、五、六步有问题。第二步虽然两项都错，按步骤计数只增加一次。",
+          "picture": {
+            "caption": "汇总失败步骤",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "失败步数",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "总步骤",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 4 7\nREQUIRED 0 [   ]\nOK 1 [山]\nOK 1 [山🌙]\nOK 1 [abcd]\nLONG 1 [abcde]\nLONG 1 [ a b ]\nREQUIRED 0 []\n",
+          "output": "1 0 REQUIRED 0 PASS\n2 1 SHORT 0 BOTH\n3 2 OK 1 PASS\n4 4 OK 1 PASS\n5 5 LONG 0 BUTTON\n6 3 OK 1 HINT\n7 0 REQUIRED 0 PASS\nfailed 3\n"
+        },
+        {
+          "input": "1 1 3\nOK 1 [🌙]\nOK 1 [é]\nOK 1 [é]\n",
+          "output": "1 1 OK 1 PASS\n2 1 OK 1 PASS\n3 2 LONG 0 BOTH\nfailed 1\n"
+        },
+        {
+          "input": "2 3 3\nSHORT 0 [ a ]\nOK 0 [a b]\nOK 1 [a  b]\n",
+          "output": "1 1 SHORT 0 PASS\n2 3 OK 1 BUTTON\n3 4 LONG 0 BOTH\nfailed 2\n"
+        },
+        {
+          "input": "2 2 3\nREQUIRED 0 [　]\nOK 1 [ 你好 ]\nSHORT 0 []\n",
+          "output": "1 0 REQUIRED 0 PASS\n2 2 OK 1 PASS\n3 0 REQUIRED 0 HINT\nfailed 1\n"
+        },
+        {
+          "input": "1 1 2\nOK 1 [[]\nOK 1 []]\n",
+          "output": "1 1 OK 1 PASS\n2 1 OK 1 PASS\nfailed 0\n"
+        },
+        {
+          "input": "4 6 4\nSHORT 0 [abc]\nOK 1 [abcd]\nOK 1 [abcdef]\nLONG 0 [abcdefg]\n",
+          "output": "1 3 SHORT 0 PASS\n2 4 OK 1 PASS\n3 6 OK 1 PASS\n4 7 LONG 0 PASS\nfailed 0\n"
+        },
+        {
+          "input": "1 10 1\nREQUIRED 1 [\t]\n",
+          "output": "1 0 REQUIRED 0 BUTTON\nfailed 1\n"
+        }
+      ]
+    }
+  ]
+}

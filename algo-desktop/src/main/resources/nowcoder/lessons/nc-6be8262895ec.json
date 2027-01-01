@@ -1,0 +1,185 @@
+{
+  "prompt": "模拟一次 startActivity。输入是否已有进程、目标是否为已在前台的栈顶实例（均用 1 或 0），再输入 standard 或 singleTop，以及进程启动、Activity 新建、界面准备三段耗时。输出主要步骤和模拟总毫秒数。进程不存在时栈顶标记必须为 0。",
+  "idea": "启动方提交带 Intent 的请求，系统解析目标，检查启动条件并决定任务栈和实例的处理方式。冷启动需要为应用创建进程、准备主线程并初始化 Application。已有可用进程时，不必为每个 Activity 都重建这些运行环境。",
+  "proof": "需要新实例时，应用主线程依次处理 onCreate、onStart、onResume 等回调并准备界面。若使用 singleTop 且目标已经在当前栈顶，系统可以给原实例发送 onNewIntent。standard 在本例中即使目标已经位于栈顶也创建新实例。",
+  "complexity": "onResume 不等于画面已经呈现。界面还要经过布局、绘制等步骤才能看到首帧。首帧耗时与完整内容达到可交互状态的耗时也要分开看。优化启动要先确定延迟在应用初始化、页面创建还是绘制路径。",
+  "boundary": "Java 只模拟成功启动的主要分支。三段时间是人为给出的串行成本，复用分支的末段表示需要的一次界面更新。省略任务切换、原页面暂停、实例复用涉及的其他回调，以及系统窗口动画。各耗时在 0 到一百万之间，不是设备实测值。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/topic/performance/vitals/launch-time",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean alive = in.nextInt() == 1, onTop = in.nextInt() == 1;\n        String mode = in.next();\n        int processMs = in.nextInt(), createMs = in.nextInt(), frameMs = in.nextInt();\n        var steps = new ArrayList<String>();\n        steps.add(\"resolve\");\n        int total = 0;\n        if (!alive) {\n            steps.add(\"process\");\n            steps.add(\"Application\");\n            total += processMs;\n        }\n        boolean reuse = onTop && mode.equals(\"singleTop\");\n        if (reuse) {\n            steps.add(\"onNewIntent\");\n        } else {\n            steps.addAll(List.of(\"onCreate\", \"onStart\", \"onResume\"));\n            total += createMs;\n        }\n        steps.add(\"draw\");\n        total += frameMs;\n        System.out.println(String.join(\" \", steps));\n        System.out.println(total);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "确认目标",
+          "text": "系统收到请求，目标存在，当前没有可用进程。",
+          "picture": {
+            "caption": "确认目标",
+            "cards": [
+              {
+                "value": "已有进程",
+                "detail": "否",
+                "active": true
+              },
+              {
+                "value": "栈顶",
+                "detail": "否",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "准备运行环境",
+          "text": "创建应用进程并初始化 Application。",
+          "picture": {
+            "caption": "准备运行环境",
+            "cards": [
+              {
+                "value": "进程",
+                "detail": "新建",
+                "active": true
+              },
+              {
+                "value": "应用",
+                "detail": "初始化",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "计入冷启动",
+          "text": "进程阶段使用了 140 毫秒。",
+          "picture": {
+            "caption": "计入冷启动",
+            "cards": [
+              {
+                "value": "累计",
+                "detail": "140",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "判断能否复用",
+          "text": "指定 singleTop 也要检查栈顶。这里没有旧实例可复用。",
+          "picture": {
+            "caption": "判断能否复用",
+            "cards": [
+              {
+                "value": "栈顶",
+                "detail": "空",
+                "active": true
+              },
+              {
+                "value": "复用",
+                "detail": "否",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "创建页面",
+          "text": "主线程处理新实例的 onCreate、onStart 和 onResume。",
+          "picture": {
+            "caption": "创建页面",
+            "cards": [
+              {
+                "value": "创建",
+                "detail": "onCreate",
+                "active": true
+              },
+              {
+                "value": "可见",
+                "detail": "onStart",
+                "active": true
+              },
+              {
+                "value": "恢复",
+                "detail": "onResume",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "加上实例成本",
+          "text": "需要再加 60 毫秒，累计到 200。",
+          "picture": {
+            "caption": "加上实例成本",
+            "cards": [
+              {
+                "value": "累计",
+                "detail": "200",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "进入画面更新",
+          "text": "还要准备界面并完成绘制，耗时 25 毫秒。",
+          "picture": {
+            "caption": "进入画面更新",
+            "cards": [
+              {
+                "value": "绘制",
+                "detail": "25",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "核对总耗时",
+          "text": "三段加起来是 225 毫秒。若栈顶已能复用，模型只剩最后一段。",
+          "picture": {
+            "caption": "核对总耗时",
+            "cards": [
+              {
+                "value": "总计",
+                "detail": "225",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "0 0 singleTop 140 60 25\n",
+          "output": "resolve process Application onCreate onStart onResume draw\n225\n"
+        },
+        {
+          "input": "1 0 standard 140 60 25\n",
+          "output": "resolve onCreate onStart onResume draw\n85\n"
+        },
+        {
+          "input": "1 1 standard 140 60 25\n",
+          "output": "resolve onCreate onStart onResume draw\n85\n"
+        },
+        {
+          "input": "1 1 singleTop 140 60 25\n",
+          "output": "resolve onNewIntent draw\n25\n"
+        },
+        {
+          "input": "1 0 singleTop 70 30 12\n",
+          "output": "resolve onCreate onStart onResume draw\n42\n"
+        }
+      ]
+    }
+  ]
+}

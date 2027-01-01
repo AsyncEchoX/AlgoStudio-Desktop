@@ -1,0 +1,171 @@
+{
+  "prompt": "输入原任务列表和新列表，各用互不重复的大写字母表示。旧列表只有第一行勾选。依次尝试业务键、下标键和每轮都变化的键，输出刷新后勾选的任务，全部未勾选时输出 -。",
+  "idea": "同一父节点下，类型相同的组件可通过 key 识别自己上次的状态。任务标识稳定，即使移动到别的位置，也能找回原状态。下标标记位置，头插时会把旧状态交给新任务。",
+  "proof": "每次生成新的随机键会让身份不断变化，组件局部状态丢失，还会增加重建开销。反过来，切换会话时若确实想清空输入框，可以有意让 key 随会话改变。",
+  "complexity": "只记录那份已勾选状态的键，再在新列表逐个比对，耗时随新列表长度线性增加。若列表永不重排且没有局部状态，下标的风险小得多。",
+  "boundary": "Java 用渲染轮次模拟每次更换的键，没有依赖随机数。假设状态存放在行组件内，非父组件按任务标识统一控制的勾选值。key 只需在同级唯一，也不作为普通属性传入组件。",
+  "form": "解答要点",
+  "reference": "https://react.dev/learn/rendering-lists",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String key(String mode, char id, int pos, int render) {\n        return switch (mode) {\n            case \"id\" -> String.valueOf(id);\n            case \"index\" -> Integer.toString(pos);\n            default -> render + \"-\" + pos;\n        };\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String old = in.next(), next = in.next();\n        for (String mode : List.of(\"id\", \"index\", \"new\")) {\n            String checked = key(mode, old.charAt(0), 0, 0);\n            char selected = '-';\n            for (int i = 0; i < next.length(); i++) {\n                char id = next.charAt(i);\n                String candidate = key(mode, id, i, 1);\n                if (checked.equals(candidate)) selected = id;\n            }\n            System.out.println(mode + \" \" + selected);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "头部插入",
+          "text": "AB 变成 XAB，A 原本勾选。",
+          "picture": {
+            "caption": "头部插入",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已选",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "未选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "记住身份",
+          "text": "业务键模式保存 A。",
+          "picture": {
+            "caption": "记住身份",
+            "cards": [
+              {
+                "value": "旧键",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查新第一行",
+          "text": "新行 X 不能拿走 A 的状态。",
+          "picture": {
+            "caption": "检查新第一行",
+            "cards": [
+              {
+                "value": "X",
+                "detail": "未命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "找到新第二行",
+          "text": "新下标 1 的 A 符合旧键，状态保留。",
+          "picture": {
+            "caption": "找到新第二行",
+            "cards": [
+              {
+                "value": "X",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "勾选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "改用下标",
+          "text": "原来的勾选键是 0，新下标 0 对应 X。",
+          "picture": {
+            "caption": "改用下标",
+            "cards": [
+              {
+                "value": "X",
+                "detail": "勾选",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "每轮重建",
+          "text": "旧键 0-0 对不上新键 1-0，其他新键也无法命中。",
+          "picture": {
+            "caption": "每轮重建",
+            "cards": [
+              {
+                "value": "旧",
+                "detail": "0-0",
+                "active": true
+              },
+              {
+                "value": "新",
+                "detail": "1-0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "对照三种策略",
+          "text": "依次输出 A、X 和 -。",
+          "picture": {
+            "caption": "对照三种策略",
+            "cards": [
+              {
+                "value": "稳定",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "位置",
+                "detail": "X",
+                "active": false
+              },
+              {
+                "value": "重建",
+                "detail": "无",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "AB XAB\n",
+          "output": "id A\nindex X\nnew -\n"
+        },
+        {
+          "input": "ABC BCA\n",
+          "output": "id A\nindex B\nnew -\n"
+        },
+        {
+          "input": "AB B\n",
+          "output": "id -\nindex B\nnew -\n"
+        },
+        {
+          "input": "AB AB\n",
+          "output": "id A\nindex A\nnew -\n"
+        }
+      ]
+    }
+  ]
+}

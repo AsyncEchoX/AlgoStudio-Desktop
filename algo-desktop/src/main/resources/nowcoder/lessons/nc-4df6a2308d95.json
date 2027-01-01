@@ -1,0 +1,209 @@
+{
+  "prompt": "发送者希望等接收者实际接走消息后再继续。Java 的平台线程、虚拟线程和 Go 的 goroutine 分别由谁调度？怎样表达没有缓冲区的一次交接？",
+  "idea": "Java 平台线程通常对应系统线程，Java 21 虚拟线程由 JVM 调度到载体线程上。Go 的 goroutine 则由 Go 运行时复用操作系统线程。Go 无缓冲通道上的一次普通发送需要接收方配合，Java 可用 SynchronousQueue 演示相似的直接交接。",
+  "proof": "两轮 Java 实验都先在没有接收者时调用立即 offer，得到 false。随后让发送线程限时交接 17，主线程配对接收。检查发送线程的 isVirtual、发送结果和接收值，两种 Java 线程均能使用相同的交接协议。",
+  "complexity": "两种语言都可以通过同步原语保护共享内存，也可以通过消息传递组织协作。任务量大且常等待时，可考虑轻量执行单元。控制并行计算规模、限制外部资源和正确处理取消仍然必要。",
+  "boundary": "Java 示例没有运行 Go。SynchronousQueue 没有 Go 通道的 close、关闭后接收规则和原生 select 语法。Java 虚拟线程与 goroutine 也各有自己的栈、运行时和取消机制，不应把一个模型的细节直接套用到另一个模型上。",
+  "form": "解答要点",
+  "reference": "https://go.dev/doc/effective_go#channels",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    static void exchange(ThreadFactory factory) throws Exception {\n        var handoff = new SynchronousQueue<Integer>();\n        System.out.println(handoff.offer(17));\n        var sent = new FutureTask<Boolean>(() ->\n                handoff.offer(17, 3, TimeUnit.SECONDS));\n        Thread sender = factory.newThread(sent);\n        sender.start();\n        Integer value = handoff.poll(3, TimeUnit.SECONDS);\n        if (value == null) throw new TimeoutException();\n        boolean ok = sent.get(3, TimeUnit.SECONDS);\n        System.out.println(sender.isVirtual() + \" \" + ok + \" \" + value);\n    }\n\n    public static void main(String[] args) throws Exception {\n        exchange(Thread.ofPlatform().factory());\n        exchange(Thread.ofVirtual().factory());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "先使用平台线程",
+          "text": "向同一个交接方法传入平台线程工厂。第一次发送由平台线程完成。",
+          "picture": {
+            "caption": "第一轮发送者",
+            "cards": [
+              {
+                "value": "平台线程",
+                "detail": "Java",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "创建没有存储槽的队列",
+          "text": "SynchronousQueue 用来让发送与接收配对，不能在内部积攒一条待取消息。",
+          "picture": {
+            "caption": "通道容量",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "缓冲位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "没有接收者时立即发送",
+          "text": "此时尚未启动接收操作，非阻塞 offer 无法交接，返回 false。",
+          "picture": {
+            "caption": "立即发送失败",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "交接成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "启动发送方",
+          "text": "先启动一条执行发送任务的线程，发送与接收的到达先后不影响配对结果。",
+          "picture": {
+            "caption": "第一轮任务",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "待交接",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "允许限时等待",
+          "text": "发送方在预算内等待接收操作。这与只把值放进普通有界缓冲区不同。",
+          "picture": {
+            "caption": "发送动作",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "待接走",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "主线程配对接收",
+          "text": "主线程的 poll 和发送方的 offer 配对，主线程取得 17。",
+          "picture": {
+            "caption": "直接交接",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "收到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "验证平台线程结果",
+          "text": "isVirtual 为 false，发送返回 true，接收值为 17。",
+          "picture": {
+            "caption": "第一轮完成",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "虚拟线程",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "发送成功",
+                "active": false
+              },
+              {
+                "value": "17",
+                "detail": "接收值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "更换线程工厂",
+          "text": "调用相同方法，这次仅改变发送任务的执行单元。",
+          "picture": {
+            "caption": "第二轮发送者",
+            "cards": [
+              {
+                "value": "虚拟线程",
+                "detail": "Java",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "重复无接收者的尝试",
+          "text": "新一轮也先建立独立的空队列，立即 offer 仍返回 false。",
+          "picture": {
+            "caption": "交接规则保持",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "立即成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "虚拟线程发送",
+          "text": "虚拟线程也能执行带时限的发送操作，并由主线程配对取走 17。",
+          "picture": {
+            "caption": "第二次交接",
+            "cards": [
+              {
+                "value": "17",
+                "detail": "消息",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "比较结果",
+          "text": "只有线程种类的标记变成 true。两种 Java 线程采用相同的消息交接方式。",
+          "picture": {
+            "caption": "第二轮完成",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "虚拟线程",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "发送成功",
+                "active": false
+              },
+              {
+                "value": "17",
+                "detail": "接收值",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "false\nfalse true 17\nfalse\ntrue true 17\n"
+        }
+      ]
+    }
+  ]
+}

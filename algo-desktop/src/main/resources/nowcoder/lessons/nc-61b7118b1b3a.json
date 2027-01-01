@@ -1,0 +1,201 @@
+{
+  "prompt": "输入最大库存、父组件确认的初始数量及若干操作。add、sub 只编辑子组件草稿，save 向父组件提交，cancel 重新读取父组件的值。每次操作后，依次输出父组件的数量、子组件收到的 prop 与子组件的本地草稿。",
+  "idea": "父组件维护可提交的数量，通过 props 向下传值。子组件想允许自由输入时，可以用收到的初值建立本地草稿，不能直接把新的数字赋给 prop。初始化草稿也不代表今后会一直跟着 prop 自动变化。",
+  "proof": "用户保存时，子组件通过 emit 发出候选值，父组件校验后决定是否修改。此处只接受 0 到库存上限。即使是组件 v-model 的常见约定，也可以拆成 modelValue 属性和 update:modelValue 事件来理解。",
+  "complexity": "如果提交被拒绝，允许子组件保留草稿供继续编辑，取消时才重置。对象或数组的嵌套字段可能仍能被子组件改动，这会让父组件难以追踪修改来源。可以发送编辑意图，由父组件统一替换对象或处理修改。",
+  "boundary": "Java 用不可变记录表示一次下发的数值和事件，不运行 Vue。每一步相当于已等到当前轮更新完毕，实际中修改父状态后读取新 DOM 应等待刷新。库存和初值非负，初值不超过库存，各值与总操作次数不超过一百万。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/components/props.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Props(int quantity) {}\n    record Change(int value) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int stock = in.nextInt(), owner = in.nextInt();\n        Props props = new Props(owner);\n        int draft = props.quantity();\n        while (in.hasNext()) {\n            String op = in.next();\n            switch (op) {\n                case \"add\" -> draft++;\n                case \"sub\" -> draft--;\n                case \"cancel\" -> draft = props.quantity();\n                case \"save\" -> {\n                    Change event = new Change(draft);\n                    if (event.value() >= 0 && event.value() <= stock) {\n                        owner = event.value();\n                    }\n                    props = new Props(owner);\n                }\n                default -> throw new IllegalArgumentException();\n            }\n            System.out.println(owner + \" \" + props.quantity() + \" \" + draft);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "确认唯一来源",
+          "text": "库存为 5，父组件保存 4，向下传递的数量也是 4。",
+          "picture": {
+            "caption": "确认唯一来源",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "prop",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "建立草稿",
+          "text": "用 prop 读取初值，另存一份供编辑。",
+          "picture": {
+            "caption": "建立草稿",
+            "cards": [
+              {
+                "value": "prop",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "草稿",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "连续点两次",
+          "text": "草稿依次变成 5 和 6，父值不会跟着变。",
+          "picture": {
+            "caption": "连续点两次",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "prop",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "草稿",
+                "detail": "6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "提交候选值",
+          "text": "子组件发出 6，等待父组件决定。",
+          "picture": {
+            "caption": "提交候选值",
+            "cards": [
+              {
+                "value": "事件",
+                "detail": "6",
+                "active": true
+              },
+              {
+                "value": "库存",
+                "detail": "5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "拒绝超量",
+          "text": "6 超出库存，父组件仍确认 4，子组件可继续改草稿。",
+          "picture": {
+            "caption": "拒绝超量",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "prop",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "草稿",
+                "detail": "6",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "减回库存",
+          "text": "草稿减为 5，再点一次保存。",
+          "picture": {
+            "caption": "减回库存",
+            "cards": [
+              {
+                "value": "草稿",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "接受请求",
+          "text": "现在通过校验，父组件把已确认的数量改成 5。",
+          "picture": {
+            "caption": "接受请求",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "完成传递",
+          "text": "更新后的 prop 回到子组件。最后一行三个数均为 5。",
+          "picture": {
+            "caption": "完成传递",
+            "cards": [
+              {
+                "value": "父",
+                "detail": "5",
+                "active": false
+              },
+              {
+                "value": "prop",
+                "detail": "5",
+                "active": true
+              },
+              {
+                "value": "草稿",
+                "detail": "5",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 4 add add save sub save\n",
+          "output": "4 4 5\n4 4 6\n4 4 6\n4 4 5\n5 5 5\n"
+        },
+        {
+          "input": "2 0 sub save cancel\n",
+          "output": "0 0 -1\n0 0 -1\n0 0 0\n"
+        },
+        {
+          "input": "9 3 sub save\n",
+          "output": "3 3 2\n2 2 2\n"
+        },
+        {
+          "input": "1 1 sub cancel save\n",
+          "output": "1 1 0\n1 1 1\n1 1 1\n"
+        }
+      ]
+    }
+  ]
+}

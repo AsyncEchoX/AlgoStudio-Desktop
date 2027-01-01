@@ -1,0 +1,205 @@
+{
+  "prompt": "为什么有时只做向量搜索会丢失型号、类名或错误码？只做关键词检索又会漏掉同义描述。输入 n 和 n 行已标注的检索结果，每行代表一份不同的文档，依次为相关性、关键词命中、向量命中，均为 0 或 1。输出相关证据中仅关键词命中的数量、仅向量命中、两者命中、两者都漏掉的数量。第二行输出两路并集的相关文档数和无关文档数。",
+  "idea": "精确词适合匹配产品编号和罕见用语，向量相似度有机会找到换了表达方式的内容。对同一套标注同时运行两个检索器，检查命中是否互补。把两个命中位写成二进制编码，低位表示关键词，高位表示向量。",
+  "proof": "对相关文档而言，00、01、10、11 四种状态互斥并覆盖所有情况。除 00 外每个状态在并集中恰好计数一次。无关文档也只要有一路命中就计一次。可以分别看到增量证据和噪声。",
+  "complexity": "扫描 n 行的时间 O(n)，只维护固定数量的计数器，额外空间 O(1)。n 不超过 10 万。",
+  "boundary": "并集能覆盖两路的全部命中，限制返回条数后未必成立。若第二路只增加重复和无关内容，应结合延迟与额外成本重新决策。用不同问法和冷门术语分别评测，在相同的候选预算下验证重排表现。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        int[] hits = new int[4];\n        int noise = 0;\n        for (int i = 0; i < n; i++) {\n            int relevant = in.nextInt();\n            int term = in.nextInt(), vector = in.nextInt();\n            int mask = term + 2 * vector;\n            if (relevant == 1) hits[mask]++;\n            else if (mask != 0) noise++;\n        }\n        System.out.println(hits[1] + \" \" + hits[2] + \" \" + hits[3] + \" \" + hits[0]);\n        System.out.println((hits[1] + hits[2] + hits[3]) + \" \" + noise);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "为相关证据留四个计数器",
+          "text": "示例含 4 份相关文档和 1 份无关文档。",
+          "picture": {
+            "caption": "为相关证据留四个计数器",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "仅词项",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "仅语义",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "均命中",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "均漏掉",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "识别精确匹配",
+          "text": "型号只在关键词检索中命中，编码是 1。",
+          "picture": {
+            "caption": "识别精确匹配",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "关键词",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "向量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "找出互补的证据",
+          "text": "第二份是同义表达，仅向量命中，编码为 2。",
+          "picture": {
+            "caption": "找出互补的证据",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "仅词项",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "仅语义",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "处理相同和遗漏",
+          "text": "第三份两路都命中，第四份都没找到。",
+          "picture": {
+            "caption": "处理相同和遗漏",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "仅词项",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "仅语义",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "均命中",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "均漏掉",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "记录无关候选",
+          "text": "最后一份虽然被两路同时返回，却没有帮助，只把噪声加一。",
+          "picture": {
+            "caption": "记录无关候选",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "无关文档",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "查看四类计数",
+          "text": "有两份证据只能由其中一路带来。",
+          "picture": {
+            "caption": "查看四类计数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "仅关键词",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "仅向量",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "均命中",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "均漏掉",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "合并时去重",
+          "text": "合并后得到 3 份有用证据，也要处理 1 份无关候选。",
+          "picture": {
+            "caption": "合并时去重",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "相关",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "无关",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\n1 1 0\n1 0 1\n1 1 1\n1 0 0\n0 1 1\n",
+          "output": "1 1 1 1\n3 1\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 0 0 0\n0 0\n"
+        },
+        {
+          "input": "2\n0 1 0\n0 0 0\n",
+          "output": "0 0 0 0\n0 1\n"
+        },
+        {
+          "input": "2\n1 1 1\n1 1 1\n",
+          "output": "0 0 2 0\n2 0\n"
+        },
+        {
+          "input": "3\n1 0 0\n1 0 0\n0 0 1\n",
+          "output": "0 0 0 2\n0 1\n"
+        }
+      ]
+    }
+  ]
+}

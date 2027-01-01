@@ -1,0 +1,196 @@
+{
+  "prompt": "在 OpenJDK 21 的 HashMap 里，连续用 put 写入不同但哈希相同的键，第八个会立即让链表变成红黑树吗？输入初始容量 16、32 或 64，再输入插入数量 8 到 11。",
+  "idea": "树化阈值常量为 8。沿普通 put 的链表追加路径，遇到已有 8 个节点的桶，再追加第 9 个不同键时才尝试树化。如果表长小于 64，这一步优先扩容。示例中的所有键哈希相同，扩容后仍聚在一起。",
+  "proof": "容量 16 起步，第 9 个键触发扩到 32，第 10 个扩到 64，第 11 个才转树。若起点就是 64，第 9 个即可转树。程序读取 entrySet 中条目的实际类名来验证 Node 与 TreeNode 的变化。",
+  "complexity": "树节点更大，短链通常更省空间。扩容拆分树桶时，一侧节点数不超过 6 就退回链表。转换门槛留出间隔有助于减少来回切换。普通 remove 还会依据树结构判断，不能一律套用 6。",
+  "boundary": "这是 OpenJDK 21 的实现观察，类名与阈值不属于 Map 的公开契约。更新已有键不会增加节点。不要把 put 的触发时机直接套到 compute 等其他写入路径，也不要靠内部类名编写业务逻辑。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Key(int id) {\n        @Override public int hashCode() {\n            return 0;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int capacity = in.nextInt(), n = in.nextInt();\n        var map = new HashMap<Key, Integer>(capacity);\n        for (int i = 1; i <= n; i++) {\n            map.put(new Key(i), i);\n            if (i < 8) continue;\n            var entry = map.entrySet().iterator().next();\n            String kind = entry.getClass().getSimpleName();\n            System.out.println(map.size() + \" \" + kind);\n        }\n        System.out.println(\"value \" + map.get(new Key(1)));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "选一张小表",
+          "text": "输入 16 和 11，初始桶数为 16，共写入 11 个不同键。",
+          "picture": {
+            "caption": "小表比树化所需长度小",
+            "cards": [
+              {
+                "value": "16",
+                "detail": "初始容量",
+                "active": true
+              },
+              {
+                "value": "64",
+                "detail": "最低树化容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "强制所有键入同一桶",
+          "text": "每个 Key 都返回哈希值 0。记录的编号仍然参与判等，插入不会覆盖旧键。",
+          "picture": {
+            "caption": "从头到尾只用桶 0",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "编号一",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "编号二",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "相同哈希",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查第八个节点",
+          "text": "取出任意一个条目。这里只有一个非空桶，观察首个条目就能判断当前表示。",
+          "picture": {
+            "caption": "已有八个节点",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "映射数",
+                "active": true
+              },
+              {
+                "value": "Node",
+                "detail": "链表",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "插入第九个键",
+          "text": "原链表已有八个节点，发起树化尝试。表长还不到 64，只扩容至 32。",
+          "picture": {
+            "caption": "第一次尝试",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "映射数",
+                "active": false
+              },
+              {
+                "value": "32",
+                "detail": "新表长",
+                "active": true
+              },
+              {
+                "value": "Node",
+                "detail": "仍是链表",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "观察第十次写入",
+          "text": "表长从 32 增至 64。扩容没有分散这些键，条目类型仍为 Node。",
+          "picture": {
+            "caption": "第二次尝试",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "映射数",
+                "active": false
+              },
+              {
+                "value": "64",
+                "detail": "新表长",
+                "active": true
+              },
+              {
+                "value": "Node",
+                "detail": "仍是链表",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "观察第十一次写入",
+          "text": "表长已经达到 64，本次尝试才转成红黑树，显示 TreeNode。",
+          "picture": {
+            "caption": "第三次尝试",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "映射数",
+                "active": false
+              },
+              {
+                "value": "64",
+                "detail": "表长",
+                "active": false
+              },
+              {
+                "value": "TreeNode",
+                "detail": "树节点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对第一次写入的值",
+          "text": "用新建的 Key(1) 查询，仍能取得 1。桶内表示改变不会改变键值含义。",
+          "picture": {
+            "caption": "早期记录仍可读取",
+            "cards": [
+              {
+                "value": "Key(1)",
+                "detail": "查询键",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "返回值",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "16 11\n",
+          "output": "8 Node\n9 Node\n10 Node\n11 TreeNode\nvalue 1\n"
+        },
+        {
+          "input": "32 10\n",
+          "output": "8 Node\n9 Node\n10 TreeNode\nvalue 1\n"
+        },
+        {
+          "input": "64 9\n",
+          "output": "8 Node\n9 TreeNode\nvalue 1\n"
+        },
+        {
+          "input": "64 8\n",
+          "output": "8 Node\nvalue 1\n"
+        }
+      ]
+    }
+  ]
+}

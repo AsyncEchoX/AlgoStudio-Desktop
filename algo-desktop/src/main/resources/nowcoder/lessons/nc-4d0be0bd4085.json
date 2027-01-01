@@ -1,0 +1,269 @@
+{
+  "prompt": "网页上有两个表单，都含名为 query 的输入框。如果只按 name 取第一个匹配元素，可能把值写到另一张表。除了 ID 和 XPath，还能用哪些方式定位？给定离线页面清单，请判断每条定位规则在指定范围内会匹配零个、一个还是多个元素。",
+  "idea": "优先选稳定且唯一的 id，或者与开发约定专用测试属性，再通过 CSS 属性选择器匹配。name 可以在表单内重复出现，标签名与样式类常会命中多项。Selenium 还支持完整或部分链接文字，适用于锚点，需考虑语言切换。XPath 方便表达祖先、相邻关系，页面层级调整会使过长的绝对路径失效。",
+  "proof": "先定位表单或组件，再从该范围内找目标。Selenium Java 的 findElement 只返回第一个匹配，findElements 可列出全部以便断言数量。比如表单内按 By.name(\"query\") 定位输入框，或用 By.cssSelector(\"[data-test='send']\") 找提交控件。从驱动层看，Java 客户端把定位方式和值交给 WebDriver。驱动在当前浏览上下文的文档或指定元素下查找，将命中的节点作为元素引用返回。切换框架后应确认上下文，页面重绘若替换了节点，旧引用可能失效，需要重新定位。动态内容可用有界的显式等待，再核对控件状态和操作结果。",
+  "complexity": "输入 N、Q，随后 N 行依次给表单名、标签、id、name、逗号分隔的样式类、data-test 和文字。字段均为短词，缺失记 -。Q 行查询给范围、方式和值，范围 * 表示整页。方式 ID、NAME、TAG、CLASS、TEST、LINK、PART 依次匹配 id、name、标签、单个类名、测试属性、完整链接文字、部分链接文字。值非空且不为 -，大小写敏感。输出 NONE、ONE 加从 1 起的元素行号或 MANY 加数量。固定短字段下时间 O(NQ + N + Q)，额外空间 O(N)。",
+  "boundary": "本题只用 Java 扫描静态样本，LINK 和 PART 限定标签 a。没有访问浏览器，也没有实现完整的 CSS、XPath、可见性和文本折叠规则。多项匹配时要缩小范围或明确列表语义，不能依靠某一次渲染中碰巧出现的第一项。单项命中也需核对元素是否对应预期控件。",
+  "form": "解答要点",
+  "reference": "https://www.selenium.dev/documentation/webdriver/elements/locators/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "检查定位规则的匹配数量",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Element(String form, String tag, String id, String name,\n                   List<String> classes, String test, String text) {\n        boolean matches(String by, String value) {\n            return switch (by) {\n                case \"ID\" -> id.equals(value);\n                case \"NAME\" -> name.equals(value);\n                case \"TAG\" -> tag.equals(value);\n                case \"CLASS\" -> classes.contains(value);\n                case \"TEST\" -> test.equals(value);\n                case \"LINK\" -> tag.equals(\"a\") && text.equals(value);\n                case \"PART\" -> tag.equals(\"a\") && text.contains(value);\n                default -> throw new IllegalArgumentException(by);\n            };\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), q = in.nextInt();\n        List<Element> elements = new ArrayList<>();\n        for (int i = 0; i < n; i++) {\n            elements.add(new Element(in.next(), in.next(), in.next(), in.next(),\n                    Arrays.asList(in.next().split(\",\")), in.next(), in.next()));\n        }\n        for (int i = 0; i < q; i++) {\n            String scope = in.next(), by = in.next(), value = in.next();\n            int hits = 0, row = 0;\n            for (int j = 0; j < n; j++) {\n                Element el = elements.get(j);\n                if (!scope.equals(\"*\") && !scope.equals(el.form())) continue;\n                if (el.matches(by, value)) {\n                    hits++;\n                    row = j + 1;\n                }\n            }\n            if (hits == 0) System.out.println(\"NONE\");\n            else if (hits == 1) System.out.println(\"ONE \" + row);\n            else System.out.println(\"MANY \" + hits);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "固定测试页面",
+          "text": "这份样本包含六个元素、八条定位规则。输入行号用作离线引用，真实页面不能把易变的行号当作稳定标识。",
+          "picture": {
+            "caption": "固定测试页面",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "元素",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "规则",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "把类名拆成单项",
+          "text": "第 1 个元素同时带有 field 和 wide 两个样式类。拆开后可以精确判断单个类名，避免把 field 当成 fieldset。",
+          "picture": {
+            "caption": "把类名拆成单项",
+            "cards": [
+              {
+                "value": "field",
+                "detail": "第一个类",
+                "active": true
+              },
+              {
+                "value": "wide",
+                "detail": "第二个类",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "先试全页查找",
+          "text": "第一条规则在整页按 name 查 query。没有限制表单时，两个查询输入框都是合法匹配。",
+          "picture": {
+            "caption": "先试全页查找",
+            "cards": [
+              {
+                "value": "全页",
+                "detail": "范围",
+                "active": true
+              },
+              {
+                "value": "NAME",
+                "detail": "方式",
+                "active": false
+              },
+              {
+                "value": "query",
+                "detail": "值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "核对同名元素",
+          "text": "第 1 行位于 main，第 3 行位于 side。两者 name 都是 query。",
+          "picture": {
+            "caption": "核对同名元素",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "主表单",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "侧栏表单",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "避免误操作",
+          "text": "命中两个元素，返回 MANY 2。只取第一个会让测试依赖当前页面排列。",
+          "picture": {
+            "caption": "避免误操作",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "命中数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "先确定目标表单",
+          "text": "第二条规则把范围限制为 side，于是主表单的第 1 行被排除。",
+          "picture": {
+            "caption": "先确定目标表单",
+            "cards": [
+              {
+                "value": "side",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "main",
+                "detail": "跳过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "返回唯一命中",
+          "text": "在侧栏内只有第 3 行的 name 是 query。第三条规则查专用测试属性 send，定位的是主表单第 2 行。",
+          "picture": {
+            "caption": "返回唯一命中",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "侧栏输入",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "提交按钮",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "匹配单个类名",
+          "text": "第四条在主表单找 wide，只有第 1 行包含这个类。",
+          "picture": {
+            "caption": "匹配单个类名",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "匹配行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "区分链接和普通文字",
+          "text": "第 5 行文字也是 Help，但标签为 span。完整链接文字只保留第 4 行的锚点。",
+          "picture": {
+            "caption": "区分链接和普通文字",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "匹配链接",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "普通文本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "对比部分匹配",
+          "text": "允许部分文字后，Help 和 HelpMore 两个锚点都匹配，仍不把 span 计入。",
+          "picture": {
+            "caption": "对比部分匹配",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "完整包含",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "前缀包含",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "处理未找到",
+          "text": "查找不存在的 id 时应返回 NONE。真实环境还要判断是尚未渲染、上下文选错还是标识已经变更。",
+          "picture": {
+            "caption": "处理未找到",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "重新核对标签范围",
+          "text": "最后一条只看 side 下的 a 标签。第 6 行是这个表单唯一匹配的链接，结果为 ONE 6。",
+          "picture": {
+            "caption": "重新核对标签范围",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "唯一行号",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 8\nmain input q1 query field,wide box -\nmain button go - primary send Search\nside input q2 query field other -\nmain a guide - help - Help\nmain span label - note - Help\nside a more - help - HelpMore\n* NAME query\nside NAME query\n* TEST send\nmain CLASS wide\n* LINK Help\n* PART Help\n* ID absent\nside TAG a\n",
+          "output": "MANY 2\nONE 3\nONE 2\nONE 1\nONE 4\nMANY 2\nNONE\nONE 6\n"
+        },
+        {
+          "input": "0 2\n* TAG button\nx ID q\n",
+          "output": "NONE\nNONE\n"
+        },
+        {
+          "input": "2 4\nx input k v fieldset - -\ny input k v field - -\n* ID k\n* CLASS field\nx NAME v\n* CLASS set\n",
+          "output": "MANY 2\nONE 2\nONE 1\nNONE\n"
+        },
+        {
+          "input": "2 3\na button ok - key go Save\na a path - - - save\n* LINK Save\n* LINK save\n* PART ave\n",
+          "output": "NONE\nONE 2\nONE 2\n"
+        },
+        {
+          "input": "2 3\np a h - link go Home\nq input addr city box go -\n* TEST go\np ID h\nq TEST go\n",
+          "output": "MANY 2\nONE 1\nONE 2\n"
+        },
+        {
+          "input": "1 3\nedit input msg title wide,normal - -\nedit CLASS Wide\nedit CLASS normal\n* ID msg\n",
+          "output": "NONE\nONE 1\nONE 1\n"
+        }
+      ]
+    }
+  ]
+}

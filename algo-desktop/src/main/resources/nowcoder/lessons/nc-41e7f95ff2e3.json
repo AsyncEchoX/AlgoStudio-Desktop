@@ -1,0 +1,245 @@
+{
+  "prompt": "有人说进程、线程、协程切换各有一个固定耗时。如何解释三者保存的状态有何不同？给出同一个处理器上的执行轨迹，哪些切换需要更换地址空间，哪些可以只切换运行时任务？",
+  "idea": "先区分层次。同一线程上的协程切换可以由运行时保存恢复执行位置、局部状态或栈上下文。同进程内核线程切换要切换寄存器、程序计数器、栈等执行状态，但通常共享地址空间。跨进程切换还涉及切换地址空间上下文。",
+  "proof": "模型中 A、B 是同进程同线程的不同任务，C 是同进程另一线程的任务，D 属于另一个进程。逐对比较相邻任务，先看进程是否改变，再看线程，最后看任务。跨进程已包含底层线程切换，不能重复统计。",
+  "complexity": "输入给出三项假设代价，分别为运行时任务切换、内核线程切换和额外地址空间切换。硬件缓存、地址转换缓存、调度器、工作集、运行时和处理器迁移都会影响实测值。应先固定实验条件，再看延迟分布和整体吞吐。",
+  "boundary": "这是同一处理器上固定映射的教学轨迹，不是纳秒测量。相邻同任务只表示模型没有记录切换。真实协程可能迁移载体或遇到阻塞，切换地址空间也不一定清空所有缓存。不能从任务名字直接断言每次切换的成本顺序。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/cd/E19683-01/806-6867/mtintro-69291/index.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static int process(char task) {\n        return task == 'D' ? 2 : 1;\n    }\n    static int thread(char task) {\n        return task == 'C' ? 2 : 1;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var input = new Scanner(System.in);\n        String trace = input.next();\n        int user = input.nextInt(), kernel = input.nextInt(), address = input.nextInt();\n        if (!trace.matches(\"[ABCD]{1,1000}\") || user < 0 || kernel < 0 || address < 0)\n            throw new IllegalArgumentException();\n        long tasks = 0, threads = 0, processes = 0;\n        for (int i = 1; i < trace.length(); i++) {\n            char a = trace.charAt(i - 1), b = trace.charAt(i);\n            if (a == b) continue;\n            if (process(a) != process(b)) processes++;\n            else if (thread(a) != thread(b)) threads++;\n            else tasks++;\n        }\n        long total = tasks * user + (threads + processes) * kernel + processes * address;\n        System.out.println(tasks + \" \" + threads + \" \" + processes);\n        System.out.println(total);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "展开执行轨迹",
+          "text": "输入 AABCDCA，七个连续位置形成六对相邻记录。",
+          "picture": {
+            "caption": "观察对象",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "记录",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "相邻对",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "读入模型代价",
+          "text": "运行时切换记 1，内核线程切换记 3，额外地址空间切换记 8。数字只用于本题。",
+          "picture": {
+            "caption": "假设工作量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "任务",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "线程",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "额外地址",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "A 到 A",
+          "text": "没有换逻辑任务，本模型不收取切换成本。",
+          "picture": {
+            "caption": "第一对",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "新增成本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "A 到 B",
+          "text": "两者同属进程一的线程一，只变更运行时任务，记一次用户态任务切换。",
+          "picture": {
+            "caption": "第二对",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "任务切换",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "B 到 C",
+          "text": "进程相同，线程由一换成二。记一次同进程的线程切换，不再加一笔任务切换。",
+          "picture": {
+            "caption": "第三对",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "线程切换",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "C 到 D",
+          "text": "D 属于进程二。一次跨进程切换需要计入内核线程和地址空间两部分代价。",
+          "picture": {
+            "caption": "第四对",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "跨进程",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "本次成本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "D 回到 C",
+          "text": "又换回进程一，跨进程次数累计为二。",
+          "picture": {
+            "caption": "第五对",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "跨进程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "C 回到 A",
+          "text": "同进程中从线程二回到线程一，单独的线程切换累计两次。",
+          "picture": {
+            "caption": "第六对",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "线程切换",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "分项计价",
+          "text": "一次任务切换花 1，四次底层线程切换花 12，其中两次额外地址切换花 16，总共 29。",
+          "picture": {
+            "caption": "成本分解",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "任务",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "线程",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "地址",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "输出互斥分类",
+          "text": "三类事件的次数分别为 1、2、2，共五次实际改变，另有一次同任务延续。",
+          "picture": {
+            "caption": "分类次数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "同线程任务",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "同进程线程",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "跨进程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "核对总量",
+          "text": "输出 29。只在 A 和 B 之间来回时不会计入地址空间代价。",
+          "picture": {
+            "caption": "模型总成本",
+            "cards": [
+              {
+                "value": "29",
+                "detail": "假设单位",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "AABCDCA 1 3 8\n",
+          "output": "1 2 2\n29\n"
+        },
+        {
+          "input": "AAAA 1 3 8\n",
+          "output": "0 0 0\n0\n"
+        },
+        {
+          "input": "ABAB 2 7 11\n",
+          "output": "3 0 0\n6\n"
+        },
+        {
+          "input": "AD 1 2 0\n",
+          "output": "0 0 1\n2\n"
+        },
+        {
+          "input": "ACA 3 1 5\n",
+          "output": "0 2 0\n2\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,296 @@
+{
+  "prompt": "同一桶里的键越来越多时，查一个不存在的键需要检查多少个不同节点？输入 1 到 31 的整数 n，把编号 1 到 n 的键依次放入普通链表和初始容量 64 的 HashMap，再查 n+1。所有键都返回同一个哈希值。",
+  "idea": "链表查找失败时要走到末尾，普通二叉搜索树也可能因有序插入而退化成链。红黑树通过颜色约束、旋转与变色控制高度。根和空叶为黑色，红节点没有红孩子，从同一节点到各空叶的黑节点数相同，因此不会长出一条任意深的单边路径。",
+  "proof": "样例的键实现了按编号比较的 Comparable，比较结果与 equals 一致。树中可以根据方向排除一侧。程序在 equals 中记录看到的编号，再用 LinkedHashSet 去掉根节点等重复比较，保留首次访问的次序。",
+  "complexity": "设冲突桶有 m 个节点。能可靠决定分支时，平衡树按 O(log m) 高度搜索，链表最坏 O(m)。树节点需要额外链接，小桶保留链表更省空间。AVL 等平衡树也可行，红黑树是在查询、更新和维护代价间的一种选择。",
+  "boundary": "这里按 OpenJDK 21 的普通 put 观察，表长已达 64，第九个不同的同哈希键触发树化。若哈希完全相同且键间无法确定方向，查找仍可能需要搜索两侧。输出的路径是这个版本的实测结果，不是 Map 的接口承诺。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Key implements Comparable<Key> {\n        static final Set<Integer> visited = new LinkedHashSet<>();\n        final int id;\n        Key(int id) { this.id = id; }\n        @Override public int hashCode() { return 0; }\n        @Override public boolean equals(Object other) {\n            if (!(other instanceof Key k)) return false;\n            visited.add(k.id);\n            return id == k.id;\n        }\n        @Override public int compareTo(Key k) {\n            return Integer.compare(id, k.id);\n        }\n    }\n\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        List<Key> chain = new LinkedList<>();\n        Map<Key, Integer> map = new HashMap<>(64);\n        for (int i = 1; i <= n; i++) {\n            Key item = new Key(i);\n            chain.add(item);\n            map.put(item, i);\n        }\n        Key missing = new Key(n + 1);\n        Key.visited.clear();\n        boolean listed = chain.contains(missing);\n        System.out.println(listed + \" \" + Key.visited.size());\n\n        Key.visited.clear();\n        boolean found = map.containsKey(missing);\n        System.out.println(found + \" \" + Key.visited.size());\n        System.out.println(Key.visited);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "选择一次失败查找",
+          "text": "输入 15，待查编号为 16。查一个不存在的键，可以排除碰巧在链表开头命中的影响。",
+          "picture": {
+            "caption": "对照两种结构",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "已有编号数",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "查询目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "让桶数组足够大",
+          "text": "初始容量给 64，排除小表优先扩容对这组观察的干扰。",
+          "picture": {
+            "caption": "本例的初始条件",
+            "cards": [
+              {
+                "value": "64",
+                "detail": "请求的容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "把不同键集中到同一桶",
+          "text": "所有 Key 的哈希值都为 0，是否相等要另看编号。",
+          "picture": {
+            "caption": "只观察同一桶",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "相同哈希",
+                "active": true
+              },
+              {
+                "value": "15",
+                "detail": "不同键",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "按递增顺序持续写入",
+          "text": "到第九个不同键，表长与桶内个数都满足本例的树化条件。继续插入到 15，树通过调整避免成为一条右链。",
+          "picture": {
+            "caption": "表示随冲突长度改变",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "仍是链表",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "触发树化",
+                "active": true
+              },
+              {
+                "value": "15",
+                "detail": "写入完成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "构造不存在的目标",
+          "text": "新键 16 也会定位到原来的桶。先清除插入阶段在 equals 中留下的编号。",
+          "picture": {
+            "caption": "对照查询开始",
+            "cards": [
+              {
+                "value": "16",
+                "detail": "待查键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "从链头依次查找",
+          "text": "普通链表没有索引。contains 直到比较最后一个编号 15 仍找不到 16。",
+          "picture": {
+            "caption": "线性遍历",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首次比较",
+                "active": false
+              },
+              {
+                "value": "…",
+                "detail": "依次检查",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "末次比较",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "读取链表代价",
+          "text": "第一行 false 15，表示没有找到，并且走过 15 个不同编号。",
+          "picture": {
+            "caption": "对照组",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "未命中",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "检查节点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "清空观察结果",
+          "text": "只清空记录比较路径的集合。两种数据结构里的 15 个键都不改变。",
+          "picture": {
+            "caption": "单独统计下次查询",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "对同一个键发起查找",
+          "text": "HashMap 通过哈希定位到树桶，先比较根节点，再判断往哪边继续。",
+          "picture": {
+            "caption": "进入树桶",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "根编号",
+                "active": true
+              },
+              {
+                "value": "16",
+                "detail": "目标编号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "利用编号排除左侧",
+          "text": "目标 16 大于 4，继续沿更大编号的方向搜索。这组递增输入里，实际查找接着到 8、10、12、14、15。",
+          "picture": {
+            "caption": "沿一条路径继续查找",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "下一项",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "再下一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "记录命中的比较对象",
+          "text": "这里记录传给 equals 的已有键编号。某个编号即使被重复检查，集合里也只留一次。",
+          "picture": {
+            "caption": "按首次遇到的顺序保留",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "根编号",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "根只计一次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "比较两种代价",
+          "text": "第二行是 false 6。两次查找都未命中，树桶检查了 6 个不同编号。",
+          "picture": {
+            "caption": "同一问题的两次观察",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "链表",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "树桶",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "核实路径",
+          "text": "最后一行是 [4, 8, 10, 12, 14, 15]。换成 n 为 8 的输入，仍是链表，检查数不会减少。",
+          "picture": {
+            "caption": "结构决定能否略过其他节点",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "路径长度",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "未检查的编号",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "15\n",
+          "output": "false 15\nfalse 6\n[4, 8, 10, 12, 14, 15]\n"
+        },
+        {
+          "input": "8\n",
+          "output": "false 8\nfalse 8\n[1, 2, 3, 4, 5, 6, 7, 8]\n"
+        },
+        {
+          "input": "9\n",
+          "output": "false 9\nfalse 4\n[4, 6, 8, 9]\n"
+        },
+        {
+          "input": "31\n",
+          "output": "false 31\nfalse 8\n[8, 16, 20, 24, 26, 28, 30, 31]\n"
+        }
+      ]
+    }
+  ]
+}

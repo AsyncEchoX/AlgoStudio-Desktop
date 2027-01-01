@@ -1,0 +1,195 @@
+{
+  "prompt": "一次 reserve 需要重新分配。输入原元素个数、是否存在可用的复制构造、移动构造是否为 noexcept、触发异常的元素序号。两个开关用 1 或 0，序号从 1 开始，0 表示成功。按常见的 move_if_noexcept 选择规则，输出策略、新空间成功构造的旧元素个数、结果。",
+  "idea": "若移动构造保证不抛出，优先移动。若移动可能抛出且能复制，常见实现会复制到新空间，以免中途失败时旧元素已经被挪走。只有移动可用时必须依赖移动。这里假定类型确实提供移动构造，且复制不改变源。",
+  "proof": "模拟中 copy 在指定位置失败时，销毁新空间中已经构造的部分并释放新存储，原容器可保持原状，记为 unchanged。只能使用可能抛出异常的移动构造时，若它确实抛出，标准允许效果未指定，记为 unspecified。",
+  "complexity": "成功时记为 committed。已迁入数量是本次构造成功的次数，失败时即使后续清理也保留这个计数。迁移 n 个元素需要至多 n 次旧元素构造，临时持有新旧两块存储，峰值随容量变化。",
+  "boundary": "Java 只走状态分支，不模拟 C++ 的对象生命周期。这里演示常用实现策略，标准约束的是操作结果与异常保证。n 在 1 到 1000 之间，失败序号不超过 n，noexcept 移动不设置失败序号。忽略分配失败。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/vector.capacity",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        boolean copyable = in.nextInt() == 1;\n        boolean noThrow = in.nextInt() == 1;\n        int failAt = in.nextInt();\n        boolean move = noThrow || !copyable;\n        String result = \"committed\";\n        int built = 0;\n        for (int i = 1; i <= n; i++) {\n            if (i == failAt) {\n                result = move ? \"unspecified\" : \"unchanged\";\n                break;\n            }\n            built++;\n        }\n        System.out.println((move ? \"move\" : \"copy\") + \" \" + built + \" \" + result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确认旧元素数",
+          "text": "需要把三个元素迁入更大的存储区。",
+          "picture": {
+            "caption": "确认旧元素数",
+            "cards": [
+              {
+                "value": "原空间",
+                "detail": "A B C",
+                "active": true
+              },
+              {
+                "value": "新空间",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "核对构造能力",
+          "text": "复制可用，移动可能抛出，测试在第 2 项模拟异常。",
+          "picture": {
+            "caption": "核对构造能力",
+            "cards": [
+              {
+                "value": "可复制",
+                "detail": "是",
+                "active": true
+              },
+              {
+                "value": "免抛移动",
+                "detail": "否",
+                "active": false
+              },
+              {
+                "value": "失败项",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "选择复制",
+          "text": "使用复制可让旧空间在迁移过程中保留完整内容。",
+          "picture": {
+            "caption": "选择复制",
+            "cards": [
+              {
+                "value": "策略",
+                "detail": "copy",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "从第一项开始",
+          "text": "新空间的有效构造数为零。",
+          "picture": {
+            "caption": "从第一项开始",
+            "cards": [
+              {
+                "value": "序号",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "已构造",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "复制第一项",
+          "text": "A 的副本已在新空间构造成功，旧 A 仍在。",
+          "picture": {
+            "caption": "复制第一项",
+            "cards": [
+              {
+                "value": "原空间",
+                "detail": "A B C",
+                "active": false
+              },
+              {
+                "value": "新空间",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "第二项出错",
+          "text": "B 的副本没有构造完成，跳过成功计数。",
+          "picture": {
+            "caption": "第二项出错",
+            "cards": [
+              {
+                "value": "失败项",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "已构造",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "恢复原状",
+          "text": "清理新空间的 A 副本即可，旧容器仍有原来的三项。",
+          "picture": {
+            "caption": "恢复原状",
+            "cards": [
+              {
+                "value": "保留",
+                "detail": "A B C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "读取统计",
+          "text": "copy 路径曾成功构造一项，操作结束时原容器保持不变。",
+          "picture": {
+            "caption": "读取统计",
+            "cards": [
+              {
+                "value": "计数",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "状态",
+                "detail": "unchanged",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 1 0 2\n",
+          "output": "copy 1 unchanged\n"
+        },
+        {
+          "input": "2 1 1 0\n",
+          "output": "move 2 committed\n"
+        },
+        {
+          "input": "4 0 0 3\n",
+          "output": "move 2 unspecified\n"
+        },
+        {
+          "input": "1 1 0 0\n",
+          "output": "copy 1 committed\n"
+        },
+        {
+          "input": "1 0 0 1\n",
+          "output": "move 0 unspecified\n"
+        }
+      ]
+    }
+  ]
+}

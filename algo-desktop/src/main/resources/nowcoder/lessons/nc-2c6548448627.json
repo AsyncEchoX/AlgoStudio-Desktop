@@ -1,0 +1,216 @@
+{
+  "prompt": "有两个相互独立的容器 A 和 B。每个容器都定义了两个同类型单例 main 和 backup，alias 指向 main。输入若干组容器名与查找名，按成功创建的先后给实例编号，每次打印返回对象的编号。",
+  "idea": "Spring 默认的单例作用域以一个容器里的一个 Bean 定义为单位。一个 Java 类可以有多个定义。两个互相独立的容器即使使用相同配置，也可以各自拥有独立实例。",
+  "proof": "先将别名转为规范名称，再在选中的容器里查找。已有实例就直接返回，首次创建成功后将其放入缓存。普通应用上下文常在刷新阶段预先创建非懒加载的单例，此处采用延迟创建以便观察。",
+  "complexity": "同一个容器中两次使用 main 或它的别名，都会命中同一个缓存条目。改查 backup 就会定位到独立定义，换到另一个容器则进入完全独立的缓存。",
+  "boundary": "这里按单线程顺序访问且无父子上下文，假定各工厂都创建新实例。真实框架还要负责并发创建、初始化、销毁等流程。单例作用域本身并不负责保护实例中的可变业务数据。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int count;\n    record Bean(int id) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Map<String, Map<String, Bean>> containers = new HashMap<>();\n        while (in.hasNext()) {\n            String context = in.next(), name = in.next();\n            var cache = containers.computeIfAbsent(context, k -> new HashMap<>());\n            String key = name.equals(\"alias\") ? \"main\" : name;\n            Bean bean = cache.computeIfAbsent(key, k -> new Bean(++count));\n            System.out.println(bean.id());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "准备两个作用域",
+          "text": "各容器会在第一次使用时得到自己的缓存。",
+          "picture": {
+            "caption": "准备两个作用域",
+            "cards": [
+              {
+                "value": "容器数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "读第一组查询",
+          "text": "从 A 开始，查找名称为 main。",
+          "picture": {
+            "caption": "读第一组查询",
+            "cards": [
+              {
+                "value": "容器",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "名称",
+                "detail": "main",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "选择缓存",
+          "text": "当前查询落在 A 的独立缓存中。",
+          "picture": {
+            "caption": "选择缓存",
+            "cards": [
+              {
+                "value": "条目数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "规范化名称",
+          "text": "main 自身就是定义名称。",
+          "picture": {
+            "caption": "规范化名称",
+            "cards": [
+              {
+                "value": "键",
+                "detail": "main",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "首次创建",
+          "text": "缓存还没有这个定义，创建实例 1。",
+          "picture": {
+            "caption": "首次创建",
+            "cards": [
+              {
+                "value": "A.main",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "返回实例",
+          "text": "打印 1。",
+          "picture": {
+            "caption": "返回实例",
+            "cards": [
+              {
+                "value": "输出",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "解析别名",
+          "text": "第二组仍在 A，alias 解析到 main。",
+          "picture": {
+            "caption": "解析别名",
+            "cards": [
+              {
+                "value": "键",
+                "detail": "main",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "复用原对象",
+          "text": "缓存命中，再次得到实例 1。",
+          "picture": {
+            "caption": "复用原对象",
+            "cards": [
+              {
+                "value": "A.main",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "同类独立定义",
+          "text": "第三次查询 A 的 backup，得到新实例 2。",
+          "picture": {
+            "caption": "同类独立定义",
+            "cards": [
+              {
+                "value": "A.main",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "A.backup",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "切换容器",
+          "text": "第四组在 B 查询 main，独立创建实例 3。",
+          "picture": {
+            "caption": "切换容器",
+            "cards": [
+              {
+                "value": "A.main",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "B.main",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "核对最后一行",
+          "text": "四次查找依次得到 1、1、2、3。",
+          "picture": {
+            "caption": "核对最后一行",
+            "cards": [
+              {
+                "value": "总实例",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A main A alias A backup B main\n",
+          "output": "1\n1\n2\n3\n"
+        },
+        {
+          "input": "B backup B backup\n",
+          "output": "1\n1\n"
+        },
+        {
+          "input": "A alias A main\n",
+          "output": "1\n1\n"
+        },
+        {
+          "input": "A backup B backup A backup\n",
+          "output": "1\n2\n1\n"
+        }
+      ]
+    }
+  ]
+}

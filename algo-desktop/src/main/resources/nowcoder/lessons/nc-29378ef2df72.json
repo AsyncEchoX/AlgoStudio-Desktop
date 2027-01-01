@@ -1,0 +1,191 @@
+{
+  "prompt": "设 C++ 函数式宏将参数 v 替换到条件式 (v >= 0 ? v : 0) 的两个位置，参数都已妥善加括号。若传入一次读取就消耗一个值的 next()，与调用同样逻辑的 inline 函数会得到一样的结果吗？输入两个整数作为数据源。",
+  "idea": "宏主要在预处理阶段进行记号替换。同一参数在替换结果中出现多次，运行时可能被求值多次。条件运算符先判断条件，再只执行被选中的分支。若第一次读数非负，宏展开后的正分支会再次调用 next()。",
+  "proof": "普通按值传参的函数先计算这一个实参一次，函数体再重复使用传进来的值。inline 函数同样遵守这项语义，具备正常的参数类型、作用域和重载规则。编译器是否真的把机器码展开到调用点，不改变这些可观察的调用次数。",
+  "complexity": "inline 还涉及跨翻译单元的定义规则。满足单一定义规则的同一内联函数可以在多个翻译单元中具有相应定义，常见做法是把定义放在头文件。它不担保一定消除调用开销，普通函数也可能被优化器内联。",
+  "boundary": "Java 用两份独立的读取器，分别写出宏替换后的等价条件式与按值调用函数的形式。这里的条件分支有明确求值先后，避开了在 C++ 中对同一计数器作无顺序保证的多次修改。程序没有实现预处理器或测量编译器内联效果。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/cpp.subst",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static final class Source {\n        final int[] values;\n        int used;\n        Source(int a, int b) { values = new int[]{a, b}; }\n        int next() { return values[used++]; }\n    }\n\n    static int nonnegative(int v) {\n        return v >= 0 ? v : 0;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int a = in.nextInt(), b = in.nextInt();\n        Source expanded = new Source(a, b);\n        Source called = new Source(a, b);\n\n        boolean accepted = expanded.next() >= 0;\n        int byMacro = accepted ? expanded.next() : 0;\n        System.out.println(\"macro \" + byMacro + \" \" + expanded.used);\n\n        int byFunction = nonnegative(called.next());\n        System.out.println(\"function \" + byFunction + \" \" + called.used);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "准备有副作用的参数",
+          "text": "输入 3 8。每调用一次 next 就消费一个元素，读取次数同时加一。",
+          "picture": {
+            "caption": "第一组数据源",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一次可读",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "第二次可读",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "让比较双方从同一点出发",
+          "text": "两个读取器分别持有相同输入。宏路径多消费一次不会改变函数路径的起始位置。",
+          "picture": {
+            "caption": "初始已消费数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "宏路径",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "函数路径",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "对应第一次出现的参数",
+          "text": "判断 next() 是否非负。读到 3，条件成立，已消费一个元素。",
+          "picture": {
+            "caption": "只求条件",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "读到的值",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已消费",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "进入条件成立时的分支",
+          "text": "展开后这个位置再次出现 next()。它会读到 8，无法自动重用刚才的 3。",
+          "picture": {
+            "caption": "参数出现两次",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "判断用值",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "返回用值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "得到第一行",
+          "text": "打印 macro 8 2，结果为 8，读取两次。加括号可以防止优先级误解，却不能阻止重复求值。",
+          "picture": {
+            "caption": "宏路径",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "调用次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "准备按值实参",
+          "text": "第二个读取器从头开始，调用 next() 得到 3，把这个整数传给函数。",
+          "picture": {
+            "caption": "实参只算一次",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "传入值",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已消费",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "函数体重复使用局部参数",
+          "text": "条件成立时返回参数本身，仍然是 3。函数体从头到尾没有再次调用 next()。",
+          "picture": {
+            "caption": "使用同一个值",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "条件与返回都用它",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "比较结果和次数",
+          "text": "打印 function 3 1。换成输入 −2 8，两个路径均只读取一次并返回 0。输入 0 −5 时宏甚至会返回 −5，函数仍返回 0。",
+          "picture": {
+            "caption": "观察是否走到第二处参数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "函数路径",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "本组宏路径",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 8\n",
+          "output": "macro 8 2\nfunction 3 1\n"
+        },
+        {
+          "input": "-2 8\n",
+          "output": "macro 0 1\nfunction 0 1\n"
+        },
+        {
+          "input": "0 -5\n",
+          "output": "macro -5 2\nfunction 0 1\n"
+        },
+        {
+          "input": "6 6\n",
+          "output": "macro 6 2\nfunction 6 1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,319 @@
+{
+  "prompt": "模型给图书续借接口生成了几组自动化用例。部分用例评审不通过，有的运行结果一会儿成功一会儿失败，还有的测试通过却违反业务规则。面对失败用例，怎样区分期望值写错、接口行为异常和测试环境不稳定？请给出可以复查的证据。",
+  "idea": "先核对需求版本、参数、初始借阅记录和操作步骤。假设产品已确认优先级，逾期天数大于 0 返回 LATE，其次有人预约返回 HOLD，再看已续借次数是否达到 2 次，达到返回 LIMIT，其余返回 OK。一次命中多项时取排在前面的规则。将这些要求独立写成判定函数，人工复核条件相交的例子。",
+  "proof": "每条用例在恢复为同一初始状态后运行两次。分别比较生成的断言和实际结果与规格是否一致。即使模型与现有服务一致，两者也可能同时出错。修正时提供最小失败输入、规则编号和正确期望，限制改动范围并检查修改前后的差异。接口持续偏离规格则保留失败断言和证据，提请排查。",
+  "complexity": "输入先给正整数 N。每行依次为短编号、逾期天数、是否有人预约的标志 0 或 1、已续借次数、模型期望、两次观测。天数与次数均为非负 int，NA 表示缺失。输出编号、核准期望、断言 KEEP 或 FIX，以及执行结论。任一观测缺失记 MISSING，两次不一致记 UNSTABLE，稳定符合规格记 MATCH，稳定偏离记 REVIEW。短字段下耗时 O(N)，额外空间 O(1)。",
+  "boundary": "演示只读取合成的重放结果，不会运行模型生成的脚本。实际排查还要确认环境版本、准备和清理步骤、测试数据是否互相污染，以及时间相关条件。重放一致仍需核对日志和真实响应。修正断言后补边界用例并回归，禁止用删除断言、延长超时或无条件重试来掩盖错误。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "分开复核模型断言和接口行为",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String expected(int daysLate, int held, int renewals) {\n        if (daysLate > 0) return \"LATE\";\n        if (held == 1) return \"HOLD\";\n        return renewals >= 2 ? \"LIMIT\" : \"OK\";\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            String id = in.next();\n            int daysLate = in.nextInt(), held = in.nextInt(), renewals = in.nextInt();\n            String proposal = in.next(), first = in.next(), second = in.next();\n            String correct = expected(daysLate, held, renewals);\n            String assertion = correct.equals(proposal) ? \"KEEP\" : \"FIX\";\n            String observation;\n            if (first.equals(\"NA\") || second.equals(\"NA\")) {\n                observation = \"MISSING\";\n            } else if (!first.equals(second)) {\n                observation = \"UNSTABLE\";\n            } else {\n                observation = first.equals(correct) ? \"MATCH\" : \"REVIEW\";\n            }\n            System.out.println(id + \" \" + correct + \" \" + assertion + \" \" + observation);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "先建立两条检查线",
+          "text": "六条样本共用同一份已确认的续借规则。每行分别给出断言处置意见和执行结论，允许两边同时有问题。",
+          "picture": {
+            "caption": "先建立两条检查线",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "样本",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "比较维度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "还原第一条用例",
+          "text": "A 没有逾期，没人预约，已续借 1 次。下一次会达到上限，但本次仍应获准。",
+          "picture": {
+            "caption": "还原第一条用例",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "逾期天数",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "预约",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "已续借",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "分开读取建议和观测",
+          "text": "模型把本次写成 LIMIT。两次独立重放都返回 OK，接下来用需求判断哪一方有问题。",
+          "picture": {
+            "caption": "分开读取建议和观测",
+            "cards": [
+              {
+                "value": "LIMIT",
+                "detail": "模型期望",
+                "active": true
+              },
+              {
+                "value": "OK",
+                "detail": "第一次",
+                "active": false
+              },
+              {
+                "value": "OK",
+                "detail": "第二次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "核对临界点",
+          "text": "规则判断的是申请前已续借多少次。当前为 1，小于 2，核准结果是 OK。",
+          "picture": {
+            "caption": "核对临界点",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "上限",
+                "active": false
+              },
+              {
+                "value": "OK",
+                "detail": "核准",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "修正错误断言",
+          "text": "A 的模型期望 LIMIT 和规则不符，标为 FIX。把这条断言改成 OK，再补一条已续借 2 次的反例。",
+          "picture": {
+            "caption": "修正错误断言",
+            "cards": [
+              {
+                "value": "LIMIT",
+                "detail": "原断言",
+                "active": false
+              },
+              {
+                "value": "OK",
+                "detail": "修正值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "排除服务偏差",
+          "text": "两次结果一致并符合规格。A 输出 FIX 和 MATCH，只改测试期望即可。",
+          "picture": {
+            "caption": "排除服务偏差",
+            "cards": [
+              {
+                "value": "FIX",
+                "detail": "改断言",
+                "active": true
+              },
+              {
+                "value": "MATCH",
+                "detail": "观测符合",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "检查同时命中的规则",
+          "text": "B 既逾期又有人预约，续借次数也已达上限。逾期优先，模型给出的 LATE 是正确的。",
+          "picture": {
+            "caption": "检查同时命中的规则",
+            "cards": [
+              {
+                "value": "LATE",
+                "detail": "第一优先",
+                "active": true
+              },
+              {
+                "value": "HOLD",
+                "detail": "后判",
+                "active": false
+              },
+              {
+                "value": "LIMIT",
+                "detail": "后判",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "保留能揭示缺陷的用例",
+          "text": "B 两次都返回 HOLD，虽稳定却偏离 LATE。保留原断言，检查服务的判定顺序及测试数据。",
+          "picture": {
+            "caption": "保留能揭示缺陷的用例",
+            "cards": [
+              {
+                "value": "KEEP",
+                "detail": "断言正确",
+                "active": false
+              },
+              {
+                "value": "REVIEW",
+                "detail": "需要排查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "防止错误通过",
+          "text": "C 未逾期但已被预约，即使续借已满也先返回 HOLD。模型和两次执行都误选 LIMIT，只比较两边会得到虚假的通过。",
+          "picture": {
+            "caption": "防止错误通过",
+            "cards": [
+              {
+                "value": "HOLD",
+                "detail": "核准",
+                "active": true
+              },
+              {
+                "value": "LIMIT",
+                "detail": "三者一致但错误",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "标记不可稳定复现",
+          "text": "D 的两次运行分别是 OK 和 LIMIT，先检查重置是否完整、借阅数据是否共享。",
+          "picture": {
+            "caption": "标记不可稳定复现",
+            "cards": [
+              {
+                "value": "OK",
+                "detail": "第一次",
+                "active": false
+              },
+              {
+                "value": "LIMIT",
+                "detail": "第二次",
+                "active": false
+              },
+              {
+                "value": "UNSTABLE",
+                "detail": "结果不同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "区分缺失与失败",
+          "text": "E 已续借 2 次，规格返回 LIMIT。模型没有给出断言，一次观测也缺失，需要补齐两种证据。",
+          "picture": {
+            "caption": "区分缺失与失败",
+            "cards": [
+              {
+                "value": "LIMIT",
+                "detail": "核准",
+                "active": false
+              },
+              {
+                "value": "FIX",
+                "detail": "补断言",
+                "active": true
+              },
+              {
+                "value": "MISSING",
+                "detail": "补执行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "记录通过样本",
+          "text": "F 未逾期且有人预约，模型期望与两次观测都符合 HOLD。留下这个稳定样本，供修复后的回归验证。",
+          "picture": {
+            "caption": "记录通过样本",
+            "cards": [
+              {
+                "value": "HOLD",
+                "detail": "核准",
+                "active": true
+              },
+              {
+                "value": "KEEP",
+                "detail": "断言正确",
+                "active": false
+              },
+              {
+                "value": "MATCH",
+                "detail": "两次符合",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6\nA 0 0 1 LIMIT OK OK\nB 1 1 2 LATE HOLD HOLD\nC 0 1 2 LIMIT LIMIT LIMIT\nD 0 0 0 OK OK LIMIT\nE 0 0 2 NA NA LIMIT\nF 0 1 0 HOLD HOLD HOLD\n",
+          "output": "A OK FIX MATCH\nB LATE KEEP REVIEW\nC HOLD FIX REVIEW\nD OK KEEP UNSTABLE\nE LIMIT FIX MISSING\nF HOLD KEEP MATCH\n"
+        },
+        {
+          "input": "2\nx 0 0 1 OK OK OK\ny 0 0 2 LIMIT LIMIT LIMIT\n",
+          "output": "x OK KEEP MATCH\ny LIMIT KEEP MATCH\n"
+        },
+        {
+          "input": "2\na 1 0 0 OK NA NA\nb 0 1 1 NA HOLD NA\n",
+          "output": "a LATE FIX MISSING\nb HOLD FIX MISSING\n"
+        },
+        {
+          "input": "2\nx 0 1 2 HOLD HOLD LATE\ny 1 1 1 HOLD OK LATE\n",
+          "output": "x HOLD KEEP UNSTABLE\ny LATE FIX UNSTABLE\n"
+        },
+        {
+          "input": "2\nx 0 0 2147483647 OK OK OK\ny 2147483647 1 0 HOLD LATE LATE\n",
+          "output": "x LIMIT FIX REVIEW\ny LATE FIX MATCH\n"
+        },
+        {
+          "input": "1\nz 0 0 0 NA OK OK\n",
+          "output": "z OK FIX MATCH\n"
+        }
+      ]
+    }
+  ]
+}

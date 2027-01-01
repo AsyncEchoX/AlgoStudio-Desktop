@@ -1,0 +1,302 @@
+{
+  "prompt": "给定按时间不降排列的操作。t ADD id delay 把任务放入队列，t POLL 尝试领取一个已到期任务，t NEXT 读取最早到期时间。时间和延迟都是非负毫秒整数，最大 10¹²。成功添加不输出，空队列或还没有可领取的任务输出 NONE。同一到期时刻按添加顺序出队，重复 id 视为不同任务。",
+  "idea": "一个任务同时保存绝对截止时间、递增序号和编号。用 Java 的 DelayQueue 按截止时间及序号排序。题目提供的时间驱动同一只逻辑时钟，getDelay 按要求转换时间单位。peek 可以查看未来的任务，poll 只拿走已到期的队首。本例没有真实等待，适合固定输入回放。",
+  "proof": "首项的截止时间是全队列的最小值。它还在未来时，其他项一定也未到期；它已到期时，取走它恰好满足最早截止且同刻按序的约束。比较只依赖任务的两个不可变字段，推进时钟不会改变已有元素的相对次序。",
+  "complexity": "设有 q 次操作、最多同时存放 n 个任务。基于二叉堆的队列入队和成功领取均用 O(log(n+1)) 时间，看队首和无任务可领用 O(1)。最坏总时间 O(q log(n+2))，队列空间 O(n)。不计输入解析和输出长度。",
+  "boundary": "当前是单线程逻辑时钟，只用非阻塞操作。真实工作线程可用单调时间差和 take 等待，避免轮询空转。不能把虚拟时钟直接配给阻塞等待。内存队列不提供故障恢复，若需持久交付，应记录到期时间、领取租约和去重标识，并在故障后补偿。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/DelayQueue.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static long now;\n    record Job(long due, long serial, String id) implements Delayed {\n        public long getDelay(TimeUnit unit) {\n            return unit.convert(due - now, TimeUnit.MILLISECONDS);\n        }\n        public int compareTo(Delayed other) {\n            Job b = (Job) other;\n            int timeOrder = Long.compare(due, b.due);\n            return timeOrder != 0 ? timeOrder : Long.compare(serial, b.serial);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var queue = new DelayQueue<Job>();\n        long serial = 0;\n        while (in.hasNextLong()) {\n            long t = in.nextLong();\n            if (t < now || t > 1_000_000_000_000L) {\n                System.out.println(\"INVALID\");\n                return;\n            }\n            now = t;\n            String action = in.next();\n            switch (action) {\n                case \"ADD\" -> {\n                    String id = in.next();\n                    long delay = in.nextLong();\n                    if (delay < 0 || delay > 1_000_000_000_000L) {\n                        System.out.println(\"INVALID\");\n                        return;\n                    }\n                    queue.offer(new Job(now + delay, serial++, id));\n                }\n                case \"NEXT\" -> {\n                    Job first = queue.peek();\n                    System.out.println(first == null ? \"NONE\" : first.due());\n                }\n                case \"POLL\" -> {\n                    Job ready = queue.poll();\n                    System.out.println(ready == null ? \"NONE\" : ready.id());\n                }\n                default -> { System.out.println(\"INVALID\"); return; }\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "建立队列",
+          "text": "逻辑时钟从 0 开始，序号从 0 开始。脚本中每行代表一次操作。",
+          "picture": {
+            "caption": "建立队列",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "现在",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "队列大小",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "添加任务 A",
+          "text": "时间为 0，延迟 10，A 的截止时间为 10，序号为 0。",
+          "picture": {
+            "caption": "添加任务 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "截止 10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "移动时钟",
+          "text": "第二行把时钟推进到 1。推进时间不会自动取走 A。",
+          "picture": {
+            "caption": "移动时钟",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "现在",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "截止 10",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "添加任务 B",
+          "text": "在时刻 1 等 3 毫秒，B 将在 4 到期。",
+          "picture": {
+            "caption": "添加任务 B",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "截止 10",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "截止 4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "提早任务插到前面",
+          "text": "用绝对截止时间排序。B 虽然后来，却占据队首。",
+          "picture": {
+            "caption": "提早任务插到前面",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "队首",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "相同时刻靠序号",
+          "text": "C 在 2 到来，也要等 2 毫秒。它和 B 都在 4 到期，但序号大，应排在 B 之后。",
+          "picture": {
+            "caption": "相同时刻靠序号",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "序号 1",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "序号 2",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "截止 10",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "查看队首",
+          "text": "时刻 2 执行 NEXT。返回 4，无须等待，B 仍在队中。",
+          "picture": {
+            "caption": "查看队首",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "最早到期",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "任务数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "试取一次",
+          "text": "时刻 3 调用 poll。内部检查队首的剩余时间。",
+          "picture": {
+            "caption": "试取一次",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "现在",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "截止 4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "还有一毫秒",
+          "text": "4 − 3 为正。此时即使队列非空，也没有到期的任务。",
+          "picture": {
+            "caption": "还有一毫秒",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "剩余毫秒",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "队列大小",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "没有可领任务",
+          "text": "输出 NONE，B 的位置不变。",
+          "picture": {
+            "caption": "没有可领任务",
+            "cards": [
+              {
+                "value": "NONE",
+                "detail": "本次结果",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "队首",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "抵达截止时间",
+          "text": "时刻 4，B 的剩余时间为 0，可以取走。",
+          "picture": {
+            "caption": "抵达截止时间",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "已领取",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "新队首",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "同时到期再领一次",
+          "text": "下一次 POLL 仍在时刻 4，返回 C。时刻 10 的最后一次领取返回 A。",
+          "picture": {
+            "caption": "同时到期再领一次",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "上一次",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "本次",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "最后一次",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "0 ADD A 10\n1 ADD B 3\n2 ADD C 2\n2 NEXT\n3 POLL\n4 POLL\n4 POLL\n10 POLL\n",
+          "output": "4\nNONE\nB\nC\nA\n"
+        },
+        {
+          "input": "0 NEXT\n0 POLL\n",
+          "output": "NONE\nNONE\n"
+        },
+        {
+          "input": "5 ADD x 0\n5 POLL\n5 NEXT\n",
+          "output": "x\nNONE\n"
+        },
+        {
+          "input": "0 ADD z 0\n0 ADD z 0\n0 POLL\n0 POLL\n",
+          "output": "z\nz\n"
+        },
+        {
+          "input": "0 ADD a 1\n4 POLL\n4 POLL\n",
+          "output": "a\nNONE\n"
+        },
+        {
+          "input": "6 ADD a -3\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "2 ADD a 1\n1 POLL\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1000000000000 ADD end 1000000000000\n1000000000000 NEXT\n",
+          "output": "2000000000000\n"
+        }
+      ]
+    }
+  ]
+}

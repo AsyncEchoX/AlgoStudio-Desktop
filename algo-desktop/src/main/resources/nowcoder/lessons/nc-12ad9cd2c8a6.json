@@ -1,0 +1,205 @@
+{
+  "prompt": "输入 n 和 n 个整数。用末项作基准的双路快速排序升序排列，输出有序序列，再输出与基准比较的总次数和最大分区深度。只统计长度至少为 2 的非平凡分区，空区间和单元素区间都不计层数。",
+  "idea": "在闭区间内从左向右检查除基准外的每个元素，把严格小于基准的值移到分界线左侧。扫描结束后把基准换到分界线，它的最终位置就已确定。只需分别处理左右两段。",
+  "proof": "长度为 m 的分区比较 m−1 次。均衡划分时每层总工作量不超过 O(n)，层数 O(log n)，总时间 O(n log n)。互异键上的随机排列也有 O(n log n) 的平均时间。若每次只确定基准而其余元素都落到一侧，比较数累积到 n(n−1)/2。",
+  "complexity": "一次原地分区额外使用 O(1) 空间。直接递归两边的写法在均衡划分时调用栈 O(log n)，最坏 O(n)。若始终递归较短段、较长段用循环继续，栈深可控制在 O(log n)，时间代价仍受分区质量影响。",
+  "boundary": "n 在 0 到 500 之间。固定末项在升序输入上总是最大值，在全相等输入上严格小于的区间总为空，都容易形成单边分区。这里手写的是单基准教学版本，库排序的具体实现可能不同。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int comparisons, maxDepth;\n\n    static void swap(int[] a, int i, int j) {\n        int tmp = a[i]; a[i] = a[j]; a[j] = tmp;\n    }\n\n    static void quick(int[] a, int lo, int hi, int depth) {\n        if (lo >= hi) return;\n        maxDepth = Math.max(maxDepth, depth);\n        int pivot = a[hi], cut = lo;\n        for (int i = lo; i < hi; i++) {\n            comparisons++;\n            if (a[i] < pivot) swap(a, cut++, i);\n        }\n        swap(a, cut, hi);\n        quick(a, lo, cut - 1, depth + 1);\n        quick(a, cut + 1, hi, depth + 1);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int[] a = new int[in.nextInt()];\n        for (int i = 0; i < a.length; i++) a[i] = in.nextInt();\n        quick(a, 0, a.length - 1, 1);\n        System.out.println(Arrays.toString(a));\n        System.out.println(comparisons + \" \" + maxDepth);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "开始分区",
+          "text": "初始数组为 1、2、3、4，首个非平凡分区深度为 1。",
+          "picture": {
+            "caption": "开始分区",
+            "cards": [
+              {
+                "value": "区间",
+                "detail": "0 到 3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "记录层数",
+          "text": "当前深度 1 超过初始最大值 0。",
+          "picture": {
+            "caption": "记录层数",
+            "cards": [
+              {
+                "value": "深度",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "取最后一个值",
+          "text": "基准 4 恰好是最大值，其他三项都比它小。",
+          "picture": {
+            "caption": "取最后一个值",
+            "cards": [
+              {
+                "value": "基准",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "扫描三项",
+          "text": "依次比较 1、2、3，累计三次。",
+          "picture": {
+            "caption": "扫描三项",
+            "cards": [
+              {
+                "value": "比较",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "放置首个基准",
+          "text": "4 仍在下标 3，有三个值全在左侧。",
+          "picture": {
+            "caption": "放置首个基准",
+            "cards": [
+              {
+                "value": "左侧",
+                "detail": "3 项",
+                "active": true
+              },
+              {
+                "value": "右侧",
+                "detail": "0 项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "递归处理长度 3",
+          "text": "基准为 3，再做两次比较，当前深度变为 2。",
+          "picture": {
+            "caption": "递归处理长度 3",
+            "cards": [
+              {
+                "value": "累计",
+                "detail": "5",
+                "active": true
+              },
+              {
+                "value": "深度",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "继续处理长度 2",
+          "text": "该层只有 1 和 2 要比较，最大分区深度更新为 3。",
+          "picture": {
+            "caption": "继续处理长度 2",
+            "cards": [
+              {
+                "value": "深度",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "最后一次比较",
+          "text": "全程比较数是 3 加 2 加 1。",
+          "picture": {
+            "caption": "最后一次比较",
+            "cards": [
+              {
+                "value": "总数",
+                "detail": "6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "检查序列",
+          "text": "所有更短区间都会直接返回，最终仍按升序排列。",
+          "picture": {
+            "caption": "检查序列",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "1 2 3 4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "对照最坏公式",
+          "text": "长度 4 时恰有 6 次比较，3 个有效分区层。",
+          "picture": {
+            "caption": "对照最坏公式",
+            "cards": [
+              {
+                "value": "比较",
+                "detail": "6",
+                "active": true
+              },
+              {
+                "value": "深度",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 1 2 3 4\n",
+          "output": "[1, 2, 3, 4]\n6 3\n"
+        },
+        {
+          "input": "0\n",
+          "output": "[]\n0 0\n"
+        },
+        {
+          "input": "1 7\n",
+          "output": "[7]\n0 0\n"
+        },
+        {
+          "input": "3 1 3 2\n",
+          "output": "[1, 2, 3]\n2 1\n"
+        },
+        {
+          "input": "4 2 2 2 2\n",
+          "output": "[2, 2, 2, 2]\n6 3\n"
+        }
+      ]
+    }
+  ]
+}

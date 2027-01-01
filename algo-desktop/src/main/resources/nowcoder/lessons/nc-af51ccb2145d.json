@@ -1,0 +1,194 @@
+{
+  "prompt": "工作线程会被长时间复用。如果业务代码不再持有临时创建的 ThreadLocal，放进去的大对象会随这个键一起立即释放吗？怎样避免长期占用？",
+  "idea": "在 OpenJDK 21 中，活动线程可经 ThreadLocalMap 和表项强引用到值，表项对键只持有弱引用。即使键被清空，只要表项还保留着值，这条到值的强引用链就仍然存在。",
+  "proof": "先用简化表项的 clear 手动制造键消失的状态，分别读取键和值。再使用真正的 ThreadLocal，把 remove 放到同一线程的 finally 里，检查下一次读取是否重新得到默认值。",
+  "complexity": "映射的部分操作会顺带清理失效表项，但时间不可预测。线程结束且相关对象不再被引用时，相应数据才具备回收条件。线程池中的业务应按请求主动释放绑定。",
+  "boundary": "实验中的 clear 只清掉模型中的弱引用，用来模拟一种结果，并没有触发或测量垃圾回收。静态键一直存在也可能保留旧值，set(null) 仍留下绑定，不能替代 remove 的全部语义。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ThreadLocal.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.lang.ref.WeakReference;\n\npublic class Main {\n    // 只展示弱键与强值两条引用，不依赖 JVM 的私有字段。\n    static class Entry extends WeakReference<Object> {\n        byte[] value;\n        Entry(Object key, byte[] value) {\n            super(key);\n            this.value = value;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Object key = new Object();\n        var entry = new Entry(key, new byte[1024]);\n        System.out.println(entry.get() == key);\n        entry.clear();\n        System.out.println(entry.get() == null);\n        System.out.println(entry.value.length);\n        entry.value = null;\n\n        var real = new ThreadLocal<byte[]>();\n        try {\n            real.set(new byte[1024]);\n        } finally {\n            real.remove();\n        }\n        System.out.println(real.get() == null);\n        real.remove();\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "建立简化表项",
+          "text": "用一条弱引用指向键，另一个普通字段保存长度为 1024 的字节数组。",
+          "picture": {
+            "caption": "两条引用各有方向",
+            "cards": [
+              {
+                "value": "弱",
+                "detail": "键",
+                "active": true
+              },
+              {
+                "value": "强",
+                "detail": "数组",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "验证初始键",
+          "text": "get 读出弱引用的目标，与刚才创建的键是同一对象。",
+          "picture": {
+            "caption": "第一项检查",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "键可读",
+                "active": true
+              },
+              {
+                "value": "1024",
+                "detail": "数组长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "只清除弱引用",
+          "text": "调用模型表项继承的 clear，模拟弱键被清空的结果。这里没有改动 value 字段。",
+          "picture": {
+            "caption": "键和值分开变化",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "弱引用",
+                "active": true
+              },
+              {
+                "value": "1024",
+                "detail": "数组长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "确认键已消失",
+          "text": "再读弱引用得到 null，表项本身仍可访问。",
+          "picture": {
+            "caption": "第二项检查",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "键为空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "沿强引用找到数组",
+          "text": "从仍存活的表项读取 value，结果为 1024。失去键并不会自动断开这条引用。",
+          "picture": {
+            "caption": "长期占用的来源",
+            "cards": [
+              {
+                "value": "表项",
+                "detail": "仍存在",
+                "active": false
+              },
+              {
+                "value": "1024",
+                "detail": "保留字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "切断模型中的强引用",
+          "text": "把 value 置空，模型表项不再指向数组。这里不推断实际回收时间。",
+          "picture": {
+            "caption": "不再由表项持有",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "值字段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "换成真实的线程变量",
+          "text": "把另一份数组放到当前线程的真实绑定中。此时还有键可以主动清理。",
+          "picture": {
+            "caption": "业务操作开始",
+            "cards": [
+              {
+                "value": "1024",
+                "detail": "绑定字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "在退出业务时移除",
+          "text": "即使业务中途抛异常，finally 也会在当前线程移除这个键的绑定。",
+          "picture": {
+            "caption": "明确的清理时机",
+            "cards": [
+              {
+                "value": "移除",
+                "detail": "当前线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "再读默认值",
+          "text": "未重写初始值的 ThreadLocal 在没有绑定时返回 null，旧数组已不可由它取回。",
+          "picture": {
+            "caption": "最后一项检查",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "读到空值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "清理验证时的绑定",
+          "text": "刚才的 get 会初始化一个值为 null 的新绑定，因此验证后再清理一次。",
+          "picture": {
+            "caption": "结束实验",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "本键绑定",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true\ntrue\n1024\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

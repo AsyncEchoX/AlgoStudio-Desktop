@@ -122,6 +122,7 @@ final class InterviewView extends BorderPane {
         theme();index.start();
     }
     InterviewLesson lesson(){return lesson;}
+    void jump(String id){index.jump(Objects.requireNonNull(InterviewLesson.find(id)));}
     int position(){return position;}
     boolean playing(){return playing;}
     void resetLayout(){setLeft(index);columns.setDividerPositions(.49);}

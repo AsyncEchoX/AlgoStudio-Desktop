@@ -1,0 +1,255 @@
+{
+  "prompt": "设计一个支持高并发的读写服务。先画出访问路径，再计算容量。输入七个整数 q r h c n d f，依次为每秒峰值请求数、读请求占比百分数、读缓存命中百分数、单个应用实例在目标延迟下可承担的每秒请求数、实例总数、数据库在同一读写组合下每秒可承受的访问数、允许失效的应用实例数。写入和读未命中各访问数据库一次。输出满足应用层故障余量所需的最少实例数、数据库预计负载和风险 APP、DB、BOTH 或 OK。示例按比例估计稳态流量。",
+  "idea": "明确峰值、突发形态、读写比、可接受的数据延迟、响应时间分位数和可用性目标。入口限流，负载均衡到无状态实例。允许短时旧值的读可走缓存与读副本，热点回源要合并请求。强一致写通过事务或条件更新落库，使用幂等键防止重试造成重复执行。非核心工作可入有界队列异步处理，并监测积压、超时、重试与投递失败。根据压测实测容量扩容，先处理限制整体吞吐的环节。",
+  "proof": "健康实例共 n−f 台，容量为 (n−f)c。应用层满足需求的最小整数 n 是 ⌈q/c⌉+f。每个请求只有既为读、又命中缓存时才绕开数据库，所以数据库访问比例为 1−rh/10000。把预计访问量上取整后与 d 比较。增加应用副本无法解决数据库超载。改变读写组合后应重新测量 d。",
+  "complexity": "每组估算只做常数次整数运算，时间与额外空间均为 O(1)。输入 q、c、n、d 在 1 到十亿之间，0≤f≤n，百分比取 0 到 100。乘法使用 long，按比例整体取整。",
+  "boundary": "模型假设流量均衡、两种访问的成本已折算到数据库容量。结果 OK 只表示估算未超限。还需用线上相近的访问分布验证缓存冷启动、热点偏斜、机房切换、连接池耗尽和重试放大。容量预算应事先扣除安全余量。超过边界时优先保护核心写入并限制回源，压测恢复过程也要观察尾延迟。",
+  "form": "解答要点",
+  "reference": "https://sre.google/sre-book/handling-overload/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static boolean valid(long value) {\n        return value > 0 && value <= 1_000_000_000L;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        long q = in.nextLong(), r = in.nextLong(), h = in.nextLong();\n        long c = in.nextLong(), n = in.nextLong();\n        long d = in.nextLong(), f = in.nextLong();\n        if (!valid(q) || !valid(c) || !valid(n) || !valid(d)\n                || r < 0 || r > 100 || h < 0 || h > 100 || f < 0 || f > n) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        long required = Math.ceilDiv(q, c) + f;\n        long dbRatio = 10000 - r * h;\n        long load = Math.ceilDiv(q * dbRatio, 10000L);\n        boolean app = n < required;\n        boolean db = load > d;\n        String risk = app ? (db ? \"BOTH\" : \"APP\") : (db ? \"DB\" : \"OK\");\n        System.out.println(required + \" \" + load + \" \" + risk);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "明确单位",
+          "text": "峰值每秒 10000 次，80% 为读，读命中率为 90%。",
+          "picture": {
+            "caption": "明确单位",
+            "cards": [
+              {
+                "value": "10000",
+                "detail": "每秒请求",
+                "active": true
+              },
+              {
+                "value": "80%",
+                "detail": "读",
+                "active": false
+              },
+              {
+                "value": "90%",
+                "detail": "读命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "预留一台故障余量",
+          "text": "单机可稳定承担 2500 次，至少要四台健康实例，再加一台。",
+          "picture": {
+            "caption": "预留一台故障余量",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "需要在线",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "可失效",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "至少部署",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "计算真正回源的比例",
+          "text": "72% 的请求可由缓存直接回答，剩下的 28% 需要访问数据库。",
+          "picture": {
+            "caption": "计算真正回源的比例",
+            "cards": [
+              {
+                "value": "72%",
+                "detail": "读命中",
+                "active": false
+              },
+              {
+                "value": "8%",
+                "detail": "读未命中",
+                "active": false
+              },
+              {
+                "value": "20%",
+                "detail": "写",
+                "active": false
+              },
+              {
+                "value": "28%",
+                "detail": "合计回源",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "还原成每秒访问数",
+          "text": "每秒约 800 次读未命中，另有 2000 次写。",
+          "picture": {
+            "caption": "还原成每秒访问数",
+            "cards": [
+              {
+                "value": "800",
+                "detail": "读",
+                "active": false
+              },
+              {
+                "value": "2000",
+                "detail": "写",
+                "active": false
+              },
+              {
+                "value": "2800",
+                "detail": "数据库访问",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查应用层",
+          "text": "已部署 5 台，损失一台后刚好达到目标。",
+          "picture": {
+            "caption": "检查应用层",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "已部署",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "最低数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "检查数据库",
+          "text": "数据库每秒只支持 2500 次，比预计负载少 300 次。",
+          "picture": {
+            "caption": "检查数据库",
+            "cards": [
+              {
+                "value": "2800",
+                "detail": "需求",
+                "active": false
+              },
+              {
+                "value": "2500",
+                "detail": "容量",
+                "active": false
+              },
+              {
+                "value": "300",
+                "detail": "缺口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "确定瓶颈",
+          "text": "应用层已够，先处理数据库压力。",
+          "picture": {
+            "caption": "确定瓶颈",
+            "cards": [
+              {
+                "value": "通过",
+                "detail": "应用层",
+                "active": false
+              },
+              {
+                "value": "超限",
+                "detail": "数据库",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "提出下一轮验证",
+          "text": "试算命中率提高到 95% 后的数据库负载为 2400。随后还应验证缓存失效时能否保护数据库。",
+          "picture": {
+            "caption": "提出下一轮验证",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "最少实例",
+                "active": false
+              },
+              {
+                "value": "2800",
+                "detail": "本次负载",
+                "active": false
+              },
+              {
+                "value": "DB",
+                "detail": "本次风险",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10000 80 90 2500 5 2500 1\n",
+          "output": "5 2800 DB\n"
+        },
+        {
+          "input": "10000 80 95 2500 5 2500 1\n",
+          "output": "5 2400 OK\n"
+        },
+        {
+          "input": "10000 80 0 2500 4 2500 1\n",
+          "output": "5 10000 BOTH\n"
+        },
+        {
+          "input": "1 100 100 1 1 1 1\n",
+          "output": "2 0 APP\n"
+        },
+        {
+          "input": "101 50 99 100 2 52 0\n",
+          "output": "2 52 OK\n"
+        },
+        {
+          "input": "1000000000 0 100 1 1000000000 1000000000 0\n",
+          "output": "1000000000 1000000000 OK\n"
+        },
+        {
+          "input": "401 100 0 100 3 402 1\n",
+          "output": "6 401 APP\n"
+        },
+        {
+          "input": "1 0 0 0 1 1 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1 101 1 1 1 1 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1 1 2 1 1 2 2\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

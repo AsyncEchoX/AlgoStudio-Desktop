@@ -1,0 +1,232 @@
+{
+  "prompt": "业务允许数据自权威读取起最多使用十秒。本地缓存默认能保存五秒。现在读到一份八秒前生成的 Redis 值，它只剩 1500 毫秒有效期。若本地重新开始计五秒，这条数据最晚会被使用到什么时候？如何限制它？",
+  "idea": "读取内容时一并取得源数据年龄和匹配该版本的 Redis 剩余有效期。先计算业务可接受的剩余时间，再与 Redis 的剩余时间取小值。扣去网络、排队和回填开销的保守上界，再受本地上限约束。分散集中过期时只从可用区间里减去本次抖动量。",
+  "proof": "把本地有效期加在当前时间上，截止点不能超过业务截止点或 Redis 当前的截止点。若先后读取值与剩余时间，中间恰好发生替换，就可能拿着旧值配上了新期限。可把时间信息放进同一条带版本的记录，或在同一原子读取中取值和剩余时间。",
+  "complexity": "单次计算 O(1)，仅保存几个时间量。有效期限制的是最长使用时间，不能让已经更新的内容立刻消失。有主动失效要求时仍需通知与版本检查。对时钟不一致要预留误差，进程内部宜使用单调时钟测量经过时间，避免热数据因反复访问无限延长寿命。",
+  "boundary": "输入业务最大年龄、在 Redis 读取时的数据年龄、PTTL、回填耗时上界、本地上限、向下抖动量，单位毫秒，普通数值在零至十亿之间。Redis 2.8 及之后的 PTTL 为 -2 表示键不存在，为 -1 表示没有过期时间。输出 MISS、SKIP 或本地可缓存的毫秒数。数据年龄未知时应重新验证。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/pttl/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        long maxAge = in.nextLong(), age = in.nextLong();\n        long pttl = in.nextLong(), delay = in.nextLong();\n        long localLimit = in.nextLong(), jitter = in.nextLong();\n        if (pttl == -2) {\n            System.out.println(\"MISS\");\n            return;\n        }\n        long room = Math.max(0, maxAge - age);\n        if (pttl >= 0) room = Math.min(room, pttl);\n        long remaining = Math.max(0, room - delay);\n        long local = Math.min(remaining, localLimit);\n        long ttl = Math.max(0, local - jitter);\n        System.out.println(ttl == 0 ? \"SKIP\" : \"TTL \" + ttl);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先换算成同一单位",
+          "text": "十秒的业务上限等于一万毫秒。读取这一刻，内容本身已有八千毫秒的年龄。",
+          "picture": {
+            "caption": "先换算成同一单位",
+            "cards": [
+              {
+                "value": "10000",
+                "detail": "最大年龄",
+                "active": true
+              },
+              {
+                "value": "8000",
+                "detail": "当前年龄",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "取到匹配的剩余时间",
+          "text": "Redis 说这份值还剩一千五百毫秒。预计传输和回填要占用其中一百毫秒。",
+          "picture": {
+            "caption": "取到匹配的剩余时间",
+            "cards": [
+              {
+                "value": "1500",
+                "detail": "剩余时间",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "耗时上界",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "读取本地配置",
+          "text": "本地最长留五千毫秒，本次再提前五十毫秒到期。",
+          "picture": {
+            "caption": "读取本地配置",
+            "cards": [
+              {
+                "value": "5000",
+                "detail": "本地上限",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "提前量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "区分丢失与不过期",
+          "text": "键存在且有明确有效期，继续计算。若返回负二，连内容都不可用了。",
+          "picture": {
+            "caption": "区分丢失与不过期",
+            "cards": [
+              {
+                "value": "存在",
+                "detail": "键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "消耗掉已经过去的时间",
+          "text": "业务只允许这份数据再使用两千毫秒。每次回填都重新计完整上限就会超时。",
+          "picture": {
+            "caption": "消耗掉已经过去的时间",
+            "cards": [
+              {
+                "value": "2000",
+                "detail": "业务剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "采用更早的截止点",
+          "text": "Redis 只有一千五百毫秒，比业务剩余更短。",
+          "picture": {
+            "caption": "采用更早的截止点",
+            "cards": [
+              {
+                "value": "2000",
+                "detail": "业务",
+                "active": false
+              },
+              {
+                "value": "1500",
+                "detail": "取小值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "扣除传输及处理时间",
+          "text": "从一千五百里预留一百，到达本地后只能再留一千四百毫秒。",
+          "picture": {
+            "caption": "扣除传输及处理时间",
+            "cards": [
+              {
+                "value": "1400",
+                "detail": "回填后余量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "套用本地上限",
+          "text": "五千仅是允许的上限，不能把已有的一千四百重新放大。",
+          "picture": {
+            "caption": "套用本地上限",
+            "cards": [
+              {
+                "value": "5000",
+                "detail": "配置",
+                "active": false
+              },
+              {
+                "value": "1400",
+                "detail": "实际可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "提前一点过期",
+          "text": "本次再减五十毫秒。即使提前量很大，也只会选择跳过缓存。",
+          "picture": {
+            "caption": "提前一点过期",
+            "cards": [
+              {
+                "value": "1350",
+                "detail": "本地有效期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "验算最终年龄",
+          "text": "按耗时上界计算，最晚年龄为八千加一百加一千三百五十，共九千四百五十毫秒。",
+          "picture": {
+            "caption": "验算最终年龄",
+            "cards": [
+              {
+                "value": "9450",
+                "detail": "最终年龄",
+                "active": true
+              },
+              {
+                "value": "10000",
+                "detail": "业务上限",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10000 8000 1500 100 5000 50\n",
+          "output": "TTL 1350\n"
+        },
+        {
+          "input": "400 20 -2 0 100 1\n",
+          "output": "MISS\n"
+        },
+        {
+          "input": "400 20 -1 0 100 1\n",
+          "output": "TTL 99\n"
+        },
+        {
+          "input": "400 20 -1 1 500 0\n",
+          "output": "TTL 379\n"
+        },
+        {
+          "input": "100 100 50 0 50 0\n",
+          "output": "SKIP\n"
+        },
+        {
+          "input": "10 1 4 4 5 0\n",
+          "output": "SKIP\n"
+        },
+        {
+          "input": "100 10 20 0 20 21\n",
+          "output": "SKIP\n"
+        },
+        {
+          "input": "90 100 0 1 30 0\n",
+          "output": "SKIP\n"
+        }
+      ]
+    }
+  ]
+}

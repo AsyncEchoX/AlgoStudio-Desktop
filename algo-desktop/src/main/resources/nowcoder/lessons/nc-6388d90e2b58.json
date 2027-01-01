@@ -1,0 +1,220 @@
+{
+  "prompt": "输入同一父节点下的旧、新列表，各用一串不重复的大写英文字母表示兄弟节点的 key，减号表示空列表。所有节点类型相同。先输出每个新节点在旧列表中的位置，位置从 1 开始，0 表示新建。再依次输出复用总数、移动数、新建数和删除数。",
+  "idea": "比较两棵虚拟 DOM 树时，首先看节点类型和 key。可以复用的节点还需要核对属性和后代。Vue 3 比较带 key 的子列表时会先尝试跳过相同前缀和后缀，再对中间变化部分建立键到位置的映射。新列表中找不到的旧节点应移除。",
+  "proof": "把复用节点的旧位置按新顺序排列，递增的一组位置可以保持原有相对顺序。若发生乱序，最长严格递增子序列的长度 L 就是最多可以不移动的复用数。因此最少移动数等于复用总数减 L。实际补丁过程可从右向左，利用已确定的后继节点插入和移动。",
+  "complexity": "Vue 2 经典实现会比较新旧两端并按情况交叉匹配，剩余部分再查找可复用项。Vue 3 还会利用编译器提供的信息缩小更新范围。key 应稳定且在兄弟中唯一，用会变化的数组下标可能把局部状态留给另一条数据。",
+  "boundary": "Java 对整串求长度，不生成 DOM 操作。数组 tails 只记录每个长度的最小可能末尾值，并不保存全部节点身份。对总长度 n 平均时间 O(n log n)，额外空间 O(n)。模型按一个列表项移动一次计数，未展开片段、不同标签及组件内部更新。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/extras/rendering-mechanism.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String oldList = in.next().replace(\"-\", \"\");\n        String current = in.next().replace(\"-\", \"\");\n        var old = new HashMap<Character, Integer>();\n        for (int i = 0; i < oldList.length(); i++) old.put(oldList.charAt(i), i + 1);\n        int[] index = new int[current.length()], tails = new int[current.length()];\n        int reused = 0, size = 0;\n        for (int i = 0; i < current.length(); i++) {\n            int pos = old.getOrDefault(current.charAt(i), 0);\n            index[i] = pos;\n            if (pos == 0) continue;\n            reused++;\n            int p = Arrays.binarySearch(tails, 0, size, pos);\n            int slot = p >= 0 ? p : -p - 1;\n            tails[slot] = pos;\n            if (slot == size) size++;\n        }\n        System.out.println(Arrays.toString(index));\n        int moved = reused - size;\n        System.out.println(reused + \" \" + moved + \" \" +\n                (current.length() - reused) + \" \" + (oldList.length() - reused));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "编号",
+          "text": "旧列表 ABCDE 对应 1、2、3、4、5。",
+          "picture": {
+            "caption": "编号",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "E",
+                "detail": "5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "查找第一个新节点",
+          "text": "D 在旧列表位置 4，先记末尾值 4。",
+          "picture": {
+            "caption": "查找第一个新节点",
+            "cards": [
+              {
+                "value": "D",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "替换较大的末尾",
+          "text": "A 的位置 1 比 4 小，同样长度的序列以 1 结尾更利于向后延伸。",
+          "picture": {
+            "caption": "替换较大的末尾",
+            "cards": [
+              {
+                "value": "末尾",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "加入 B",
+          "text": "B 的位置 2 比 1 大，现在可以保留两个位置。",
+          "picture": {
+            "caption": "加入 B",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "跳过新建项",
+          "text": "X 之前不存在，记录 0，不让它参与递增序列。",
+          "picture": {
+            "caption": "跳过新建项",
+            "cards": [
+              {
+                "value": "X",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "查看完整映射",
+          "text": "E 的 5 接在 2 后。完整数组是 4、1、2、0、5。",
+          "picture": {
+            "caption": "查看完整映射",
+            "cards": [
+              {
+                "value": "D",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "X",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "E",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "推导移动量",
+          "text": "复用 D、A、B、E 四项，A、B、E 原有顺序不变，只需移动 D。",
+          "picture": {
+            "caption": "推导移动量",
+            "cards": [
+              {
+                "value": "复用",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "保留",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "移动",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "核对增删",
+          "text": "新建 X，移除 C。最后一行为 4 1 1 1。",
+          "picture": {
+            "caption": "核对增删",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "X",
+                "active": true
+              },
+              {
+                "value": "移除",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ABCDE DABXE\n",
+          "output": "[4, 1, 2, 0, 5]\n4 1 1 1\n"
+        },
+        {
+          "input": "ABC CBA\n",
+          "output": "[3, 2, 1]\n3 2 0 0\n"
+        },
+        {
+          "input": "- AB\n",
+          "output": "[0, 0]\n0 0 2 0\n"
+        },
+        {
+          "input": "ABC -\n",
+          "output": "[]\n0 0 0 3\n"
+        },
+        {
+          "input": "AB AB\n",
+          "output": "[1, 2]\n2 0 0 0\n"
+        }
+      ]
+    }
+  ]
+}

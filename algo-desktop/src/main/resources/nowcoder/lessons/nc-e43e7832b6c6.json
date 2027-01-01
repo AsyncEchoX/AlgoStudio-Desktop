@@ -1,0 +1,199 @@
+{
+  "prompt": "同一个线程先连续 get 两次，再执行 set(null) 后读取，最后 remove 后再次读取。初始化函数会运行几次？若这个线程继续服务其他请求，应在哪里清理？",
+  "idea": "初始化函数通常在当前线程第一次读取尚未绑定的键时调用。已有绑定就直接读取，即便绑定值为 null。remove 移除当前线程的绑定，之后再次读取可重新执行初始化。",
+  "proof": "用一个序号记录初始化次数。前两次读取都得到 1，显式写入 null 后读取为 null。移除后再读时序号递增到 2，最后用计数器核对。",
+  "complexity": "每个任务拥有自己作用域时，在进入任务时按需设置，在退出的 finally 中移除。若嵌套调用要保护外层已有状态，应另行保存并恢复旧值。",
+  "boundary": "构造 ThreadLocal 不会立刻为所有线程生成值。如果在首次 get 前先调用 set，读取会直接使用给定值。一个线程调用 remove 也无法清理其他工作线程的绑定。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ThreadLocal.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var calls = new AtomicInteger();\n        var number = ThreadLocal.withInitial(calls::incrementAndGet);\n        try {\n            System.out.println(number.get());\n            System.out.println(number.get());\n            number.set(null);\n            System.out.println(number.get());\n            number.remove();\n            System.out.println(number.get());\n            System.out.println(calls.get());\n        } finally {\n            number.remove();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "注册一个序号发生器",
+          "text": "初始化时返回调用次数。此时尚未有人读取，所以次数为零。",
+          "picture": {
+            "caption": "未初始化",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "调用次数",
+                "active": true
+              },
+              {
+                "value": "无",
+                "detail": "绑定",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "第一次读取",
+          "text": "找不到绑定，调用初始化函数，序号从 0 变为 1 并存入当前线程。",
+          "picture": {
+            "caption": "第一个序号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "输出",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "调用次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "第二次读取",
+          "text": "直接命中已有绑定，重复返回同一个值。",
+          "picture": {
+            "caption": "重用已有结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "输出",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "调用次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "显式写空值",
+          "text": "绑定仍存在，只是值从整数 1 改为 null。",
+          "picture": {
+            "caption": "写入后的状态",
+            "cards": [
+              {
+                "value": "有",
+                "detail": "绑定",
+                "active": true
+              },
+              {
+                "value": "null",
+                "detail": "绑定值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "读取空值",
+          "text": "此时不会调用初始化函数补值，第三行打印 null。",
+          "picture": {
+            "caption": "空值仍然有效",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "输出",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "调用次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "移除整个绑定",
+          "text": "remove 只改变当前线程的映射，计数器仍为 1。",
+          "picture": {
+            "caption": "下一次可以重新初始化",
+            "cards": [
+              {
+                "value": "无",
+                "detail": "绑定",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "调用次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "再次读取",
+          "text": "由于绑定已经移除，初始化函数再次运行。新序号是 2。",
+          "picture": {
+            "caption": "第四行输出",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "新绑定",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "调用次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "核对初始化总次数",
+          "text": "共读取四次，仅第一次和移除后的一次会调用初始化函数。",
+          "picture": {
+            "caption": "读取与初始化",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "读取次数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "初始化次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "退出时清理",
+          "text": "finally 移除验证过程中生成的最后一份绑定，防止下一项工作沿用序号 2。",
+          "picture": {
+            "caption": "作用域结束",
+            "cards": [
+              {
+                "value": "无",
+                "detail": "当前绑定",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "1\n1\nnull\n2\n2\n"
+        }
+      ]
+    }
+  ]
+}

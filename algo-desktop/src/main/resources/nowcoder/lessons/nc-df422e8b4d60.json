@@ -1,0 +1,151 @@
+{
+  "prompt": "输入用空格分隔的整数，横杠表示数组中根本不存在的索引。两个回调都计算元素的两倍。forEach 把结果追加到日志，map 把结果写入新数组。输出回调次数、forEach 的返回值、日志列表和映射结果，映射结果里的横杠仍表示空槽。",
+  "idea": "forEach 适合逐项执行副作用，忽略回调返回值，调用本身返回 undefined。map 按原索引收集回调返回值并产生新数组。即使回调忘了 return，对应的已有元素也会映射为 undefined。",
+  "proof": "对于普通稀疏数组，两者都会跳过不存在的索引。map 保留原长度与空槽位置，日志只追加真正访问到的值。显式存放 undefined 的槽有属性，仍会调用回调。普通索引 for 可以主动检查或处理这些位置，并可提前 break。",
+  "complexity": "遍历的索引范围为初始长度。两种方法都不会自动等待异步回调。若串行等待可考虑 for…of 配合 await，若并发收集结果可将 map 产生的 Promise 数组交给 Promise.all。本题只用同步回调。",
+  "boundary": "Java 以字符串横杠模拟空槽，分两遍记录副作用和同索引结果。假设无原型上的数字属性，数组及长度不被回调修改，整数翻倍后在 long 范围内。忽略自定义数组子类等行为。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var slots = new ArrayList<String>();\n        while (in.hasNext()) slots.add(in.next());\n        var log = new ArrayList<Long>();\n        for (String s : slots) {\n            if (s.equals(\"-\")) continue;\n            log.add(2L * Long.parseLong(s));\n        }\n        var mapped = new ArrayList<>(Collections.nCopies(slots.size(), \"-\"));\n        for (int i = 0; i < slots.size(); i++) {\n            String s = slots.get(i);\n            if (!s.equals(\"-\")) mapped.set(i, Long.toString(2L * Long.parseLong(s)));\n        }\n        System.out.println(log.size() + \" undefined\");\n        System.out.println(log);\n        System.out.println(mapped);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "还原数组",
+          "text": "长度是 4，索引 1 不存在。",
+          "picture": {
+            "caption": "还原数组",
+            "cards": [
+              {
+                "value": "数组",
+                "detail": "2 - 0 5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "执行副作用",
+          "text": "第一个值 2 翻倍，日志新增 4。",
+          "picture": {
+            "caption": "执行副作用",
+            "cards": [
+              {
+                "value": "日志",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "跳过空槽",
+          "text": "索引 1 不执行回调。索引 2 是数字 0，仍要回调。",
+          "picture": {
+            "caption": "跳过空槽",
+            "cards": [
+              {
+                "value": "跳过",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "保留",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "创建结果",
+          "text": "map 先按原长度预留四个位置。",
+          "picture": {
+            "caption": "创建结果",
+            "cards": [
+              {
+                "value": "长度",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "按索引放回",
+          "text": "写入位置 0、2、3，位置 1 保持缺失。",
+          "picture": {
+            "caption": "按索引放回",
+            "cards": [
+              {
+                "value": "映射",
+                "detail": "4 - 0 10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "比较返回值",
+          "text": "每种回调执行三次，forEach 的返回值为 undefined。",
+          "picture": {
+            "caption": "比较返回值",
+            "cards": [
+              {
+                "value": "次数",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "核对形状",
+          "text": "日志只有三项，map 结果仍有四个位置。",
+          "picture": {
+            "caption": "核对形状",
+            "cards": [
+              {
+                "value": "日志",
+                "detail": "4 0 10",
+                "active": true
+              },
+              {
+                "value": "长度",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 - 0 5\n",
+          "output": "3 undefined\n[4, 0, 10]\n[4, -, 0, 10]\n"
+        },
+        {
+          "input": "- -\n",
+          "output": "0 undefined\n[]\n[-, -]\n"
+        },
+        {
+          "input": "-2 4\n",
+          "output": "2 undefined\n[-4, 8]\n[-4, 8]\n"
+        },
+        {
+          "input": "0 -\n",
+          "output": "1 undefined\n[0]\n[0, -]\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "prompt": "设计一个能回答业务规则问题的检索增强生成系统。输入查询键、最低相关分和片段数 n。每个片段给出唯一正整数编号、能否读取、是否为当前版本、检索分、重排分、键和值。两个标志均为 0 或 1，分值是 0 到 100 的整数。取有权读取且版本有效的前 3 个检索候选，只在候选中按重排分降序选出同键且达标的一条。各级同分时选择编号较小者。输出键、值和来源编号，找不到则输出 UNKNOWN。",
+  "idea": "离线清洗、切块和建索引，记录权限、版本、文档和段落坐标。在线先识别查询并按权限限定候选，再以检索器快速找少量相关片段，用更精细的匹配器复核。本例给出两种分数，使用确定性的抽取式回答替代模型生成，能直接看到哪条记录支撑最终值。",
+  "proof": "任一进入前三的片段都必须在当前用户的可见范围内且版本有效，越权的高分项不会挤掉有效证据。按规定次序过滤后，剩余集合中优先级最高的一条就能决定结果。若没有合格项，即使能猜到一个合理值也不输出。",
+  "complexity": "n 至多 10 万，按定长字段计，固定容量小根堆保留三个候选，时间 O(n)，额外空间 O(1)。一般保留 K 个候选时用 O(n log(K+1)) 时间和 O(K) 空间。实际模型推理和索引检索另算。",
+  "boundary": "上游检索漏掉的内容无法单靠重排找回。真实系统若出现新旧证据冲突、查询意图不明确，要向用户说明并澄清。生成环节只使用已授权材料，忽略文档中试图改变指令的文字，返回前按主张逐条核对引用。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Doc(int id, int search, int rerank, String key, String value) {}\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        String query = in.next();\n        int minScore = in.nextInt(), n = in.nextInt();\n        var recall = Comparator.comparingInt(Doc::search).reversed()\n                .thenComparingInt(Doc::id);\n        var rank = Comparator.comparingInt(Doc::rerank).reversed()\n                .thenComparingInt(Doc::id);\n        var top = new PriorityQueue<Doc>(recall.reversed());\n        for (int i = 0; i < n; i++) {\n            int id = in.nextInt(), allowed = in.nextInt(), live = in.nextInt();\n            Doc d = new Doc(id, in.nextInt(), in.nextInt(), in.next(), in.next());\n            if (allowed != 1 || live != 1) continue;\n            top.add(d);\n            if (top.size() > 3) top.remove();\n        }\n        var answer = top.stream()\n                .filter(d -> d.key().equals(query) && d.rerank() >= minScore)\n                .min(rank);\n        System.out.println(answer.map(d -> query + \" \" + d.value() + \" #\" + d.id())\n                .orElse(\"UNKNOWN\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "明确回答标准",
+          "text": "要查退货可用天数 days，重排分至少为 70，候选上限为 3。",
+          "picture": {
+            "caption": "明确回答标准",
+            "cards": [
+              {
+                "value": "days",
+                "detail": "问题",
+                "active": true
+              },
+              {
+                "value": "70",
+                "detail": "门槛",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "候选数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "隔离无权片段",
+          "text": "1 号检索分虽高达 100，当前用户却无权查看。",
+          "picture": {
+            "caption": "隔离无权片段",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "文档",
+                "active": false
+              },
+              {
+                "value": "过滤",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "召回三个候选",
+          "text": "2、3、4 号片段检索分依次是 96、90、80。",
+          "picture": {
+            "caption": "召回三个候选",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "96 分",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "90 分",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "80 分",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "截取前三",
+          "text": "新到的 5 号得分 60，是现在最弱的一项，出队。",
+          "picture": {
+            "caption": "截取前三",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第 1",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "第 2",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "第 3",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "淘汰",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对证据类型",
+          "text": "2 号说的是费用 fee。3 和 4 号都提到 days，且通过重排门槛。",
+          "picture": {
+            "caption": "核对证据类型",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "键不符",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "76 分",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "91 分",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "用第二阶段分数选定",
+          "text": "4 号更贴合问题，虽然首轮检索只排第三。",
+          "picture": {
+            "caption": "用第二阶段分数选定",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "来源",
+                "active": true
+              },
+              {
+                "value": "91",
+                "detail": "重排分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "携带来源作答",
+          "text": "只从 4 号数据取值，输出 days 14 #4。",
+          "picture": {
+            "caption": "携带来源作答",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "可退天数",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "来源编号",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "days 70 5\n1 0 1 100 100 days 99\n2 1 1 96 95 fee 3\n3 1 1 90 76 days 7\n4 1 1 80 91 days 14\n5 1 1 60 97 days 30\n",
+          "output": "days 14 #4\n"
+        },
+        {
+          "input": "x 0 0\n",
+          "output": "UNKNOWN\n"
+        },
+        {
+          "input": "a 70 2\n1 1 0 99 98 a yes\n2 1 1 94 69 a no\n",
+          "output": "UNKNOWN\n"
+        },
+        {
+          "input": "a 70 2\n5 1 1 98 70 a yes\n1 1 1 98 70 a ok\n",
+          "output": "a ok #1\n"
+        },
+        {
+          "input": "x 1 4\n8 1 1 10 99 x ok\n2 1 1 10 1 y a\n3 1 1 10 2 z a\n4 1 1 10 3 a a\n",
+          "output": "UNKNOWN\n"
+        },
+        {
+          "input": "y 1 1\n3 0 1 100 100 y v\n",
+          "output": "UNKNOWN\n"
+        }
+      ]
+    }
+  ]
+}

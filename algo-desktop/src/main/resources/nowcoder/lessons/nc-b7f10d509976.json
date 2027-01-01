@@ -1,0 +1,236 @@
+{
+  "prompt": "把完全相同的操作交给一个栈和一个先进先出队列，会在哪一步第一次看到不同结果？输入一串不超过 20 个字符的操作。大写字母表示放入该元素，减号表示各取出一个，问号表示各看一个但不移除。",
+  "idea": "栈让最近放入且尚未取出的元素先离开，常用于撤销操作和深度优先搜索。普通队列让等待最久的元素先离开，适合按到达顺序处理请求和广度优先搜索。若允许中途取出再加入，栈的完整输出也未必是全部输入的逆序。",
+  "proof": "这里用两份 ArrayDeque。栈在头部放入并从头部取出，队列在尾部放入并从头部取出。查看时两边都使用 peekFirst。每行按操作符、栈结果、队列结果打印，空结构显示下划线。最后一行从各自下一次取出的位置开始列出剩余元素。",
+  "complexity": "对 ArrayDeque，两端放入、取出和查看通常都是均摊常数时间。处理 m 个操作需要 O(m) 时间，最多存放 O(m) 个元素。末尾展示一次剩余内容，避免每次操作都复制整个结构。",
+  "boundary": "程序使用 pollFirst 安全处理空结构，不把空操作视为有效元素。本题中的队列特指先进先出队列。按优先级选择元素的 PriorityQueue 另有自己的规则。ArrayDeque 不允许放入 null，也不保证多线程同时修改时安全。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String label(Character value) {\n        return value == null ? \"_\" : value.toString();\n    }\n\n    static void report(char op, Character a, Character b) {\n        System.out.println(op + \" \" + label(a) + \" \" + label(b));\n    }\n\n    public static void main(String[] args) {\n        String commands = new Scanner(System.in).next();\n        Deque<Character> stack = new ArrayDeque<>();\n        Deque<Character> queue = new ArrayDeque<>();\n        for (char op : commands.toCharArray()) {\n            if (op >= 'A' && op <= 'Z') {\n                stack.addFirst(op);\n                queue.addLast(op);\n            } else if (op == '?') {\n                report(op, stack.peekFirst(), queue.peekFirst());\n            } else if (op == '-') {\n                Character recent = stack.pollFirst();\n                Character oldest = queue.pollFirst();\n                report(op, recent, oldest);\n            }\n        }\n        System.out.println(\"left \" + stack + \" \" + queue);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "准备两个空结构",
+          "text": "输入 AB?-C?-。每次放入的字母都一样，只有加入和选择元素的规则不同。",
+          "picture": {
+            "caption": "下一次取出的位置都在左端",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "栈",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "放入 A 和 B",
+          "text": "栈在左端依次加入 A、B。新来的 B 会排在 A 前面。",
+          "picture": {
+            "caption": "栈从左端取出",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "栈顶",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "较早加入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "队列让后来者排到末尾",
+          "text": "队列先加入 A，再把 B 放在 A 的右边，左端是等待更久的 A。",
+          "picture": {
+            "caption": "队列从左端取出",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "队首",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "队尾",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "查看但不取走",
+          "text": "问号打印 ? B A。栈顶是 B，队首是 A。这一步没有改变任一结构的长度。",
+          "picture": {
+            "caption": "首次看见差异",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "栈顶",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "队首",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "先从栈里取",
+          "text": "第一处减号把 B 从栈顶拿走，栈中还剩 A。",
+          "picture": {
+            "caption": "后进先出",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "取出",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "仍在栈中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "再从队列取",
+          "text": "队列取走最先到达的 A，还剩 B。两边取出的字母不同，但长度又相同了。",
+          "picture": {
+            "caption": "先进先出",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "取出",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "仍在队中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "中途再加入 C",
+          "text": "第一处减号打印 - B A。继续读到 C，栈变成 [C, A]，队列变成 [B, C]。",
+          "picture": {
+            "caption": "下一次要比较的两端",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "新栈顶",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "旧队首",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "再次查看",
+          "text": "第二个问号打印 ? C B。C 刚进栈就位于栈顶，在队列中还要等 B 离开。",
+          "picture": {
+            "caption": "当前等待顺序",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "栈取出候选",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "队列取出候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "处理末尾减号",
+          "text": "最后一次取出打印 - C B。栈中还有 A，队列中还有 C。",
+          "picture": {
+            "caption": "两种不同的剩余元素",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "栈",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "查看剩余内容",
+          "text": "末行是 left [A] [C]。换成输入 -?，两次操作都返回下划线，最终两者都为空。",
+          "picture": {
+            "caption": "空时不抛异常",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "剩余栈元素个数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "剩余队列元素个数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "AB?-C?-\n",
+          "output": "? B A\n- B A\n? C B\n- C B\nleft [A] [C]\n"
+        },
+        {
+          "input": "-?\n",
+          "output": "- _ _\n? _ _\nleft [] []\n"
+        },
+        {
+          "input": "ABC---\n",
+          "output": "- C A\n- B B\n- A C\nleft [] []\n"
+        },
+        {
+          "input": "AB\n",
+          "output": "left [B, A] [A, B]\n"
+        }
+      ]
+    }
+  ]
+}

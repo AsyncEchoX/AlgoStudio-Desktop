@@ -1,0 +1,176 @@
+{
+  "prompt": "输入初始商品数量，再输入非负整数或 flush。整数表示同步设置新的数量，flush 表示等待本轮刷新。页面显示数量，数量为 0 时禁用结算。每一步输出指令、原生页面内容、Vue 页面内容，以及各自累计修改 DOM 属性或文字的次数。初始挂载不计入统计。",
+  "idea": "原生方式可以直接定位元素，在某次数据变化后改文字和 disabled。开发者负责让所有相关元素同步，写得好可以只改必要的部分。本例选择每次变化立即核对两项并写入差异，便于观察这一策略。",
+  "proof": "用 Vue 时，模板描述数量和禁用状态都依赖同一个值。响应式更新安排组件重新计算，随后比较新旧结果，把必要的内容写入 DOM。连续几次同步赋值可以共用一次组件刷新。状态已经变了，界面却可能还停留在上次的结果。",
+  "complexity": "页面状态复杂时，声明依赖、拆分组件和生命周期清理能减轻维护成本。代价包括框架代码、响应式跟踪和渲染计算。原生代码也能合并更新，所以本例比较两种写法的行为，无法据此断定运行速度或性能上限。",
+  "boundary": "Java 用两个 View 保存已提交文字与禁用标记，flush 模拟等到 Vue 的更新完成。没有布局、绘制或真实时间，也没有在末尾自动追加 flush。输出中数量后接 off 表示禁用，on 表示可结算。整数及指令总数至多一百万。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/essentials/reactivity-fundamentals.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class View {\n        int shown, writes;\n        boolean disabled;\n        View(int initial) {\n            shown = initial;\n            disabled = initial == 0;\n        }\n        void render(int value) {\n            if (shown != value) { shown = value; writes++; }\n            if (disabled != (value == 0)) { disabled = value == 0; writes++; }\n        }\n        public String toString() {\n            return shown + (disabled ? \"off\" : \"on\");\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int quantity = in.nextInt();\n        View direct = new View(quantity), vue = new View(quantity);\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"flush\")) vue.render(quantity);\n            else {\n                quantity = Integer.parseInt(op);\n                direct.render(quantity);\n            }\n            System.out.println(op + \" \" + direct + \" \" + vue + \" \" + direct.writes + \" \" + vue.writes);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "确定初始状态",
+          "text": "两个页面都显示 0，按钮不可用。挂载不算更新次数。",
+          "picture": {
+            "caption": "确定初始状态",
+            "cards": [
+              {
+                "value": "直接",
+                "detail": "0off",
+                "active": true
+              },
+              {
+                "value": "Vue",
+                "detail": "0off",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "写入数量 2",
+          "text": "业务数据已经是 2。",
+          "picture": {
+            "caption": "写入数量 2",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "Vue",
+                "detail": "0off",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "立即更新",
+          "text": "原生路径改变数量文字和禁用属性，计 2 次。",
+          "picture": {
+            "caption": "立即更新",
+            "cards": [
+              {
+                "value": "直接",
+                "detail": "2on",
+                "active": true
+              },
+              {
+                "value": "Vue",
+                "detail": "0off",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "改成 3",
+          "text": "按钮已经可用，原生路径仅修改文字。累计 3 次。",
+          "picture": {
+            "caption": "改成 3",
+            "cards": [
+              {
+                "value": "直接",
+                "detail": "3on",
+                "active": true
+              },
+              {
+                "value": "修改",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "处理合并更新",
+          "text": "Vue 跳过没有提交的 2，直接按数量 3 更新。",
+          "picture": {
+            "caption": "处理合并更新",
+            "cards": [
+              {
+                "value": "Vue",
+                "detail": "3on",
+                "active": true
+              },
+              {
+                "value": "修改",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "再次清空",
+          "text": "原生路径显示 0，重新禁用按钮，Vue 界面暂时还是 3on。",
+          "picture": {
+            "caption": "再次清空",
+            "cards": [
+              {
+                "value": "直接",
+                "detail": "0off",
+                "active": true
+              },
+              {
+                "value": "Vue",
+                "detail": "3on",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "等待第二次刷新",
+          "text": "此刻两边都显示 0off。原生累计改 5 次，Vue 累计改 4 次。",
+          "picture": {
+            "caption": "等待第二次刷新",
+            "cards": [
+              {
+                "value": "直接",
+                "detail": "5",
+                "active": false
+              },
+              {
+                "value": "Vue",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "0 2 3 flush 0 flush\n",
+          "output": "2 2on 0off 2 0\n3 3on 0off 3 0\nflush 3on 3on 3 2\n0 0off 3on 5 2\nflush 0off 0off 5 4\n"
+        },
+        {
+          "input": "1 0 1 flush\n",
+          "output": "0 0off 1on 2 0\n1 1on 1on 4 0\nflush 1on 1on 4 0\n"
+        },
+        {
+          "input": "0 0 flush\n",
+          "output": "0 0off 0off 0 0\nflush 0off 0off 0 0\n"
+        },
+        {
+          "input": "1 5\n",
+          "output": "5 5on 1on 1 0\n"
+        }
+      ]
+    }
+  ]
+}

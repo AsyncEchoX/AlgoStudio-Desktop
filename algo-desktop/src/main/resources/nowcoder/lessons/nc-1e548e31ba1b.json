@@ -1,0 +1,234 @@
+{
+  "prompt": "生产者可能先存入消息，也可能在消费者挂起之后才存入。怎样用 wait 和 notifyAll 写出不会因为通知早到就一直等待的单槽信箱？为什么不用 if 检查条件？",
+  "idea": "让信箱对象的监视器同时保护消息和等待条件。消费者在 while 循环里检查消息是否为空，空才调用 wait，醒来并重新持锁后再次检查。生产者在同一把锁下先保存消息再通知。",
+  "proof": "通知本身不会为未来等待者积攒名额，所以必须用字段保存条件。第一轮通知先到，消费者仍能取出 7。第二轮等待先发生，随后写入 9 并通知，消费者重读状态后取出 9。",
+  "complexity": "notify 只选择某个等待者，notifyAll 让同一监视器上的全部等待者都有重新竞争的机会。若多个条件共用一把锁，全部通知配合条件循环较容易推理，代价是可能唤起暂时无法继续的线程。",
+  "boundary": "可能出现虚假唤醒，也可能有其他消费者先拿走数据。每次都要重查条件，限时等待还应扣除已经过去的时间。本例满槽时拒绝写入，实际多生产者场景通常可用 BlockingQueue。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    static final class Mailbox {\n        private Integer message;\n        final CountDownLatch waiting = new CountDownLatch(1);\n\n        synchronized void send(int value) {\n            if (message != null) throw new IllegalStateException(\"full\");\n            message = value;\n            notifyAll();\n        }\n\n        synchronized int receive() throws InterruptedException, TimeoutException {\n            long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(4);\n            while (message == null) {\n                long left = end - System.nanoTime();\n                if (left <= 0) throw new TimeoutException();\n                waiting.countDown();\n                TimeUnit.NANOSECONDS.timedWait(this, left);\n            }\n            int value = message;\n            message = null;\n            return value;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var box = new Mailbox();\n        box.send(7);\n        System.out.println(box.receive());\n\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            var next = pool.submit(box::receive);\n            if (!box.waiting.await(3, TimeUnit.SECONDS)) throw new TimeoutException();\n            box.send(9);\n            System.out.println(next.get(3, TimeUnit.SECONDS));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "创建一个空信箱",
+          "text": "null 表示目前没有消息，waiting 闩锁只用于控制第二轮实验的先后。",
+          "picture": {
+            "caption": "空信箱",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "消息槽",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "第一轮先发送",
+          "text": "生产者先存入 7 并通知。此时还没有等待者，消息仍由字段保存。",
+          "picture": {
+            "caption": "通知早于接收",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "已存放",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "第一轮开始接收",
+          "text": "receive 发现消息非空，跳过等待，直接读出 7 并腾空槽位。",
+          "picture": {
+            "caption": "首次接收成功",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "输出",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "消息槽",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "第二轮先接收",
+          "text": "后台消费者进入同步方法，此时上一条消息已被取走。",
+          "picture": {
+            "caption": "第二轮起点",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "消息槽",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查等待条件",
+          "text": "消息为空才进入循环。通知、超时或虚假唤醒后都要回到这里重检。",
+          "picture": {
+            "caption": "尚无可取数据",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "消息为空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "说明即将等待",
+          "text": "消费者在持有信箱锁时发出实验信号，主线程接下来可以尝试发送。",
+          "picture": {
+            "caption": "准备交出锁",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "实验闩锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "释放锁并等待",
+          "text": "限时 wait 暂时释放信箱监视器。生产者现在才有机会进入 send。",
+          "picture": {
+            "caption": "消费者等待",
+            "cards": [
+              {
+                "value": "可获取",
+                "detail": "信箱锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "主线程看到等待信号",
+          "text": "即使主线程提前结束了闩锁等待，也必须等到消费者释放信箱锁才可发送。",
+          "picture": {
+            "caption": "开始第二次发送",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "下一条消息",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "调用同步发送方法",
+          "text": "主线程取得信箱监视器，检查槽位当前为空。",
+          "picture": {
+            "caption": "写入之前",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "消息槽",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "先保存数据",
+          "text": "把 9 写进 message，让消费者重新检查时能够观察到非空。",
+          "picture": {
+            "caption": "条件已经满足",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "待取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "再发出通知",
+          "text": "notifyAll 不会立即释放锁，生产者退出同步方法以后消费者才能重新进入。",
+          "picture": {
+            "caption": "通知等待者",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "已通知",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "在锁内取走并清空",
+          "text": "消费者再次检查条件，看到 9，保存返回值并让信箱恢复为空。",
+          "picture": {
+            "caption": "第二轮接收",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "取出",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "消息槽",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "汇总结果",
+          "text": "主线程从 Future 中读到 9，两种先后顺序都正确交付了消息。",
+          "picture": {
+            "caption": "两轮输出",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "先存后取",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "先等后存",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "7\n9\n"
+        }
+      ]
+    }
+  ]
+}

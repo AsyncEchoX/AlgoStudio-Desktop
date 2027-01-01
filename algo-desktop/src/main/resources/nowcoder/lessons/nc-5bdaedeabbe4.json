@@ -1,0 +1,233 @@
+{
+  "prompt": "C++ 的两个节点 A、B 互相引用，局部持有人离开作用域后还剩几个节点？输入 strong 或 weak，让 Java 模型将 B 回到 A 的边设为强持有或弱观察，再比较清理顺序。",
+  "idea": "A 拥有 B。如果 B 也拥有 A，两个外部持有人消失后，每个节点仍有一条入边在延长它的寿命。让 B 只保留 weak_ptr，就能在不拥有 A 的前提下找到它。访问前用 lock 取得临时共享指针并检查是否为空。",
+  "proof": "强环中，作用域外的弱观察者仍能锁住 A。拿着临时强引用清空 A 到 B 的边，B 随即析构，B 内部到 A 的强边也跟着消失。临时指针离开作用域，A 最后释放。弱回边方案不需要这次手动清理。",
+  "complexity": "设计对象关系时先标明谁负责延长谁的寿命。例如树的父节点拥有子节点，子节点通常只观察父节点。每一个纯强引用环都要有断开方案，复杂图中改一条边未必能消除其他环。",
+  "boundary": "Java 在这里显式维护 owners 与 alive，Observer 也只是模拟 C++ 弱观察的逻辑，并非 Java 弱引用。Java 垃圾回收可以处理不可达的环。C++ 中仅额外创建 weak_ptr 不会去掉原强边，必须替换或主动断开它。本例只考虑单线程。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/util.smartptr.weak",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Node {\n        static int alive;\n        int owners = 1;\n        Node next;\n        Observer parent;\n\n        Node() { alive++; }\n        Node retain() {\n            if (owners == 0) throw new IllegalStateException(\"expired\");\n            owners++;\n            return this;\n        }\n        void release() {\n            if (owners == 0) throw new IllegalStateException(\"released\");\n            if (--owners == 0) {\n                alive--;\n                cut();\n            }\n        }\n        void cut() {\n            Node target = next;\n            next = null;\n            if (target != null) target.release();\n        }\n    }\n    // 观察者只查逻辑计数，不增加 owners。\n    record Observer(Node node) {\n        boolean expired() { return node.owners == 0; }\n        Node lock() { return expired() ? null : node.retain(); }\n    }\n\n    public static void main(String[] args) {\n        String mode = new Scanner(System.in).next();\n        Node a = new Node(), b = new Node();\n        Observer watch = new Observer(a);\n        a.next = b.retain();\n        if (mode.equals(\"strong\")) b.next = a.retain();\n        else b.parent = new Observer(a);\n        System.out.println(a.owners + \" \" + b.owners);\n\n        // 放弃两个局部持有人的份额，模拟 C++ 离开作用域。\n        b.release();\n        a.release();\n        System.out.println(Node.alive + \" \" + watch.expired());\n        Node guard = watch.lock();\n        if (guard != null) {\n            guard.cut();\n            System.out.println(Node.alive + \" \" + guard.owners);\n            guard.release();\n        }\n        System.out.println(Node.alive + \" \" + watch.expired());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 37,
+          "title": "给两个节点各一个持有人",
+          "text": "首组输入 strong。局部变量 a 和 b 各拥有一个新节点。",
+          "picture": {
+            "caption": "只看强引用",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "指向 A",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "指向 B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "设置观察入口",
+          "text": "watch 在外层作用域，观察 A 却不延长它的寿命。之后两种方案都保留它，便于比较。",
+          "picture": {
+            "caption": "弱引用不计入强计数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A 的强计数",
+                "active": true
+              },
+              {
+                "value": "watch",
+                "detail": "观察 A",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "建立 A 到 B 的强边",
+          "text": "B 现在同时归 b 和 A 的 next 成员持有。",
+          "picture": {
+            "caption": "A 负责延长 B 的寿命",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "让 B 也拥有 A",
+          "text": "给 B 的 next 赋值，显式增加 A 的持有人数。首组让这条边也成为强引用。",
+          "picture": {
+            "caption": "闭合一条强引用环",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "计算强引用入度",
+          "text": "打印 2 2。接下来显式调用 b.release() 和 a.release()，模拟局部持有人退出。",
+          "picture": {
+            "caption": "两个外部持有人即将退出",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "a 和 B 共同持有 A",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "b 和 A 共同持有 B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "检查环是否仍在",
+          "text": "外层打印 2 false。两个成员互相维持对方，A 没有过期。",
+          "picture": {
+            "caption": "去掉局部变量之后",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "B 拥有 A",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "A 拥有 B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "暂时取回 A",
+          "text": "lock 成功。guard 与 B 现在各持有一份 A，清理 B 时 A 依然存活。",
+          "picture": {
+            "caption": "取得安全的访问窗口",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "B",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "主动断开 A 到 B",
+          "text": "B 失去最后一份所有权并析构，B 指向 A 的成员也退出。打印 1 1，唯一活着的对象只由 guard 持有。",
+          "picture": {
+            "caption": "清理一条边的连锁结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A 的强计数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "B 已释放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "验证最终状态",
+          "text": "guard.release() 后打印 0 true。外部观察者还在，但已无法取得 A。",
+          "picture": {
+            "caption": "没有残留对象",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "存活数量",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "观察者已过期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "改用弱回边重跑",
+          "text": "第二组输入 weak，作用域内先打印 1 2。撤销 b 后，a 的退出会连带释放 A 与 B。两次外层检查都是 0 true，手动断边分支不会进入。",
+          "picture": {
+            "caption": "弱回边从源头消除强环",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "初始 A",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "初始 B",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "作用域外存活数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "strong\n",
+          "output": "2 2\n2 false\n1 1\n0 true\n"
+        },
+        {
+          "input": "weak\n",
+          "output": "1 2\n0 true\n0 true\n"
+        }
+      ]
+    }
+  ]
+}

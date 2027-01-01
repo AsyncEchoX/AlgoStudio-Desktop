@@ -1,0 +1,255 @@
+{
+  "prompt": "一次通知的事件号始终为 E7，却出现三次消费日志。怎样判断是生产者重复发布，还是消费者上次没有确认？三次都到达处理函数，业务就一定执行了三次吗？",
+  "idea": "分清业务事件、队列中的消息记录和一次投递。生产者可能在服务端已经接收后丢失确认，再发就产生另一份记录。消费者在业务提交前或提交后断线，未确认的原记录也可能重新投递。一条业务事件可以同时遇到两种故障。",
+  "proof": "发布重试可能产生两份各自首次投递的消息。以 RabbitMQ 为例，重新投递标记针对队列中的那份消息，不能据此排除另一份承载相同业务事件的消息。通道内的投递标签也不是全局业务标识。只有检查最终业务凭据才能知道真正产生了几次效果。",
+  "complexity": "排查时把业务事件号、发布尝试、队列或分区位置、消费尝试、事务结果与确认状态关联起来。对照发送侧和接收侧日志，防止只统计处理函数入口就认定重复发奖。需要跨次重试保持稳定的标识，不能每次重试都把新号当成新业务。",
+  "boundary": "Java 生成一段单个消费者的离线审计记录。M1 与 M2 是人为标出的两份入队记录，F 为首次、R 为重投。输入是否重复发布、是否重投第一份、第一次是否已提交。若没有重投就约定首轮已提交。故意不启用业务去重，以便统计原始风险。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/reliability",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Delivery(String recordId, boolean redelivered, boolean committed) {}\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        boolean republish = in.nextBoolean(), redeliver = in.nextBoolean();\n        boolean committed = in.nextBoolean();\n        if (!redeliver && !committed) throw new IllegalArgumentException();\n        var trace = new ArrayList<Delivery>();\n        trace.add(new Delivery(\"M1\", false, committed));\n        if (redeliver) trace.add(new Delivery(\"M1\", true, true));\n        if (republish) trace.add(new Delivery(\"M2\", false, true));\n        var records = new HashSet<String>();\n        int retries = 0, effects = 0;\n        for (Delivery d : trace) {\n            records.add(d.recordId());\n            if (d.redelivered()) retries++;\n            if (d.committed()) effects++;\n            System.out.println(\"E7 \" + d.recordId() + (d.redelivered() ? \" R\" : \" F\")\n                + (d.committed() ? \" WRITE\" : \" ABORT\"));\n        }\n        System.out.println(records.size() + \" \" + retries + \" \" + effects);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "同时安排两类故障",
+          "text": "三个输入都是 true。发送者补发，第一份消息发生重投，第一次业务已经完成。",
+          "picture": {
+            "caption": "初始条件",
+            "cards": [
+              {
+                "value": "补发",
+                "detail": "发布端",
+                "active": true
+              },
+              {
+                "value": "重投",
+                "detail": "队列",
+                "active": false
+              },
+              {
+                "value": "已提交",
+                "detail": "业务端",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "建立首次投递",
+          "text": "M1 首次交付，业务产生一次写入，但确认没有被队列收到。",
+          "picture": {
+            "caption": "第一条记录",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "首次",
+                "active": true
+              },
+              {
+                "value": "WRITE",
+                "detail": "已写入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "保留原记录的身份",
+          "text": "M1 被交付第二次，消息记录身份未变。没有业务去重时再次写入。",
+          "picture": {
+            "caption": "原记录重投",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "原记录",
+                "active": true
+              },
+              {
+                "value": "R",
+                "detail": "重投",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "加入重复发布的记录",
+          "text": "发布确认也曾经丢失，补发产生 M2。对 M2 自己来说仍是首次交付。",
+          "picture": {
+            "caption": "新记录到达",
+            "cards": [
+              {
+                "value": "M2",
+                "detail": "另一份",
+                "active": true
+              },
+              {
+                "value": "F",
+                "detail": "首次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "准备分开统计",
+          "text": "三条轨迹都属于 E7。集合用入队记录身份统计存了几份，另有两个计数器统计重投与写入。",
+          "picture": {
+            "caption": "三种统计",
+            "cards": [
+              {
+                "value": "份数",
+                "detail": "记录",
+                "active": true
+              },
+              {
+                "value": "重投",
+                "detail": "次数",
+                "active": false
+              },
+              {
+                "value": "写入",
+                "detail": "次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "去掉重复出现的记录身份",
+          "text": "M1 出现两次只算一份，M2 另算一份，最终集合大小为二。",
+          "picture": {
+            "caption": "两份消息",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "出现两次",
+                "active": true
+              },
+              {
+                "value": "M2",
+                "detail": "出现一次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "只把重投标记记入计数",
+          "text": "三条记录中只有第二条是 R，因此队列重投一次。",
+          "picture": {
+            "caption": "重投判据",
+            "cards": [
+              {
+                "value": "F",
+                "detail": "第一次",
+                "active": false
+              },
+              {
+                "value": "R",
+                "detail": "第二次",
+                "active": true
+              },
+              {
+                "value": "F",
+                "detail": "第三次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "根据事务结果数写入",
+          "text": "三次处理都提交了，在没有幂等保护的模型中会发生三次写入。",
+          "picture": {
+            "caption": "真实业务效果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "写入次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "对照打印的轨迹",
+          "text": "第一与第三行都是 F，却属于同一个业务事件 E7。只检查 R 会漏掉重复发布。",
+          "picture": {
+            "caption": "两个首次",
+            "cards": [
+              {
+                "value": "M1",
+                "detail": "首次",
+                "active": true
+              },
+              {
+                "value": "M2",
+                "detail": "也是首次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "改变提交时刻再比较",
+          "text": "末行 2 1 3 表示两份、一重投、三次写入。若第一次事务已回滚，仍是三次交付，写入次数降为二。",
+          "picture": {
+            "caption": "诊断结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "记录",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "重投",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "写入",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true true true\n",
+          "output": "E7 M1 F WRITE\nE7 M1 R WRITE\nE7 M2 F WRITE\n2 1 3\n"
+        },
+        {
+          "input": "true true false\n",
+          "output": "E7 M1 F ABORT\nE7 M1 R WRITE\nE7 M2 F WRITE\n2 1 2\n"
+        },
+        {
+          "input": "false true false\n",
+          "output": "E7 M1 F ABORT\nE7 M1 R WRITE\n1 1 1\n"
+        },
+        {
+          "input": "true false true\n",
+          "output": "E7 M1 F WRITE\nE7 M2 F WRITE\n2 0 2\n"
+        },
+        {
+          "input": "false false true\n",
+          "output": "E7 M1 F WRITE\n1 0 1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,256 @@
+{
+  "prompt": "一次收到编号为 7、7、9、10 的四条投递。接收端容量有限，两个消费者共同处理当前批次。哪些工具负责排队、调度、去重、计数与收尾？怎样核对没有漏算？",
+  "idea": "java.util.concurrent 提供执行器及 Future、并发集合、阻塞队列和协调器。子包 atomic 用于原子更新，locks 提供显式锁和条件等待。按问题选工具，例如信号量限制可同时使用的资源数，闩锁等待一组事件，不能把这些都当作互斥锁。",
+  "proof": "示例先用 ArrayBlockingQueue 的 offer 接收一批消息，满时记录未接收数。两个线程从同一队列原子取走条目。并发集合的 add 只有在编号首次出现时返回真，其他消费者不会再计入成功数。重复次数由 AtomicInteger 维护，最后等待两个 Future。",
+  "complexity": "所有消费者结束后核对总数等于拒收数、重复数与唯一编号数之和。若只使用普通集合先 contains 再 add，两条线程可能都认为自己第一次看到某条消息。Vector 和 Hashtable 虽有同步方法，类本身属于 java.util。",
+  "boundary": "本例先封闭输入再消费，因此 poll 返回空即可退出。持续接收时要另设停止信号或生命周期协议。内存去重只覆盖本批进程内的数据，真实消息业务还需定义幂等范围、失败重试和未接收消息的处理办法。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/package-summary.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        int capacity = new Scanner(System.in).nextInt();\n        if (capacity < 1 || capacity > 8) throw new IllegalArgumentException();\n        var inbox = new ArrayBlockingQueue<Integer>(capacity);\n        int refused = 0;\n        for (int id : new int[]{7, 7, 9, 10}) {\n            if (!inbox.offer(id)) refused++;\n        }\n        var seen = ConcurrentHashMap.<Integer>newKeySet();\n        var repeats = new AtomicInteger();\n        Runnable consume = () -> {\n            Integer id;\n            while ((id = inbox.poll()) != null) {\n                if (!seen.add(id)) repeats.incrementAndGet();\n            }\n        };\n        try (var workers = Executors.newFixedThreadPool(2)) {\n            var one = workers.submit(consume);\n            var two = workers.submit(consume);\n            one.get();\n            two.get();\n        }\n        System.out.println(seen.size() + \" \" + repeats + \" \" + refused);\n        System.out.println(seen.size() + repeats.get() + refused == 4);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "决定一次能接多少",
+          "text": "输入 3。两个消费者暂未启动，四次接收都在这一阶段完成。",
+          "picture": {
+            "caption": "等待空间",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "容量",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "到达",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "接收前三项",
+          "text": "两个编号 7 都占一个位置，队列本身不会自动消除重复。",
+          "picture": {
+            "caption": "接收结果",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "第二项",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "第三项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "最后一项遇到满队列",
+          "text": "offer 立即返回 false，拒收计数变成 1。",
+          "picture": {
+            "caption": "容量约束",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "拒收",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "已收",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "共享去重集合",
+          "text": "两个消费者操作相同的并发键集合和同一个原子计数器。",
+          "picture": {
+            "caption": "工作状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "唯一编号",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "重复",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "启动两个消费任务",
+          "text": "哪个线程拿到哪条消息不固定，下面只追踪一种合法的处理顺序。",
+          "picture": {
+            "caption": "并发分工",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "消费者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "从队列取消息",
+          "text": "每次成功的 poll 移除一个条目。同一条目不会被两个消费者同时取走。",
+          "picture": {
+            "caption": "已取一条",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "取到的编号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第一次加入编号",
+          "text": "编号 7 第一次加入成功，不增加重复数。",
+          "picture": {
+            "caption": "去重结果",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "已见",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "重复",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "再次加入相同编号",
+          "text": "只有一次 add 能成功，另一次失败并原子加一。编号 9 也会首次加入。",
+          "picture": {
+            "caption": "本批去重",
+            "cards": [
+              {
+                "value": "7和9",
+                "detail": "已见",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "重复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "等待两项都结束",
+          "text": "输入已经封闭，两个消费者看到队列为空后都能正常返回。主线程此时再汇总。",
+          "picture": {
+            "caption": "已完成",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "消费者",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "读取三项统计",
+          "text": "先打印唯一编号数，再打印重复和拒收数。容量改为 4 时编号 10 也能进入。",
+          "picture": {
+            "caption": "分项计数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "唯一",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "重复",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "拒收",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "用输入总量核对",
+          "text": "2 加 1 再加 1 等于 4，输入的每次投递都有去处。",
+          "picture": {
+            "caption": "数量守恒",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "总数相等",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n",
+          "output": "2 1 1\ntrue\n"
+        },
+        {
+          "input": "4\n",
+          "output": "3 1 0\ntrue\n"
+        },
+        {
+          "input": "2\n",
+          "output": "1 1 2\ntrue\n"
+        },
+        {
+          "input": "1\n",
+          "output": "1 0 3\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

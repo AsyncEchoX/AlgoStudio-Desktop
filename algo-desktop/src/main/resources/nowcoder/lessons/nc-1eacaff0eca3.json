@@ -1,0 +1,157 @@
+{
+  "prompt": "输入一个类型代号 io、file、arg、runtime、error、oom、base 或 root。分别对应 IOException、FileNotFoundException、IllegalArgumentException、RuntimeException、Error、OutOfMemoryError、Exception 及 Throwable。输出直接父类名和分类 checked、unchecked 或 error。",
+  "idea": "Throwable 是 Java 可抛出类型的根，直接子类包括 Exception 和 Error。RuntimeException 属于 Exception。RuntimeException、Error 及二者的子类都是非受检类型，其他可抛出类型是受检类型。本题额外把 Error 分支单列为 error。",
+  "proof": "一般而言，方法体中可能抛出的受检异常需要由相应的 catch 捕获，或在方法签名用 throws 声明允许传播。非受检异常没有这一强制检查。Error 常涉及严重的运行环境问题，通常应避免盲目捕获后继续业务操作。",
+  "complexity": "执行 throw 后，运行时沿当前调用路径寻找第一个可以接收该异常对象的处理器。分类时应检查完整的继承关系，不能只判断直接父类。isAssignableFrom 能处理目标类型与其间接子类。",
+  "boundary": "程序只使用类对象检查继承树，未实际触发内存不足。注意 Throwable 的直接父类为 Object，Throwable 自身也属于受检类型。输出大小写固定，error 与 unchecked 两个输出都无需强制捕获或声明。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.1.1",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.io.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String code = in.next();\n        Class<? extends Throwable> type = switch (code) {\n            case \"io\" -> IOException.class;\n            case \"file\" -> FileNotFoundException.class;\n            case \"arg\" -> IllegalArgumentException.class;\n            case \"runtime\" -> RuntimeException.class;\n            case \"error\" -> Error.class;\n            case \"oom\" -> OutOfMemoryError.class;\n            case \"base\" -> Exception.class;\n            case \"root\" -> Throwable.class;\n            default -> throw new IllegalArgumentException();\n        };\n        String parent = type.getSuperclass().getSimpleName();\n        String kind = \"checked\";\n        if (Error.class.isAssignableFrom(type)) kind = \"error\";\n        else if (RuntimeException.class.isAssignableFrom(type)) kind = \"unchecked\";\n        System.out.println(parent + \" \" + kind);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "读取类型",
+          "text": "主样例输入 file。",
+          "picture": {
+            "caption": "读取类型",
+            "cards": [
+              {
+                "value": "代号",
+                "detail": "file",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "得到类对象",
+          "text": "该代号对应文件未找到异常。",
+          "picture": {
+            "caption": "得到类对象",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "FileNotFoundException",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "确定直接父类",
+          "text": "由反射得知它直接继承 IOException。",
+          "picture": {
+            "caption": "确定直接父类",
+            "cards": [
+              {
+                "value": "父类",
+                "detail": "IOException",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "先按受检处理",
+          "text": "接下来依次检查两个例外分支。",
+          "picture": {
+            "caption": "先按受检处理",
+            "cards": [
+              {
+                "value": "初值",
+                "detail": "checked",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查错误分支",
+          "text": "FileNotFoundException 无法赋给 Error。",
+          "picture": {
+            "caption": "检查错误分支",
+            "cards": [
+              {
+                "value": "错误",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "检查运行时分支",
+          "text": "IOException 也没有继承 RuntimeException。",
+          "picture": {
+            "caption": "检查运行时分支",
+            "cards": [
+              {
+                "value": "运行时",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "确认规则",
+          "text": "它是受检异常，打印直接父类与 checked。",
+          "picture": {
+            "caption": "确认规则",
+            "cards": [
+              {
+                "value": "分类",
+                "detail": "checked",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "file\n",
+          "output": "IOException checked\n"
+        },
+        {
+          "input": "io\n",
+          "output": "Exception checked\n"
+        },
+        {
+          "input": "arg\n",
+          "output": "RuntimeException unchecked\n"
+        },
+        {
+          "input": "runtime\n",
+          "output": "Exception unchecked\n"
+        },
+        {
+          "input": "oom\n",
+          "output": "VirtualMachineError error\n"
+        },
+        {
+          "input": "error\n",
+          "output": "Throwable error\n"
+        },
+        {
+          "input": "base\n",
+          "output": "Throwable checked\n"
+        },
+        {
+          "input": "root\n",
+          "output": "Object checked\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,262 @@
+{
+  "prompt": "数据库中本来就没有某条记录，查询却不断抵达数据库，如何限制这种重复访问？用一个空的商品目录模拟。输入命令数 q，之后每条命令为「时间 操作 编号」，PUT 增加商品，DEL 删除，GET 查询。时间按秒非递减，0 至 10⁹，商品编号为 int。仅处理正编号。每次 GET 输出命中层和结果，最后输出数据库查询总数。",
+  "idea": "先校验参数，再查缓存。有效空标记与从未查过要区分开。查库确认不存在时存短期空标记，存在时存正常值。示例分别保留 3 秒和 10 秒，在到期时刻即失效。写入后主动移除同键旧记录。缓存用访问顺序控制容量。若大量请求每次换一个新键，单靠缓存空值收益有限，可再加入口限流与布隆过滤器。",
+  "proof": "在此串行模型中，每次 PUT 或 DEL 后，旧标记已失效。下一次 GET 必须查库，此后的有效缓存值与该键的最新状态一致。只要没有过期或被淘汰，重复查询缺失键不会重复读库。操作失败或超时不能当作数据库确认不存在。",
+  "complexity": "哈希分布良好时，q 条命令期望用时 O(q)。数据库模拟集合按现存商品数占空间。缓存最多保留 64 项，过期但尚未访问的标记也计入容量。",
+  "boundary": "多实例中还需处理旧查询晚回填的问题，可以使用版本检查和可靠的失效通知。缓存键须隔离租户与权限。布隆过滤器允许把不存在的键判成可能存在，应继续查证。新增键未同步时不能据旧过滤器拒绝合法请求。缓存击穿关注的是实际存在的热点键刚刚失效，处理重点是合并回源。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/data-types/probabilistic/bloom-filter/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Entry(boolean present, long expires) {}\n    static String status(boolean exists) {\n        return exists ? \"HIT\" : \"MISS\";\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int q = in.nextInt();\n        var catalog = new HashSet<Integer>();\n        var cache = new LinkedHashMap<Integer, Entry>(64, 0.75f, true);\n        int reads = 0;\n        for (int i = 0; i < q; ++i) {\n            long t = in.nextLong();\n            String op = in.next();\n            int id = in.nextInt();\n            if (id <= 0) {\n                if (op.equals(\"GET\")) System.out.println(\"INVALID\");\n                continue;\n            }\n            if (op.equals(\"PUT\") || op.equals(\"DEL\")) {\n                if (op.equals(\"PUT\")) catalog.add(id);\n                else catalog.remove(id);\n                cache.remove(id);\n                continue;\n            }\n            if (!op.equals(\"GET\")) throw new IllegalArgumentException();\n            Entry hit = cache.get(id);\n            if (hit != null && t < hit.expires()) {\n                System.out.println(\"CACHE \" + status(hit.present()));\n                continue;\n            }\n            boolean present = catalog.contains(id);\n            reads++;\n            cache.put(id, new Entry(present, t + (present ? 10 : 3)));\n            if (cache.size() > 64) cache.pollFirstEntry();\n            System.out.println(\"DB \" + status(present));\n        }\n        System.out.println(\"READS \" + reads);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "从空目录开始",
+          "text": "编号 7 目前没有对应商品。",
+          "picture": {
+            "caption": "从空目录开始",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "商品数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "缓存项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "第 0 秒查询",
+          "text": "有效编号第一次到来，没有缓存。",
+          "picture": {
+            "caption": "第 0 秒查询",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "编号",
+                "active": true
+              },
+              {
+                "value": "未命中",
+                "detail": "缓存",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "查库返回空",
+          "text": "数据库读次数变成 1，空结果也有明确含义。",
+          "picture": {
+            "caption": "查库返回空",
+            "cards": [
+              {
+                "value": "MISS",
+                "detail": "查询结果",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "读次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "记住空结果",
+          "text": "空标记到第 3 秒失效。",
+          "picture": {
+            "caption": "记住空结果",
+            "cards": [
+              {
+                "value": "MISS",
+                "detail": "缓存值",
+                "active": true
+              },
+              {
+                "value": "3 秒",
+                "detail": "失效时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "第 1 秒重复请求",
+          "text": "命中有效的空标记，省掉一次查库。",
+          "picture": {
+            "caption": "第 1 秒重复请求",
+            "cards": [
+              {
+                "value": "CACHE MISS",
+                "detail": "来自缓存的空结果",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "读次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "第 2 秒新建商品",
+          "text": "目录中现在有编号 7。",
+          "picture": {
+            "caption": "第 2 秒新建商品",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "新商品",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "同时清掉旧空标记",
+          "text": "不必等到第 3 秒就可以读到新商品。",
+          "picture": {
+            "caption": "同时清掉旧空标记",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "缓存项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "同秒再次读取",
+          "text": "空标记已删，本次查库看到商品存在。",
+          "picture": {
+            "caption": "同秒再次读取",
+            "cards": [
+              {
+                "value": "HIT",
+                "detail": "数据库结果",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "读次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "缓存正常结果",
+          "text": "正常值保留 10 秒，到第 12 秒失效。",
+          "picture": {
+            "caption": "缓存正常结果",
+            "cards": [
+              {
+                "value": "HIT",
+                "detail": "缓存值",
+                "active": true
+              },
+              {
+                "value": "12 秒",
+                "detail": "失效时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "第 3 秒由缓存回答",
+          "text": "这次缓存返回的是存在。",
+          "picture": {
+            "caption": "第 3 秒由缓存回答",
+            "cards": [
+              {
+                "value": "CACHE HIT",
+                "detail": "已存在",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "读次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "核对回源次数",
+          "text": "4 次查询中有 2 次访问数据库。",
+          "picture": {
+            "caption": "核对回源次数",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "查询",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "实际读库",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\n0 GET 7\n1 GET 7\n2 PUT 7\n2 GET 7\n3 GET 7\n",
+          "output": "DB MISS\nCACHE MISS\nDB HIT\nCACHE HIT\nREADS 2\n"
+        },
+        {
+          "input": "3\n0 GET 1\n2 GET 1\n3 GET 1\n",
+          "output": "DB MISS\nCACHE MISS\nDB MISS\nREADS 2\n"
+        },
+        {
+          "input": "4\n0 PUT 3\n1 GET 3\n10 GET 3\n11 GET 3\n",
+          "output": "DB HIT\nCACHE HIT\nDB HIT\nREADS 2\n"
+        },
+        {
+          "input": "4\n5 PUT 1\n5 GET 1\n5 DEL 1\n5 GET 1\n",
+          "output": "DB HIT\nDB MISS\nREADS 2\n"
+        },
+        {
+          "input": "2\n0 GET -1\n0 GET 0\n",
+          "output": "INVALID\nINVALID\nREADS 0\n"
+        },
+        {
+          "input": "0\n",
+          "output": "READS 0\n"
+        },
+        {
+          "input": "3\n0 GET 1\n0 GET 2\n0 GET 1\n",
+          "output": "DB MISS\nDB MISS\nCACHE MISS\nREADS 2\n"
+        },
+        {
+          "input": "66\n0 GET 1\n0 GET 2\n0 GET 3\n0 GET 4\n0 GET 5\n0 GET 6\n0 GET 7\n0 GET 8\n0 GET 9\n0 GET 10\n0 GET 11\n0 GET 12\n0 GET 13\n0 GET 14\n0 GET 15\n0 GET 16\n0 GET 17\n0 GET 18\n0 GET 19\n0 GET 20\n0 GET 21\n0 GET 22\n0 GET 23\n0 GET 24\n0 GET 25\n0 GET 26\n0 GET 27\n0 GET 28\n0 GET 29\n0 GET 30\n0 GET 31\n0 GET 32\n0 GET 33\n0 GET 34\n0 GET 35\n0 GET 36\n0 GET 37\n0 GET 38\n0 GET 39\n0 GET 40\n0 GET 41\n0 GET 42\n0 GET 43\n0 GET 44\n0 GET 45\n0 GET 46\n0 GET 47\n0 GET 48\n0 GET 49\n0 GET 50\n0 GET 51\n0 GET 52\n0 GET 53\n0 GET 54\n0 GET 55\n0 GET 56\n0 GET 57\n0 GET 58\n0 GET 59\n0 GET 60\n0 GET 61\n0 GET 62\n0 GET 63\n0 GET 64\n0 GET 65\n0 GET 1\n",
+          "output": "DB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nDB MISS\nREADS 66\n"
+        }
+      ]
+    }
+  ]
+}

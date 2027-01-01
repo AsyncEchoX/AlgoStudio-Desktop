@@ -1,0 +1,165 @@
+{
+  "prompt": "给定启动配置及两个开关。boot 表示使用 SpringBootApplication，manual 表示只注册一个含 Bean 方法的配置类，scan 在 manual 上额外开启组件扫描。后两个 0 或 1 分别表示服务类是否在扫描范围内、默认组件的所有条件是否成立。输出组件列表。",
+  "idea": "SpringBootApplication 的核心组合包括 SpringBootConfiguration、ComponentScan 和 EnableAutoConfiguration。前者声明主配置类，第二个发现扫描范围中的候选组件，第三个引入自动配置并按条件决定哪些配置生效。",
+  "proof": "本例主配置直接注册一个 Bean 方法提供的 clock。扫描发现带 Service 标记的业务组件后才添加 service。当启用了自动配置且示例所需条件成立时，再加入 client。展示次序固定为 clock、service、client。",
+  "complexity": "常见注解还包括声明配置的 Configuration、标记通用组件的 Component、标记数据访问层的 Repository、声明响应体控制器的 RestController，以及把外部属性绑定为对象的 ConfigurationProperties。",
+  "boundary": "Java 示例按开关演示职责，没有加载真实容器。约定配置类本身已显式注册，三个组件相互独立，列表顺序只用于观察。真实扫描还受包路径、过滤器和条件注解等影响。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-boot/reference/using/using-the-springbootapplication-annotation.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String app = in.next();\n        boolean inScope = in.nextInt() == 1, conditions = in.nextInt() == 1;\n        boolean auto = app.equals(\"boot\");\n        boolean scan = auto || app.equals(\"scan\");\n        var beans = new ArrayList<String>();\n        beans.add(\"clock\");\n        if (scan && inScope) beans.add(\"service\");\n        if (auto && conditions) beans.add(\"client\");\n        System.out.println(beans);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确认启动配置",
+          "text": "主样例选择 boot，包含三个核心注解的职责。",
+          "picture": {
+            "caption": "确认启动配置",
+            "cards": [
+              {
+                "value": "配置",
+                "detail": "boot",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "读取条件",
+          "text": "服务类在扫描范围外，默认客户端的条件成立。",
+          "picture": {
+            "caption": "读取条件",
+            "cards": [
+              {
+                "value": "范围内",
+                "detail": "否",
+                "active": true
+              },
+              {
+                "value": "条件",
+                "detail": "成立",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "打开自动配置",
+          "text": "boot 启用自动配置机制。",
+          "picture": {
+            "caption": "打开自动配置",
+            "cards": [
+              {
+                "value": "自动配置",
+                "detail": "开启",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "打开组件扫描",
+          "text": "启动类同时具有扫描能力。",
+          "picture": {
+            "caption": "打开组件扫描",
+            "cards": [
+              {
+                "value": "扫描",
+                "detail": "开启",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "登记显式组件",
+          "text": "clock 来自已注册配置类里的 Bean 方法。",
+          "picture": {
+            "caption": "登记显式组件",
+            "cards": [
+              {
+                "value": "组件",
+                "detail": "clock",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查扫描范围",
+          "text": "扫描已启用，但目标服务不在指定包范围内。",
+          "picture": {
+            "caption": "检查扫描范围",
+            "cards": [
+              {
+                "value": "发现服务",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "判断默认组件",
+          "text": "自动配置已启用且条件通过，加入 client。",
+          "picture": {
+            "caption": "判断默认组件",
+            "cards": [
+              {
+                "value": "组件",
+                "detail": "client",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "核对结果",
+          "text": "输出 clock 和 client。",
+          "picture": {
+            "caption": "核对结果",
+            "cards": [
+              {
+                "value": "组件数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "boot 0 1\n",
+          "output": "[clock, client]\n"
+        },
+        {
+          "input": "manual 1 1\n",
+          "output": "[clock]\n"
+        },
+        {
+          "input": "scan 1 1\n",
+          "output": "[clock, service]\n"
+        },
+        {
+          "input": "boot 1 1\n",
+          "output": "[clock, service, client]\n"
+        },
+        {
+          "input": "boot 1 0\n",
+          "output": "[clock, service]\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+{
+  "prompt": "常用 Java 线程池分别适合什么工作？现有三个需求，延迟一次刷新、合并两块位图的置位数、为两个阻塞请求分配独立虚拟线程。如何选择执行器，并验证各自的行为？",
+  "idea": "要求串行可用 newSingleThreadExecutor，限制平台线程并发数可用 newFixedThreadPool。newCachedThreadPool 有空闲线程就复用，否则按需创建，适合来源可控的短任务。延迟或周期执行用 newScheduledThreadPool，可拆分的计算可用 newWorkStealingPool。",
+  "proof": "定时执行器返回 ScheduledFuture，达到指定延迟后任务才可运行。工作窃取池可让空闲工作线程分担其他线程的任务，示例将两个独立位块分别计数再求和。Java 21 的 newVirtualThreadPerTaskExecutor 为每项工作创建新的虚拟线程，即使前一项已经结束也不会复用它。",
+  "complexity": "固定池和单线程执行器默认可能积压大量任务，缓存池在慢请求下可能创建大量平台线程。虚拟线程适合大量阻塞等待，数据库连接数等资源仍须单独限制。示例只验证虚拟线程的分配，不做网络请求。",
+  "boundary": "定时任务的延迟表示最早可以开始的时间，调度仍可能推迟。工作窃取不保证提交顺序，示例求和不依赖执行次序。每任务一个虚拟线程的执行器没有固定的工作线程数，也不会自动提高计算密集任务的速度。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Executors.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.List;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        try (var timer = Executors.newScheduledThreadPool(1)) {\n            var alarm = timer.schedule(() -> \"refresh\", 10, TimeUnit.MILLISECONDS);\n            System.out.println(alarm.get());\n        }\n        try (var cpu = Executors.newWorkStealingPool(2)) {\n            List<Callable<Integer>> blocks = List.of(\n                    () -> Integer.bitCount(0b1011),\n                    () -> Integer.bitCount(0b1100));\n            var results = cpu.invokeAll(blocks);\n            int sum = results.get(0).get() + results.get(1).get();\n            System.out.println(sum);\n        }\n        try (var io = Executors.newVirtualThreadPerTaskExecutor()) {\n            Callable<Thread> who = Thread::currentThread;\n            Thread a = io.submit(who).get();\n            Thread b = io.submit(who).get();\n            System.out.println(a.isVirtual() && b.isVirtual());\n            System.out.println(a != b);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "选一个能处理延迟的池",
+          "text": "只需要执行一次刷新，因此使用一个核心线程的定时执行器。",
+          "picture": {
+            "caption": "一次性延迟任务",
+            "cards": [
+              {
+                "value": "定时池",
+                "detail": "延迟执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "预约一次刷新",
+          "text": "schedule 接受相对延迟。本次设置为 10 毫秒，任务返回 refresh。",
+          "picture": {
+            "caption": "最早可执行时间",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "延迟毫秒",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "执行次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "读取实际结果",
+          "text": "主线程等待任务完成，输出 refresh。这里没有要求它在某个精确时刻结束。",
+          "picture": {
+            "caption": "已完成的定时任务",
+            "cards": [
+              {
+                "value": "refresh",
+                "detail": "首行输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "为独立计算选择工作窃取",
+          "text": "并行度目标设为 2，运行时可以自行分派任务。",
+          "picture": {
+            "caption": "计算任务的并行度",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "目标并行度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "划分两个位块",
+          "text": "第一个位块 1011 有三个 1，第二个位块 1100 有两个 1。两个计算互不依赖。",
+          "picture": {
+            "caption": "待统计的位图",
+            "cards": [
+              {
+                "value": "1011",
+                "detail": "块一",
+                "active": true
+              },
+              {
+                "value": "1100",
+                "detail": "块二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "一起提交两个计算",
+          "text": "invokeAll 等两项都完成。返回列表按输入顺序排列，哪一项先算完都可以。",
+          "picture": {
+            "caption": "各自的置位数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "第二项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "汇总计数",
+          "text": "取回两个结果相加，得到整张位图中置位的总数 5。",
+          "picture": {
+            "caption": "两个独立结果相加",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "块一",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "块二",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "总数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "改用每任务一个虚拟线程",
+          "text": "现在只检查线程身份，用两个极短任务代替真实的阻塞请求。",
+          "picture": {
+            "caption": "每项任务获得独立线程",
+            "cards": [
+              {
+                "value": "虚拟线程",
+                "detail": "按任务创建",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保存第一个线程",
+          "text": "第一个任务返回自己的线程对象，主线程先等待本次任务完成。",
+          "picture": {
+            "caption": "第一次请求的执行者",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "第一个请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "再提交第二个任务",
+          "text": "即使两次提交之间完全没有并发，也会创建另一个虚拟线程。",
+          "picture": {
+            "caption": "第二次请求的执行者",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "已经返回",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "第二个请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对线程种类",
+          "text": "两个线程的 isVirtual 检查都为真，首个布尔输出为 true。",
+          "picture": {
+            "caption": "两次类型检查都成立",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "虚拟线程",
+                "active": true
+              },
+              {
+                "value": "乙",
+                "detail": "虚拟线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对是否复用",
+          "text": "甲乙的对象身份不同，最后一行也输出 true。",
+          "picture": {
+            "caption": "线程对象各不相同",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "第一项",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "第二项",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "身份不同",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "refresh\n5\ntrue\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

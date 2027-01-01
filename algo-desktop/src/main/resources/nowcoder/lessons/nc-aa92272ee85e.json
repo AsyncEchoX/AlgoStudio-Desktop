@@ -1,0 +1,224 @@
+{
+  "prompt": "比较顺序扫描 int 数组与单链表。假设一条缓存线可容纳 w 个等宽位置，缓存只能记住最后访问的一条线。输入 n、正整数 w，以及沿链表访问的 n 个非负位置。数组按 0 到 n-1 遍历。依次输出两种遍历的缓存未命中数，以及若按下标从表头重新找每项，总共要经过多少个节点。0 ≤ n ≤ 1000000。",
+  "idea": "连续数组通常能更充分地使用已取回的相邻元素，硬件也较容易预取。链表的下一个节点可能在另一条线上，且要先拿到引用才能继续。两者都可只访问每项一次。若在单链表上反复按下标定位，就会反复走过同一段前缀。",
+  "proof": "位置除以 w 的整数商给出行号。模型只保留最后一行，看到第一个位置或行号改变就产生一次未命中。链表按下标访问第 i 项要看 i + 1 个节点，累加得到 n(n + 1)/2。真实的 Java LinkedList 按下标可以从更近的一端找，反复按下标遍历仍是平方级。",
+  "complexity": "顺序遍历两种结构都用 O(n) 时间。模拟器仅记录上次的行号，额外空间 O(1)。重复从头查找所有下标需要 O(n²) 时间，计算其总步数的公式只用 O(1) 时间。",
+  "boundary": "模型中的地址由输入指定，结果不代表实测机器周期。Java 对象数组连续存放的是引用，指向的对象未必相邻。真实速度还会受节点大小、内存分配、缓存容量、编译优化等影响。链表推荐用迭代器顺序访问。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedList.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), width = in.nextInt();\n        if (n < 0 || width <= 0) throw new IllegalArgumentException();\n        long last = -1;\n        int misses = 0;\n        for (int i = 0; i < n; i++) {\n            long pos = in.nextLong();\n            if (pos < 0) throw new IllegalArgumentException();\n            long line = pos / width;\n            if (line != last) misses++;\n            last = line;\n        }\n        long arrayMisses = (n + (long) width - 1) / width;\n        long indexed = (long) n * (n + 1) / 2;\n        System.out.println(arrayMisses + \" \" + misses + \" \" + indexed);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "设定实验",
+          "text": "共六个位置，每四项属于同一条缓存线。",
+          "picture": {
+            "caption": "设定实验",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "n",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "宽度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "缓存还没有内容",
+          "text": "用 −1 表示空，合法位置都非负。",
+          "picture": {
+            "caption": "缓存还没有内容",
+            "cards": [
+              {
+                "value": "−1",
+                "detail": "上次行号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第一个节点位于 0",
+          "text": "第一个节点会加载第 0 行。",
+          "picture": {
+            "caption": "第一个节点位于 0",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "位置",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "首次未命中",
+          "text": "第一次读取，累计一次。",
+          "picture": {
+            "caption": "首次未命中",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "未命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "下一个节点在 8",
+          "text": "行号变成 2。第 0 行已被替换。",
+          "picture": {
+            "caption": "下一个节点在 8",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "上次行号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "未命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "访问位置 1",
+          "text": "虽然访问过它所在的第 0 行，但刚才已被替换。",
+          "picture": {
+            "caption": "访问位置 1",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前行号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "上次行号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "继续走完后半段",
+          "text": "位置为 9、2、3，行号依次为 2、0、0。最后一次命中。",
+          "picture": {
+            "caption": "继续走完后半段",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "未命中",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "对照连续数组",
+          "text": "位置 0 至 3 共一行，4 和 5 共一行。",
+          "picture": {
+            "caption": "对照连续数组",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "数组未命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "另一种错误的遍历方式",
+          "text": "若每次从表头走到目标下标，要看 1+2+3+4+5+6 个节点。",
+          "picture": {
+            "caption": "另一种错误的遍历方式",
+            "cards": [
+              {
+                "value": "21",
+                "detail": "累计节点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "比较开销",
+          "text": "两次顺序访问各看六项，未命中数不同。",
+          "picture": {
+            "caption": "比较开销",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "数组",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "链表",
+                "active": false
+              },
+              {
+                "value": "21",
+                "detail": "按下标",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 4\n0 8 1 9 2 3\n",
+          "output": "2 5 21\n"
+        },
+        {
+          "input": "0 1\n",
+          "output": "0 0 0\n"
+        },
+        {
+          "input": "5 1\n2 3 5 6 7\n",
+          "output": "5 5 15\n"
+        },
+        {
+          "input": "3 8\n5 6 7\n",
+          "output": "1 1 6\n"
+        },
+        {
+          "input": "3 2\n0 2 1\n",
+          "output": "2 3 6\n"
+        },
+        {
+          "input": "2 2147483647\n0 9223372036854775807\n",
+          "output": "1 2 3\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,339 @@
+{
+  "prompt": "哈希表能否保证每次查询都在常数时间内完成？用 m 个桶实现一个整数集合，按 Math.floorMod(key,m) 选择桶。输入 m、目标值和若干互不相同的整数，按输入顺序追加到各自桶的末端。输出目标桶编号、是否存在以及逐个比较过的键数。取 1≤m≤100000。",
+  "idea": "先算散列再定位桶，随后仅与该桶里的键逐一比较。均匀散列下每桶平均包含 α=n/m 个键，期望查找成本 O(1+α)。扩容可以把负载因子控制在常数范围内，但散列质量也很重要。知道键落在哪个桶，并不意味着已经确认键存在。",
+  "proof": "相同的键一定得到相同的桶号，因此遍历这一桶不会漏掉答案。其他 n−1 个键若独立且均匀地选桶，每个与目标同桶的概率是 1/m，故一次成功查找检查的键数期望至多为 1+(n−1)/m。若所有键都挤进同一桶，查找该桶中最后的键需要 n 次比较。",
+  "complexity": "示例建表用时 O(m+n)，占用 O(m+n) 空间。查询最多用 O(1+b) 时间和 O(1) 额外空间，b 是目标桶大小。以常数成本的散列和相等判断为前提，长字符串等键须另计这些开销。",
+  "boundary": "这是教学用的分桶表。Java HashMap 会对散列做扰动并可将长桶树化。一个拥有可判定有序搜索路径的平衡树桶查找用时 O(log(b+1))，相同散列且无法按顺序区分的键仍有可能搜索多条分支。不要给所有 HashMap 查询许诺最坏 O(log n) 或 O(1)。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int m = in.nextInt(), target = in.nextInt();\n        var buckets = new ArrayList<List<Integer>>(m);\n        for (int i = 0; i < m; i++) buckets.add(new ArrayList<>());\n        while (in.hasNextInt()) {\n            int key = in.nextInt();\n            buckets.get(Math.floorMod(key, m)).add(key);\n        }\n        int index = Math.floorMod(target, m);\n        int comparisons = 0;\n        boolean found = false;\n        for (int key : buckets.get(index)) {\n            comparisons++;\n            if (key == target) {\n                found = true;\n                break;\n            }\n        }\n        System.out.println(index + \" \" + found + \" \" + comparisons);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "建立四个桶",
+          "text": "要查询 9，依次插入 1、6、5、9。",
+          "picture": {
+            "caption": "建立四个桶",
+            "cards": [
+              {
+                "value": "∅",
+                "detail": "桶 0",
+                "active": true
+              },
+              {
+                "value": "∅",
+                "detail": "桶 1",
+                "active": false
+              },
+              {
+                "value": "∅",
+                "detail": "桶 2",
+                "active": false
+              },
+              {
+                "value": "∅",
+                "detail": "桶 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "1 进入桶 1",
+          "text": "1 除以 4 的余数为 1。",
+          "picture": {
+            "caption": "1 进入桶 1",
+            "cards": [
+              {
+                "value": "∅",
+                "detail": "桶 0",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "桶 1",
+                "active": true
+              },
+              {
+                "value": "∅",
+                "detail": "桶 2",
+                "active": false
+              },
+              {
+                "value": "∅",
+                "detail": "桶 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "6 进入桶 2",
+          "text": "6 和 1 分属两个桶。",
+          "picture": {
+            "caption": "6 进入桶 2",
+            "cards": [
+              {
+                "value": "∅",
+                "detail": "桶 0",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "桶 1",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "桶 2",
+                "active": true
+              },
+              {
+                "value": "∅",
+                "detail": "桶 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "同桶存放 1 和 5",
+          "text": "5 的余数也为 1，需要保留两个不同的键。",
+          "picture": {
+            "caption": "同桶存放 1 和 5",
+            "cards": [
+              {
+                "value": "∅",
+                "detail": "桶 0",
+                "active": false
+              },
+              {
+                "value": "1→5",
+                "detail": "桶 1",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "桶 2",
+                "active": false
+              },
+              {
+                "value": "∅",
+                "detail": "桶 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "再次发生冲突",
+          "text": "9 也加到桶 1 的末尾。",
+          "picture": {
+            "caption": "再次发生冲突",
+            "cards": [
+              {
+                "value": "∅",
+                "detail": "桶 0",
+                "active": false
+              },
+              {
+                "value": "1→5→9",
+                "detail": "桶 1",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "桶 2",
+                "active": false
+              },
+              {
+                "value": "∅",
+                "detail": "桶 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "定位查询桶",
+          "text": "目标值 9 只能在桶 1 中，跳过其余桶。",
+          "picture": {
+            "caption": "定位查询桶",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "目标",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "桶数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "索引",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "比较 1",
+          "text": "1 与 9 不同，需要继续。",
+          "picture": {
+            "caption": "比较 1",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第 1 次",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "待查",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "待查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "比较 5",
+          "text": "仍未命中。",
+          "picture": {
+            "caption": "比较 5",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已查",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "第 2 次",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "待查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "比较 9",
+          "text": "第三次比较才遇到目标。",
+          "picture": {
+            "caption": "比较 9",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已查",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "已查",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "第 3 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "确认存在",
+          "text": "直接停止，查询没有涉及桶 2 中的值。",
+          "picture": {
+            "caption": "确认存在",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "找到",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "比较次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "输出实际比较次数",
+          "text": "一次桶定位之后，可能还需要多次相等判断。",
+          "picture": {
+            "caption": "输出实际比较次数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "桶号",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "结果",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "比较次数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 9 1 6 5 9\n",
+          "output": "1 true 3\n"
+        },
+        {
+          "input": "5 3 1 2 3 4\n",
+          "output": "3 true 1\n"
+        },
+        {
+          "input": "1 8 0 1 2 3 4\n",
+          "output": "0 false 5\n"
+        },
+        {
+          "input": "7 5\n",
+          "output": "5 false 0\n"
+        },
+        {
+          "input": "4 -3 1 -3\n",
+          "output": "1 true 2\n"
+        },
+        {
+          "input": "9 -2147483648 -2147483648\n",
+          "output": "7 true 1\n"
+        }
+      ]
+    }
+  ]
+}

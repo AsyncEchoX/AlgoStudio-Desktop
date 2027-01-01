@@ -1,0 +1,145 @@
+{
+  "prompt": "输入若干个流式增量，例如 +Hel +lo，frame 表示一次合适的更新机会，最后用 end 或 cancel 收尾。输出每批实际提交的文本，以及最终显示的完整文本。约定 cancel 只丢弃尚未提交的片段，end 必须保留最后一批。",
+  "idea": "把输入处理和页面更新分开。解码时先拼好跨包字符及完整协议事件，再把文本增量写入当前消息缓冲。只在还没有待执行回调时安排 requestAnimationFrame，避免每到一小段就重建整条消息。",
+  "proof": "回调时取走待提交内容，更新当前文本节点或活动消息块，再允许安排下一次回调。流正常完成时主动提交剩余内容。用户取消或视图卸载时解除订阅、取消已安排的帧回调，并用请求标识挡住过期结果。",
+  "complexity": "长 Markdown 可缓存已经结束的稳定块，只对尾部做增量处理并在结束后校对。滚动跟随应尊重用户是否停留在底部。后台页可能暂停动画帧，还需评估缓冲上限。比较批次数、长任务和输入响应延迟。",
+  "boundary": "Java 只处理一条已经解码的纯文本流，输入片段不含空格。用显式 frame 代表一次调度机会，末行用方括号标明最终文本范围。示例不实现网络、富文本解析、后台调度或真实 DOM 更新。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var buffer = new StringBuilder();\n        var shown = new StringBuilder();\n        var batches = new ArrayList<String>();\n        boolean scheduled = false;\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.startsWith(\"+\")) {\n                buffer.append(op.substring(1));\n                if (!scheduled) scheduled = true;\n                continue;\n            }\n            if (op.equals(\"cancel\")) { buffer.setLength(0); break; }\n            if (scheduled) {\n                String change = buffer.toString();\n                shown.append(change);\n                batches.add(change);\n                buffer.setLength(0);\n                scheduled = false;\n            }\n            if (op.equals(\"end\")) break;\n        }\n        System.out.println(batches);\n        System.out.println(\"[\" + shown + \"]\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "收到第一段",
+          "text": "+Hel 将 Hel 放入缓冲。",
+          "picture": {
+            "caption": "收到第一段",
+            "cards": [
+              {
+                "value": "待提交",
+                "detail": "Hel",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "只安排一次",
+          "text": "+lo 到达时已有回调，合并成 Hello 即可。",
+          "picture": {
+            "caption": "只安排一次",
+            "cards": [
+              {
+                "value": "待提交",
+                "detail": "Hello",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "到达帧边界",
+          "text": "frame 取走完整的 Hello。",
+          "picture": {
+            "caption": "到达帧边界",
+            "cards": [
+              {
+                "value": "本批",
+                "detail": "Hello",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "更新页面",
+          "text": "只追加一次，显示 Hello。",
+          "picture": {
+            "caption": "更新页面",
+            "cards": [
+              {
+                "value": "显示",
+                "detail": "Hello",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "允许下次安排",
+          "text": "清空缓冲，接下来的空帧不产生重复提交。",
+          "picture": {
+            "caption": "允许下次安排",
+            "cards": [
+              {
+                "value": "排队",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "流已结束",
+          "text": "+World 尚未遇到新帧，end 时仍先提交再退出。",
+          "picture": {
+            "caption": "流已结束",
+            "cards": [
+              {
+                "value": "本批",
+                "detail": "World",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "检查文本",
+          "text": "共两批，最终得到 HelloWorld，没有漏掉尾部。",
+          "picture": {
+            "caption": "检查文本",
+            "cards": [
+              {
+                "value": "显示",
+                "detail": "HelloWorld",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "+Hel +lo frame frame +World end\n",
+          "output": "[Hello, World]\n[HelloWorld]\n"
+        },
+        {
+          "input": "+A +B +C end\n",
+          "output": "[ABC]\n[ABC]\n"
+        },
+        {
+          "input": "+old frame +new cancel\n",
+          "output": "[old]\n[old]\n"
+        },
+        {
+          "input": "frame end\n",
+          "output": "[]\n[]\n"
+        },
+        {
+          "input": "+a frame +b frame end\n",
+          "output": "[a, b]\n[ab]\n"
+        }
+      ]
+    }
+  ]
+}

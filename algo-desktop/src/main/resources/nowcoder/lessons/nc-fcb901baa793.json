@@ -1,0 +1,283 @@
+{
+  "prompt": "大文件可能乱序、断线或重复上传。怎样让客户端只补缺片，且服务端拿到完整文件后才允许提交？本地演练的首行给总字节数和分片大小。随后 PUT 编号 内容 表示一个完整分片，编号从 0 开始，内容为无空格英文字母。LIST 查询缺片，DONE 尝试提交。数据总长不超过 100,000，分片大小为 1 至 100,000。",
+  "idea": "客户端先申请会话并记录文件身份、总长、分片规格。按编号计算范围，限制在途分片数，完成一个再补一个。服务端校验会话归属、编号、长度与内容完整性，完整落盘后才更新清单。同一分片重试要求内容一致。断线重连后先查清单再补传，全部就绪后按编号合并并发布。若仅收到半片，不登记为完成。",
+  "proof": "设 missing 等于尚未登记的槽位数。只在空槽第一次通过校验时减一，因此重复上传不会错误地提前完成。第 i 片覆盖从 i×分片大小开始的区间，最后一片可以更短。所有区间不重叠且覆盖原文件，按编号拼接就能消除网络到达顺序的影响。提交后冻结会话，重复 DONE 返回同一结果。",
+  "complexity": "文件长 L，共 k 片。校验一片需要 O(片长)，列出缺片 O(k)，合并 O(L+k)。演示把内容保存在内存，占 O(L+k)。大文件实际存入临时文件或对象存储，服务端保留 O(k) 的元数据，并流式校验与合并，客户端避免一次读完整个文件。",
+  "boundary": "示例用单线程顺序处理已到达的分片，模拟的是服务端状态转换。实际使用 uploadId 隔离文件版本，完成前复检格式、大小和完整性，失败可重试并清理过期会话。多实例需要唯一约束和条件提交，避免两个进程同时合并。前端可先提示格式错误，服务端仍要自己验证。这里的编号与重传规则属于练习约定。",
+  "form": "解答要点",
+  "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Upload {\n        final int size, unit;\n        private final String[] parts;\n        private int missing;\n        private String completed;\n        Upload(int size, int unit) {\n            this.size = size;\n            this.unit = unit;\n            missing = size == 0 ? 0 : 1 + (size - 1) / unit;\n            parts = new String[missing];\n        }\n        String put(int i, String data) {\n            if (completed != null) return \"CLOSED\";\n            if (i < 0 || i >= parts.length) return \"BAD\";\n            int expected = Math.min(unit, size - i * unit);\n            if (data.length() != expected || !data.matches(\"[a-zA-Z]+\")) return \"BAD\";\n            if (parts[i] != null) return parts[i].equals(data) ? \"SAME\" : \"CONFLICT\";\n            parts[i] = data;\n            missing--;\n            return \"OK\";\n        }\n        List<Integer> missingIds() {\n            var ids = new ArrayList<Integer>();\n            for (int i = 0; i < parts.length; i++) {\n                if (parts[i] == null) ids.add(i);\n            }\n            return ids;\n        }\n        String finish() {\n            if (missing != 0) return \"WAIT\";\n            if (completed == null) {\n                completed = size == 0 ? \"OK\" : \"OK \" + String.join(\"\", parts);\n            }\n            return completed;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int size = in.nextInt(), unit = in.nextInt();\n        if (size < 0 || size > 100000 || unit <= 0 || unit > 100000) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        var upload = new Upload(size, unit);\n        while (in.hasNext()) {\n            switch (in.next()) {\n                case \"PUT\" -> System.out.println(upload.put(in.nextInt(), in.next()));\n                case \"LIST\" -> System.out.println(upload.missingIds());\n                case \"DONE\" -> System.out.println(upload.finish());\n                default -> throw new IllegalArgumentException();\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 43,
+          "title": "先约定边界",
+          "text": "总长 7，每片 3。三个范围依次是字节 0 到 2、3 到 5、6。",
+          "picture": {
+            "caption": "先约定边界",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "总长",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "片长",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "建立清单",
+          "text": "7 除以 3 向上取整，共有三个槽位。",
+          "picture": {
+            "caption": "建立清单",
+            "cards": [
+              {
+                "value": "·",
+                "detail": "片 0",
+                "active": true
+              },
+              {
+                "value": "·",
+                "detail": "片 1",
+                "active": false
+              },
+              {
+                "value": "·",
+                "detail": "片 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "尾片先到",
+          "text": "PUT 2 G 的起点是 6，所以只需要 1 个字节。",
+          "picture": {
+            "caption": "尾片先到",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "应收",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "实收",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "接受完整尾片",
+          "text": "将 G 放在编号 2 的位置，仍缺 0 和 1。",
+          "picture": {
+            "caption": "接受完整尾片",
+            "cards": [
+              {
+                "value": "·",
+                "detail": "片 0",
+                "active": false
+              },
+              {
+                "value": "·",
+                "detail": "片 1",
+                "active": false
+              },
+              {
+                "value": "G",
+                "detail": "片 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "中间片中断",
+          "text": "PUT 1 D 只收到 1 个字节，不能当作完整的 3 字节。",
+          "picture": {
+            "caption": "中间片中断",
+            "cards": [
+              {
+                "value": "D",
+                "detail": "不完整",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "仍缺",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "存第一片",
+          "text": "PUT 0 ABC 合法。此时只有一个空槽。",
+          "picture": {
+            "caption": "存第一片",
+            "cards": [
+              {
+                "value": "ABC",
+                "detail": "片 0",
+                "active": true
+              },
+              {
+                "value": "·",
+                "detail": "片 1",
+                "active": false
+              },
+              {
+                "value": "G",
+                "detail": "片 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "处理确认丢失",
+          "text": "再传相同的 PUT 0 ABC，返回 SAME，不减少缺片数。",
+          "picture": {
+            "caption": "处理确认丢失",
+            "cards": [
+              {
+                "value": "ABC",
+                "detail": "已收到",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "仍缺",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "断线以后再查询",
+          "text": "LIST 只返回 [1]，客户端不用重传尾片或首片。",
+          "picture": {
+            "caption": "断线以后再查询",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "待传编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "提前提交会怎样",
+          "text": "DONE 时仍然缺一片，拒绝发布不完整的文件。",
+          "picture": {
+            "caption": "提前提交会怎样",
+            "cards": [
+              {
+                "value": "WAIT",
+                "detail": "等待",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "缺片数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "补上传编号 1",
+          "text": "PUT 1 DEF 把最后一个空槽填上。",
+          "picture": {
+            "caption": "补上传编号 1",
+            "cards": [
+              {
+                "value": "ABC",
+                "detail": "片 0",
+                "active": false
+              },
+              {
+                "value": "DEF",
+                "detail": "片 1",
+                "active": true
+              },
+              {
+                "value": "G",
+                "detail": "片 2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "按编号合并",
+          "text": "最终 DONE 返回 OK ABCDEFG。合并后会话冻结，之后再调用 DONE 仍返回相同内容。",
+          "picture": {
+            "caption": "按编号合并",
+            "cards": [
+              {
+                "value": "ABCDEFG",
+                "detail": "完整结果",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "缺片",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 3\nPUT 2 G\nPUT 1 D\nPUT 0 ABC\nPUT 0 ABC\nLIST\nDONE\nPUT 1 DEF\nDONE\n",
+          "output": "OK\nBAD\nOK\nSAME\n[1]\nWAIT\nOK\nOK ABCDEFG\n"
+        },
+        {
+          "input": "0 4\nLIST\nDONE\nDONE\n",
+          "output": "[]\nOK\nOK\n"
+        },
+        {
+          "input": "3 2\nPUT 1 X\nPUT 1 Y\nPUT 2 A\nPUT -1 Z\nPUT 0 AB\nDONE\nPUT 0 CD\nDONE\n",
+          "output": "OK\nCONFLICT\nBAD\nBAD\nOK\nOK ABX\nCLOSED\nOK ABX\n"
+        },
+        {
+          "input": "4 2\nPUT 0 AB\nPUT 1 CD\nDONE\n",
+          "output": "OK\nOK\nOK ABCD\n"
+        },
+        {
+          "input": "1 3\nPUT 0 X\nDONE\n",
+          "output": "OK\nOK X\n"
+        },
+        {
+          "input": "4 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "2 2\nPUT 0 01\nLIST\nDONE\n",
+          "output": "BAD\n[0]\nWAIT\n"
+        }
+      ]
+    }
+  ]
+}

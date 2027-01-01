@@ -1,0 +1,182 @@
+{
+  "prompt": "给方法传一个整数和一个盒子。方法内部先加大整数，再改盒子内容，最后把形参改指向另一个盒子。返回后调用者还能看到哪些修改？输入两个 0 到 100 的整数。",
+  "idea": "Java 参数按值传递。实参是基本类型时拷贝数值，实参是对象变量时拷贝引用值。形参与调用者变量占有各自的位置，开始时两份引用可以指向同一个对象。",
+  "proof": "重新赋值只改变形参。通过形参修改对象字段时，调用者仍然持有那个对象的引用，所以看得见修改。把形参指向新对象后，再改新对象就不会影响旧对象。",
+  "complexity": "若想让调用者换用另一个对象，可以返回新引用并显式接收。数组也是对象，通过形参写数组元素与把形参改指向新数组会产生不同效果。",
+  "boundary": "复制引用不会复制对象本身。把两个形参在方法体里交换，外部两个变量的指向不会跟着交换。给形参加 final 可以防止重新赋值，但不会冻结整个对象。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.4.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Box {\n        int value;\n        Box(int value) { this.value = value; }\n    }\n\n    static void change(int n, Box box) {\n        n += 10;\n        box.value++;\n        System.out.println(\"before \" + n + \" \" + box.value);\n        box = new Box(0);\n        box.value = 99;\n        System.out.println(\"after \" + n + \" \" + box.value);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int number = in.nextInt();\n        Box original = new Box(in.nextInt());\n        change(number, original);\n        System.out.println(\"caller \" + number + \" \" + original.value);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 21,
+          "title": "建立调用者变量",
+          "text": "输入 3 7。调用者持有整数 3 和一个值为 7 的盒子甲。",
+          "picture": {
+            "caption": "调用前",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "number",
+                "active": true
+              },
+              {
+                "value": "甲",
+                "detail": "original",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "甲的字段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "复制实参值",
+          "text": "change 得到形参 n 和 box。n 保存 3，box 也指向盒子甲。",
+          "picture": {
+            "caption": "两个引用共享对象甲",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "original",
+                "active": false
+              },
+              {
+                "value": "甲",
+                "detail": "box",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "n",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "只改变局部整数",
+          "text": "n 加 10 得到 13。调用者的 number 仍是 3。",
+          "picture": {
+            "caption": "两个变量各自存值",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "外部整数",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "局部整数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "改动共同对象",
+          "text": "通过 box 给盒子甲的字段加一，字段从 7 变为 8。",
+          "picture": {
+            "caption": "第一次局部打印",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "局部整数",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "甲的字段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "让形参改指向",
+          "text": "形参现在指向新建的盒子乙。original 这个变量没有被改写。",
+          "picture": {
+            "caption": "引用分开了",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "original",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "box",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "改动新的盒子",
+          "text": "把乙的字段设为 99，甲的值保持 8。",
+          "picture": {
+            "caption": "第二次局部打印",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "局部整数",
+                "active": false
+              },
+              {
+                "value": "99",
+                "detail": "乙的字段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "返回外层核对",
+          "text": "调用者的整数仍是 3，通过 original 读到甲的字段 8。",
+          "picture": {
+            "caption": "留下来的可见变化",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "number",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "甲的字段",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 7\n",
+          "output": "before 13 8\nafter 13 99\ncaller 3 8\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "before 10 1\nafter 10 99\ncaller 0 1\n"
+        },
+        {
+          "input": "100 100\n",
+          "output": "before 110 101\nafter 110 99\ncaller 100 101\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,270 @@
+{
+  "prompt": "实现一个最小的智能体循环。输入步数上限 b 和待回放的模型回复数 n，接着每轮给出结束标志 f（0 或 1）、文本（无空格，减号表示空）、工具数 m 和 m 对「调用编号、整数参数」。唯一工具将整数乘 2。输出每条 CALL 及结果，最后输出 DONE 加答案、LIMIT、WAIT 或 INVALID。编号在同一次执行中唯一，参数为 int，b、n 不超过 1000，m 在 0 到 50 之间。",
+  "idea": "真实系统会用初始任务、已有消息和观察结果请求模型。这里用录好的回复替代远程调用。每次取回复都消耗一步。先校验整批编号，再按编号保存执行结果，作为下一轮的观察。协议规定有工具请求时优先完成整批，不使用同轮的结束标记。无工具时才接受带非空文本的结束信号。没有可用动作或重复编号视作异常。",
+  "proof": "每轮开始时，观察表恰好保存了此前每个工具请求的一条结果。批内和批间都不允许重用编号，校验失败不会执行半批动作。有效的结束信号立即返回。用完预算仍未结束则报告 LIMIT，回复耗尽但尚有预算时报告 WAIT，防止无依据地宣布成功。",
+  "complexity": "实际读了 r 轮、处理 c 条调用，正常哈希分布下期望 O(r+c) 时间，空间 O(c)，另计文本和输入输出的大小。",
+  "boundary": "这是本题定义的回放协议。接入实际接口时依据对应协议读取内容块与结束原因，模型普通文本不能代替授权。应限制每轮工具数、总时间和令牌数，对有副作用的操作校验权限并做幂等处理。错误也要和原调用编号配对。",
+  "form": "解答要点",
+  "reference": "https://java.agentscope.io/v2.0.5/en/docs/building-blocks/agent",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int budget = in.nextInt(), n = in.nextInt();\n        Map<String, Long> observations = new LinkedHashMap<>();\n        for (int step = 0; step < budget; ++step) {\n            if (step >= n) {\n                System.out.println(\"WAIT\");\n                return;\n            }\n            int finish = in.nextInt();\n            String text = in.next();\n            int count = in.nextInt();\n            if (count == 0) {\n                if (finish == 1 && !text.equals(\"-\"))\n                    System.out.println(\"DONE \" + text);\n                else System.out.println(\"INVALID\");\n                return;\n            }\n            var batch = new LinkedHashMap<String, Integer>();\n            for (int i = 0; i < count; i++) {\n                String id = in.next();\n                int argument = in.nextInt();\n                if (observations.containsKey(id) || batch.putIfAbsent(id, argument) != null) {\n                    System.out.println(\"INVALID\");\n                    return;\n                }\n            }\n            for (var call : batch.entrySet()) {\n                long value = 2L * call.getValue();\n                observations.put(call.getKey(), value);\n                System.out.println(\"CALL \" + call.getKey() + \" \" + value);\n            }\n        }\n        System.out.println(\"LIMIT\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "初始化状态",
+          "text": "给两次模型回复的预算，观察表为空。",
+          "picture": {
+            "caption": "初始化状态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "轮数上限",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已执行工具",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "进入第一轮",
+          "text": "回放第一个模型回复，文本暂为 draft。",
+          "picture": {
+            "caption": "进入第一轮",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "当前轮",
+                "active": true
+              },
+              {
+                "value": "draft",
+                "detail": "候选文本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "执行优先级",
+          "text": "结束标记为 1，但还有两个请求，不能擅自跳过。",
+          "picture": {
+            "caption": "执行优先级",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "结束标记",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "待调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "检查整批编号",
+          "text": "x、y 互不重复，历史中也不存在，允许行动。",
+          "picture": {
+            "caption": "检查整批编号",
+            "cards": [
+              {
+                "value": "x",
+                "detail": "参数 3",
+                "active": true
+              },
+              {
+                "value": "y",
+                "detail": "参数 8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "执行第一个工具",
+          "text": "参数 3 乘 2，得到 6。",
+          "picture": {
+            "caption": "执行第一个工具",
+            "cards": [
+              {
+                "value": "x",
+                "detail": "调用编号",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "关联观察",
+          "text": "编号 x 的下一轮上下文含有结果 6。",
+          "picture": {
+            "caption": "关联观察",
+            "cards": [
+              {
+                "value": "x→6",
+                "detail": "已记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "处理第二个请求",
+          "text": "y 的参数为 8，同一轮执行第二次调用。",
+          "picture": {
+            "caption": "处理第二个请求",
+            "cards": [
+              {
+                "value": "y",
+                "detail": "调用编号",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "补齐结果",
+          "text": "两条观察都准备好后才能进入下一轮。",
+          "picture": {
+            "caption": "补齐结果",
+            "cards": [
+              {
+                "value": "x→6",
+                "detail": "已记录",
+                "active": false
+              },
+              {
+                "value": "y→16",
+                "detail": "已记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "进入第二轮",
+          "text": "实际服务会带着前面的观察继续请求，本例读取预设的第 2 条回复。",
+          "picture": {
+            "caption": "进入第二轮",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "当前轮",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "历史观察",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "复核结束条件",
+          "text": "没有新的工具，且有答案和结束标志。",
+          "picture": {
+            "caption": "复核结束条件",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待调用",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "结束标志",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "接受最终文本",
+          "text": "第 2 轮恰好用完预算，已获得答案，输出 DONE 22。",
+          "picture": {
+            "caption": "接受最终文本",
+            "cards": [
+              {
+                "value": "22",
+                "detail": "答案",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 2\n1 draft 2 x 3 y 8\n1 22 0\n",
+          "output": "CALL x 6\nCALL y 16\nDONE 22\n"
+        },
+        {
+          "input": "0 1\n1 ok 0\n",
+          "output": "LIMIT\n"
+        },
+        {
+          "input": "3 0\n",
+          "output": "WAIT\n"
+        },
+        {
+          "input": "1 1\n1 draft 1 a 2147483647\n",
+          "output": "CALL a 4294967294\nLIMIT\n"
+        },
+        {
+          "input": "2 2\n0 - 1 t -2\n0 - 2 j 9 t 3\n",
+          "output": "CALL t -4\nINVALID\n"
+        },
+        {
+          "input": "2 1\n1 ready 2 t 1 t 2\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1 1\n0 text 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "1 1\n1 - 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "2 1\n0 - 1 z -2147483648\n",
+          "output": "CALL z -4294967296\nWAIT\n"
+        },
+        {
+          "input": "1 1\n1 ok 0\n",
+          "output": "DONE ok\n"
+        }
+      ]
+    }
+  ]
+}

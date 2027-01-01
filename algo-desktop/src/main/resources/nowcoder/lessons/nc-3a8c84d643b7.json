@@ -1,0 +1,339 @@
+{
+  "prompt": "一个知识库问答系统怎样证明引入 RAG 有价值？请设计测试集，分别检查检索、回答、拒答和各阶段耗时，再为是否试用给出有依据的建议。练习使用人工标注的合成数据，既有可答题，也有资料不足的题。",
+  "idea": "检索增强生成先清洗、切分并索引文档，查询时召回候选并重排，把选出的证据交给模型作答。固定文档、索引、提示词和模型版本，按问题类型分层留出独立测试集。覆盖改写、相似干扰、过期文档、多文档推理和无答案。标注可接受的答案、相关段落与应拒答条件，独立抽查争议项。",
+  "proof": "先看前 K 条的证据命中率，再核对回答是否正确、引用能否支持关键结论。示例简化为每道可答题恰有一份标准文档。标准文档出现在前 K、答案判为正确且引用该文档，才记一次有据答对。无答案题要求拒答。分别输出 hit@K 和 supported 占可答题的比例、abstain 占无答案题的比例，以及两类成功之和占全体的 pass。分母为零输出 NA。",
+  "complexity": "首行是正整数 N 和 K。每条给出标准文档号、人工判定 C 正确或 W 错误或 R 拒答、引用号、检索重排生成三个阶段的毫秒数、成本单位数和 K 个最终候选号。编号为 0 表示不存在。三阶段串行，各耗时及成本为非负整数且求和不超 long。p95 按四列分别排序取向上取整的 0.95N 名，第四列按单次请求总耗时计算。时间 O(NK + N log N)，额外空间 O(N)。",
+  "boundary": "输出末行 cost 为总成本。示例没有调用模型，引用编号匹配也不能替代原文核查。真实评估在同一批问题上比较直接回答和加入检索的结果，报告分组样本量、质量变化、错误案例、端到端尾延迟、超时率及单次成本。约定最低质量、延迟与成本预算，关键分组通过后小范围试用并设置回退条件。有限样本无法保证新问题全部正确。",
+  "form": "解答要点",
+  "reference": "https://arxiv.org/abs/2309.15217",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "检索命中与有据作答",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String ratio(int count, int total) {\n        return total == 0 ? \"NA\" : count + \"/\" + total;\n    }\n\n    static long p95(long[] samples) {\n        Arrays.sort(samples);\n        int n = samples.length;\n        return samples[n - n / 20 - 1];\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), k = in.nextInt();\n        long[][] times = new long[4][n];\n        long cost = 0;\n        int answerable = 0, hit = 0, supported = 0, abstain = 0;\n        for (int i = 0; i < n; i++) {\n            int gold = in.nextInt();\n            String outcome = in.next();\n            int cited = in.nextInt();\n            for (int stage = 0; stage < 3; stage++) {\n                times[stage][i] = in.nextLong();\n                times[3][i] += times[stage][i];\n            }\n            cost += in.nextLong();\n            boolean found = false;\n            for (int slot = 0; slot < k; slot++) {\n                int doc = in.nextInt();\n                if (gold > 0 && doc == gold) found = true;\n            }\n            if (gold > 0) {\n                answerable++;\n                if (found) hit++;\n                if (found && outcome.equals(\"C\") && cited == gold) supported++;\n            } else if (outcome.equals(\"R\")) {\n                abstain++;\n            }\n        }\n        System.out.println(\"hit@\" + k + \" \" + ratio(hit, answerable));\n        System.out.println(\"supported \" + ratio(supported, answerable));\n        System.out.println(\"abstain \" + ratio(abstain, n - answerable));\n        System.out.println(\"pass \" + ratio(supported + abstain, n));\n        System.out.println(\"p95 \" + p95(times[0]) + \" \" + p95(times[1])\n                + \" \" + p95(times[2]) + \" \" + p95(times[3]));\n        System.out.println(\"cost \" + cost);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "固定比较条件",
+          "text": "本轮评估包含 5 个问题，每次最终选取两个候选作为生成上下文。比较其他方案时保持同一套问题和判定标准。",
+          "picture": {
+            "caption": "固定比较条件",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "题数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "每题候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "读入第一道可答题",
+          "text": "标准文档为 42。评审判定回答正确，且系统给出的引用号也是 42，接下来还要核对实际使用的候选。",
+          "picture": {
+            "caption": "读入第一道可答题",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "标准文档",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "回答判对",
+                "active": false
+              },
+              {
+                "value": "42",
+                "detail": "引用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "先合成单题总耗时",
+          "text": "第一题检索 20、重排 10、生成 100 毫秒。题设规定三阶段串行，因此总计 130 毫秒。",
+          "picture": {
+            "caption": "先合成单题总耗时",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "检索",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "重排",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "生成",
+                "active": false
+              },
+              {
+                "value": "130",
+                "detail": "本题总和",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "检查证据是否入选",
+          "text": "第一题选出的两个文档为 42 和 30，标准文档位于第一位。找到多次也只为这一题计一次命中。",
+          "picture": {
+            "caption": "检查证据是否入选",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "其他候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "核对答案与引用",
+          "text": "第一题同时满足证据入选、答案正确、引用匹配三个条件，可答题和有据答对各增加一。",
+          "picture": {
+            "caption": "核对答案与引用",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "可答题",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "有据答对",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "证据到位仍可能答错",
+          "text": "第二题在第二位找到了文档 8，检索累计命中 2 题。回答被判为错误，有据答对仍然只有第一题。",
+          "picture": {
+            "caption": "证据到位仍可能答错",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "累计命中",
+                "active": true
+              },
+              {
+                "value": "W",
+                "detail": "第二题判定",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "有据答对",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "检查回答正确但缺少依据的例子",
+          "text": "第三题引用号为 6，候选中只有 1 和 2。即便答案判对，这次检索和引用仍未达到规定要求。",
+          "picture": {
+            "caption": "检查回答正确但缺少依据的例子",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "可答题",
+                "active": true
+              },
+              {
+                "value": "1、2",
+                "detail": "实际候选",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "未入选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "单独考察拒答",
+          "text": "第四、五题都没有标准文档。第四题拒绝回答，第五题仍然给出错误答案，只有一次正确拒答。",
+          "picture": {
+            "caption": "单独考察拒答",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "无答案题",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "正确拒答",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "分组报告",
+          "text": "三道可答题中两道命中，一道有据答对。两道无答案题中一道正确拒答。各分母对应不同问题集合。",
+          "picture": {
+            "caption": "分组报告",
+            "cards": [
+              {
+                "value": "2/3",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "1/3",
+                "detail": "有据答对",
+                "active": false
+              },
+              {
+                "value": "1/2",
+                "detail": "正确拒答",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "合并两类成功",
+          "text": "第一道和第四道通过。整体通过数除以五，避免直接平均两组样本量不同的比例。",
+          "picture": {
+            "caption": "合并两类成功",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "答对且有据",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "正确拒答",
+                "active": false
+              },
+              {
+                "value": "2/5",
+                "detail": "整体",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "计算各自的高分位",
+          "text": "五个样本取排序后第 5 名。单题总耗时排序为 90、120、120、130、220，因此整体 p95 是 220 毫秒。",
+          "picture": {
+            "caption": "计算各自的高分位",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "样本数",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "数组下标",
+                "active": false
+              },
+              {
+                "value": "220",
+                "detail": "总耗时高分位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "比较效果和资源",
+          "text": "三个模块各自的 p95 为 50、30、200 毫秒，相加会得到 280 毫秒，超过实测样本的 220。总成本 25 单位，平均每题 5 单位。",
+          "picture": {
+            "caption": "比较效果和资源",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "检索",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "重排",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "生成",
+                "active": false
+              },
+              {
+                "value": "220",
+                "detail": "总耗时",
+                "active": false
+              },
+              {
+                "value": "25",
+                "detail": "总成本",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 2\n42 C 42 20 10 100 5 42 30\n8 W 8 50 10 60 4 7 8\n6 C 6 15 5 200 7 1 2\n0 R 0 10 30 50 3 4 5\n0 W 2 20 20 80 6 2 4\n",
+          "output": "hit@2 2/3\nsupported 1/3\nabstain 1/2\npass 2/5\np95 50 30 200 220\ncost 25\n"
+        },
+        {
+          "input": "2 1\n0 R 0 0 0 0 0 0\n0 W 1 1 2 3 4 1\n",
+          "output": "hit@1 NA\nsupported NA\nabstain 1/2\npass 1/2\np95 1 2 3 6\ncost 4\n"
+        },
+        {
+          "input": "2 2\n1 C 2 1 1 1 3 1 2\n2 R 0 1 1 1 1 0 2\n",
+          "output": "hit@2 2/2\nsupported 0/2\nabstain NA\npass 0/2\np95 1 1 1 3\ncost 4\n"
+        },
+        {
+          "input": "1 3\n36 C 36 3000000000 100 2 5000000000 36 36 36\n",
+          "output": "hit@3 1/1\nsupported 1/1\nabstain NA\npass 1/1\np95 3000000000 100 2 3000000102\ncost 5000000000\n"
+        },
+        {
+          "input": "20 1\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 C 5 2 4 6 1 5\n5 W 5 1000 2000 3000 4 5\n",
+          "output": "hit@1 20/20\nsupported 19/20\nabstain NA\npass 19/20\np95 2 4 6 12\ncost 23\n"
+        },
+        {
+          "input": "1 2\n8 C 8 1 1 2 3 0 0\n",
+          "output": "hit@2 0/1\nsupported 0/1\nabstain NA\npass 0/1\np95 1 1 2 4\ncost 3\n"
+        }
+      ]
+    }
+  ]
+}

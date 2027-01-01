@@ -1,0 +1,141 @@
+{
+  "prompt": "初始数据和界面都是 0。输入 set 加整数、read 或 tick。read 立即打印数据和页面值，tick 模拟等待当前刷新完成后再打印。最后一列是初次渲染后的累计更新次数。",
+  "idea": "写入响应式数据后，数据值立刻改变。Vue 会将相应组件更新加入调度队列，重复任务可以合并。同步代码直接查询 DOM 时，队列可能还没有执行。",
+  "proof": "在修改后等待 nextTick，当前待处理的 DOM 更新完成后再量尺寸、滚动或调用依赖新元素的控件。Vue 3 通常借助 Promise 微任务安排刷新，nextTick 可等待正在进行的刷新。",
+  "complexity": "如果还没触发更新就等待，不能保证未来的变化也完成。网络响应、图片解码、字体加载和浏览器真正显示画面有自己的时间线，不能用一次 nextTick 代替这些事件。",
+  "boundary": "Java 用一个布尔标志模拟同一组件的队列，一个 tick 分隔两个同步操作段。统计更新任务执行次数，不推断有几次重绘。只含一个数值属性，无异步子组件。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/api/general.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int state = 0, dom = 0, runs = 0;\n        boolean queued = false;\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"set\")) {\n                int next = in.nextInt();\n                queued |= state != next;\n                state = next;\n                continue;\n            }\n            if (op.equals(\"tick\") && queued) {\n                dom = state;\n                runs++;\n                queued = false;\n            }\n            System.out.println(state + \" \" + dom + \" \" + runs);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "建立基准",
+          "text": "初始视图 0，没有等待执行的任务。",
+          "picture": {
+            "caption": "建立基准",
+            "cards": [
+              {
+                "value": "页面",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "排入更新",
+          "text": "set 2 后，标志为真，界面尚未刷新。",
+          "picture": {
+            "caption": "排入更新",
+            "cards": [
+              {
+                "value": "队列",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "再改数据",
+          "text": "set 4 更改当前值，队列中仍然只有一份任务。",
+          "picture": {
+            "caption": "再改数据",
+            "cards": [
+              {
+                "value": "数据",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "页面",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "同步读取",
+          "text": "read 打印 4 0 0。",
+          "picture": {
+            "caption": "同步读取",
+            "cards": [
+              {
+                "value": "数据",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "页面",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "等待队列",
+          "text": "tick 发现有待处理的工作。",
+          "picture": {
+            "caption": "等待队列",
+            "cards": [
+              {
+                "value": "刷新",
+                "detail": "待执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "一次生效",
+          "text": "最新值 4 写入页面，计数为 1。后续 read 也得到 4 4 1。",
+          "picture": {
+            "caption": "一次生效",
+            "cards": [
+              {
+                "value": "页面",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "次数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "set 2 set 4 read tick read\n",
+          "output": "4 0 0\n4 4 1\n4 4 1\n"
+        },
+        {
+          "input": "tick set 8 read\n",
+          "output": "0 0 0\n8 0 0\n"
+        },
+        {
+          "input": "set 0 tick\n",
+          "output": "0 0 0\n"
+        },
+        {
+          "input": "set 1 tick set 2 tick\n",
+          "output": "1 1 1\n2 2 2\n"
+        }
+      ]
+    }
+  ]
+}

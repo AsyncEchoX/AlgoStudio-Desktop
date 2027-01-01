@@ -1,0 +1,218 @@
+{
+  "prompt": "消息 7 可能同时送到两个工作单元。若服务采用多线程或多进程，各用本地内存判断编号是否第一次出现，能得到相同的去重保证吗？为什么要为隔离额外付出通信成本？",
+  "idea": "同一进程的线程能共享一份堆对象，适合低成本交换数据，但需要同步并防止相互拖累。独立进程通常拥有各自的虚拟地址空间，便于分别限额、重启和隔离故障。普通对象不会因进程使用同一份代码而共享。",
+  "proof": "程序先让两个并行任务访问同一个并发集合，按编号原子登记。再用两张互相独立的表模拟不同进程的私有状态。若编号相同，第一轮只有一次成功，第二轮两个工作单元都认为是首次。事后合并集合只能找出重复，无法撤销副作用。",
+  "complexity": "消息处理需要共享状态时，可在同一进程内按会话分片，或给多进程接入共同的原子幂等存储。需要隔离不稳定的插件或独立部署时，多进程往往值得承担额外启动、内存和进程间协调成本。两种方案都可利用多核。",
+  "boundary": "Java 示例只模拟存储范围，两个工作单元始终是同一 JVM 内的线程，没有模拟真实进程崩溃或内核隔离。共享一个进程也不等于每个对象天然共享。多进程若显式使用共享内存，仍需安排进程间同步。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/tutorial/essential/concurrency/procthread.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static int deliver(ExecutorService pool, Set<Integer> first, Set<Integer> next,\n                       int second) throws Exception {\n        var x = pool.submit(() -> first.add(7));\n        var y = pool.submit(() -> next.add(second));\n        return (x.get() ? 1 : 0) + (y.get() ? 1 : 0);\n    }\n\n    public static void main(String[] args) throws Exception {\n        int second = new Scanner(System.in).nextInt();\n        try (var workers = Executors.newFixedThreadPool(2)) {\n            Set<Integer> common = ConcurrentHashMap.newKeySet();\n            int shared = deliver(workers, common, common, second);\n            Set<Integer> left = ConcurrentHashMap.newKeySet();\n            Set<Integer> right = ConcurrentHashMap.newKeySet();\n            int local = deliver(workers, left, right, second);\n            var union = new HashSet<>(left);\n            union.addAll(right);\n            System.out.println(shared + \" \" + local + \" \" + union.size());\n            System.out.println(local - union.size());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "选择第二次投递编号",
+          "text": "第一项固定为 7，主样例第二项也为 7，表示同一消息重复到达。",
+          "picture": {
+            "caption": "输入",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "甲收到",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "乙收到",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "准备同一个状态对象",
+          "text": "同一进程内的两项工作可共享一份并发键集合。",
+          "picture": {
+            "caption": "一份登记表",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "共享表",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "让两个入口拿相同引用",
+          "text": "方法的两个集合参数指向同一对象。两边都执行一次原子 add。",
+          "picture": {
+            "caption": "共享登记",
+            "cards": [
+              {
+                "value": "同一对象",
+                "detail": "甲和乙",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "甲尝试登记 7",
+          "text": "以下用甲先成功为例。若乙抢先，成功者身份相反，成功总数不变。",
+          "picture": {
+            "caption": "共享状态",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "已登记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "乙也尝试登记 7",
+          "text": "同一集合里 7 已经存在，只有一次添加返回 true。",
+          "picture": {
+            "caption": "首轮核对",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "获准处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "分配互相独立的状态",
+          "text": "两张集合均为空，各自代表一个工作进程的本地登记表。",
+          "picture": {
+            "caption": "两份状态",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "甲的表",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "乙的表",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "用相同输入重放",
+          "text": "每个入口只能通过自己的表查询，另一份表的更新不会自动传播过来。",
+          "picture": {
+            "caption": "独立登记",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "甲的表",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "乙的表",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "统计两项工作返回值",
+          "text": "两次 add 都返回 true，两个入口都准备开展业务处理。",
+          "picture": {
+            "caption": "第二轮核对",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "获准处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "事后合并编号",
+          "text": "合并两份集合时 7 只保留一份。这能统计重复，却不能替已发生的外部操作回滚。",
+          "picture": {
+            "caption": "全局唯一编号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "唯一数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "横向比较",
+          "text": "三列分别是共享模式成功数、独立模式成功数和全局不同编号数。",
+          "picture": {
+            "caption": "主样例",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "共享",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "独立",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "唯一",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "求多出的处理数",
+          "text": "两次获准减一个唯一编号得到 1。若第二次输入 8，两种方案都处理两项，重复数为零。",
+          "picture": {
+            "caption": "重复处理",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "多出次数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\n",
+          "output": "1 2 1\n1\n"
+        },
+        {
+          "input": "8\n",
+          "output": "2 2 2\n0\n"
+        }
+      ]
+    }
+  ]
+}

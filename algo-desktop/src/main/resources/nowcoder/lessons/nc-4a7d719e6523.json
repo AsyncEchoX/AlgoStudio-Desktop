@@ -1,0 +1,156 @@
+{
+  "prompt": "A 初始处于 Resumed。输入 full 表示 B 完全遮住 A，或 glass 表示 B 半透明且 A 仍可见。第二项 stay 表示停留在 B，back 表示随后在 B 中调用 finish 返回 A。输出简写的生命周期回调序列，例如 A.pause 表示 A.onPause。",
+  "idea": "限定单窗口、同一进程、普通启动模式，B 是新实例。先让 A 暂停，再依次完成 B 的创建、开始和恢复。若 B 让 A 完全不可见，则 A 进入停止状态。若 A 仍可见但失去焦点，通常只暂停。",
+  "proof": "返回时先暂停 B。若 A 此前已停止，通常依次经历 onRestart、onStart、onResume。若只是暂停，则直接恢复。这里 B 正常结束，随后停止并销毁。两边交接时不要假设旧页销毁完毕新页才开始。",
+  "complexity": "界面失去焦点与完全不可见有不同语义。按资源是否依赖可见性或前台交互来选择暂停点。onPause 应保持简短，重要数据不能只等 onDestroy 时才保存，进程终止时可能根本不回调。",
+  "boundary": "Java 用列表还原约定场景的典型顺序，没有运行 Android。排除多窗口同时恢复、配置变更、系统回收重建、特殊启动标志及转场延迟。若 A 被重新创建，返回时需按新实例重新推演。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/guide/components/activities/activity-lifecycle",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean covered = in.next().equals(\"full\");\n        boolean back = in.next().equals(\"back\");\n        var log = new ArrayList<String>();\n        log.add(\"A.pause\");\n        log.addAll(List.of(\"B.create\", \"B.start\", \"B.resume\"));\n        if (covered) log.add(\"A.stop\");\n        if (back) {\n            log.add(\"B.pause\");\n            if (covered) log.addAll(List.of(\"A.restart\", \"A.start\"));\n            log.add(\"A.resume\");\n            log.addAll(List.of(\"B.stop\", \"B.destroy\"));\n        }\n        System.out.println(String.join(\" \", log));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "识别透明场景",
+          "text": "glass 表示 B 启动后仍看得见 A。",
+          "picture": {
+            "caption": "识别透明场景",
+            "cards": [
+              {
+                "value": "可见",
+                "detail": "A 与 B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "焦点移交",
+          "text": "A 先执行 onPause，释放只适合前台交互时占用的状态。",
+          "picture": {
+            "caption": "焦点移交",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "暂停",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "创建 B",
+          "text": "B 依次执行 onCreate、onStart、onResume。",
+          "picture": {
+            "caption": "创建 B",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "恢复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "A 仍可见",
+          "text": "covered 为 false，本例跳过 A.stop。",
+          "picture": {
+            "caption": "A 仍可见",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "未停止",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "主动返回",
+          "text": "B 先暂停。",
+          "picture": {
+            "caption": "主动返回",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "暂停",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查返回路径",
+          "text": "A 此前未停止，无需重启和重新开始。",
+          "picture": {
+            "caption": "检查返回路径",
+            "cards": [
+              {
+                "value": "跳过",
+                "detail": "restart start",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "恢复原页面",
+          "text": "A 直接进入 onResume。",
+          "picture": {
+            "caption": "恢复原页面",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "恢复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "结束 B",
+          "text": "B 随后停止并销毁。把 glass 改为 full 可对比完整的重启路径。",
+          "picture": {
+            "caption": "结束 B",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "销毁",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "glass back\n",
+          "output": "A.pause B.create B.start B.resume B.pause A.resume B.stop B.destroy\n"
+        },
+        {
+          "input": "full back\n",
+          "output": "A.pause B.create B.start B.resume A.stop B.pause A.restart A.start A.resume B.stop B.destroy\n"
+        },
+        {
+          "input": "glass stay\n",
+          "output": "A.pause B.create B.start B.resume\n"
+        },
+        {
+          "input": "full stay\n",
+          "output": "A.pause B.create B.start B.resume A.stop\n"
+        }
+      ]
+    }
+  ]
+}

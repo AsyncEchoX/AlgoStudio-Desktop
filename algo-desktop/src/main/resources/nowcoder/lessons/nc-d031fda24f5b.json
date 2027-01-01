@@ -1,0 +1,271 @@
+{
+  "prompt": "消费者处理到一半就退出，怎样让未完成的消息仍有机会重试？例如从 Kafka 的同一分区拉到位点 10、12、15、16，任务并发处理，只有 12 尚未成功。如果直接提交整批之后的位置，重启消费端会怎样？",
+  "idea": "把消费成功的确认放在业务结果可靠提交之后。处理还没成功就确认，服务端可能认为无需再投递。以 RocketMQ 5.x 为例，PushConsumer 应在业务完成后返回相应结果，SimpleConsumer 处理成功后再显式确认。失败时须按消费类型处理重试与超时，超过重试上限还要监控和处理死信。",
+  "proof": "Kafka 按分区提交恢复时下一条应读取的位置。只能越过按实际交付顺序连续完成的记录。压缩或事务等情形可造成数字间隔。后两项虽已完成，前面还有 12，因此最远只能提交到 12。整批完成后再用客户端提供的下一位置，实际提交中还要保留相应元数据。",
+  "complexity": "异步交给工作线程时，自动提交可能在真正处理完成前推进。可关闭自动提交，在消费线程汇总完成结果并按分区提交，限制未完成窗口。分区被收回前停止分发并妥善处理已完成进度。业务已成功但位点未提交时会重复读取，消费端要能去重。",
+  "boundary": "Java 用四位输入代表按交付顺序排列的成功标记，1 表示业务提交完成。约定此前没有更早的未完成批次，整批下一位置由模型给成 19。第一行比较安全位置与整批提交位置，第二行列出安全恢复会重读的记录，第三行列出冒进提交会遗漏的记录。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/42/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String done = new Scanner(System.in).next();\n        if (!done.matches(\"[01]{4}\")) throw new IllegalArgumentException();\n        int[] offset = {10, 12, 15, 16};\n        int next = 19;\n        int prefix = 0;\n        while (prefix < offset.length && done.charAt(prefix) == '1') {\n            prefix++;\n        }\n        int safe = prefix == offset.length ? next : offset[prefix];\n        var replay = new ArrayList<Integer>();\n        var missed = new ArrayList<Integer>();\n        for (int i = 0; i < offset.length; i++) {\n            if (offset[i] >= safe) replay.add(offset[i]);\n            if (offset[i] < next && done.charAt(i) == '0') missed.add(offset[i]);\n        }\n        System.out.println(safe + \" \" + next);\n        System.out.println(replay);\n        System.out.println(missed);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "标出尚未完成的位置",
+          "text": "输入 1011，按交付顺序看，第二项的业务事务还没有完成。",
+          "picture": {
+            "caption": "处理状态",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "成功",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "未完成",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "成功",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "成功",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "映射到实际位点",
+          "text": "第二项的位置是 12。数字 11 和 13 没有作为本批记录交付，无需凭空为它们建任务。",
+          "picture": {
+            "caption": "实际记录",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "第一",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "第二",
+                "active": true
+              },
+              {
+                "value": "15",
+                "detail": "第三",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "第四",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "记下整批之后的位置",
+          "text": "本例客户端提供的下一位置为 19，只有整批都成功才能安全提交到这里。",
+          "picture": {
+            "caption": "目标上限",
+            "cards": [
+              {
+                "value": "19",
+                "detail": "下一位置",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "从最早的任务前进",
+          "text": "10 已完成，连续成功前缀长度增加到 1。",
+          "picture": {
+            "caption": "已覆盖区间",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "可越过",
+                "active": true
+              },
+              {
+                "value": "12",
+                "detail": "待检查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "在未完成处停下",
+          "text": "第二项为零，停止推进。安全位置取实际交付的下一未完成位点 12。",
+          "picture": {
+            "caption": "安全提交",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "从这里恢复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "重新读取失败项",
+          "text": "重启后从 12 继续，这条未完成记录仍有处理机会。",
+          "picture": {
+            "caption": "安全路径",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "需要重做",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检查整批提交的风险",
+          "text": "若已提交 19，12 早于该位置，重启就不会自动读回这条未完成记录。",
+          "picture": {
+            "caption": "冒进路径",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "被跳过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "成功项仍可能重新到达",
+          "text": "位点 15 已提交业务，却排在缺口之后，要根据业务记录复用处理结果。",
+          "picture": {
+            "caption": "重读列表",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "需处理",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "需去重",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "加入最后一项",
+          "text": "同理，16 也在安全恢复区间内。",
+          "picture": {
+            "caption": "完整重读范围",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "待处理",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "已完成",
+                "active": false
+              },
+              {
+                "value": "16",
+                "detail": "已完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "并排展示两个位点",
+          "text": "第一行 12 19，前者保护缺口，后者假设整批已成功。",
+          "picture": {
+            "caption": "提交选择",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "安全",
+                "active": true
+              },
+              {
+                "value": "19",
+                "detail": "过早",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "查看恢复必须付出的代价",
+          "text": "第二行是 [12, 15, 16]。恢复时可能有重复，但不会漏掉 12。",
+          "picture": {
+            "caption": "重读工作",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "条数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "识别真正的业务遗漏",
+          "text": "第三行是 [12]。输入改为 1111 后，安全位置也可到 19，两份列表都会为空。",
+          "picture": {
+            "caption": "遗漏风险",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "条数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1011\n",
+          "output": "12 19\n[12, 15, 16]\n[12]\n"
+        },
+        {
+          "input": "1111\n",
+          "output": "19 19\n[]\n[]\n"
+        },
+        {
+          "input": "0110\n",
+          "output": "10 19\n[10, 12, 15, 16]\n[10, 16]\n"
+        },
+        {
+          "input": "1110\n",
+          "output": "16 19\n[16]\n[16]\n"
+        }
+      ]
+    }
+  ]
+}

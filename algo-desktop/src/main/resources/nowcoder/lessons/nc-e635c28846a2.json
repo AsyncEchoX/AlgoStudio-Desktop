@@ -1,0 +1,201 @@
+{
+  "prompt": "两个 Android 进程需要交互。一次通知、后台服务调用与结构化数据共享分别适合什么方式？如果消息中直接带正文，和只带一条内容 URI，接收方看到的是同一个版本吗？",
+  "idea": "组件启动或事件通知可用 Intent 与广播机制。绑定服务可以通过 Messenger 串行处理消息，复杂的跨进程接口可以通过 AIDL 和 Binder 传递调用。按资源标识查询或更新结构化数据时，可由 ContentProvider 暴露接口，调用方使用 ContentResolver。",
+  "proof": "按值传递的普通数据记录发送时的内容，稍后源数据变化不会自动改写已交付的副本。URI 指向资源，实际读取发生在后续查询时，可能看到新版本、读不到已删除内容，也可能因没有读取权限被拒绝。",
+  "complexity": "示例用不可变字符串模拟已授权接收方拿到的旧内容，另一条路径只传 URI。源记录随后被替换或移除，再独立检查查询权限。真实应用还可以用文件描述符、共享内存或套接字传输适合它们的负载。",
+  "boundary": "传递 URI 本身并不必然授予访问权限，需按组件权限、授权范围与时效检查。失去后续读取权限也不会追回已经合法交付的数据副本。Java 程序用进程内映射与固定权限开关做对照，没有实现 Android 权限体系、组件生命周期或跨进程复制。",
+  "form": "解答要点",
+  "reference": "https://developer.android.com/guide/topics/providers/content-provider-basics",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.net.URI;\n\npublic class Main {\n    record Notice(URI item) {}\n    static String query(Map<URI, String> data, URI uri, boolean canRead) {\n        if (!canRead) return \"denied\";\n        return data.getOrDefault(uri, \"missing\");\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        boolean allowed = in.nextBoolean();\n        boolean delete = in.nextBoolean();\n        URI item = URI.create(\"content://example.notes/items/7\");\n        var provider = new HashMap<URI, String>();\n        provider.put(item, \"v1\");\n        String delivered = provider.get(item);\n        var notice = new Notice(item);\n        if (delete) provider.remove(item);\n        else provider.put(item, \"v2\");\n        String current = query(provider, notice.item(), allowed);\n        System.out.println(delivered + \" \" + current);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "设置后续查询条件",
+          "text": "输入 true false，表示允许查询且源数据稍后更新，先前的按值交付已经授权。",
+          "picture": {
+            "caption": "两项条件",
+            "cards": [
+              {
+                "value": "允许",
+                "detail": "后续查询",
+                "active": true
+              },
+              {
+                "value": "保留",
+                "detail": "资源",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "给记录分配内容地址",
+          "text": "URI 表明数据由哪个提供方管理以及需要查询哪条记录。这里目标编号为 7。",
+          "picture": {
+            "caption": "内容地址",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "记录编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "模拟提供方保存第一版",
+          "text": "当前记录内容为 v1。不同进程不需要共享这张表本身。",
+          "picture": {
+            "caption": "内容源",
+            "cards": [
+              {
+                "value": "v1",
+                "detail": "当前版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "交付一份普通内容",
+          "text": "接收方留下不可变字符串 v1，模拟按值传递后的语义。",
+          "picture": {
+            "caption": "方式一",
+            "cards": [
+              {
+                "value": "v1",
+                "detail": "已交付",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "另一份通知只带 URI",
+          "text": "接收方暂时只知道要查哪条记录，尚未读取正文。",
+          "picture": {
+            "caption": "方式二",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "待查询编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "提供方更新内容",
+          "text": "原 URI 不变，记录从 v1 变成 v2。若输入要求删除，则此时地址已没有对应记录。",
+          "picture": {
+            "caption": "源数据变化",
+            "cards": [
+              {
+                "value": "v1",
+                "detail": "旧副本",
+                "active": false
+              },
+              {
+                "value": "v2",
+                "detail": "最新内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "现在才请求读取",
+          "text": "接收方按通知中的 URI 查询，查询时刻晚于先前的交付时刻。",
+          "picture": {
+            "caption": "延后查询",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "单独校验读取权限",
+          "text": "这里允许查询。若权限开关为 false，则直接返回 denied，不访问映射中的内容。",
+          "picture": {
+            "caption": "权限检查",
+            "cards": [
+              {
+                "value": "通过",
+                "detail": "读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "返回目前的版本",
+          "text": "记录仍在，对应 v2。若已删除，演示协议会返回 missing。",
+          "picture": {
+            "caption": "查询结果",
+            "cards": [
+              {
+                "value": "v2",
+                "detail": "现存内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "比较两种交付语义",
+          "text": "主例输出 v1 v2。原副本保持发送时内容，查询看到更新后的来源。",
+          "picture": {
+            "caption": "同一记录的两次观察",
+            "cards": [
+              {
+                "value": "v1",
+                "detail": "按值交付",
+                "active": false
+              },
+              {
+                "value": "v2",
+                "detail": "延迟查询",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true false\n",
+          "output": "v1 v2\n"
+        },
+        {
+          "input": "true true\n",
+          "output": "v1 missing\n"
+        },
+        {
+          "input": "false false\n",
+          "output": "v1 denied\n"
+        },
+        {
+          "input": "false true\n",
+          "output": "v1 denied\n"
+        }
+      ]
+    }
+  ]
+}

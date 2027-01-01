@@ -1,0 +1,253 @@
+{
+  "prompt": "缓存刚失效，很多请求同时来重建。一个请求拿到锁，其他请求要一直等吗？收到释放通知后可以跳过竞争直接查询数据库吗？",
+  "idea": "先看业务是否允许失败。重复触发的刷新任务可以直接退出。用户读请求可返回符合要求的旧值，或者在剩余时间内等一次结果。不能接受旧值的写入则应保证串行化和幂等，获取失败时明确告知调用方稍后重试。",
+  "proof": "等锁的时间要受请求总预算约束。预先扣掉后续查询和返回需要的时间。Redisson 普通 RLock 可通过发布订阅通知等待者，其他实现也可以随机退避重试。通知只是重新检查的机会，不能证明自己获得了锁。",
+  "complexity": "每次重试先看缓存是否已由他人填好。仍未命中才申请锁，成功后还要在锁内再查一次，避免检查与加锁之间恰好有人回填。失败等待要限制并发量，不能用无限轮询耗尽工作线程。等待超时与持有锁的租期是两个独立参数。",
+  "boundary": "Java 输入请求总预算、为回源保留的时间、机会数，之后按时间给出已耗毫秒和状态。busy 表示仍有竞争者，hit 表示已有缓存，won 表示加锁后仍缺数据，filled 表示拿到锁后再次检查发现已回填。超过本例的等待截止点就结束，输出动作与实际发起的加锁次数。模拟的是读请求决策，不连接缓存或数据库。",
+  "form": "解答要点",
+  "reference": "https://redisson.pro/docs/data-and-services/locks-and-synchronizers/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int budget = in.nextInt(), reserve = in.nextInt(), n = in.nextInt();\n        int cutoff = budget - reserve;\n        int attempts = 0;\n        String result = \"STOP\";\n        for (int i = 0; i < n; i++) {\n            int at = in.nextInt();\n            String state = in.next();\n            if (at > cutoff) break;\n            if (state.equals(\"hit\")) {\n                result = \"CACHED\";\n                break;\n            }\n            attempts++;\n            if (state.equals(\"busy\")) continue;\n            boolean filled = state.equals(\"filled\");\n            result = filled ? \"RECHECK\" : \"REBUILD\";\n            break;\n        }\n        System.out.println(result + \" \" + attempts);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "留出回源时间",
+          "text": "总共 100 毫秒，至少要留 30 毫秒给回源等后续步骤，最晚在第 70 毫秒尝试。",
+          "picture": {
+            "caption": "预算拆分",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "总预算",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "后续",
+                "active": false
+              },
+              {
+                "value": "70",
+                "detail": "截止",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "先定义失败路径",
+          "text": "如果所有机会都失败或超过时间，返回 STOP，调用方选择降级或重试。",
+          "picture": {
+            "caption": "默认终点",
+            "cards": [
+              {
+                "value": "STOP",
+                "detail": "无可用结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第一次遇到冲突",
+          "text": "第 0 毫秒没有缓存，他人已经取得重建权。",
+          "picture": {
+            "caption": "首次到达",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "耗时",
+                "active": true
+              },
+              {
+                "value": "busy",
+                "detail": "状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "统计尝试",
+          "text": "缓存未命中，发起一次锁请求。",
+          "picture": {
+            "caption": "真实尝试数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "请求次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "避免并发回源",
+          "text": "争抢失败，不能直接访问数据库。等通知或退避后再看状态。",
+          "picture": {
+            "caption": "先等下一次机会",
+            "cards": [
+              {
+                "value": "busy",
+                "detail": "已有占用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "收到下一次机会",
+          "text": "第 35 毫秒再次检查。通知可能同时唤醒多个请求。",
+          "picture": {
+            "caption": "剩余 35 毫秒可等待",
+            "cards": [
+              {
+                "value": "35",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "70",
+                "detail": "截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "重新竞争仍失败",
+          "text": "缓存尚未填好，第二次加锁仍然失败。这说明通知没有替请求预留锁。",
+          "picture": {
+            "caption": "再次受阻",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "尝试次数",
+                "active": true
+              },
+              {
+                "value": "busy",
+                "detail": "状态",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "最后一次及时到达",
+          "text": "第 70 毫秒恰好到截止点，还剩足够的预留时间，允许最后一次尝试。",
+          "picture": {
+            "caption": "边界包含在内",
+            "cards": [
+              {
+                "value": "70",
+                "detail": "当前",
+                "active": true
+              },
+              {
+                "value": "70",
+                "detail": "截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "锁内再次检查",
+          "text": "第三次取得锁，发现缓存已经被填好。实际实现应在读取结果后释放自己取得的锁。",
+          "picture": {
+            "caption": "消除检查窗口",
+            "cards": [
+              {
+                "value": "filled",
+                "detail": "已有值",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "尝试次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "跳过重复重建",
+          "text": "使用锁内读到的值。若此刻仍为空，才由自己回源。",
+          "picture": {
+            "caption": "命中分支",
+            "cards": [
+              {
+                "value": "RECHECK",
+                "detail": "复查命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "确认尝试次数",
+          "text": "三次加锁，没有重复重建。把最后一次改到 71 毫秒，只会尝试前两次。",
+          "picture": {
+            "caption": "时间决定是否继续",
+            "cards": [
+              {
+                "value": "RECHECK",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "申请数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "100 30 3 0 busy 35 busy 70 filled\n",
+          "output": "RECHECK 3\n"
+        },
+        {
+          "input": "100 30 3 0 busy 35 busy 71 won\n",
+          "output": "STOP 2\n"
+        },
+        {
+          "input": "15 15 2 0 busy 1 won\n",
+          "output": "STOP 1\n"
+        },
+        {
+          "input": "40 10 2 0 busy 18 hit\n",
+          "output": "CACHED 1\n"
+        },
+        {
+          "input": "60 40 1 5 won\n",
+          "output": "REBUILD 1\n"
+        },
+        {
+          "input": "5 10 1 0 busy\n",
+          "output": "STOP 0\n"
+        },
+        {
+          "input": "20 10 1 0 hit\n",
+          "output": "CACHED 0\n"
+        }
+      ]
+    }
+  ]
+}

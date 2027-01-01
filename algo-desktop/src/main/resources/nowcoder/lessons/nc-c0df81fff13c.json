@@ -1,0 +1,254 @@
+{
+  "prompt": "两个任务分别生成 10、11 和 20、21。直接并发追加同一个 ArrayList 有什么风险？怎样既收齐四项，又能按任务提交顺序输出？",
+  "idea": "ArrayList 的位置分配、写入数组、更新长度和扩容缺少并发保护。只要求收齐时，可以让所有线程通过同一个同步包装器追加。若要按批次保序，可以让每项任务独享一个列表，再由主线程按指定顺序合并。",
+  "proof": "本例让每个任务同时记录共享列表和自己的结果。两个任务都完成后，共享列表必有四个元素。局部列表只由所属任务写入，主线程通过 Future.get 读取完成结果，依次拼接两批。",
+  "complexity": "共享同步列表简单，但每次 add 都可能争用同一把锁。局部收集需要额外空间和合并步骤，适合批处理。写入频繁时，写时复制列表通常会带来过多数组复制。",
+  "boundary": "同步 add 不保证不同线程间的先后顺序，也不能保证同一批连续写入。示例只检查共享列表的总量与元素集合，输出业务顺序时使用独立结果。若完成前就要遍历同步列表，还要遵守其遍历加锁规则。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static List<Integer> collect(int base, List<Integer> shared) {\n        var local = new ArrayList<Integer>();\n        for (int i = 0; i < 2; i++) {\n            int value = base + i;\n            local.add(value);\n            shared.add(value);\n        }\n        return local;\n    }\n\n    public static void main(String[] args) throws Exception {\n        List<Integer> shared = Collections.synchronizedList(new ArrayList<>());\n        var ordered = new ArrayList<Integer>();\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var a = pool.submit(() -> collect(10, shared));\n            var b = pool.submit(() -> collect(20, shared));\n            ordered.addAll(a.get());\n            ordered.addAll(b.get());\n        }\n        System.out.println(shared.size());\n        var sorted = new ArrayList<>(shared);\n        Collections.sort(sorted);\n        System.out.println(sorted.equals(ordered));\n        System.out.println(ordered);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "指定共享写入口",
+          "text": "所有线程只拿同步包装器，同一时刻只允许一次 add 修改底层数组。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "共享长度",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "有序长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "提交首批",
+          "text": "任务甲负责 10 和 11，内部循环按顺序生成两项。",
+          "picture": {
+            "caption": "任务甲",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "下一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "提交第二批",
+          "text": "任务乙负责 20 和 21。先提交不保证先执行，这里观察乙先完成的一种顺序。",
+          "picture": {
+            "caption": "任务乙",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "21",
+                "detail": "下一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "每项独享一张表",
+          "text": "collect 每次调用都创建新列表，其他任务不会向这张表写入。",
+          "picture": {
+            "caption": "局部结果",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "乙的列表",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "乙追加两项",
+          "text": "每次共享写都受包装器保护。此处假定乙先写完，局部结果为 20、21。",
+          "picture": {
+            "caption": "一种可能的先后",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "共享长度",
+                "active": true
+              },
+              {
+                "value": "20 21",
+                "detail": "乙的列表",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "甲也追加两项",
+          "text": "甲在自己的局部表中保留 10、11。即使两任务交错，共享表仍可收齐四项。",
+          "picture": {
+            "caption": "两项任务完成",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "共享长度",
+                "active": true
+              },
+              {
+                "value": "10 11",
+                "detail": "甲的列表",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "先合并提交最早的批次",
+          "text": "主线程先从 a 取结果。即使乙先完成，也要先把甲的两项加入 ordered。",
+          "picture": {
+            "caption": "第一次拼接",
+            "cards": [
+              {
+                "value": "10 11",
+                "detail": "有序列表",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "再合并第二批",
+          "text": "接着把 20 和 21 接到首批之后，业务顺序由主线程显式决定。",
+          "picture": {
+            "caption": "按批拼接结束",
+            "cards": [
+              {
+                "value": "10 11",
+                "detail": "首批",
+                "active": false
+              },
+              {
+                "value": "20 21",
+                "detail": "次批",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "验证共享写入总数",
+          "text": "此时两个任务都已结束，再读取共享列表长度，打印 4。",
+          "picture": {
+            "caption": "计数检查",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "共享长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "另取副本排序",
+          "text": "对共享结果的副本排序以忽略调度顺序。这里两批的数字本来就按升序设计。",
+          "picture": {
+            "caption": "只为核对内容",
+            "cards": [
+              {
+                "value": "10 11",
+                "detail": "前两项",
+                "active": true
+              },
+              {
+                "value": "20 21",
+                "detail": "后两项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "逐一核对内容",
+          "text": "排序副本和按批拼接的结果完全相同，说明四个预期数字都在。",
+          "picture": {
+            "caption": "完整性验证",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "内容一致",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "打印有序结果",
+          "text": "输出的列表使用按批合并的顺序，即使线程调度改变也保持一致。",
+          "picture": {
+            "caption": "最终顺序",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "首项",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "次项",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "第三项",
+                "active": false
+              },
+              {
+                "value": "21",
+                "detail": "末项",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "4\ntrue\n[10, 11, 20, 21]\n"
+        }
+      ]
+    }
+  ]
+}

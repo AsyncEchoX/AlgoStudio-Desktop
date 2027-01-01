@@ -1,0 +1,151 @@
+{
+  "prompt": "输入 all、once 或 dep，再输入多次已经提交的渲染所使用的房间名，最后卸载。三种模式依次表示省略依赖数组、空数组、只依赖房间名。用 + 表示订阅、- 表示清理。",
+  "idea": "首次提交后执行建立逻辑。省略依赖数组会在每次提交后重新同步。空数组通常只随这次挂载建立一次。指定房间名时，React 用 Object.is 与上次依赖比较，值改变才需要重新同步。",
+  "proof": "重新同步时先执行上一次的清理函数，它捕获的是上一次的房间名。再执行本次建立。卸载也要清理最后一次成功建立的订阅。变更渲染参数不会自动改写旧闭包。",
+  "complexity": "如果实际读取房间名却传空依赖数组，就会继续订阅旧房间。保留 once 只是为了展示该错误。相关响应式依赖都应声明。只负责派生展示值时，通常可以直接计算。",
+  "boundary": "Java 的日志模拟客户端已提交的渲染，每次提交让效果执行完再继续。忽略开发环境严格模式额外的建立清理检查。服务端渲染期间不会执行 Effect。",
+  "form": "解答要点",
+  "reference": "https://react.dev/reference/react/useEffect",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        String active = null;\n        var log = new ArrayList<String>();\n        while (in.hasNext()) {\n            String room = in.next();\n            boolean run = active == null || mode.equals(\"all\")\n                    || mode.equals(\"dep\") && !room.equals(active);\n            if (!run) continue;\n            if (active != null) log.add(\"-\" + active);\n            active = room;\n            log.add(\"+\" + active);\n        }\n        if (active != null) log.add(\"-\" + active);\n        System.out.println(log);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "首次提交",
+          "text": "输入 dep A A B。第一次的房间是 A。",
+          "picture": {
+            "caption": "首次提交",
+            "cards": [
+              {
+                "value": "房间",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "建立同步",
+          "text": "首次运行后记下订阅 +A。",
+          "picture": {
+            "caption": "建立同步",
+            "cards": [
+              {
+                "value": "订阅",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "相同依赖",
+          "text": "第二次提交还是 A，保留订阅。",
+          "picture": {
+            "caption": "相同依赖",
+            "cards": [
+              {
+                "value": "日志",
+                "detail": "+A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查变化",
+          "text": "第三次房间从 A 改为 B，需要切换。",
+          "picture": {
+            "caption": "检查变化",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "旧值",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先清理旧值",
+          "text": "清理函数用原房间名，记录 -A。",
+          "picture": {
+            "caption": "先清理旧值",
+            "cards": [
+              {
+                "value": "清理",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "建立 B",
+          "text": "更新当前订阅并追加 +B。",
+          "picture": {
+            "caption": "建立 B",
+            "cards": [
+              {
+                "value": "订阅",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "组件卸载",
+          "text": "最后追加 -B。每个建立操作都恰好对应一次清理。",
+          "picture": {
+            "caption": "组件卸载",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已清理",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "已清理",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "dep A A B\n",
+          "output": "[+A, -A, +B, -B]\n"
+        },
+        {
+          "input": "once A A B\n",
+          "output": "[+A, -A]\n"
+        },
+        {
+          "input": "all A A B\n",
+          "output": "[+A, -A, +A, -A, +B, -B]\n"
+        },
+        {
+          "input": "dep A B A\n",
+          "output": "[+A, -A, +B, -B, +A, -A]\n"
+        }
+      ]
+    }
+  ]
+}

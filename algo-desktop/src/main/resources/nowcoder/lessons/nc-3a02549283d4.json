@@ -1,0 +1,246 @@
+{
+  "prompt": "Go 服务稳态流量下占用持续增长。请说明怎样使用 pprof 缩小范围。Java 练习读取 n 个已经按同一分配点对齐的快照条目，每行包含位置编号、上次存活量、本次存活量、上次累计分配量、本次累计分配量。单位均为字节，数值为非负 long，编号为互异整数，累计量不下降。仅保留存活量增加的条目，按增量降序、同增量按编号升序，逐行输出编号、存活增量、累计分配增量。没有候选则输出 NONE。",
+  "idea": "先区分进程常驻内存、运行时保留内存和仍存活的堆对象。可在相同进程、相似负载及可比回收阶段取 Go 的 heap profile，借助 go tool pprof 对比 inuse_space 与 alloc_space。前者帮助找当前仍保留的分配点，后者反映累计分配。若并发任务持续增长，还要观察 goroutine 数量和堆栈，排查未退出的任务或一直等待的通道。",
+  "proof": "两个时间点对齐后，每个位置的存活差值刻画该点在观测窗口内的净增长。累计分配只增不减，即使临时对象已经释放也会增加。筛选条件只读第一种差值，排序提供排查先后，第二种差值用来解释分配是否频繁。",
+  "complexity": "设共有 n 个位置、g 个正增长候选，读取时间 O(n)，排序时间 O(g log(g + 1))，额外空间 O(g)。教学程序只处理对齐后的数字，不解析原始 pprof 文件，真实采样还会有统计误差。",
+  "boundary": "在多个观测窗口核实增长是否持续，检查无界映射、缓冲区被切片长期引用、通道两端不能退出等情况。按原因限制缓存、复制需要长期保留的小片段或传递取消信号并回收资源，再复测。Go 的 goroutine 与 JVM 线程模型不同，Java 代码仅演示数字对比，不能把 JVM 的堆分析命令直接用于 Go 进程。",
+  "form": "解答要点",
+  "reference": "https://go.dev/doc/diagnostics",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按分配点对照存活量和累计量",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Diff(int site, long live, long allocated) {}\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        List<Diff> candidates = new ArrayList<>();\n        for (int i = 0; i < n; i++) {\n            int site = in.nextInt();\n            long first = in.nextLong(), second = in.nextLong();\n            long allocBefore = in.nextLong(), allocNow = in.nextLong();\n            long growth = second - first;\n            if (growth <= 0) continue;\n            candidates.add(new Diff(site, growth, allocNow - allocBefore));\n        }\n        candidates.sort(Comparator.comparingLong(Diff::live).reversed()\n                .thenComparingInt(Diff::site));\n        if (candidates.isEmpty()) System.out.println(\"NONE\");\n        for (Diff d : candidates) {\n            System.out.println(d.site() + \" \" + d.live() + \" \" + d.allocated());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "对齐采样条件",
+          "text": "这里有 4 个分配位置，位置编号已在两次快照间对齐。",
+          "picture": {
+            "caption": "对齐采样条件",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "分配点",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "采样时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "先看位置 7 的存活量",
+          "text": "第一次观察到 100 字节，第二次是 160 字节。",
+          "picture": {
+            "caption": "先看位置 7 的存活量",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "上次",
+                "active": false
+              },
+              {
+                "value": "160",
+                "detail": "本次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "求出净增长",
+          "text": "位置 7 的存活量增加了 60 字节。",
+          "picture": {
+            "caption": "求出净增长",
+            "cards": [
+              {
+                "value": "160",
+                "detail": "本次",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "上次",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "增长",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "同时记录分配量变化",
+          "text": "同一位置的累计分配量从 500 增至 1500。这一段分配了 1000 字节，存活量只增加 60。",
+          "picture": {
+            "caption": "同时记录分配量变化",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "存活增长",
+                "active": true
+              },
+              {
+                "value": "1000",
+                "detail": "分配增长",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "看一个分配频繁的反例",
+          "text": "位置 9 的累计分配量从 300 增至 5000，增加 4700 字节。",
+          "picture": {
+            "caption": "看一个分配频繁的反例",
+            "cards": [
+              {
+                "value": "300",
+                "detail": "上次",
+                "active": false
+              },
+              {
+                "value": "5000",
+                "detail": "本次",
+                "active": false
+              },
+              {
+                "value": "4700",
+                "detail": "分配增长",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "对照它的存活量",
+          "text": "位置 9 的存活量从 180 减少到 90。本轮不把它放入净增长候选。",
+          "picture": {
+            "caption": "对照它的存活量",
+            "cards": [
+              {
+                "value": "180",
+                "detail": "上次",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "本次",
+                "active": false
+              },
+              {
+                "value": "−90",
+                "detail": "存活变化",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "处理另外两个位置",
+          "text": "位置 2 增加 60，位置 4 增加 110。此时共有三个候选。",
+          "picture": {
+            "caption": "处理另外两个位置",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "增加 60",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "增加 60",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "增加 110",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "明确检查次序",
+          "text": "位置 4 增长最多。位置 2 和 7 并列，按位置编号从小到大排列。",
+          "picture": {
+            "caption": "明确检查次序",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "第一",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "第二",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "第三",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "对照分配栈继续定位",
+          "text": "先查位置 4 对应的分配栈，再观察这些对象是否持续留存。数字只决定优先级。",
+          "picture": {
+            "caption": "对照分配栈继续定位",
+            "cards": [
+              {
+                "value": "4 110 160",
+                "detail": "第一行",
+                "active": true
+              },
+              {
+                "value": "2 60 130",
+                "detail": "第二行",
+                "active": false
+              },
+              {
+                "value": "7 60 1000",
+                "detail": "第三行",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\n7 100 160 500 1500\n9 180 90 300 5000\n2 30 90 120 250\n4 10 120 100 260\n",
+          "output": "4 110 160\n2 60 130\n7 60 1000\n"
+        },
+        {
+          "input": "2\n1 3 3 3 30000\n2 10 0 20 30\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "0\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "2\n5 0 3000000000 0 5000000000\n1 2 3 2 100\n",
+          "output": "5 3000000000 5000000000\n1 1 98\n"
+        }
+      ]
+    }
+  ]
+}

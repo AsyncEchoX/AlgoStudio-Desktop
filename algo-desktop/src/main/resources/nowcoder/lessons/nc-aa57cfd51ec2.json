@@ -1,0 +1,339 @@
+{
+  "prompt": "给定 n 条候选记录和本次调用的租户、会话、智能体编号，首行依次输入这四个整数。每条记录有租户、会话、所属智能体、类别、业务键和版本号六项，输入序号从 1 开始。只允许同租户同会话的记录，所属智能体为 0 表示在该会话内获准共享，否则只允许本智能体读取。相同类别和业务键只保留版本最高的记录，同版本取输入靠后者。各编号、键和版本均为非负 int，本次智能体编号为正。",
+  "idea": "上下文以固定系统规则 SYS 开始，再按 TASK 任务状态、FACT 已核实事实、DOC 参考资料、TURN 历史轮次的顺序输出所选记录序号，最后放入当前请求 USER。各层按业务键升序。TURN 的键是时间顺序的轮号，一条 TURN 已包括关联的工具调用与结果。类别和访问范围来自可信元数据。使用有序映射，以类别和业务键确定位置，在合格候选中更新最新版本。",
+  "proof": "先做访问检查，再参与版本比较。否则其他租户的高版本可能遮住本会话的正确事实。每读入一行，映射里每个位置保存当前已见且允许访问的最新记录，等版本时后来的覆盖先前的。按枚举声明顺序和整数键遍历，就能同时满足层级与层内顺序。系统规则和当前请求独立提供，不会被候选内容替换。",
+  "complexity": "若过滤后保留 u 个不同位置，扫描与维护有序映射需要 O(n log(u + 2)) 时间，最后输出 O(u) 项，额外空间 O(u)。这个示例假设已选材料能放进窗口，展示的是调用前的组织规则。",
+  "boundary": "在 Java 服务里，可把固定规则、会话状态和业务资料分别读取。父智能体只交给子智能体完成本次子任务所需的授权材料，工具输出和检索内容始终作为数据。不要让文本自己声明权限。生产环境在读取前就应按身份和资源范围授权，版本号由可信存储给出。若出现同版本内容冲突，可改为拒绝组装并回查来源。真实调用还应核对消息角色、调用编号、配对完整性与词元总量。",
+  "form": "解答要点",
+  "reference": "https://java.agentscope.io/v2.0.5/en/docs/building-blocks/context",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按身份、层次和版本组装材料",
+      "code": "import java.util.*;\n\npublic class Main {\n    enum Kind { TASK, FACT, DOC, TURN }\n    record Slot(Kind kind, int key) {}\n    record Entry(int version, int line) {}\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), tenant = in.nextInt();\n        int session = in.nextInt(), agent = in.nextInt();\n        Comparator<Slot> order = Comparator.comparing(Slot::kind)\n                .thenComparingInt(Slot::key);\n        Map<Slot, Entry> active = new TreeMap<>(order);\n        for (int i = 1; i <= n; i++) {\n            int t = in.nextInt(), s = in.nextInt(), owner = in.nextInt();\n            Kind kind = Kind.valueOf(in.next());\n            int key = in.nextInt(), version = in.nextInt();\n            if (t != tenant || s != session) continue;\n            if (owner != 0 && owner != agent) continue;\n            Slot slot = new Slot(kind, key);\n            Entry old = active.get(slot);\n            if (old == null || version >= old.version()) {\n                active.put(slot, new Entry(version, i));\n            }\n        }\n        StringJoiner result = new StringJoiner(\" \");\n        result.add(\"SYS\");\n        for (Entry e : active.values()) result.add(Integer.toString(e.line()));\n        result.add(\"USER\");\n        System.out.println(result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "确定本次调用的身份",
+          "text": "租户 12 的会话 42 正在为智能体 7 组织材料。其他会话即使编号相近，也不能直接复用。",
+          "picture": {
+            "caption": "确定本次调用的身份",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "租户",
+                "active": false
+              },
+              {
+                "value": "42",
+                "detail": "会话",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "智能体",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "约定角色和层次",
+          "text": "任务状态在前，随后是可信事实和参考资料，完整历史轮次按时间排列。",
+          "picture": {
+            "caption": "约定角色和层次",
+            "cards": [
+              {
+                "value": "TASK",
+                "detail": "任务",
+                "active": true
+              },
+              {
+                "value": "FACT",
+                "detail": "事实",
+                "active": false
+              },
+              {
+                "value": "DOC",
+                "detail": "资料",
+                "active": false
+              },
+              {
+                "value": "TURN",
+                "detail": "轮次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "登记第一条历史",
+          "text": "输入第 1 行其实是第 2 轮对话。用 TURN 与轮号 2 确定位置，以后可以让第 1 轮排在它前面。",
+          "picture": {
+            "caption": "登记第一条历史",
+            "cards": [
+              {
+                "value": "TURN",
+                "detail": "类别",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "轮号",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "行号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "准许会话内共享",
+          "text": "第 2 行属于本会话，所属智能体为 0。它暂时占据事实键 8 的位置，版本为 2。",
+          "picture": {
+            "caption": "准许会话内共享",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "行号",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "事实键",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "拦住另一租户的高版本",
+          "text": "第 3 行虽然版本为 5，但租户是 13。它不参加本次版本比较。",
+          "picture": {
+            "caption": "拦住另一租户的高版本",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "本次租户",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "忽略租户",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "保留其他智能体的私有边界",
+          "text": "第 4 行属于同会话的智能体 9，并未共享给智能体 7，所以跳过。",
+          "picture": {
+            "caption": "保留其他智能体的私有边界",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "本次智能体",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "私有记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "收下资料和任务",
+          "text": "第 5 行为参考资料，第 6 行是任务状态。组装时按层次排列，任务会排在资料之前。",
+          "picture": {
+            "caption": "收下资料和任务",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "资料行",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "任务行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "选择最新的可信事实",
+          "text": "第 7 行也是事实键 8，版本 3 高于第 2 行的版本 2，更新这个位置。",
+          "picture": {
+            "caption": "选择最新的可信事实",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "旧行号",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "新行号",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "新版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "排除其他会话资料",
+          "text": "第 8 行属于会话 41。这份资料即使归同一用户和智能体，也要先做会话隔离。",
+          "picture": {
+            "caption": "排除其他会话资料",
+            "cards": [
+              {
+                "value": "41",
+                "detail": "忽略会话",
+                "active": true
+              },
+              {
+                "value": "42",
+                "detail": "目标会话",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "排列对话并忽略迟到的旧事实",
+          "text": "第 9 行补上第 1 轮对话。第 10 行虽然到得晚，但事实版本只有 1，不会覆盖第 7 行。",
+          "picture": {
+            "caption": "排列对话并忽略迟到的旧事实",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "第 1 轮",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第 2 轮",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "当前事实行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "按层次组装",
+          "text": "SYS 后依次为第 6 行任务、第 7 行事实、第 5 行证据、第 9 行与第 1 行历史。",
+          "picture": {
+            "caption": "按层次组装",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "任务",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "事实",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "证据",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "第一轮",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "第二轮",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "追加当前请求",
+          "text": "最后放入 USER，本次调用只接收已经授权且排序完成的一组材料。",
+          "picture": {
+            "caption": "追加当前请求",
+            "cards": [
+              {
+                "value": "SYS",
+                "detail": "固定规则",
+                "active": false
+              },
+              {
+                "value": "6 7 5 9 1",
+                "detail": "上下文记录",
+                "active": true
+              },
+              {
+                "value": "USER",
+                "detail": "当前请求",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 12 42 7\n12 42 7 TURN 2 1\n12 42 0 FACT 8 2\n13 42 0 FACT 8 5\n12 42 9 TASK 1 5\n12 42 7 DOC 3 1\n12 42 7 TASK 1 1\n12 42 0 FACT 8 3\n12 41 7 DOC 1 1\n12 42 7 TURN 1 1\n12 42 0 FACT 8 1\n",
+          "output": "SYS 6 7 5 9 1 USER\n"
+        },
+        {
+          "input": "0 1 2 3\n",
+          "output": "SYS USER\n"
+        },
+        {
+          "input": "3 7 4 1\n7 4 1 FACT 0 4\n7 4 1 FACT 0 4\n7 4 0 DOC 0 4\n",
+          "output": "SYS 2 3 USER\n"
+        },
+        {
+          "input": "3 8 2 9\n8 2 1 FACT 8 5\n9 2 0 FACT 8 4\n8 1 9 FACT 8 3\n",
+          "output": "SYS USER\n"
+        },
+        {
+          "input": "4 1 2 3\n1 2 3 TURN 2 0\n1 2 0 TURN 1 0\n1 2 3 TURN 1 2\n1 2 3 TURN 1 1\n",
+          "output": "SYS 3 1 USER\n"
+        },
+        {
+          "input": "3 1 1 4\n1 1 4 DOC 4 3\n1 1 4 FACT 1 3\n1 1 4 DOC 0 4\n",
+          "output": "SYS 2 3 1 USER\n"
+        }
+      ]
+    }
+  ]
+}

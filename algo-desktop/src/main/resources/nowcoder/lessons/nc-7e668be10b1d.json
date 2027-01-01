@@ -1,0 +1,225 @@
+{
+  "prompt": "给 n 个对象，各有一份外部 shared_ptr。再给 m 对整数 u v，表示对象 u 的一个成员强持有 v。移除所有外部持有人并完成连带释放后，按编号输出各对象剩余的强引用计数。输出 0 表示对象已被销毁。",
+  "idea": "最短的环是对象的成员持有自己。更常见的是两个对象各自存放指向对方的 shared_ptr。例如给 A 的 next 赋 B，再给 B 的 next 赋 A。退出作用域后，两份局部指针消失，但成员指针都还在。",
+  "proof": "用入边记录内部持有者。放下最后一份外部指针后，强计数为零的对象可销毁，销毁其成员又会减少所指对象的强计数。强引用环中的每个对象至少还有一份来自环内的持有，整个环都无法触发这一步。",
+  "complexity": "计数为正的对象还可能只是被环中的成员间接保留，并不一定在环上。要对照实际所有权设计，把只需要观察的反向边改为 weak_ptr，使用时检查 lock 的结果。本例每条边最多清理一次，时间和空间均为 O(n+m)。",
+  "boundary": "Java 用整数与队列复现计数变化，不依赖 JVM 垃圾回收。假设各对象有独立控制块，析构时只释放成员，不额外改图。演示顺序只为计算最后结果，真实 C++ 析构可能嵌套。编号为 1 到 n，允许自环和多条成员边，n、m 不超过一万。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/util.smartptr.shared.dest",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt();\n        var links = new ArrayList<List<Integer>>();\n        int[] strong = new int[n];\n        for (int i = 0; i < n; i++) {\n            links.add(new ArrayList<>());\n            strong[i] = 1;\n        }\n        for (int i = 0; i < m; i++) {\n            int u = in.nextInt() - 1, v = in.nextInt() - 1;\n            links.get(u).add(v);\n            strong[v]++;\n        }\n        var ready = new ArrayDeque<Integer>();\n        for (int i = 0; i < n; i++) {\n            if (--strong[i] == 0) ready.add(i);\n        }\n        while (!ready.isEmpty()) {\n            int u = ready.remove();\n            for (int v : links.get(u)) {\n                if (--strong[v] == 0) ready.add(v);\n            }\n        }\n        System.out.println(Arrays.toString(strong));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "给每个对象一位持有人",
+          "text": "四个外部指针还在，强计数都是 1。",
+          "picture": {
+            "caption": "给每个对象一位持有人",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "先让两者互指",
+          "text": "添加 1 到 2 和 2 到 1，两个对象各被多持有一次。",
+          "picture": {
+            "caption": "先让两者互指",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "加入另两条边",
+          "text": "2 指向 3，4 指向 1。此时对象 1 的强计数为 3。",
+          "picture": {
+            "caption": "加入另两条边",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "放下外部指针",
+          "text": "各减一次，只有对象 4 到零。",
+          "picture": {
+            "caption": "放下外部指针",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "清理对象 4",
+          "text": "取出唯一需要销毁的对象，它的成员还指着 1。",
+          "picture": {
+            "caption": "清理对象 4",
+            "cards": [
+              {
+                "value": "待释放",
+                "detail": "4 → 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "断开最后一条外来边",
+          "text": "1 的强计数从 2 减到 1，无法继续销毁。",
+          "picture": {
+            "caption": "断开最后一条外来边",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "看清环和尾部",
+          "text": "1 和 2 互相持有，3 只是被 2 持有。三者全都留下。",
+          "picture": {
+            "caption": "看清环和尾部",
+            "cards": [
+              {
+                "value": "环",
+                "detail": "1 ↔ 2",
+                "active": true
+              },
+              {
+                "value": "尾部",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "已释放",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 4 1 2 2 1 2 3 4 1\n",
+          "output": "[1, 1, 1, 0]\n"
+        },
+        {
+          "input": "1 1 1 1\n",
+          "output": "[1]\n"
+        },
+        {
+          "input": "3 2 1 2 2 3\n",
+          "output": "[0, 0, 0]\n"
+        },
+        {
+          "input": "4 3 1 2 2 3 3 1\n",
+          "output": "[1, 1, 1, 0]\n"
+        },
+        {
+          "input": "2 3 1 2 1 2 2 1\n",
+          "output": "[1, 2]\n"
+        }
+      ]
+    }
+  ]
+}

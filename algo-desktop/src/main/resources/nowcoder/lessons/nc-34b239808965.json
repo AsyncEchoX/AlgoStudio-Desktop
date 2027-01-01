@@ -1,0 +1,284 @@
+{
+  "prompt": "输入桶容量 B、每秒生成的令牌数 R，随后是若干对毫秒时间和令牌消耗量。B、R 为 1 到 10⁶ 的整数，时间为非负 long，单次消耗为正整数。初始时刻 0 满桶。允许时输出 PASS，拒绝时输出 LIMIT，后跟剩余的千分之一令牌数。时间倒退或消耗不合法时输出 INVALID，保留原状态。",
+  "idea": "用千分之一令牌作为整数单位，经过 1 毫秒恰好产生 R 个单位。每次请求先懒惰补充令牌，上限为 1000B，再判断能否足额扣款。拒绝时也保留本次算出的余额并更新时间。一把锁让补充、检查和扣减对同一个桶串行生效。",
+  "proof": "设当前余额为 u，补充量为时间差乘 R。余额变成 min(1000B, u + 补充量)。提前比较时间差和剩余空间除以速率，可以在乘法之前识别一定装满的情况。拒绝不扣款，余额始终在闭区间内。任意时间段最多消耗期初余额加上这段时间新产生的额度。",
+  "complexity": "单次决策用 O(1) 时间和 O(1) 空间。没有定时补充线程。一个桶有争用时须等待同一把锁，多个无关租户可分开分配桶。",
+  "boundary": "生产实现使用单调时钟，在临界区内取时间。示例输入时间可控，便于重放。多个进程各自开满桶会把总额度放大，若需要共享限额，应集中原子核算或按节点分配额度。调用方还要区分可丢弃请求和需要排队、回压或重试的业务。",
+  "form": "解法",
+  "reference": "https://www.rfc-editor.org/rfc/rfc3290#appendix-A.4",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static final class Bucket {\n        final long cap, rate;\n        long units, last;\n        Bucket(long b, long r) { cap = units = b * 1000; rate = r; }\n        synchronized String take(long ms, long cost) {\n            if (ms < last || cost < 1) return \"INVALID\";\n            long elapsed = ms - last;\n            long room = cap - units;\n            units = elapsed > room / rate ? cap : units + elapsed * rate;\n            last = ms;\n            if (cost > units / 1000) return \"LIMIT \" + units;\n            units -= cost * 1000;\n            return \"PASS \" + units;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long b = in.nextLong(), r = in.nextLong();\n        if (b < 1 || b > 1_000_000 || r < 1 || r > 1_000_000) {\n            System.out.println(\"INVALID\");\n            return;\n        }\n        var bucket = new Bucket(b, r);\n        while (in.hasNextLong()) {\n            long ms = in.nextLong(), cost = in.nextLong();\n            System.out.println(bucket.take(ms, cost));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "约定速率",
+          "text": "输入 2 3，然后依次请求 (0,2)、(100,1)、(334,1)、(334,1)、(1334,1)。每秒增加 3 个令牌。",
+          "picture": {
+            "caption": "约定速率",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "容量",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "每秒增加",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "从满桶开始",
+          "text": "用千分之一令牌表示余额。容量等于 2000 个单位，每毫秒生成 3 个单位。",
+          "picture": {
+            "caption": "从满桶开始",
+            "cards": [
+              {
+                "value": "2000",
+                "detail": "余额",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "第一笔突发请求",
+          "text": "时刻 0 一次取走两个令牌。没有时间流逝，第一次补充为零。",
+          "picture": {
+            "caption": "第一笔突发请求",
+            "cards": [
+              {
+                "value": "2000",
+                "detail": "请求",
+                "active": true
+              },
+              {
+                "value": "2000",
+                "detail": "已有",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "允许后扣款",
+          "text": "支付 2000 个单位，余额正好为零，打印 PASS 0。",
+          "picture": {
+            "caption": "允许后扣款",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "余量",
+                "active": true
+              },
+              {
+                "value": "PASS",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "再到达一笔请求",
+          "text": "时刻变成 100 毫秒。与上次请求相差 100 毫秒。",
+          "picture": {
+            "caption": "再到达一笔请求",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "上次",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "现在",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "保留小数部分",
+          "text": "100 乘 3 得到 300，不足一个完整令牌，仍然保留这 300 个单位。",
+          "picture": {
+            "caption": "保留小数部分",
+            "cards": [
+              {
+                "value": "300",
+                "detail": "补充",
+                "active": true
+              },
+              {
+                "value": "1000",
+                "detail": "需要",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "整笔拒绝",
+          "text": "100 毫秒的请求不能通过。更新时间后返回 LIMIT 300，没有扣掉零头。",
+          "picture": {
+            "caption": "整笔拒绝",
+            "cards": [
+              {
+                "value": "300",
+                "detail": "余量",
+                "active": true
+              },
+              {
+                "value": "LIMIT",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "等到 334 毫秒",
+          "text": "又过 234 毫秒，再补 702 个单位。之前留下的 300 个单位使余额达到 1002。",
+          "picture": {
+            "caption": "等到 334 毫秒",
+            "cards": [
+              {
+                "value": "300",
+                "detail": "原余额",
+                "active": false
+              },
+              {
+                "value": "702",
+                "detail": "新增",
+                "active": false
+              },
+              {
+                "value": "1002",
+                "detail": "现余额",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第二次放行",
+          "text": "扣走 1000 个单位后只剩 2，打印 PASS 2。",
+          "picture": {
+            "caption": "第二次放行",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "花费",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "余额",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "同一时刻再来一笔",
+          "text": "时间差为 0，没有凭空多出额度。新请求被拒绝。",
+          "picture": {
+            "caption": "同一时刻再来一笔",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "经过时间",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "余量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "长时间空闲",
+          "text": "一秒后理论上新增 3000，但只剩 1998 个空位。直接填满，避免先算超大乘积。",
+          "picture": {
+            "caption": "长时间空闲",
+            "cards": [
+              {
+                "value": "1998",
+                "detail": "空位",
+                "active": false
+              },
+              {
+                "value": "2000",
+                "detail": "封顶",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查最终结果",
+          "text": "从满桶扣除一个令牌，输出 PASS 1000。",
+          "picture": {
+            "caption": "检查最终结果",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "余量",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 3\n0 2\n100 1\n334 1\n334 1\n1334 1\n",
+          "output": "PASS 0\nLIMIT 300\nPASS 2\nLIMIT 2\nPASS 1000\n"
+        },
+        {
+          "input": "1 1\n0 1\n999 1\n1000 1\n1000 2\n9223372036854775807 1\n",
+          "output": "PASS 0\nLIMIT 999\nPASS 0\nLIMIT 0\nPASS 0\n"
+        },
+        {
+          "input": "3 5\n500 1\n499 1\n501 0\n700 3\n",
+          "output": "PASS 2000\nINVALID\nINVALID\nPASS 0\n"
+        },
+        {
+          "input": "1 1000000\n0 9223372036854775807\n0 1\n1 1\n",
+          "output": "LIMIT 1000\nPASS 0\nPASS 0\n"
+        },
+        {
+          "input": "0 1\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "2 0\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

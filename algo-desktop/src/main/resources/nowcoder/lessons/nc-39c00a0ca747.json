@@ -1,0 +1,313 @@
+{
+  "prompt": "购物车里已经勾选了商品，用户确认下单并完成支付。只看支付成功页面够不够？设计一组核心用例，利用购物车快照、最终订单、扣款流水和库存记录，判断每次结算是否符合预期。",
+  "idea": "优先测三个风险。第一，混合勾选时订单必须只包含选中的规格和数量，避免漏发、错发。第二，确认金额要能和订单、实际扣款逐项对账，重复点击和支付通知重放不能造成多单或多扣。第三，多项商品中有一项缺货时要按约定整体拦截，防止有扣款却无法履约，或其他商品被部分扣减。真实用例还要检查未选商品留在购物车、已购商品移除、收货信息、优惠分摊和支付取消后的库存恢复。",
+  "proof": "本题固定无优惠、无运费、库存无其他并发变更。每个规格一行，价格以分计。只要有选中项且所有选中数量都不超过库存，就假设用户已完成唯一一次支付，预期恰好一个订单与一笔扣款。其他情形均应阻止下单，不扣款也不动库存。先从输入快照独立推导预期，再用最终记录验证，不能根据已经生成的订单反推应买哪些商品。",
+  "complexity": "输入场景数 Q。每个场景先给短编号、规格数 M、实际订单数、实际扣款笔数、实际扣款总分。随后每行给单价、购物车数量、勾选标志 0 或 1、原库存、该规格在全部订单中的实际总数量、最终库存。单价和数量在一至一百万间，M 不超过十万，库存和实测数均为非负 long。假设每项数量计算及金额总和不超过 long。全部场景共 N 个规格，时间 O(Q + N)，额外空间 O(1)。",
+  "boundary": "输出场景编号、预期 PAY 或 BLOCK、预期扣款总分和核查结果。所有检查通过标 OK，否则依次列出订单数或明细不符的 ORDER、笔数或金额不符的 PAYMENT、库存不符的 STOCK，用加号连接。Java 只对照已结束的合成交易记录，不实际下单或支付，未模拟并发、优惠、退款及中间状态。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/certifications/certified-tester-foundation-level/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按勾选快照核查订单明细、扣款与库存",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int q = in.nextInt();\n        for (int i = 0; i < q; i++) {\n            String id = in.next();\n            int m = in.nextInt();\n            long orders = in.nextLong(), payments = in.nextLong(), paid = in.nextLong();\n            long subtotal = 0;\n            boolean any = false, enough = true;\n            boolean boughtCart = true, reduced = true;\n            boolean emptyOrder = true, unchanged = true;\n            for (int j = 0; j < m; j++) {\n                long price = in.nextLong(), qty = in.nextLong();\n                int selected = in.nextInt();\n                long stock = in.nextLong(), ordered = in.nextLong(), left = in.nextLong();\n                long want = selected == 1 ? qty : 0;\n                any |= want > 0;\n                enough &= stock >= want;\n                subtotal += price * want;\n                boughtCart &= ordered == want;\n                reduced &= left == stock - want;\n                emptyOrder &= ordered == 0;\n                unchanged &= left == stock;\n            }\n            boolean buy = any && enough;\n            int expectedCount = buy ? 1 : 0;\n            long amount = buy ? subtotal : 0;\n            StringJoiner errors = new StringJoiner(\"+\");\n            if (orders != expectedCount || !(buy ? boughtCart : emptyOrder)) errors.add(\"ORDER\");\n            if (payments != expectedCount || paid != amount) errors.add(\"PAYMENT\");\n            if (!(buy ? reduced : unchanged)) errors.add(\"STOCK\");\n            String verdict = errors.length() == 0 ? \"OK\" : errors.toString();\n            System.out.println(id + (buy ? \" PAY \" : \" BLOCK \") + amount + \" \" + verdict);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "锁定结算后的真实结果",
+          "text": "场景 A 有三种规格，实际产生一个订单和一笔扣款，合计 2700 分。先记录观察值，暂不判通过。",
+          "picture": {
+            "caption": "锁定结算后的真实结果",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "场景",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "订单",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "扣款",
+                "active": false
+              },
+              {
+                "value": "2700",
+                "detail": "已付",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "读取第一件选中商品",
+          "text": "单价 1000，勾选两件，库存原有五件。订单里有两件，最终库存三件。",
+          "picture": {
+            "caption": "读取第一件选中商品",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "选中",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "原库存",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "下单",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "独立计算应付",
+          "text": "第一项贡献 1000 乘 2，共 2000 分。只使用勾选快照计算应付，不拿实扣金额作为预期。",
+          "picture": {
+            "caption": "独立计算应付",
+            "cards": [
+              {
+                "value": "2000",
+                "detail": "累计金额",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "排除未勾选商品",
+          "text": "第二项购物车数量为三，但没有勾选，应买数量为零。即使它没有库存也不能阻止其他商品下单。",
+          "picture": {
+            "caption": "排除未勾选商品",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "车内数量",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "应买",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "库存",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查第三项库存",
+          "text": "最后一项勾选一件，单价 700，库存恰好剩一件。支付后该规格应剩零件。",
+          "picture": {
+            "caption": "检查第三项库存",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原有",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "扣减",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "预期剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "算出结算路径",
+          "text": "选中的两项都能满足，所以场景 A 应 PAY。预期 2000 加 700，合计 2700 分。",
+          "picture": {
+            "caption": "算出结算路径",
+            "cards": [
+              {
+                "value": "PAY",
+                "detail": "预期路径",
+                "active": true
+              },
+              {
+                "value": "2700",
+                "detail": "总分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "核对正常支付",
+          "text": "实际一笔扣款，金额也是 2700。订单数、各规格数量和库存也全部匹配，A 通过。",
+          "picture": {
+            "caption": "核对正常支付",
+            "cards": [
+              {
+                "value": "OK",
+                "detail": "A的结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "找出多买的商品",
+          "text": "场景 B 的第二项未勾选，却进入订单。哪怕总金额正确，规格核查仍能识别错买。",
+          "picture": {
+            "caption": "找出多买的商品",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "应买",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "实际下单",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "识别额外库存扣减",
+          "text": "B 的未选商品从 4 件降到 3 件。订单和库存两个问题同时存在，不能只报告第一个。",
+          "picture": {
+            "caption": "识别额外库存扣减",
+            "cards": [
+              {
+                "value": "ORDER",
+                "detail": "明细不符",
+                "active": true
+              },
+              {
+                "value": "STOCK",
+                "detail": "库存不符",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "捕获重复扣款",
+          "text": "场景 C 只应支付 700 分一次。实际两笔合计 1400 分，订单和库存正常仍要报告 PAYMENT。",
+          "picture": {
+            "caption": "捕获重复扣款",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "扣款笔数",
+                "active": true
+              },
+              {
+                "value": "1400",
+                "detail": "实际金额",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "演算整单缺货",
+          "text": "场景 D 第二项需要两件，实际只有一件。即使第一项库存充足，整单也必须阻止，预期金额归零。",
+          "picture": {
+            "caption": "演算整单缺货",
+            "cards": [
+              {
+                "value": "BLOCK",
+                "detail": "路径",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "应付",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "复核之前读过的商品",
+          "text": "程序已同时记录各项是否完全未下单、库存是否保持不变，因此无需重读第一项。D 全部保持原状，最终判为 OK。",
+          "picture": {
+            "caption": "复核之前读过的商品",
+            "cards": [
+              {
+                "value": "OK",
+                "detail": "D的结果",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "订单",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "扣款",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\nA 3 1 1 2700\n1000 2 1 5 2 3\n500 3 0 0 0 0\n700 1 1 1 1 0\nB 2 1 1 500\n500 1 1 2 1 1\n800 1 0 4 1 3\nC 1 1 2 1400\n700 1 1 4 1 3\nD 2 0 0 0\n100 1 1 6 0 6\n300 2 1 1 0 1\n",
+          "output": "A PAY 2700 OK\nB PAY 500 ORDER+STOCK\nC PAY 700 PAYMENT\nD BLOCK 0 OK\n"
+        },
+        {
+          "input": "2\na 1 0 0 0\n30 2 0 4 0 4\nb 0 0 0 0\n",
+          "output": "a BLOCK 0 OK\nb BLOCK 0 OK\n"
+        },
+        {
+          "input": "1\na 2 1 1 300\n100 3 1 3 3 0\n100 2 1 0 0 0\n",
+          "output": "a BLOCK 0 ORDER+PAYMENT+STOCK\n"
+        },
+        {
+          "input": "1\na 1 1 1 1000000000000\n1000000 1000000 1 1000000 1000000 0\n",
+          "output": "a PAY 1000000000000 OK\n"
+        },
+        {
+          "input": "1\nx 1 2 1 100\n100 1 1 3 1 2\n",
+          "output": "x PAY 100 ORDER\n"
+        },
+        {
+          "input": "1\nx 1 1 1 100\n100 1 1 3 1 1\n",
+          "output": "x PAY 100 STOCK\n"
+        },
+        {
+          "input": "1\nx 2 1 1 500\n300 1 1 2 1 1\n200 1 1 4 1 3\n",
+          "output": "x PAY 500 OK\n"
+        }
+      ]
+    }
+  ]
+}

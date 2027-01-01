@@ -1,0 +1,285 @@
+{
+  "prompt": "上线前修正一项底层功能。先读模块数 n、依赖边数 m、变更模块数 k、用例数 t。模块从 0 编号，接下来 m 对 a、b 表示模块 a 依赖 b，然后读 k 个变更模块编号和 t 个用例各自覆盖的模块编号。用例按输入顺序从 1 编号。输出覆盖受影响模块的全部用例编号，按编号升序，若为空输出 NONE。假设依赖图允许环。",
+  "idea": "先在旧版重放缺陷，在修复版用相同数据确认原问题已消失。随后将变更映射到受影响范围。若结算依赖定价，修改定价时要回归结算，因此对每条 a 依赖 b 的边登记 b 的调用者 a。从全部变更点出发找直接和间接调用者，扫描用例覆盖清单筛选测试。",
+  "proof": "队列中的每个模块都能沿原依赖关系找到至少一个变更点。若某模块距离变更点 d 条边，当它下一层所依赖的模块被处理时，它一定会加入候选。已访问标记避免多路径或循环引发重复扩展。最后按原用例顺序筛选，所以同一个用例不会被重复加入。",
+  "complexity": "每个模块至多入队一次，每条边至多访问一次。建图、遍历和读取清单合计 O(n + m + k + t) 时间，图与标记需要 O(n + m) 空间，输出最多 t 个编号。",
+  "boundary": "实际用例可以跨多个模块，覆盖任一受影响模块就应纳入。依赖图可能漏掉共享配置、数据库结构、缓存键和消息协议的变化，所以还要补核心冒烟、兼容性及关键业务路径。按风险排序执行，保存版本与数据，复核每个失败，并在报告中写明未覆盖项、风险和回退条件。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/certifications/certified-tester-foundation-level/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按依赖关系选择回归测试",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt();\n        int k = in.nextInt(), tests = in.nextInt();\n        List<List<Integer>> callers = new ArrayList<>();\n        for (int i = 0; i < n; i++) callers.add(new ArrayList<>());\n        for (int i = 0; i < m; i++) {\n            int a = in.nextInt(), b = in.nextInt();\n            callers.get(b).add(a);\n        }\n        boolean[] affected = new boolean[n];\n        Queue<Integer> work = new ArrayDeque<>();\n        for (int i = 0; i < k; i++) {\n            int v = in.nextInt();\n            if (!affected[v]) work.add(v);\n            affected[v] = true;\n        }\n        while (!work.isEmpty()) {\n            int v = work.remove();\n            for (int a : callers.get(v)) {\n                if (affected[a]) continue;\n                affected[a] = true;\n                work.add(a);\n            }\n        }\n        StringJoiner selected = new StringJoiner(\" \");\n        for (int id = 1; id <= tests; id++) {\n            int module = in.nextInt();\n            if (affected[module]) selected.add(Integer.toString(id));\n        }\n        System.out.println(selected.length() == 0 ? \"NONE\" : selected);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "定义依赖结构",
+          "text": "这里有 6 个模块。模块 1 是定价，2 是结算，3 是订单，4 是促销。",
+          "picture": {
+            "caption": "定义依赖结构",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "定价",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "结算",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "订单",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "促销",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "建立反向关系",
+          "text": "结算依赖定价，促销也依赖定价。将 2 和 4 都登记到模块 1 的调用列表。",
+          "picture": {
+            "caption": "建立反向关系",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "被依赖",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "调用方",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "调用方",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "从修复位置开始",
+          "text": "本次只改了模块 1，先选中它直接覆盖的范围。",
+          "picture": {
+            "caption": "从修复位置开始",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "初始模块",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "处理定价模块",
+          "text": "遍历定价的直接调用方。结算与促销都需要接受检查。",
+          "picture": {
+            "caption": "处理定价模块",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "出队",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "待检查",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "待检查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "标记一层影响",
+          "text": "结算、促销加入受影响集合。即使它们本身没有修改代码，也可能受到定价变化影响。",
+          "picture": {
+            "caption": "标记一层影响",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "变更",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "结算",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "促销",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "继续找到间接调用者",
+          "text": "订单依赖结算。所以从模块 2 还可以追到 3。",
+          "picture": {
+            "caption": "继续找到间接调用者",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "定价",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "结算",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "订单",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "跳过循环引用",
+          "text": "模块 2 和 3 还存在反向依赖。回到已经标记的 2 时直接跳过，避免无限追踪。",
+          "picture": {
+            "caption": "跳过循环引用",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "当前模块",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "已经访问",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "匹配第一批用例",
+          "text": "用例 1、2、3 分别测模块 0、1、2。模块 0 不在影响范围，保留用例 2 和 3。",
+          "picture": {
+            "caption": "匹配第一批用例",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "保留",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "保留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "继续选择覆盖间接影响的用例",
+          "text": "用例 4 测模块 5，跳过。用例 5 和 6 依次覆盖订单与促销，都要保留。",
+          "picture": {
+            "caption": "继续选择覆盖间接影响的用例",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "订单",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "促销",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "输出回归清单",
+          "text": "用例 2、3、5、6 需要回归。上线评审时另外检查跨模块的数据和配置风险。",
+          "picture": {
+            "caption": "输出回归清单",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "定价",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "结算",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "订单",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "促销",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 5 1 6\n2 1\n4 1\n3 2\n2 3\n5 0\n1\n0 1 2 5 3 4\n",
+          "output": "2 3 5 6\n"
+        },
+        {
+          "input": "3 2 1 3\n2 1\n1 0\n2\n0 1 2\n",
+          "output": "3\n"
+        },
+        {
+          "input": "3 2 0 3\n2 1\n1 0\n2 0 1\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "2 3 2 4\n1 0\n1 0\n1 1\n0 0\n0 1 1 0\n",
+          "output": "1 2 3 4\n"
+        },
+        {
+          "input": "1 0 1 0\n0\n",
+          "output": "NONE\n"
+        }
+      ]
+    }
+  ]
+}

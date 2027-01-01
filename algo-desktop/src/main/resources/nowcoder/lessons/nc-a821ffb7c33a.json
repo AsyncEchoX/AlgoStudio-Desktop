@@ -1,0 +1,247 @@
+{
+  "prompt": "在方法里 new 一个只用来求和的对象，方法结束后它一定在栈上销毁吗？如果把每次构造的对象保存在外部集合里又会怎样？输入 1 到 8 的整数 n，比较局部对象、按字段计算和保留对象引用三条路径。",
+  "idea": "分规范与实现回答。JVM 规范把类实例和数组的分配归入堆。局部变量可以存放引用，它所在的栈帧随方法返回而退出。引用只在方法内使用，并不意味着引用指向的整个对象也被放进那个栈帧。",
+  "proof": "HotSpot 的优化编译器能用逃逸分析判断对象的引用可能流向哪里。若能证明对象的身份无需被观察，且字段适合分别处理，就可能做标量替换，消除实际对象分配。不能由“不逃逸”直接推导成“完整对象改在栈上分配”。",
+  "complexity": "示例里的前两种写法计算相同的数，可以看出字段被单独使用时怎样保留行为。第三条路径把引用保存到静态列表，方法返回后外部还能修改对象和重新计算结果。它需要保留可观察到的对象关系。",
+  "boundary": "三条路径都循环 n 次。保留列表的版本明确让 n 个对象在调用后仍可通过列表访问。程序没有测量分配次数，不能从输出断言 JIT 做了优化。是否完成内联、进入何种编译层次及实际使用方式都会影响优化结果。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/vm/java-hotspot-virtual-machine-performance-enhancements.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Pair {\n        int x, y;\n        Pair(int x, int y) { this.x = x; this.y = y; }\n    }\n    static final List<Pair> kept = new ArrayList<>();\n\n    static int local(int i) {\n        Pair p = new Pair(i, 2 * i);\n        return p.x + p.y;\n    }\n\n    static int fields(int i) {\n        int x = i, y = 2 * i;\n        return x + y;\n    }\n\n    static int publish(int i) {\n        Pair p = new Pair(i, 2 * i);\n        kept.add(p);\n        return p.x + p.y;\n    }\n\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        int localSum = 0, fieldSum = 0, keptSum = 0;\n        for (int i = 1; i <= n; i++) {\n            localSum += local(i);\n            fieldSum += fields(i);\n            keptSum += publish(i);\n        }\n        System.out.println(\"sums \" + localSum + \" \" + fieldSum + \" \" + keptSum);\n        System.out.println(\"kept \" + kept.size());\n        kept.get(0).y += 10;\n        int changed = 0;\n        for (Pair p : kept) changed += p.x + p.y;\n        System.out.println(\"after \" + localSum + \" \" + fieldSum + \" \" + changed);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 30,
+          "title": "从第一次调用开始",
+          "text": "输入 3。第一轮 i 为 1，local 方法构造一对字段，向外返回的只有一个整数。",
+          "picture": {
+            "caption": "本次输入",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "i",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "建局部对象",
+          "text": "Pair 的 x 为 1，y 为 2。方法只读取字段并计算和，没有把这个对象的引用返回给调用者。",
+          "picture": {
+            "caption": "可被分析的使用方式",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "x",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "y",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "只返回计算结果",
+          "text": "返回 3。若优化编译器能证明条件成立，可以分别处理两个字段，保留求和结果而省去实际分配。",
+          "picture": {
+            "caption": "可能消除的是分配",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "外部只拿到整数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "对照只用字段的写法",
+          "text": "fields 明确写成两个局部整数再求和，同样返回 3。这只是手工展示等价计算，不能证明机器码已经优化。",
+          "picture": {
+            "caption": "等价计算",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "x",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "y",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "和",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "增加另一条使用路径",
+          "text": "publish 也构造 Pair。它除了返回整数，还会保留这份 Pair 的引用。",
+          "picture": {
+            "caption": "返回值之外还有用途",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "求和结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "让对象在方法之外可达",
+          "text": "把 p 放进静态列表 kept。即使 publish 的本次栈帧已退出，调用方仍能从列表访问这份对象。",
+          "picture": {
+            "caption": "逃逸路径",
+            "cards": [
+              {
+                "value": "kept",
+                "detail": "静态列表",
+                "active": true
+              },
+              {
+                "value": "Pair",
+                "detail": "首个对象",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "累计三轮",
+          "text": "三组字段分别为 (1,2)、(2,4)、(3,6)，每条路径都得到 3 加 6 加 9，输出 sums 18 18 18。",
+          "picture": {
+            "caption": "计算结果相同",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "局部对象",
+                "active": true
+              },
+              {
+                "value": "18",
+                "detail": "仅用字段",
+                "active": false
+              },
+              {
+                "value": "18",
+                "detail": "保留引用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "观察哪些引用还可用",
+          "text": "最后一条路径保存了三份引用，打印 kept 3。无法通过前两条路径的整数和反推出对象分配的次数。",
+          "picture": {
+            "caption": "只统计显式保留的对象",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "列表长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "回到第一轮的对象",
+          "text": "将它的 y 从 2 修改为 12。已经算好的三个整数之和不会因此自行更新。",
+          "picture": {
+            "caption": "修改外部仍能访问的状态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "旧 y",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "新 y",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "重新遍历保留的列表",
+          "text": "第一份对象贡献 13，后两份仍贡献 6 和 9，新的总和为 28。",
+          "picture": {
+            "caption": "重新读取字段",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "第二项",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "第三项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "把行为与实现分开",
+          "text": "末行是 after 18 18 28。输出证明了引用可以在方法退出后继续发挥作用，不能单凭输出定位对象实际分配在哪里。",
+          "picture": {
+            "caption": "比较保留的内容",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "原结果",
+                "active": false
+              },
+              {
+                "value": "28",
+                "detail": "重算结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n",
+          "output": "sums 18 18 18\nkept 3\nafter 18 18 28\n"
+        },
+        {
+          "input": "1\n",
+          "output": "sums 3 3 3\nkept 1\nafter 3 3 13\n"
+        },
+        {
+          "input": "4\n",
+          "output": "sums 30 30 30\nkept 4\nafter 30 30 40\n"
+        }
+      ]
+    }
+  ]
+}

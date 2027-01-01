@@ -1,0 +1,323 @@
+{
+  "prompt": "两个执行者在同一个核心上交替访问虚拟页。它们是同一进程的两个线程，或是拥有不同地址空间的两个进程。两种切换分别要保存哪些状态？地址转换缓存的命中机会有什么变化？",
+  "idea": "内核调度的线程切换都涉及程序计数器、寄存器、栈指针和调度状态。若还要切换地址空间，就需要使用另一套地址映射，并确保上个空间的虚拟地址翻译不会被误用。TLB 是缓存近期翻译结果的硬件。进程切换一般无需复制整张页表或所有内存。",
+  "proof": "回放三种策略。同一地址空间内，A1 和 B1 使用同一页表，能共用虚拟页 1 的翻译。不同进程若没有区分地址空间的标签，可以在切换时清掉旧的用户映射。若有 ASID 这类标记，则可将地址空间与虚拟页号一起作为查找键，在容量允许时保留旧翻译。",
+  "complexity": "输入正容量和任意多个访问记号，例如 A1 表示执行者 A 访问虚拟页 1。程序用最近最少使用策略模拟一个小 TLB，输出三种情形的未命中次数。对 n 次访问，每种策略平均耗时 O(n)，缓存至多占用给定容量。实际开销还受迁核、工作集、缓存及内核实现影响。",
+  "boundary": "计数仅用于解释额外开销的来源。TLB 未命中可以通过查页表解决，不能等同于缺页或磁盘读取。真实硬件的淘汰、标签回收与失效规则各不相同。同一进程切线程也可能遇到冷缓存，无法从这里推导固定时间比。",
+  "form": "解答要点",
+  "reference": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    enum Policy { SHARED, FLUSH, TAGGED }\n\n    static int misses(List<String> trace, int capacity, Policy policy) {\n        var cache = new LinkedHashMap<String, Boolean>(16, 0.75f, true);\n        char last = 0;\n        int count = 0;\n        for (String access : trace) {\n            char owner = access.charAt(0);\n            if (policy == Policy.FLUSH && last != 0 && last != owner) {\n                cache.clear();\n            }\n            last = owner;\n            String key = policy == Policy.TAGGED ? access : access.substring(1);\n            if (cache.get(key) != null) continue;\n            count++;\n            cache.put(key, true);\n            if (cache.size() > capacity) cache.pollFirstEntry();\n        }\n        return count;\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int capacity = in.nextInt();\n        if (capacity < 1) throw new IllegalArgumentException();\n        List<String> accesses = new ArrayList<>();\n        while (in.hasNext()) accesses.add(in.next());\n        int shared = misses(accesses, capacity, Policy.SHARED);\n        int flushed = misses(accesses, capacity, Policy.FLUSH);\n        int tagged = misses(accesses, capacity, Policy.TAGGED);\n        System.out.println(shared + \" \" + flushed + \" \" + tagged);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "限定翻译缓存",
+          "text": "容量只有两项。回放从空缓存开始，每种方案的初始条件相同。",
+          "picture": {
+            "caption": "空的两格",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "位置一",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "位置二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "固定访问顺序",
+          "text": "A 和 B 各访问两次虚拟页 1，顺序总是交替。",
+          "picture": {
+            "caption": "只改变地址空间策略",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "先访问",
+                "active": true
+              },
+              {
+                "value": "B1",
+                "detail": "第二次",
+                "active": false
+              },
+              {
+                "value": "A1",
+                "detail": "第三次",
+                "active": false
+              },
+              {
+                "value": "B1",
+                "detail": "最后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "先当作同一进程的线程",
+          "text": "同一虚拟页使用同一套映射。每个执行者有自己的寄存器，但查页表不必区分这两个线程。",
+          "picture": {
+            "caption": "一个地址空间",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "线程",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "共同页号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "提取共享页号",
+          "text": "第一次 A1 只取页号 1 作键，缓存中还没有对应翻译。",
+          "picture": {
+            "caption": "忽略线程名",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "请求",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "查找键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "填入第一条翻译",
+          "text": "第一个请求需要查页表，将页号 1 放入缓存。",
+          "picture": {
+            "caption": "第一次未命中",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "最近访问页",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "未命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "后续三次直接命中",
+          "text": "B1、A1、B1 都访问页号 1。再次访问只更新近期使用顺序，不增加计数。",
+          "picture": {
+            "caption": "线程切换仍能复用",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "共同页号",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "未命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "换成独立进程",
+          "text": "第二轮重新开始。假定没有地址空间标签，不能把 A 的页号 1 用作 B 的地址翻译。",
+          "picture": {
+            "caption": "两套映射",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "空间甲",
+                "active": true
+              },
+              {
+                "value": "B1",
+                "detail": "空间乙",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "每次换进程都清空",
+          "text": "三次切换分别清掉刚才的用户映射。四次访问都要重新查找页表。",
+          "picture": {
+            "caption": "首次加三次重填",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "冷启动",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "切换",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "未命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "加入地址空间标签",
+          "text": "第三轮允许 A 与 B 的映射同时驻留，用执行者名代表各自不同的空间标签。",
+          "picture": {
+            "caption": "同页号也能区分",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "甲的翻译",
+                "active": true
+              },
+              {
+                "value": "B1",
+                "detail": "乙的翻译",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查容量是否足够",
+          "text": "两个不同的键刚好占满两格，无须淘汰。若只有一格，交替访问仍会每次挤掉另一项。",
+          "picture": {
+            "caption": "恰好容纳两条",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "较早",
+                "active": false
+              },
+              {
+                "value": "B1",
+                "detail": "较新",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "容量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "后两次各自命中",
+          "text": "A1 和 B1 找回自己的缓存记录，标签相同才允许复用。",
+          "picture": {
+            "caption": "仅首次访问各自未命中",
+            "cards": [
+              {
+                "value": "A1",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "B1",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "未命中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "比较同一轨迹的结果",
+          "text": "共享地址空间未命中一次，换进程就清空为四次，带标签保留为两次。",
+          "picture": {
+            "caption": "可复用的翻译越多就越少查询",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "共享",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "清空",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "带标签",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 A1 B1 A1 B1\n",
+          "output": "1 4 2\n"
+        },
+        {
+          "input": "1 A1 B1 A1 B1\n",
+          "output": "1 4 4\n"
+        },
+        {
+          "input": "2 A1 A1 B1 B1\n",
+          "output": "1 2 2\n"
+        },
+        {
+          "input": "2 A1 B2 A1 B2\n",
+          "output": "2 4 2\n"
+        },
+        {
+          "input": "2 A1 A2 A1 A3 A2\n",
+          "output": "4 4 4\n"
+        },
+        {
+          "input": "1\n",
+          "output": "0 0 0\n"
+        },
+        {
+          "input": "3 A1 B1 A2 A1 B1\n",
+          "output": "2 5 3\n"
+        }
+      ]
+    }
+  ]
+}

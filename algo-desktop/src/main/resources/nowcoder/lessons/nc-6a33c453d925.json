@@ -1,0 +1,275 @@
+{
+  "prompt": "某个常用商品详情的缓存刚过期，同一秒大量查询同时落到数据库。击穿已经发生时怎样处理？如果重建超时、旧结果晚到或等待人数过多，如何避免第二次冲击？",
+  "idea": "先核对热点键的未命中量、回源次数、连接池等待和数据库延迟。立即限制回源并发与等待长度。允许短暂陈旧的展示数据可在约定期限内返回旧值并异步刷新。若无可用旧值，超出预算的请求快速降级或提示稍后重试。价格、库存等敏感字段需要单独核验。",
+  "proof": "将相同键的并发读取合并成一个进行中的加载任务。第一个请求负责重建，其他请求共享结果。线上应原子登记任务，取得重建资格后再次检查缓存，回源完成后先发布有效值，再唤醒等待者。失败、取消和超时也要释放等待者，并做退避与限流。多个实例需协调每个键的重建资格或共同限制数据库并发。",
+  "complexity": "Java 串行模拟事件。首项为每个键最多接纳的请求数，包含发起者。GET 查询，OK 键 批次 值表示成功，ERR 键 批次表示失败，DROP 键表示失效并取消旧批次。只有批次与当前任务相同才允许发布。每个事件只更新计数和映射，期望 O(1) 时间，存活 K 个键需 O(K) 空间。",
+  "boundary": "演示不调用缓存或数据库，不包含真实线程调度、等待时钟和跨机锁。生产环境要在写入端校验版本，避免租约过期的旧任务覆盖新数据。失败后不能无限重试，恢复时观察每个热点键的实际回源数、等待数和拒绝数。分散过期时间主要防多键同时失效，单一热点仍需合并重建。",
+  "form": "解答要点",
+  "reference": "https://aws.amazon.com/builders-library/caching-challenges-and-strategies/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Flight(long ticket, int users) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int limit = in.nextInt();\n        if (limit < 1) throw new IllegalArgumentException();\n        Map<String, String> cache = new HashMap<>();\n        Map<String, Flight> loading = new HashMap<>();\n        long attempts = 0;\n        while (in.hasNext()) {\n            String event = in.next(), key = in.next();\n            Flight f = loading.get(key);\n            switch (event) {\n                case \"GET\" -> {\n                    if (cache.containsKey(key)) System.out.println(\"hit \" + cache.get(key));\n                    else if (f == null) {\n                        loading.put(key, new Flight(++attempts, 1));\n                        System.out.println(\"load \" + attempts);\n                    } else if (f.users() >= limit) System.out.println(\"busy\");\n                    else {\n                        loading.put(key, new Flight(f.ticket(), f.users() + 1));\n                        System.out.println(\"join \" + f.ticket());\n                    }\n                }\n                case \"OK\", \"ERR\" -> {\n                    long ticket = in.nextLong();\n                    String value = event.equals(\"OK\") ? in.next() : null;\n                    if (f == null || f.ticket() != ticket) {\n                        System.out.println(\"ignored\");\n                        continue;\n                    }\n                    if (value != null) cache.put(key, value);\n                    loading.remove(key);\n                    System.out.println((value == null ? \"failed \" : \"served \") + f.users());\n                }\n                case \"DROP\" -> {\n                    cache.remove(key);\n                    loading.remove(key);\n                    System.out.println(\"cancelled \" + (f == null ? 0 : f.users()));\n                }\n                default -> throw new IllegalArgumentException();\n            }\n        }\n        System.out.println(\"loads \" + attempts);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "先设接纳上限",
+          "text": "每个键最多接纳两个请求，包括第一个发起者。这样回源很慢时也不会无限堆积。",
+          "picture": {
+            "caption": "先设接纳上限",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "接纳上限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "首次未命中",
+          "text": "商品 A 不在缓存，也没有进行中的任务，允许一个请求发起加载。",
+          "picture": {
+            "caption": "首次未命中",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "商品",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "进行中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "分配第一批编号",
+          "text": "新建任务并将发起者计入接纳人数。之后同键请求可查到这项记录。",
+          "picture": {
+            "caption": "分配第一批编号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "重建批次",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已接纳",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "后续请求复用任务",
+          "text": "第二个请求加入第一批，人数变成二。回源次数仍然只有一次。",
+          "picture": {
+            "caption": "后续请求复用任务",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "参与数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "回源次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "限定等待长度",
+          "text": "第三个请求发现人数已经达到上限，收到 busy，既不排队也不单独回源。",
+          "picture": {
+            "caption": "限定等待长度",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已接纳",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "本次拒绝",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "业务更新令旧任务失效",
+          "text": "A 在加载过程中发生变化。取消原批次，两个参与者都收到取消结果，旧任务稍后仍有可能返回。",
+          "picture": {
+            "caption": "业务更新令旧任务失效",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "被取消批次",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已通知人数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "为新值重建",
+          "text": "新请求获得批次二。即使键名相同，旧批次也不能再写入当前结果。",
+          "picture": {
+            "caption": "为新值重建",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "商品",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前批次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "拒绝迟到的旧结果",
+          "text": "第一批返回 old。编号与当前任务不同，既不写缓存，也不清理第二批任务。",
+          "picture": {
+            "caption": "拒绝迟到的旧结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "迟到编号",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前编号",
+                "active": true
+              },
+              {
+                "value": "old",
+                "detail": "忽略",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "发布匹配的新结果",
+          "text": "第二批成功返回 fresh，先把有效结果写入缓存。",
+          "picture": {
+            "caption": "发布匹配的新结果",
+            "cards": [
+              {
+                "value": "fresh",
+                "detail": "缓存值",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "成功批次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "移除已完成任务",
+          "text": "当前键不再有重建任务。若结果是 ERR，则省去写缓存并同样清理任务。",
+          "picture": {
+            "caption": "移除已完成任务",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "进行中",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "缓存键",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "新请求直接命中",
+          "text": "最后一个 GET A 拿到 fresh，未再创建加载任务。",
+          "picture": {
+            "caption": "新请求直接命中",
+            "cards": [
+              {
+                "value": "fresh",
+                "detail": "命中值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "复核回源次数",
+          "text": "一共发来五个 GET。首批与更新后的重建各一次，加入、拒绝和命中都不会增加回源数。",
+          "picture": {
+            "caption": "复核回源次数",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "查询",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "加载尝试",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 GET A GET A GET A DROP A GET A OK A 1 old OK A 2 fresh GET A\n",
+          "output": "load 1\njoin 1\nbusy\ncancelled 2\nload 2\nignored\nserved 1\nhit fresh\nloads 2\n"
+        },
+        {
+          "input": "3 GET A GET A GET A ERR A 1 GET A OK A 2 x GET A\n",
+          "output": "load 1\njoin 1\njoin 1\nfailed 3\nload 2\nserved 1\nhit x\nloads 2\n"
+        },
+        {
+          "input": "2 GET A GET B GET A OK B 2 y OK A 1 x GET A GET B\n",
+          "output": "load 1\nload 2\njoin 1\nserved 1\nserved 2\nhit x\nhit y\nloads 2\n"
+        },
+        {
+          "input": "1 GET A GET A OK A 1 v OK A 1 old DROP A GET A\n",
+          "output": "load 1\nbusy\nserved 1\nignored\ncancelled 0\nload 2\nloads 2\n"
+        },
+        {
+          "input": "3 ERR A 99 DROP K\n",
+          "output": "ignored\ncancelled 0\nloads 0\n"
+        }
+      ]
+    }
+  ]
+}

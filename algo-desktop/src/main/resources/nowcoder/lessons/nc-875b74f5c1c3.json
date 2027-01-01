@@ -1,0 +1,300 @@
+{
+  "prompt": "把单表迁移到 s 个分片时，历史行、更新和删除记录可能交错到达。先读事件数 n 和正整数分片数 s。接下来每行是非负整数主键 id、非负 long 版本号和整数值。值为 −1 表示删除，其他值为完整的非负快照。每个主键的业务版本严格递增，重放可能乱序，同一主键相同版本的内容保证一致。按主键升序，输出仍可见记录的分片号、主键、版本号和值。分片号取 id 对 s 的余数。无可见行时输出 EMPTY。",
+  "idea": "先确定迁移目标和版本化路由。全量复制前取得能与一致性快照对应的变更日志位置，复制期间持续保留增量。使用同一规则处理全量和后续变更，仅当版本更新时才覆盖目标状态。删除也要保留版本标记。这样可以安全地重复回放，并抵御晚到的旧快照。",
+  "proof": "对任一主键，已处理事件中版本最高的一条完整记录决定当前状态。新事件版本更大才替换，较旧的被忽略，同版本的重试不会改变内容。归纳可得，处理顺序不会改变最终状态。删除只在输出时隐藏，因而随后送达的旧记录不能复活已删除项。更高版本的合法重建仍能写入。",
+  "complexity": "设 n 条事件涉及 u 个主键，有序映射累计时间 O(n log(u + 1))，输出按主键有序遍历 O(u)，额外空间 O(u)。程序只模拟目标端存储。真实迁移吞吐还取决于日志保留时间、网络与目标写入能力。",
+  "boundary": "切流前要核实日志已追平到约定位置，分片核对计数、字段及抽样结果，并处理跨表事务。切换写入口时防止旧路由继续写入，分批切读并保留可验证的回退路径。只有确认所有旧事件都不可能重放后，才能安全清除删除标记。若更新是差量而非完整快照，跳过中间版本可能丢数据，应按序回放并检查缺口。",
+  "form": "解答要点",
+  "reference": "https://vitess.io/docs/user-guides/migration/move-tables/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "用版本号和删除标记安全回放",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Row(long version, int value) {}\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), shards = in.nextInt();\n        Map<Integer, Row> latest = new TreeMap<>();\n        for (int i = 0; i < n; i++) {\n            int id = in.nextInt();\n            long version = in.nextLong();\n            int value = in.nextInt();\n            Row old = latest.get(id);\n            if (old == null || old.version() < version) {\n                latest.put(id, new Row(version, value));\n            }\n        }\n        boolean emitted = false;\n        for (var entry : latest.entrySet()) {\n            int id = entry.getKey();\n            Row row = entry.getValue();\n            if (row.value() == -1) continue;\n            int shard = id % shards;\n            System.out.println(shard + \" \" + id + \" \" +\n                    row.version() + \" \" + row.value());\n            emitted = true;\n        }\n        if (!emitted) System.out.println(\"EMPTY\");\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "读入一次迁移的回放记录",
+          "text": "一共有 8 条事件，目标表分为 3 个分片。每个主键独立比较业务版本。",
+          "picture": {
+            "caption": "读入一次迁移的回放记录",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "事件",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "分片",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "建立目标状态",
+          "text": "初始目标映射为空。每个主键只需要保留当前最高版本的完整记录。",
+          "picture": {
+            "caption": "建立目标状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已处理",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "主键数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "先收到较新的值",
+          "text": "主键 5 的第 2 版先到达，值为 900，先写入目标端。",
+          "picture": {
+            "caption": "先收到较新的值",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "主键",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "900",
+                "detail": "值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "忽略晚到的旧快照",
+          "text": "同一主键随后到达第 1 版，值为 700。版本落后，不覆盖刚写入的 900。",
+          "picture": {
+            "caption": "忽略晚到的旧快照",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "到达版本",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "保留版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "写入另一个主键",
+          "text": "主键 7 的第 1 版值为 20，目前目标端有两条主键记录。",
+          "picture": {
+            "caption": "写入另一个主键",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "主键",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "版本",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "处理删除",
+          "text": "主键 5 的第 3 版将值设置为 −1。此时仍保留它的版本，避免迟到的快照重新写入。",
+          "picture": {
+            "caption": "处理删除",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "主键",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "版本",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "删除标记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "再次收到旧版",
+          "text": "第五条事件又送来主键 5 的第 2 版。查到当前状态是第 3 版的删除标记，忽略本次事件。",
+          "picture": {
+            "caption": "再次收到旧版",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "旧版本",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "已删除",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "安全忽略相同版本",
+          "text": "第六条重复了主键 7 的第 1 版，内容相同，不产生新行。",
+          "picture": {
+            "caption": "安全忽略相同版本",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "主键",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "重复版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "合并最后两条",
+          "text": "主键 7 更新为第 2 版、值 25，主键 3 第一次出现，值为 0。零是合法业务值。",
+          "picture": {
+            "caption": "合并最后两条",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "更新为 25",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "新增值 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "隐藏删除标记",
+          "text": "主键按 3、5、7 排序。5 仍保留第 3 版的删除证据，业务结果跳过这一项。",
+          "picture": {
+            "caption": "隐藏删除标记",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "可见",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "跳过",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "核对分片位置",
+          "text": "主键 3 对 3 取余为 0，主键 7 对 3 取余为 1。两行最终属于不同分片。",
+          "picture": {
+            "caption": "核对分片位置",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "主键 3",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "主键 7",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "输出可见数据",
+          "text": "输出的四列依次是分片号、主键、版本号和当前值。核对可见数据之前还要确认真实日志没有缺口。",
+          "picture": {
+            "caption": "输出可见数据",
+            "cards": [
+              {
+                "value": "0 3 1 0",
+                "detail": "第一行",
+                "active": true
+              },
+              {
+                "value": "1 7 2 25",
+                "detail": "第二行",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 3\n5 2 900\n5 1 700\n7 1 20\n5 3 -1\n5 2 900\n7 1 20\n7 2 25\n3 1 0\n",
+          "output": "0 3 1 0\n1 7 2 25\n"
+        },
+        {
+          "input": "3 2\n1 3 -1\n1 3 -1\n1 2 5\n",
+          "output": "EMPTY\n"
+        },
+        {
+          "input": "2 5\n3 1 -1\n3 2 42\n",
+          "output": "3 3 2 42\n"
+        },
+        {
+          "input": "2 2\n2 0 0\n0 9223372036854775807 1\n",
+          "output": "0 0 9223372036854775807 1\n0 2 0 0\n"
+        },
+        {
+          "input": "0 2\n",
+          "output": "EMPTY\n"
+        }
+      ]
+    }
+  ]
+}

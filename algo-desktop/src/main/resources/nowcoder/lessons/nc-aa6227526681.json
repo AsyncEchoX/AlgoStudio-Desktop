@@ -1,0 +1,195 @@
+{
+  "prompt": "同名接口先声明 id，再补上 name，可以吗？改成同名 type 会怎样？输入 interface 或 type、声明次数，接着每次用一个词列出必填属性名，多个名字用逗号分隔。最后输入待检查变量的属性名，- 代表没有属性。所有字段的类型和修饰符相同。",
+  "idea": "interface 描述对象形状，可用 extends 扩展。相同作用域中的兼容接口声明可以合并。type 给一个类型起别名，不能通过重复同名声明补充字段，但可以用交叉类型组成新的对象类型，也能表示联合、元组和基本类型。",
+  "proof": "当没有重名错误时，合并每个接口声明里的必填属性，减去已有字段，空集表示变量提供了所需结构。两种写法描述等价的简单对象形状时都使用结构性检查。示例中一个额外的字段不会妨碍已有变量满足要求。",
+  "complexity": "重复声明的非方法属性如果类型不一致，接口合并会报错。交叉类型也不是简单覆盖，同名属性约束冲突可能产生 never。需要第三方扩充时可考虑接口，需要联合或映射类型时通常用 type。",
+  "boundary": "Java 演练只检查同一作用域简单必填字段和声明次数，声明数至少为 1。未实现 TypeScript 类型系统、方法重载、可选属性和新鲜对象字面量的额外属性检查。真实的接口和类型别名不会自动提供运行时数据校验。",
+  "form": "解答要点",
+  "reference": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static Set<String> names(String token) {\n        if (token.equals(\"-\")) return Set.of();\n        return new HashSet<>(Arrays.asList(token.split(\",\")));\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String form = in.next();\n        int n = in.nextInt();\n        Set<String> required = new TreeSet<>();\n        boolean duplicate = false;\n        for (int i = 0; i < n; i++) {\n            var fields = names(in.next());\n            if (i > 0 && form.equals(\"type\")) duplicate = true;\n            required.addAll(fields);\n        }\n        Set<String> provided = names(in.next());\n        if (duplicate) {\n            System.out.println(\"duplicate alias\");\n        } else {\n            required.removeAll(provided);\n            System.out.println(required.isEmpty() ? \"ok\" : \"missing \" + required);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "选择检查规则",
+          "text": "输入 interface 2 id name id,role，讨论同一个接口的两段声明。",
+          "picture": {
+            "caption": "声明形式",
+            "cards": [
+              {
+                "value": "interface",
+                "detail": "允许兼容合并",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "读取段数",
+          "text": "接下来的 2 表示两次声明，最后的 id,role 才是变量提供的字段。",
+          "picture": {
+            "caption": "输入顺序",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "声明次数",
+                "active": true
+              },
+              {
+                "value": "id,role",
+                "detail": "变量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "收集第一段",
+          "text": "先读到 id，加入必填集合。",
+          "picture": {
+            "caption": "第一段",
+            "cards": [
+              {
+                "value": "id",
+                "detail": "必须存在",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "合并第二段",
+          "text": "第二段声明 name。现在必须同时提供 id 与 name。",
+          "picture": {
+            "caption": "合并后",
+            "cards": [
+              {
+                "value": "id",
+                "detail": "第一段",
+                "active": false
+              },
+              {
+                "value": "name",
+                "detail": "第二段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查已有变量",
+          "text": "变量包含 id 和 role。多出的 role 不能替代 name。",
+          "picture": {
+            "caption": "实际结构",
+            "cards": [
+              {
+                "value": "id",
+                "detail": "匹配",
+                "active": true
+              },
+              {
+                "value": "role",
+                "detail": "额外字段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "移除已经满足的要求",
+          "text": "集合删除 id，留下 name。",
+          "picture": {
+            "caption": "缺少的字段",
+            "cards": [
+              {
+                "value": "name",
+                "detail": "还未提供",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "给出结果",
+          "text": "输出 missing [name]。把最后一项换成 id,name,role 则是 ok。",
+          "picture": {
+            "caption": "判断结果",
+            "cards": [
+              {
+                "value": "missing",
+                "detail": "name",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "改为类型别名",
+          "text": "换成 type 2 id name id,name。第二次声明同一别名时就记录错误。",
+          "picture": {
+            "caption": "同名声明",
+            "cards": [
+              {
+                "value": "type",
+                "detail": "第一次",
+                "active": false
+              },
+              {
+                "value": "type",
+                "detail": "再次出现",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "区分两种错误",
+          "text": "即使变量字段齐全，仍输出 duplicate alias。需要组合时应另起别名并使用交叉类型。",
+          "picture": {
+            "caption": "错误来源",
+            "cards": [
+              {
+                "value": "声明重复",
+                "detail": "先于变量检查",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "interface 2 id name id,role\n",
+          "output": "missing [name]\n"
+        },
+        {
+          "input": "interface 2 id name id,name,role\n",
+          "output": "ok\n"
+        },
+        {
+          "input": "type 2 id name id,name\n",
+          "output": "duplicate alias\n"
+        },
+        {
+          "input": "type 1 name,id -\n",
+          "output": "missing [id, name]\n"
+        },
+        {
+          "input": "interface 2 id id id\n",
+          "output": "ok\n"
+        }
+      ]
+    }
+  ]
+}

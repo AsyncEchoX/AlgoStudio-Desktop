@@ -1,0 +1,314 @@
+{
+  "prompt": "热门商品每次下单都改同一键，加节点仍无法分担这个键的写流量。能否让几个主节点各自扣库存？库存不能整除分片数怎么分？首选分片没货，是否就应该告诉用户售罄？",
+  "idea": "把总量除以分片数，每片先领商，余数逐一分给前面的片。分片键使用不同的哈希标签，检查实际槽位与主节点分布。请求按稳定的用户散列选择首片，单片用短脚本做条件扣减。同一片的计数与申请明细放在同一槽，避免跨槽脚本。",
+  "proof": "各片只能消耗自己的额度，片内余量之和等于初始总量减成功次数。单片为空无法证明全局无货。示例只在已确认失败时顺序探测其他片。跨片前须由持久化请求记录串行协调同一用户的尝试，超时先查原片回执，不能把不明结果当失败再去下一片扣。",
+  "complexity": "初始化 O(k)，每次申请平均查重 O(1)，最坏尝试 k 个片，空间 O(k + u)，u 是已成功用户数。分片多会增加路由、空片探测和库存再平衡成本。线上常限制探测次数并返回稍后再试，临近售罄还可关闭入口后核清尾量。",
+  "boundary": "输入非负库存、分片数 k 和用户整数编号，1 ≤ k ≤ 10000。输出各次成交分片编号、重复申请的原分片或 SOLD，最后给出各片余量。模型由一个协调者顺序执行，假设探测都拿到确定结果且没有并发补货。实际 Redis Cluster 不会替多个槽做原子去重。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int total = in.nextInt(), k = in.nextInt();\n        int[] stock = new int[k];\n        for (int i = 0; i < k; i++) {\n            stock[i] = total / k + (i < total % k ? 1 : 0);\n        }\n        Map<Integer, Integer> receipts = new HashMap<>();\n        while (in.hasNextInt()) {\n            int user = in.nextInt();\n            if (receipts.containsKey(user)) {\n                System.out.println(\"DUP \" + receipts.get(user));\n                continue;\n            }\n            int start = Math.floorMod(user, k);\n            int winner = -1;\n            for (int probe = 0; probe < k; probe++) {\n                int shard = (start + probe) % k;\n                if (stock[shard] == 0) continue;\n                stock[shard]--;\n                winner = shard;\n                receipts.put(user, shard);\n                break;\n            }\n            System.out.println(winner < 0 ? \"SOLD\" : \"OK \" + winner);\n        }\n        System.out.println(Arrays.toString(stock));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "给每片分配独立额度",
+          "text": "五件库存分给三个分片，不能把五件完整复制到每个片。",
+          "picture": {
+            "caption": "给每片分配独立额度",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "库存",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "分片",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "分完余数",
+          "text": "每片先领一件。余下两件分别给 0 号和 1 号片。",
+          "picture": {
+            "caption": "分完余数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "片0",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "片1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "片2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "路由第一位买家",
+          "text": "用户 2 对 3 取非负余数，首选 2 号片。",
+          "picture": {
+            "caption": "路由第一位买家",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "用户",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "首选片",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "在首片扣减",
+          "text": "2 号片只有一件，扣完后变成空片。其余片的独立额度保持不变。",
+          "picture": {
+            "caption": "在首片扣减",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "片0",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "片1",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "片2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "保存成功位置",
+          "text": "下次相同用户重试，直接知道要去哪里查结果。",
+          "picture": {
+            "caption": "保存成功位置",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "用户",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "成交片",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "拦住重复请求",
+          "text": "同一用户再次请求，无需在其他非空分片再买一次。",
+          "picture": {
+            "caption": "拦住重复请求",
+            "cards": [
+              {
+                "value": "DUP",
+                "detail": "用户2",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "原片",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "新用户也选中了空片",
+          "text": "用户 5 对 3 取余仍为 2。路由冲突很常见，不代表库存为零。",
+          "picture": {
+            "caption": "新用户也选中了空片",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "用户",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "首选片",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "跳过已确认无库存的片",
+          "text": "刚刚的空片检查有确定结果，才可以安全换片。",
+          "picture": {
+            "caption": "跳过已确认无库存的片",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "片0",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "片1",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "片2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "循环找到下一片",
+          "text": "从片 2 向后一步，取余回到片 0，有两件可买。",
+          "picture": {
+            "caption": "循环找到下一片",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "片0",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "片1",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "片2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "从片零扣掉一件",
+          "text": "用户 5 的成交位置变为片 0，仍只消耗一个额度。",
+          "picture": {
+            "caption": "从片零扣掉一件",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "片0",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "片1",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "片2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "继续消化余量",
+          "text": "用户 0 用完片 0，用户 3 和 8 各取片 1 的一件。最后的用户 9 探遍三个空片才返回售罄。",
+          "picture": {
+            "caption": "继续消化余量",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "片0",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "片1",
+                "active": false
+              },
+              {
+                "value": "SOLD",
+                "detail": "用户9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "核对全局数量",
+          "text": "共五次成功，一次重复，一次售罄。所有分片都没有负数。",
+          "picture": {
+            "caption": "核对全局数量",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "已售",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 3 2 2 5 0 3 8 9\n",
+          "output": "OK 2\nDUP 2\nOK 0\nOK 0\nOK 1\nOK 1\nSOLD\n[0, 0, 0]\n"
+        },
+        {
+          "input": "0 2 1\n",
+          "output": "SOLD\n[0, 0]\n"
+        },
+        {
+          "input": "2 1 1 2 1 3\n",
+          "output": "OK 0\nOK 0\nDUP 0\nSOLD\n[0]\n"
+        },
+        {
+          "input": "2 4 3 7\n",
+          "output": "OK 0\nOK 1\n[0, 0, 0, 0]\n"
+        },
+        {
+          "input": "7 3\n",
+          "output": "[3, 2, 2]\n"
+        },
+        {
+          "input": "3 3 -1 -1 -2\n",
+          "output": "OK 2\nDUP 2\nOK 1\n[1, 0, 0]\n"
+        }
+      ]
+    }
+  ]
+}

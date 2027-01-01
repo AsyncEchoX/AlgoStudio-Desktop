@@ -1,0 +1,212 @@
+{
+  "prompt": "读入四个整数，前两个是线程甲依次申请的两把独占锁的编号，后两个是线程乙的顺序。每组内编号不同。线程取得第一把锁后不释放就申请第二把。两条路径能否构成二者互等的死锁？",
+  "idea": "死锁的经典必要条件包括资源互斥、持有并等待、不可强制剥夺、循环等待。设甲持有 X 再等 Y，乙持有 Y 再等 X，且双方都不能超时撤销，就形成闭环。",
+  "proof": "本例只分析两条各含两把锁的路径。若两条有向边恰好相反，就存在双方先各拿一把再互等的调度。将每组锁按全局编号递增排列，沿任一依赖路径编号只能增大，无法回到起点。",
+  "complexity": "统一锁顺序需要所有访问路径都遵守，包括嵌套调用。另一种策略是取不到第二把锁就释放第一把再有限重试，从而避免持续持有等待，并应防止双方反复同步重试导致活锁。",
+  "boundary": "程序检测的是可能性。相反顺序恰好串行执行时也能顺利完成。若涉及更多线程或更长路径，应建立完整的依赖图检测环，不能只检查成对反向边。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/tutorial/essential/concurrency/deadlock.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    record Path(int first, int second) {\n        Path {\n            if (first == second) throw new IllegalArgumentException();\n        }\n\n        boolean conflicts(Path other) {\n            return first == other.second && second == other.first;\n        }\n\n        Path ordered() {\n            return first < second ? this : new Path(second, first);\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var a = new Path(in.nextInt(), in.nextInt());\n        var b = new Path(in.nextInt(), in.nextInt());\n        System.out.println(a.conflicts(b));\n        Path sortedA = a.ordered();\n        Path sortedB = b.ordered();\n        System.out.println(sortedA.first() + \" \" + sortedA.second());\n        System.out.println(sortedB.first() + \" \" + sortedB.second());\n        System.out.println(sortedA.conflicts(sortedB));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "读取甲的路径",
+          "text": "输入的前两个编号为 1、2，甲先拿 1，再尝试拿 2。",
+          "picture": {
+            "caption": "甲的有向边",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "先持有",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "再申请",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "读取乙的路径",
+          "text": "后两个编号为 2、1，乙先拿 2，再尝试拿 1。",
+          "picture": {
+            "caption": "乙的有向边",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "先持有",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "再申请",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "检查可能的互等",
+          "text": "假想两个线程都拿到第一把锁。互斥、持有并等待、不可剥夺这三个条件已经具备。",
+          "picture": {
+            "caption": "各自持有一把锁",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "甲持有",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "乙持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "对照两条边",
+          "text": "甲需要的 2 在乙手里，乙需要的 1 在甲手里，出现循环等待。第一行打印 true。",
+          "picture": {
+            "caption": "可能出现死锁",
+            "cards": [
+              {
+                "value": "甲等乙",
+                "detail": "缺锁二",
+                "active": true
+              },
+              {
+                "value": "乙等甲",
+                "detail": "缺锁一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "甲按统一顺序整理",
+          "text": "编号小的先取，编号大的后取。甲原来的顺序已经符合要求。",
+          "picture": {
+            "caption": "甲保持不变",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一把",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "第二把",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "乙也按编号排序",
+          "text": "将乙的顺序从 2、1 改成 1、2，消除逆向申请。",
+          "picture": {
+            "caption": "乙改变申请方向",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一把",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "第二把",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "观察甲的新路径",
+          "text": "若甲先拿到 1，乙连第一把锁都还没有拿到。",
+          "picture": {
+            "caption": "甲可以继续",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "甲先拿",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可再取",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "观察乙的新路径",
+          "text": "乙只能等甲释放 1 后继续，不会出现持有 2 等待 1 的局面。",
+          "picture": {
+            "caption": "乙也先等锁一",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "先申请",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "后申请",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "重新检查反向边",
+          "text": "两条路径的编号都递增，无法形成反向边，最后一行打印 false。",
+          "picture": {
+            "caption": "循环等待被破坏",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "原风险",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "排序后",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 2 2 1\n",
+          "output": "true\n1 2\n1 2\nfalse\n"
+        },
+        {
+          "input": "3 9 4 9\n",
+          "output": "false\n3 9\n4 9\nfalse\n"
+        },
+        {
+          "input": "7 2 7 2\n",
+          "output": "false\n2 7\n2 7\nfalse\n"
+        }
+      ]
+    }
+  ]
+}

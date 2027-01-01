@@ -1,0 +1,189 @@
+{
+  "prompt": "固定行高的虚拟列表共有 n 行，行高 h 像素，视口高 v 像素，前后各预留 b 行。同一帧前先后上报两个滚动位置，要求只用最新位置计算一次渲染区间，输出起始行和不包含的终止行。n、b 非负，h、v 为正，所有输入绝对值不超过一百万。",
+  "idea": "滚动回调只更新最新位置，已有待执行的绘制任务就不重复安排。在帧开始时统一读取位置、计算区间和提交视图。帧回调适合合并同帧更新，若事件频率本身已与帧率一致，还需跳过相同窗口的更新，或对非关键工作另做定时节流。",
+  "proof": "先把滚动位置限制到 0 和最大可滚距离之间。第一条可见行由顶部位置除以行高向下取整得到，右端按底部位置除以行高向上取整。若底部刚好落在行边界，下一行不在可见范围。",
+  "complexity": "在可见区间两侧各增加 b 行并限制在列表内，可缓解快速滑动时的空白。实际应用还可按速度调整前方缓冲，复用行节点、分离布局读取与写入，把昂贵计算移出滚动回调。缓冲太大会增加渲染成本。",
+  "boundary": "Java 只模拟固定行高和一帧的调度，区间计算为 O(1)，实际渲染仍与行数有关。高度不固定时可维护行高前缀和并二分定位，测量后保持可见锚点稳定，避免内容跳动。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Document/scroll_event",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        long n = in.nextLong(), h = in.nextLong(), v = in.nextLong(), b = in.nextLong();\n        long latest = in.nextLong();\n        latest = in.nextLong();\n        long max = Math.max(0L, n * h - v);\n        long top = Math.max(0L, Math.min(max, latest));\n        long first = top / h;\n        long end = (top + v + h - 1) / h;\n        long from = Math.max(0L, first - b), to = Math.min(n, end + b);\n        System.out.println(from + \" \" + to);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "确定视口",
+          "text": "共十行，每行 20 像素，视口高 40，前后各留一行。",
+          "picture": {
+            "caption": "确定视口",
+            "cards": [
+              {
+                "value": "行高",
+                "detail": "20",
+                "active": true
+              },
+              {
+                "value": "视口",
+                "detail": "40",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "记录第一次滚动",
+          "text": "最新位置为 5，暂不修改视图。",
+          "picture": {
+            "caption": "记录第一次滚动",
+            "cards": [
+              {
+                "value": "位置",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "合并后续滚动",
+          "text": "同一帧前又收到 65，覆盖旧位置。",
+          "picture": {
+            "caption": "合并后续滚动",
+            "cards": [
+              {
+                "value": "位置",
+                "detail": "65",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "计算最大距离",
+          "text": "内容总高 200，扣除视口后最多滚动 160。",
+          "picture": {
+            "caption": "计算最大距离",
+            "cards": [
+              {
+                "value": "最大",
+                "detail": "160",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "限制偏移",
+          "text": "65 位于合法范围内。",
+          "picture": {
+            "caption": "限制偏移",
+            "cards": [
+              {
+                "value": "顶部",
+                "detail": "65",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "定位第一条可见行",
+          "text": "65 除以 20 向下取整为 3。",
+          "picture": {
+            "caption": "定位第一条可见行",
+            "cards": [
+              {
+                "value": "起点",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "定位可见右界",
+          "text": "底部 105 像素，向上取整后右界为 6。",
+          "picture": {
+            "caption": "定位可见右界",
+            "cards": [
+              {
+                "value": "右界",
+                "detail": "6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "补足缓冲行",
+          "text": "前后各增加一行，新区间从 2 开始，到 7 之前结束。",
+          "picture": {
+            "caption": "补足缓冲行",
+            "cards": [
+              {
+                "value": "起点",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "右界",
+                "detail": "7",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "输出半开区间",
+          "text": "实际需要第 2 至 6 行，一共五行。",
+          "picture": {
+            "caption": "输出半开区间",
+            "cards": [
+              {
+                "value": "输出",
+                "detail": "2 7",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 20 40 1 5 65\n",
+          "output": "2 7\n"
+        },
+        {
+          "input": "10 20 40 0 100 40\n",
+          "output": "2 4\n"
+        },
+        {
+          "input": "10 20 40 1 0 900\n",
+          "output": "7 10\n"
+        },
+        {
+          "input": "10 20 40 1 25 -5\n",
+          "output": "0 3\n"
+        },
+        {
+          "input": "0 2 10 1 10 25\n",
+          "output": "0 0\n"
+        },
+        {
+          "input": "2 5 80 2 25 99\n",
+          "output": "0 2\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,349 @@
+{
+  "prompt": "一个核心数和最大数都为 1 的池正在执行 A，队列中还有 B。怎样在线扩到 2，让 B 也开始，再在两项都没完成时调回 1？缩容是否会中断正在工作的线程？",
+  "idea": "每次调用都要保持核心数非负、最大数为正且核心数不超过最大数。这里先提高最大数，再提高核心数。调回时先降低核心数，再降低最大数。两个设置方法是独立操作，调参过程要避免多个管理者交错写入。",
+  "proof": "只提高最大数会放宽上限，已排队的 B 仍然在等。提高核心数时，池可以按需启动线程处理已在队列中的任务。等 A、B 都进入任务体后再缩容，此时两条线程都在忙，实际线程数会暂时大于新上限。",
+  "complexity": "调整前先核对连接池、CPU 配额和下游承受能力。分次调整并观察排队延迟和拒绝率。修改线程数无法改变 ArrayBlockingQueue 的容量，缩小积压上限还需要独立的接入控制或迁移方案。",
+  "boundary": "直接把核心数从 1 提到 2 会超过原上限并抛出异常。缩小上限不会强行终止正在执行的任务，多余线程会在空闲时退出。这里先放行再关闭，避免主线程等关池而任务又在等主线程。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var started = new CountDownLatch(2);\n        var release = new CountDownLatch(1);\n        Callable<String> job = () -> {\n            started.countDown();\n            release.await();\n            return \"ok\";\n        };\n        try (var pool = new ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS,\n                new ArrayBlockingQueue<>(1))) {\n            try {\n                var a = pool.submit(job);\n                var b = pool.submit(job);\n                try {\n                    pool.setCorePoolSize(2);\n                } catch (IllegalArgumentException e) {\n                    System.out.println(\"INVALID\");\n                }\n                pool.setMaximumPoolSize(2);\n                System.out.println(pool.getQueue().size());\n                pool.setCorePoolSize(2);\n                if (!started.await(3, TimeUnit.SECONDS)) {\n                    throw new TimeoutException(\"jobs did not start\");\n                }\n                pool.setCorePoolSize(1);\n                pool.setMaximumPoolSize(1);\n                System.out.println(pool.getPoolSize() + \" \" + pool.getMaximumPoolSize());\n                release.countDown();\n                System.out.println(a.get() + \" \" + b.get());\n            } finally {\n                release.countDown();\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "区分开始与放行",
+          "text": "started 收集两次进入任务体的信号。release 由主线程控制，防止任务过早结束。",
+          "picture": {
+            "caption": "两种不同的等待条件",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "需要到达",
+                "active": true
+              },
+              {
+                "value": "关闭",
+                "detail": "放行闩锁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "从两个 1 开始",
+          "text": "初始核心数和最大数都是 1，另有一个队列位置。",
+          "picture": {
+            "caption": "扩容前的配置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "核心",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "最大",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "队列",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "把 A 交给线程一",
+          "text": "A 接到任务后必须等主线程放行，线程一暂时无法接手第二项。",
+          "picture": {
+            "caption": "只有 A 被接手",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "线程一",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "等待区",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "让 B 进入队列",
+          "text": "第一条线程仍被占用，B 填满等待区。",
+          "picture": {
+            "caption": "积压一项",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "线程一",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "等待区",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "试一次错误顺序",
+          "text": "核心数不能超过当前最大数。调用被拒绝，打印 INVALID，配置仍是 1 和 1。",
+          "picture": {
+            "caption": "单步变更必须合法",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "拟设核心",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "现有最大",
+                "active": false
+              },
+              {
+                "value": "无效",
+                "detail": "变更",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "先抬高上限",
+          "text": "最大数调为 2，允许池再建一条线程。",
+          "picture": {
+            "caption": "先给扩容留出空间",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "核心",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "最大",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "看看 B 在哪里",
+          "text": "这次调整没有主动为 B 创建线程，队列长度依然是 1。",
+          "picture": {
+            "caption": "队列长度尚未变化",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "线程一",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "队列",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "线程二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "再提高核心数",
+          "text": "核心数增加时还有积压任务，池会启动一个线程处理 B。",
+          "picture": {
+            "caption": "开始消化积压",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "核心",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "最大",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "等待调度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "记录进入任务体",
+          "text": "A、B 各把 started 减一。两者到达顺序没有要求，任一项都要等 release 才能结束。",
+          "picture": {
+            "caption": "两项任务的到达记录",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已经进入",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "已经进入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "确认两条线程都在工作",
+          "text": "主线程只在两个任务都进入之后继续调整。",
+          "picture": {
+            "caption": "两项都无法提前返回",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "尚未进入",
+                "active": true
+              },
+              {
+                "value": "关闭",
+                "detail": "放行闩锁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "先把核心数调回 1",
+          "text": "先降核心数，保留原上限，两个执行中的任务都不受影响。",
+          "picture": {
+            "caption": "缩容的第一步",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "核心",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "最大",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "接着降低最大数",
+          "text": "最大数现在能合法设为 1。超出的工作线程要等空闲时才退出。",
+          "picture": {
+            "caption": "缩容的第二步",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "核心",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新上限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "核对暂时超出的线程数",
+          "text": "两项任务都还在等待放行，当前线程数为 2，配置的最大数已经是 1。",
+          "picture": {
+            "caption": "新上限与现存线程",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "实际线程",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "新上限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "放行两项任务",
+          "text": "解除同一个闩锁的等待，A 和 B 都可以正常返回。",
+          "picture": {
+            "caption": "两项任务都可继续",
+            "cards": [
+              {
+                "value": "打开",
+                "detail": "闩锁",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "可返回",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "可返回",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "验证任务没有被中断",
+          "text": "按提交次序读取两个结果，均为 ok。这里不推断哪个任务先完成。",
+          "picture": {
+            "caption": "分别取得两个结果",
+            "cards": [
+              {
+                "value": "ok",
+                "detail": "任务 A",
+                "active": true
+              },
+              {
+                "value": "ok",
+                "detail": "任务 B",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "INVALID\n1\n2 1\nok ok\n"
+        }
+      ]
+    }
+  ]
+}

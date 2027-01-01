@@ -1,0 +1,297 @@
+{
+  "prompt": "模拟 C 的 memmove，把原来从 s 开始的 n 个字节复制到 d 开始的位置，允许区间相交。写完后，目标区间应等于操作前的源区间，其他位置不动。输入一行连续的十六进制字节和三个十进制整数 s、d、n，用空格分隔。下标从 0 开始，单个字节由两位十六进制数表示，用 - 表示空数组。输出大写十六进制结果，越界或长度为负输出 INVALID。",
+  "idea": "若目标起点落在源区间内部且在源起点右边，从后往前写。这样下一轮要读的字节还没被改动。左移、两段不相交或起点相同时，都可以顺序拷贝。先检查长度与剩余容量，再判断是否重叠，避免直接计算 s+n 发生整数溢出。",
+  "proof": "右移时倒序处理下标 i，写入的 d+i 大于 s+i，未读取的位置都小于 s+i。左移时正序处理，写入的 d+i 不会触及后面未读的位置。区间不交时写入不影响任何读取。因此每次复制的都是操作前的字节。",
+  "complexity": "移动 n 个字节用时 O(n)，除原数组外只需 O(1) 空间。整个十六进制数组的读入与展示另需 O(数组长度) 时间和空间。",
+  "boundary": "C 的 memmove 允许重叠，memcpy 要求区间不重叠。Java 没有可任意运算的原生指针，这里只在同一个 byte[] 中比较合法下标，生产中可用 System.arraycopy。n 为 0 时两个起点均可在数组末尾之后的第一个位置。示例只处理合法十六进制输入和 int 范围的参数。",
+  "form": "解法",
+  "reference": "https://en.cppreference.com/w/c/string/byte/memmove.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static boolean move(byte[] a, int s, int d, int n) {\n        if (s < 0 || d < 0 || n < 0 || n > a.length - s || n > a.length - d) {\n            return false;\n        }\n        if (s < d && d - s < n) {\n            for (int i = n - 1; i >= 0; --i) {\n                a[d + i] = a[s + i];\n            }\n        } else {\n            for (int i = 0; i < n; ++i) {\n                a[d + i] = a[s + i];\n            }\n        }\n        return true;\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        String hex = in.next();\n        byte[] a = HexFormat.of().parseHex(hex.equals(\"-\") ? \"\" : hex);\n        int s = in.nextInt(), d = in.nextInt(), n = in.nextInt();\n        if (!move(a, s, d, n)) {\n            System.out.println(\"INVALID\");\n        } else {\n            System.out.println(a.length == 0 ? \"-\" : HexFormat.of().withUpperCase().formatHex(a));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "读入五个字节",
+          "text": "从下标 0 开始复制三个字节，目标从下标 2 开始。",
+          "picture": {
+            "caption": "读入五个字节",
+            "cards": [
+              {
+                "value": "AA",
+                "detail": "源 0",
+                "active": true
+              },
+              {
+                "value": "BB",
+                "detail": "源 1",
+                "active": false
+              },
+              {
+                "value": "CC",
+                "detail": "双方重叠",
+                "active": false
+              },
+              {
+                "value": "DD",
+                "detail": "目标 3",
+                "active": false
+              },
+              {
+                "value": "EE",
+                "detail": "目标 4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "校验两个区间",
+          "text": "源端还有 5 个字节，目标端还有 3 个，刚好够用。",
+          "picture": {
+            "caption": "校验两个区间",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "源端余量",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "目标端余量",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "判断方向",
+          "text": "0 小于 2，偏移 2 又小于长度 3。如果先写下标 2，就会丢掉原来的 CC。",
+          "picture": {
+            "caption": "判断方向",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "源头",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "目标头",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "先读重叠处",
+          "text": "先将下标 2 原有的 CC 写到下标 4。",
+          "picture": {
+            "caption": "先读重叠处",
+            "cards": [
+              {
+                "value": "AA",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "BB",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "CC",
+                "detail": "读取",
+                "active": false
+              },
+              {
+                "value": "DD",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "CC",
+                "detail": "写入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "搬移中间字节",
+          "text": "下标 1 原有的 BB 搬到下标 3。",
+          "picture": {
+            "caption": "搬移中间字节",
+            "cards": [
+              {
+                "value": "AA",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "BB",
+                "detail": "读取",
+                "active": false
+              },
+              {
+                "value": "CC",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "BB",
+                "detail": "写入",
+                "active": true
+              },
+              {
+                "value": "CC",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "最后覆盖下标 2",
+          "text": "此时原 CC 已被保存到下标 4，写入 AA 不会丢失数据。",
+          "picture": {
+            "caption": "最后覆盖下标 2",
+            "cards": [
+              {
+                "value": "AA",
+                "detail": "读取",
+                "active": false
+              },
+              {
+                "value": "BB",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "AA",
+                "detail": "写入",
+                "active": true
+              },
+              {
+                "value": "BB",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "CC",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "对照目标区间",
+          "text": "最后三个字节正好是最初的 AA、BB、CC。",
+          "picture": {
+            "caption": "对照目标区间",
+            "cards": [
+              {
+                "value": "AA",
+                "detail": "未动",
+                "active": false
+              },
+              {
+                "value": "BB",
+                "detail": "未动",
+                "active": false
+              },
+              {
+                "value": "AA",
+                "detail": "目标起点",
+                "active": true
+              },
+              {
+                "value": "BB",
+                "detail": "目标中间",
+                "active": false
+              },
+              {
+                "value": "CC",
+                "detail": "目标末尾",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "AABBCCDDEE 0 2 3\n",
+          "output": "AABBAABBCC\n"
+        },
+        {
+          "input": "0102030405 1 0 4\n",
+          "output": "0203040505\n"
+        },
+        {
+          "input": "0080FF 0 0 3\n",
+          "output": "0080FF\n"
+        },
+        {
+          "input": "fa12 0 1 1\n",
+          "output": "FAFA\n"
+        },
+        {
+          "input": "- 0 0 0\n",
+          "output": "-\n"
+        },
+        {
+          "input": "ff 1 0 0\n",
+          "output": "FF\n"
+        },
+        {
+          "input": "FA 0 0 -1\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "ee -1 0 1\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "12 0 -1 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "ABCDEF 2 1 2\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "FF00 0 2 1\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "11 1 0 2147483647\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "11 2147483647 1 0\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

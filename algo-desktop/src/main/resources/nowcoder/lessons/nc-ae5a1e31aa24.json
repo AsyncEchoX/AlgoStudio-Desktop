@@ -1,0 +1,204 @@
+{
+  "prompt": "主线程已持有 guard 对象的监视器。工作线程必须进入同一个同步块才能回填结果。主线程先 sleep 再 wait，这两个动作对工作线程有何影响？不持锁调用 wait 又会怎样？",
+  "idea": "Thread.sleep 暂停当前线程，不需要特定监视器，也不会释放已经持有的监视器。Object.wait 必须在持有该对象监视器时调用，等待期间释放这个对象的锁，正常返回前重新取得它。",
+  "proof": "主线程在同步块中提交需要相同锁的任务，sleep 返回后任务一定没有回填。主线程改为在条件循环内等待，工作线程才有机会取得 guard，写入结果并发出通知。主线程醒来后再次检查条件。",
+  "complexity": "只需要延迟执行时可以用 sleep。等待其他线程改变共享条件时应使用条件等待或成熟的同步工具。sleep 和 wait 都可能被中断，调用方要处理或传播 InterruptedException。",
+  "boundary": "wait 只释放对应对象的锁，其他已持有的锁仍然保留。示例不靠休眠时长推断另一线程是否已被调度。即使工作线程还没开始，它也不可能在主线程持锁期间完成回填。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    static int value;\n\n    public static void main(String[] args) throws Exception {\n        Object guard = new Object();\n        try {\n            guard.wait(1);\n        } catch (IllegalMonitorStateException expected) {\n            System.out.println(\"no-lock\");\n        }\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            Future<?> writer;\n            synchronized (guard) {\n                writer = pool.submit(() -> {\n                    synchronized (guard) {\n                        value = 42;\n                        guard.notifyAll();\n                    }\n                });\n                Thread.sleep(1);\n                System.out.println(value + \" \" + Thread.holdsLock(guard));\n                long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);\n                while (value == 0) {\n                    long left = end - System.nanoTime();\n                    if (left <= 0) throw new TimeoutException();\n                    TimeUnit.NANOSECONDS.timedWait(guard, left);\n                }\n                System.out.println(value + \" \" + Thread.holdsLock(guard));\n            }\n            writer.get();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "先试一次没有所有权的等待",
+          "text": "当前线程没有进入 guard 对应的同步区域，直接调用 wait 会触发异常。",
+          "picture": {
+            "caption": "缺少调用条件",
+            "cards": [
+              {
+                "value": "无",
+                "detail": "监视器所有权",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "核对异常类型",
+          "text": "捕获 IllegalMonitorStateException，第一行打印 no-lock。",
+          "picture": {
+            "caption": "验证持锁要求",
+            "cards": [
+              {
+                "value": "no-lock",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "主线程先持有 guard",
+          "text": "在同步区域内提交工作任务，任务的写入也需要这把锁。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持有锁",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "结果",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "保持锁并短暂休眠",
+          "text": "主线程睡眠期间仍拥有 guard，后台即使已启动也无法进入写入区。",
+          "picture": {
+            "caption": "sleep 的影响",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "保留监视器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "睡眠结束后检查",
+          "text": "value 还是 0，主线程仍持锁，第二行打印 0 true。",
+          "picture": {
+            "caption": "背景任务不能写入",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "仍持锁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "改为等待共享条件",
+          "text": "timedWait 最终使用对象的限时 wait。等待时释放 guard，若被意外唤醒就回到循环重检。",
+          "picture": {
+            "caption": "暂时放开监视器",
+            "cards": [
+              {
+                "value": "可获取",
+                "detail": "guard",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "工作线程进入",
+          "text": "只有主线程真正让出 guard 后，后台线程才可能进入这个同步块。",
+          "picture": {
+            "caption": "所有权转移",
+            "cards": [
+              {
+                "value": "工作线程",
+                "detail": "持有锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "在锁内回填",
+          "text": "工作线程将 value 改为 42，等待条件已经满足。",
+          "picture": {
+            "caption": "条件变化",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "发送通知后退出同步块",
+          "text": "notifyAll 让等待者有机会恢复。工作线程退出同步块后，主线程才能取得 guard。",
+          "picture": {
+            "caption": "等待者可以重新竞争",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "已写好",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "返回时已重新持有锁",
+          "text": "主线程重新检查共享条件，输出 42 true。等待调用正常返回时监视器已经恢复。",
+          "picture": {
+            "caption": "wait 的返回点",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "重新持有",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "锁外确认任务结束",
+          "text": "主线程退出同步块后再检查任务结果，异常不会被静默忽略。",
+          "picture": {
+            "caption": "本次交接完成",
+            "cards": [
+              {
+                "value": "完成",
+                "detail": "工作任务",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "no-lock\n0 true\n42 true\n"
+        }
+      ]
+    }
+  ]
+}

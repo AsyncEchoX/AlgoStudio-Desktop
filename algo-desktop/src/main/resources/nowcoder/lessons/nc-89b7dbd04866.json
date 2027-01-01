@@ -1,0 +1,136 @@
+{
+  "prompt": "输入依次访问的页面 home、list、detail 或 help。首页已在入口中，列表和详情共享一份 goods 代码，帮助页是 docs。打印每次访问后新增加载的包名和累计额外加载次数，命中记 hit。",
+  "idea": "在 Vue Router 的路由记录上提供一个返回动态导入 Promise 的函数。不要在声明路由时就执行导入。构建工具识别导入点后可分出独立代码块，路由器在首次需要组件时再求值。",
+  "proof": "动态导入的边界与最终打包边界不必一一对应。多个页面放到同一个代码块时，访问其中一个就能拿到其他页面所需代码。缓存组件定义不等于保留组件实例的表单状态。",
+  "complexity": "拆包可降低入口负担，但首次导航会多一次等待。按使用频率分组，必要时预取可能访问的页面，并处理加载失败和部署后旧文件失效。拆得更细也可能增加请求与依赖链。",
+  "boundary": "Java 集合表示已经加载的代码块，假设串行导航、全部成功、无预取及额外共享依赖。命中仅表示本例无需新增代码，不保证实际浏览器没有网络请求。",
+  "form": "解答要点",
+  "reference": "https://router.vuejs.org/guide/advanced/lazy-loading.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var chunks = Map.of(\"home\",\"entry\", \"list\",\"goods\",\n                            \"detail\",\"goods\", \"help\",\"docs\");\n        var loaded = new HashSet<>(List.of(\"entry\"));\n        while (in.hasNext()) {\n            String route = in.next();\n            String chunk = chunks.get(route);\n            boolean fresh = loaded.add(chunk);\n            String action = fresh ? chunk : \"hit\";\n            System.out.println(action + \" \" + (loaded.size() - 1));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "识别分组",
+          "text": "list 与 detail 都指向 goods。",
+          "picture": {
+            "caption": "识别分组",
+            "cards": [
+              {
+                "value": "列表",
+                "detail": "goods",
+                "active": true
+              },
+              {
+                "value": "详情",
+                "detail": "goods",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "启动",
+          "text": "首页 home 已经随入口加载，输出 hit 0。",
+          "picture": {
+            "caption": "启动",
+            "cards": [
+              {
+                "value": "入口",
+                "detail": "已有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "导航到列表",
+          "text": "list 需要 goods。",
+          "picture": {
+            "caption": "导航到列表",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "goods",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "记录首次加载",
+          "text": "已加载集合此前只有 entry，加入 goods，额外次数为 1。",
+          "picture": {
+            "caption": "记录首次加载",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "goods",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "打开详情",
+          "text": "detail 也指向 goods，复用已有代码。",
+          "picture": {
+            "caption": "打开详情",
+            "cards": [
+              {
+                "value": "详情",
+                "detail": "命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "再次跳转",
+          "text": "help 首次加载 docs，回 list 时仍命中。总额外次数是 2。",
+          "picture": {
+            "caption": "再次跳转",
+            "cards": [
+              {
+                "value": "goods",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "docs",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "home list detail help list\n",
+          "output": "hit 0\ngoods 1\nhit 1\ndocs 2\nhit 2\n"
+        },
+        {
+          "input": "detail list\n",
+          "output": "goods 1\nhit 1\n"
+        },
+        {
+          "input": "home home\n",
+          "output": "hit 0\nhit 0\n"
+        },
+        {
+          "input": "help help\n",
+          "output": "docs 1\nhit 1\n"
+        }
+      ]
+    }
+  ]
+}

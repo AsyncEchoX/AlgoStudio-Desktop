@@ -1,0 +1,227 @@
+{
+  "prompt": "类 Root 有一个分值字段。Left 和 Right 都继承 Root，Final 同时继承 Left 和 Right。通过 Left 把分值加 3，Right 一侧能看到这个变化吗？输入初始值和左右两次增量，比较普通继承、双侧虚继承和只有一侧虚继承。",
+  "idea": "普通继承会让最终对象沿两条路径分别包含一份 Root 子对象。直接访问继承来的同名字段有歧义，明确指定路径可以选择其中一份。若要求两条路径共享同一份 Root，Left 和 Right 都要在继承 Root 时使用 virtual。",
+  "proof": "经同一虚基类的路径会共享子对象，保留非虚继承的路径仍有自己的那份。虚基类由最派生类负责初始化。这里让三个方案中的每份 Root 起点相同，用两次增量观察是否共享，以免仅凭初值相同作判断。",
+  "complexity": "每行依次给出继承方案、Root 子对象数量、左侧修改后从右侧读到的值、两次操作后左值与右值。虚继承解决共享基类问题，两个中间类若还各自定义同名成员，仍需分别处理名字查找或重写冲突。",
+  "boundary": "Java 类只能直接继承一个类，这里通过组合及对象身份模拟子对象的数量和可见性。模型不预测 C++ 对象的具体布局、额外指针大小或运行耗时。是否共享应由状态本身的含义决定。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.mi",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static final class Root {\n        int value;\n        Root(int initial) { value = initial; }\n    }\n\n    static void trace(String kind, boolean lv, boolean rv, int start, int a, int b) {\n        Root shared = lv || rv ? new Root(start) : null;\n        Root left = lv ? shared : new Root(start);\n        Root right = rv ? shared : new Root(start);\n        int roots = left == right ? 1 : 2;\n        left.value += a;\n        int afterLeft = right.value;\n        right.value += b;\n        System.out.printf(\"%s %d %d %d %d%n\", kind, roots, afterLeft,\n                left.value, right.value);\n    }\n\n    public static void main(String[] args) {\n        var input = new Scanner(System.in);\n        int initial = input.nextInt(), a = input.nextInt(), b = input.nextInt();\n        trace(\"plain\", false, false, initial, a, b);\n        trace(\"virtual\", true, true, initial, a, b);\n        trace(\"mixed\", true, false, initial, a, b);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "先固定一组可验证的数",
+          "text": "输入 10 3 5。每份 Root 从 10 开始，先沿左边加 3，再沿右边加 5。",
+          "picture": {
+            "caption": "操作顺序",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "初始值",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "左增量",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "右增量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "沿普通继承建立两条路径",
+          "text": "两条继承边都没有 virtual。分别创建左侧与右侧自己的 Root。",
+          "picture": {
+            "caption": "普通菱形",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "左侧 Root",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "右侧 Root",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "比较两条路径的目标身份",
+          "text": "两个对象虽然数值相同，身份却不同。这里有两份 Root。",
+          "picture": {
+            "caption": "先看身份",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "Root 数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "只改左侧",
+          "text": "初始 10 加 3 得到 13。右侧仍指向另一份 Root，观察值保持 10。",
+          "picture": {
+            "caption": "第一次修改",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "左",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "右",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "接着修改右侧",
+          "text": "在自己的 10 上加 5 得到 15。普通方案打印 plain 2 10 13 15。",
+          "picture": {
+            "caption": "两份状态分别演化",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "左",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "右",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "改为两侧虚继承",
+          "text": "现在两条路径都以 virtual 继承 Root。最派生类初始化共享的 Root，模型只建一份。",
+          "picture": {
+            "caption": "双侧共享",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "Root 数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "把两条路径指向同一份状态",
+          "text": "shared 同时成为左右两侧的目标。第一步沿左加 3 后，沿右读取也得到 13。",
+          "picture": {
+            "caption": "沿任意路径都能看见",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "左读到",
+                "active": true
+              },
+              {
+                "value": "13",
+                "detail": "右读到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "再从右侧加 5",
+          "text": "第二次基于已经更新的 13 计算，结果 18。两条路径最终都读到 18。",
+          "picture": {
+            "caption": "同一个子对象的两次修改",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "修改前",
+                "active": false
+              },
+              {
+                "value": "18",
+                "detail": "修改后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "核对虚继承一行",
+          "text": "第二行打印 virtual 1 13 18 18。中间的 13 证明右侧在第二次操作前已经看到了左侧操作。",
+          "picture": {
+            "caption": "中间状态很重要",
+            "cards": [
+              {
+                "value": "13",
+                "detail": "右侧首次观察",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "只改一条路径够吗",
+          "text": "mixed 保留右侧的非虚继承。虚基类一份，非虚路径另有一份，输出 mixed 2 10 13 15。",
+          "picture": {
+            "caption": "仍然有重复子对象",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "Root 数量",
+                "active": true
+              },
+              {
+                "value": "13",
+                "detail": "左",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "右",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 3 5\n",
+          "output": "plain 2 10 13 15\nvirtual 1 13 18 18\nmixed 2 10 13 15\n"
+        },
+        {
+          "input": "0 4 -4\n",
+          "output": "plain 2 0 4 -4\nvirtual 1 4 0 0\nmixed 2 0 4 -4\n"
+        },
+        {
+          "input": "7 0 0\n",
+          "output": "plain 2 7 7 7\nvirtual 1 7 7 7\nmixed 2 7 7 7\n"
+        }
+      ]
+    }
+  ]
+}

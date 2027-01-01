@@ -1,0 +1,184 @@
+{
+  "prompt": "给出记录数 n、按原顺序排列的 n 个整数键、候选排序结果中的 n 个原始编号，编号从 0 开始。若编号不是合法排列，输出 invalid。若键不按升序排列，输出 unsorted。对已排好的结果，输出 stable 或 unstable。",
+  "idea": "稳定排序要求对所有输入，比较键等价的两项在排序前后保持原来的先后关系。用原始编号表示相对次序，同一键组内编号应严格递增。若有不同键的元素交换位置，不会因此违反稳定性。",
+  "proof": "先确认候选结果中每个原编号恰好出现一次。再检查相邻键是否下降，并检查相邻的等键记录有没有编号下降。排序正确时相同键必然相邻成组，检查每对相邻记录已足够确定整组顺序。",
+  "complexity": "一次从左到右检查完成全部判断。记录访问状态需要 O(n) 额外空间，时间 O(n)。如果输入已经保证是合法排列，可省下这部分标记。题目按 invalid、unsorted、等键检查的优先顺序返回。",
+  "boundary": "原始编号序列无须整体递增。若键全都不同，任意合法升序结果都不会破坏等键次序。单个结果通过检查不足以断言算法对所有输入都稳定。n 在 0 到十万之间。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        int[] key = new int[n];\n        for (int i = 0; i < n; i++) key[i] = in.nextInt();\n        boolean[] seen = new boolean[n];\n        boolean sorted = true, stable = true;\n        int prev = -1;\n        for (int i = 0; i < n; i++) {\n            int id = in.nextInt();\n            if (id < 0 || id >= n || seen[id]) {\n                System.out.println(\"invalid\");\n                return;\n            }\n            seen[id] = true;\n            if (prev != -1) {\n                if (key[prev] > key[id]) sorted = false;\n                if (key[prev] == key[id] && prev > id) stable = false;\n            }\n            prev = id;\n        }\n        String result = !sorted ? \"unsorted\" : stable ? \"stable\" : \"unstable\";\n        System.out.println(result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "附上原始编号",
+          "text": "三条记录的键分别是 2、1、2，编号 0 和 2 的键相同。",
+          "picture": {
+            "caption": "附上原始编号",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "读取首项",
+          "text": "候选结果把编号 1 放在最前面，它的键是 1。",
+          "picture": {
+            "caption": "读取首项",
+            "cards": [
+              {
+                "value": "编号",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "键",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "验证编号",
+          "text": "编号 1 合法且首次出现。",
+          "picture": {
+            "caption": "验证编号",
+            "cards": [
+              {
+                "value": "已使用",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "记住前一项",
+          "text": "下一项需要和编号 1 比较。",
+          "picture": {
+            "caption": "记住前一项",
+            "cards": [
+              {
+                "value": "前项",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "读取编号 2",
+          "text": "键从 1 上升到 2，不影响升序性。",
+          "picture": {
+            "caption": "读取编号 2",
+            "cards": [
+              {
+                "value": "键序",
+                "detail": "1 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "读取编号 0",
+          "text": "当前键也为 2，前一个编号 2 却大于当前编号 0。",
+          "picture": {
+            "caption": "读取编号 0",
+            "cards": [
+              {
+                "value": "等键编号",
+                "detail": "2 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "区分两种要求",
+          "text": "键序为 1、2、2，排序正确，但同键的两条记录次序被反转。",
+          "picture": {
+            "caption": "区分两种要求",
+            "cards": [
+              {
+                "value": "升序",
+                "detail": "是",
+                "active": false
+              },
+              {
+                "value": "稳定",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "输出结论",
+          "text": "本次结果违反稳定性，输出 unstable。",
+          "picture": {
+            "caption": "输出结论",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "unstable",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 2 1 2 1 2 0\n",
+          "output": "unstable\n"
+        },
+        {
+          "input": "3 2 1 2 1 0 2\n",
+          "output": "stable\n"
+        },
+        {
+          "input": "3 2 1 2 0 1 2\n",
+          "output": "unsorted\n"
+        },
+        {
+          "input": "3 2 1 2 1 1 0\n",
+          "output": "invalid\n"
+        },
+        {
+          "input": "0\n",
+          "output": "stable\n"
+        },
+        {
+          "input": "1 7 -1\n",
+          "output": "invalid\n"
+        }
+      ]
+    }
+  ]
+}

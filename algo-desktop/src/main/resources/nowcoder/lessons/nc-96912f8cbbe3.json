@@ -1,0 +1,181 @@
+{
+  "prompt": "输入 HotSpot 主版本 7、8、17 或 21，随后输入若干个 A 或 B。每个字母表示该定义加载器创建同名普通类的一个对象。两个加载器各自独立定义这个类。输出元数据区域标签、类定义数和创建的实例数。",
+  "idea": "方法区是 JVM 规范规定的共享运行时区域，用于表示类级结构、字段与方法信息、运行时常量池等。规范不要求所有虚拟机使用同一种物理布局。永久代和元空间属于具体实现层面的名词。",
+  "proof": "在这里讨论的 HotSpot 版本中，JDK 7 主要使用永久代管理类元数据。JDK 8 起移除永久代，类元数据主要改用本地内存中的元空间。这样减少了对固定永久代大小的依赖，但元空间仍可能因限制或本地内存不足而耗尽。",
+  "complexity": "同一个定义加载器重复创建同一个类的实例，只计一份类定义。不同定义加载器各自定义同名类，会有不同类型身份。堆中的普通实例和代表类的 Class 对象，要与虚拟机内部类元数据分开理解。",
+  "boundary": "示例按版本演算，不切换真实 JDK。计数只考虑指定普通类，不包括加载器本身、依赖类和镜像对象。若加载器不再可达，相关类才可能具备卸载条件，实例消失并不保证马上卸载。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html#jvms-2.5.4",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int version = in.nextInt();\n        String area = version < 8 ? \"PermGen\" : \"Metaspace\";\n        Set<String> definitions = new HashSet<>();\n        int objects = 0;\n        while (in.hasNext()) {\n            String owner = in.next();\n            definitions.add(owner);\n            objects++;\n        }\n        System.out.println(area + \" \" + definitions.size() + \" \" + objects);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "选取版本",
+          "text": "本题以 HotSpot 8 为例。",
+          "picture": {
+            "caption": "选取版本",
+            "cards": [
+              {
+                "value": "版本",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "定位元数据",
+          "text": "该版本已用元空间管理类元数据。",
+          "picture": {
+            "caption": "定位元数据",
+            "cards": [
+              {
+                "value": "区域",
+                "detail": "Metaspace",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "准备定义集合",
+          "text": "统计的类名固定，集合只需保存定义者。",
+          "picture": {
+            "caption": "准备定义集合",
+            "cards": [
+              {
+                "value": "定义数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "读取第一次创建",
+          "text": "加载器 A 提供第一个类定义。",
+          "picture": {
+            "caption": "读取第一次创建",
+            "cards": [
+              {
+                "value": "加载器",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "记录定义者",
+          "text": "首次遇到 A，集合大小变成 1。",
+          "picture": {
+            "caption": "记录定义者",
+            "cards": [
+              {
+                "value": "定义数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "创建实例",
+          "text": "这是第一个业务对象。",
+          "picture": {
+            "caption": "创建实例",
+            "cards": [
+              {
+                "value": "对象数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "再次使用 A",
+          "text": "类定义已存在，集合大小保持为 1。",
+          "picture": {
+            "caption": "再次使用 A",
+            "cards": [
+              {
+                "value": "定义数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "继续处理 B",
+          "text": "A 已创建两次，B 再创建一次，共三个对象。",
+          "picture": {
+            "caption": "继续处理 B",
+            "cards": [
+              {
+                "value": "定义",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "对象",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "输出对照",
+          "text": "三个实例属于两个独立定义的类。",
+          "picture": {
+            "caption": "输出对照",
+            "cards": [
+              {
+                "value": "定义",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "对象",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 A A B\n",
+          "output": "Metaspace 2 3\n"
+        },
+        {
+          "input": "7 A A\n",
+          "output": "PermGen 1 2\n"
+        },
+        {
+          "input": "17\n",
+          "output": "Metaspace 0 0\n"
+        },
+        {
+          "input": "21 B A B A\n",
+          "output": "Metaspace 2 4\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "prompt": "同一个父组件的两次子列表分别用一行表示。每个词第一位是类型，其余是唯一键，如 A1。输出新列表中各项来自旧列表的哪个下标，再列出被卸载的旧词。新建输出 new。",
+  "idea": "同级比较时先找到候选身份，再检查元素类型。键和类型都相同，通常保留组件状态并更新属性。类型不同或找不到对应键则重新挂载。父节点换成另一类型时，其下的旧子树一般也会被卸载。",
+  "proof": "按键建表让移动后的节点也能找到旧身份。成功配对就从待卸载表中移除，最后剩下的都是未复用项。能复用实例不代表跳过渲染，更不代表其中的真实 DOM 永远不变。",
+  "complexity": "示例用哈希表，平均时间为两表长度之和，额外索引与旧表长度成正比。React 利用类型和局部身份等信息缩小比较范围，不求两棵任意树之间的最小编辑序列。",
+  "boundary": "Java 仅模拟一层、全部有稳定键的元素。两行都非空且单空格分隔，类型用大写字母。没有模拟 Fiber 调度、提交时的节点移动或无键列表。",
+  "form": "解答要点",
+  "reference": "https://react.dev/learn/preserving-and-resetting-state",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String[] old = in.nextLine().split(\" \"), next = in.nextLine().split(\" \");\n        var pending = new LinkedHashMap<String, Integer>();\n        for (int i = 0; i < old.length; i++) pending.put(old[i].substring(1), i);\n        var result = new ArrayList<String>();\n        for (String item : next) {\n            String key = item.substring(1);\n            Integer i = pending.get(key);\n            if (i != null && old[i].charAt(0) == item.charAt(0)) {\n                result.add(i.toString());\n                pending.remove(key);\n            } else result.add(\"new\");\n        }\n        System.out.println(result);\n        System.out.println(pending.values().stream().map(i -> old[i]).toList());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "对照两行",
+          "text": "旧 A1 A2 B3，新 A2 C3 A4。",
+          "picture": {
+            "caption": "对照两行",
+            "cards": [
+              {
+                "value": "旧",
+                "detail": "三项",
+                "active": true
+              },
+              {
+                "value": "新",
+                "detail": "三项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "建立旧索引",
+          "text": "表中的键是编号，类型另存在原数组中。",
+          "picture": {
+            "caption": "建立旧索引",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "定位 A2",
+          "text": "键 2 找到下标 1，类型也都是 A。",
+          "picture": {
+            "caption": "定位 A2",
+            "cards": [
+              {
+                "value": "A2",
+                "detail": "旧 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "保留身份",
+          "text": "移除已成功匹配的键 2，避免把它计入卸载项。",
+          "picture": {
+            "caption": "保留身份",
+            "cards": [
+              {
+                "value": "保留",
+                "detail": "A2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查 C3",
+          "text": "键 3 命中旧 B3，但是类型 B 与 C 不同。",
+          "picture": {
+            "caption": "检查 C3",
+            "cards": [
+              {
+                "value": "B3",
+                "detail": "待卸载",
+                "active": false
+              },
+              {
+                "value": "C3",
+                "detail": "新建",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "处理新键",
+          "text": "键 4 以前不存在，也要创建。",
+          "picture": {
+            "caption": "处理新键",
+            "cards": [
+              {
+                "value": "A4",
+                "detail": "新建",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "汇总卸载",
+          "text": "剩余 A1 与 B3。新列表的去向依次为 1、new、new。",
+          "picture": {
+            "caption": "汇总卸载",
+            "cards": [
+              {
+                "value": "删除",
+                "detail": "A1 B3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A1 A2 B3\nA2 C3 A4\n",
+          "output": "[1, new, new]\n[A1, B3]\n"
+        },
+        {
+          "input": "A1\nA1\n",
+          "output": "[0]\n[]\n"
+        },
+        {
+          "input": "A1\nB1\n",
+          "output": "[new]\n[A1]\n"
+        },
+        {
+          "input": "A10 A20\nA20 A10\n",
+          "output": "[1, 0]\n[]\n"
+        }
+      ]
+    }
+  ]
+}

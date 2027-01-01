@@ -1,0 +1,241 @@
+{
+  "prompt": "剪辑智能体收到两次生成预览的请求。A 已领取任务但迟迟没有回报，B 可能接手。稍后 A 又带着旧结果回来，怎样避免重复发布？换成新素材时还能继续生成吗？",
+  "idea": "先定义任务身份。用项目、步骤、输入版本及影响输出的配置组成唯一键。同一版本的重复请求复用原任务，新版本应独立入队。持久化任务和待发事件要可靠衔接，不能只在进程里用一个集合挡住重复点击。",
+  "proof": "领取时用条件更新把可运行状态改为执行中，并记录租约截止时间和递增代次。旧租约有效时拒绝第二次领取。过期允许接手，但旧工作进程可能仍在运行。发布时必须让存储端检查状态、代次和有效期，再原子写入结果与完成状态。",
+  "complexity": "大文件可以先写到包含执行代次的临时路径，再用带条件的元数据更新发布正确版本，并定期清理废弃文件。租约过期仍可能重复计算，目标是防止失效结果生效。第三方调用若不验证代次，还需其自身支持幂等或事后核对。",
+  "boundary": "Java 用任务表模拟去重入队，单条任务的领取与发布分别同步。A 在时刻 0 领取第 1 版，租期 10。输入第二次提交的版本 1 或 2，以及 B 尝试领取第 1 版的时刻 1 至 100。B 尝试后让 A 先交结果，再让 B 提交。最后等待租约全部到期，验证已完成的任务不能再次领取。",
+  "form": "解答要点",
+  "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/BestPractices_ImplementingVersionControl.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    record Key(String project, String step, int version) {}\n    static final class Job {\n        private int generation, until;\n        private String output;\n\n        synchronized int claim(int time) {\n            if (output != null || time < until) return 0;\n            until = time + 10;\n            return ++generation;\n        }\n        synchronized boolean publish(int token, int time, String result) {\n            if (token == 0 || token != generation || time >= until || output != null)\n                return false;\n            output = Objects.requireNonNull(result);\n            return true;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int revision = in.nextInt(), now = in.nextInt();\n        if (revision < 1 || revision > 2 || now < 1 || now > 100)\n            throw new IllegalArgumentException();\n        var jobs = new ConcurrentHashMap<Key, Job>();\n        Key key = new Key(\"clip7\", \"preview\", 1);\n        Job target = jobs.computeIfAbsent(key, k -> new Job());\n        Key repeated = new Key(\"clip7\", \"preview\", revision);\n        jobs.computeIfAbsent(repeated, k -> new Job());\n        int a = target.claim(0);\n        int b = target.claim(now);\n        boolean acceptedA = target.publish(a, now, \"A\");\n        boolean acceptedB = b != 0 && target.publish(b, now, \"B\");\n        int later = target.claim(now + 20);\n        System.out.println(jobs.size() + \" \" + a + \" \" + b);\n        System.out.println(acceptedA + \" \" + acceptedB + \" \" + target.output + \" \" + later);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 25,
+          "title": "把第二次领取放到租约边界",
+          "text": "输入 1 10，重复提交同一版素材，B 恰好在 A 的租约到期时尝试接手。",
+          "picture": {
+            "caption": "两个输入",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "接手时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "确定任务粒度",
+          "text": "项目 clip7 的第 1 版预览是一个独立任务。若再做导出或换成第 2 版，就应使用不同键。",
+          "picture": {
+            "caption": "业务键",
+            "cards": [
+              {
+                "value": "clip7",
+                "detail": "项目",
+                "active": false
+              },
+              {
+                "value": "preview",
+                "detail": "步骤",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "相同的键只建一条任务",
+          "text": "第二次提交命中已有任务表行，没有生成第二条待领取记录。",
+          "picture": {
+            "caption": "重复入队检查",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "任务条数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "A 领取并取得代次 1",
+          "text": "在时刻 0 领取成功，租约在 10 到期。过期前允许本代次发布。",
+          "picture": {
+            "caption": "首次执行",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "A 的代次",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "B 在到期边界接手",
+          "text": "10 已不小于原截止时间，任务尚未完成。B 获得代次 2，把租约延长至 20。",
+          "picture": {
+            "caption": "接手执行",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "B 的代次",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "新到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "拒绝已经失效的 A",
+          "text": "虽然当前任务仍处于有效租期，但它属于代次 2。A 提交的代次 1 不相等。",
+          "picture": {
+            "caption": "防止旧结果抢先",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "携带代次",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前代次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "B 提交当前代次的结果",
+          "text": "B 的代次、截止时间、未完成条件都满足，原子发布 B 的输出。",
+          "picture": {
+            "caption": "第一次有效发布",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "最终结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "很久以后再尝试接手",
+          "text": "到第 30 个时间单位，租期虽过，任务已经有结果，领取返回 0。",
+          "picture": {
+            "caption": "完成状态优先",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "不可领取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "检查排队和执行是两层控制",
+          "text": "第一行输出 1 1 2。一条逻辑任务经历了两代执行者。",
+          "picture": {
+            "caption": "领取记录",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "任务数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "A 的代次",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "B 的代次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "提前一刻就会改变结果",
+          "text": "第二行输出 false true B 0。改成 1 9 时，B 无法接手，A 的提交会成功。",
+          "picture": {
+            "caption": "结果只发布一次",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "接受 A",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "接受 B",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "输出",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "再次领取",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 10\n",
+          "output": "1 1 2\nfalse true B 0\n"
+        },
+        {
+          "input": "1 9\n",
+          "output": "1 1 0\ntrue false A 0\n"
+        },
+        {
+          "input": "2 11\n",
+          "output": "2 1 2\nfalse true B 0\n"
+        },
+        {
+          "input": "2 1\n",
+          "output": "2 1 0\ntrue false A 0\n"
+        }
+      ]
+    }
+  ]
+}

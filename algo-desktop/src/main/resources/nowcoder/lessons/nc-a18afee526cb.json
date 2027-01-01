@@ -1,0 +1,342 @@
+{
+  "prompt": "聊天窗口几分钟没有收到新消息。浏览器仍显示连接处于打开状态，究竟是群里没人说话，还是网络已经中断？一条迟到的心跳回复能证明当前探测成功吗？",
+  "idea": "连接对象的本地状态不能保证远端此刻可达。WebSocket 协议有 Ping 和 Pong 控制帧，对应的 Pong 要带回同样的载荷。浏览器脚本通常不能通过标准 WebSocket 接口直接控制这些帧。需要从页面观测应用是否响应时，可约定带编号的普通探测消息，由服务端原样回传编号。",
+  "proof": "为一条连接保留当前探测编号和截止时间。只接受这一轮的匹配回执。一次超时可先标记可疑，连续失败达到阈值再判定不可用。匹配成功清零连续失败数。真实实现还须按连接代次隔离旧回调，关闭时取消计时器，不能让旧连接更新新连接的状态。",
+  "complexity": "探测越频繁，发现故障越快，额外流量和移动设备耗电也越多。阈值要考虑网络往返抖动、后台标签页计时器降频、事件循环拥塞以及网关空闲超时。超时是本地故障判断，不证明对方进程一定退出。一个用户可能仍有其他设备在线。",
+  "boundary": "Java 模拟最多 12 个时间点。第 0、4、8 格发起探测，三格后到期，到期当格先处理回复。点表示无消息，x 表示普通推送，1 到 3 表示相应探测的回复。本题只认匹配回执，连续两轮失败就停止探测。输出发出次数、忽略的旧回执数、连续失败数和本地状态。不模拟重新建连。",
+  "form": "解答要点",
+  "reference": "https://www.rfc-editor.org/rfc/rfc6455.html#section-5.5.2",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String events = new Scanner(System.in).next();\n        if (!events.matches(\"[.x123]{1,12}\")) throw new IllegalArgumentException();\n        int sent = 0, pending = 0, due = -1, missed = 0, ignored = 0;\n        for (int t = 0; t < events.length(); t++) {\n            if (t % 4 == 0) {\n                pending = ++sent;\n                due = t + 3;\n            }\n            char event = events.charAt(t);\n            if (event >= '1' && event <= '3') {\n                if (event - '0' == pending) {\n                    pending = 0;\n                    missed = 0;\n                } else {\n                    ignored++;\n                }\n            }\n            if (pending != 0 && t == due) {\n                pending = 0;\n                if (++missed == 2) break;\n            }\n        }\n        String state = missed == 2 ? \"OFFLINE\" : pending != 0 ? \"PENDING\"\n                : missed == 1 ? \"SUSPECT\" : \"ONLINE\";\n        System.out.println(sent + \" \" + ignored + \" \" + missed + \" \" + state);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "看一条迟到回复的轨迹",
+          "text": "输入 ....1.2....3。编号 1 的回执等到第 4 格才来，编号 2 和 3 也会先后返回。时间从 0 数起。",
+          "picture": {
+            "caption": "回执位置",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "收到1",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "收到2",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "收到3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "建立当前连接的状态",
+          "text": "pending 为零代表没有待确认探测。连续失败与无效回复分开计数。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待确认",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "连续失败",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "旧回复",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第零格发起第一次探测",
+          "text": "发出编号 1，等待同一编号的回执。",
+          "picture": {
+            "caption": "活跃探测",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "待确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "设置本轮期限",
+          "text": "截止时间是 0 加 3。在第 3 格处理完输入之后才决定是否已经超时。",
+          "picture": {
+            "caption": "允许边界回复",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "开始",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "截止",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "第三格仍未收到回执",
+          "text": "从 0 到 3 都是点，编号 1 仍在等待，当前时间已到期。",
+          "picture": {
+            "caption": "检查超时",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "未确认",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "当前格",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "首次失败暂不判离线",
+          "text": "撤销编号 1 的等待，连续失败数增至 1。若输入在这一格结束，结果为 SUSPECT。",
+          "picture": {
+            "caption": "第一次超时",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "连续失败",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "离线阈值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第四格开启新一轮",
+          "text": "编号变成 2，新期限是第 7 格。只有回复 2 可以完成当前探测。",
+          "picture": {
+            "caption": "新一轮",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "待确认",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "忽略过期的回复",
+          "text": "恰在第 4 格收到的是 1。它不匹配当前的 2，只增加忽略计数，不能把失败数清零。",
+          "picture": {
+            "caption": "过滤错误匹配",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "来信",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "仍等待",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已忽略",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "第六格收到正确回复",
+          "text": "回复编号 2 与本轮相同，早于截止时间，撤销等待。",
+          "picture": {
+            "caption": "探测成功",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "匹配",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "待确认",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "清除连续超时记录",
+          "text": "一次成功将连续失败数从 1 清为 0。旧回执数仍是 1，方便追踪延迟。",
+          "picture": {
+            "caption": "分开计数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "连续失败",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已忽略",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "第八格再次确认",
+          "text": "发出编号 3，截止时间为第 11 格，前面接收过的旧回复不能替代这一轮。",
+          "picture": {
+            "caption": "第三轮",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "待确认",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "截止当格回复仍有效",
+          "text": "第 11 格先接收 3，pending 已经清零，所以后面的超时检查不会再记一次失败。",
+          "picture": {
+            "caption": "边界时刻",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "当前格",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "待确认",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "根据最后一轮确定状态",
+          "text": "没有待确认探测，也没有连续失败，状态为 ONLINE。若第二轮连续失败就会提前停止。",
+          "picture": {
+            "caption": "本地判断",
+            "cards": [
+              {
+                "value": "ONLINE",
+                "detail": "当前连接",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "验证迟到与丢失的区别",
+          "text": "输出 3 1 0 ONLINE。输入八个点会输出 2 0 2 OFFLINE。把点全换成普通推送 x 也不会代替约定的探测回复。",
+          "picture": {
+            "caption": "观察结果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "发出",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "忽略",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "连续失败",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "....1.2....3\n",
+          "output": "3 1 0 ONLINE\n"
+        },
+        {
+          "input": "........\n",
+          "output": "2 0 2 OFFLINE\n"
+        },
+        {
+          "input": "xxxxxxxx\n",
+          "output": "2 0 2 OFFLINE\n"
+        },
+        {
+          "input": "....\n",
+          "output": "1 0 1 SUSPECT\n"
+        },
+        {
+          "input": "...1\n",
+          "output": "1 0 0 ONLINE\n"
+        },
+        {
+          "input": "..\n",
+          "output": "1 0 0 PENDING\n"
+        },
+        {
+          "input": ".11.\n",
+          "output": "1 1 0 ONLINE\n"
+        },
+        {
+          "input": "....1..2\n",
+          "output": "2 1 0 ONLINE\n"
+        }
+      ]
+    }
+  ]
+}

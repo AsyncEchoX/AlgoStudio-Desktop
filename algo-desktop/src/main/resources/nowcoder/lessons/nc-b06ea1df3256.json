@@ -1,0 +1,255 @@
+{
+  "prompt": "每帧有 n 个小任务，每项固定花两个时间单位。串行直接执行，交给两个工作线程要一次性支付 h 个时间单位的分派和汇合成本。任务之间若有先后依赖，哪种方式总耗时更低？",
+  "idea": "先判断工作能否拆开。具有严格顺序、共享可变状态或工作很小的流程，单线程往往易保持顺序。计算量足够大且互相独立的任务可分摊到多个处理器。等待型工作还可用异步事件机制隐藏空闲时间。",
+  "proof": "程序把每个任务派给最早空闲的工作线程。无依赖时两条线程可重叠，有依赖时开始时刻还不能早于上一项结束。两条线程中较晚结束的时刻再加一次固定开销，就是模型估计的并行方案总耗时。",
+  "complexity": "游戏主线程通常要维护场景状态和提交渲染。耗时资源解码可交给后台线程，完成后在允许的线程提交结果。若一帧必须等待整批结果，关键路径上的慢任务仍决定响应时间。应在真实负载下比较帧时延、吞吐和资源占用。",
+  "boundary": "输入依次为任务数、额外开销和是否严格依赖前项。示例模拟两个可并行的执行单元，不测量系统线程耗时，也不包含缓存争用及真实负载偏斜。线程数超过可用资源时，实际开销可能更大。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Executors.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), overhead = in.nextInt();\n        boolean chained = in.nextBoolean();\n        if (n < 0 || n > 1000 || overhead < 0 || overhead > 1000) throw new IllegalArgumentException();\n        int sequential = 2 * n;\n        int[] free = new int[2];\n        int previous = 0;\n        for (int i = 0; i < n; i++) {\n            int worker = free[0] <= free[1] ? 0 : 1;\n            int start = Math.max(free[worker], chained ? previous : 0);\n            previous = start + 2;\n            free[worker] = previous;\n        }\n        int finish = Math.max(free[0], free[1]);\n        int parallel = n == 0 ? 0 : finish + overhead;\n        String choice = sequential < parallel ? \"single\" : sequential > parallel ? \"multi\" : \"tie\";\n        System.out.println(sequential + \" \" + parallel + \" \" + choice);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "设定四项独立工作",
+          "text": "输入 4、1、false。每项耗时 2，整个并行方案额外支付 1。",
+          "picture": {
+            "caption": "计算条件",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "任务",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "额外成本",
+                "active": false
+              },
+              {
+                "value": "无",
+                "detail": "依赖",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "先算单线程基线",
+          "text": "不需要分派和汇合，四项连续执行耗时 8。",
+          "picture": {
+            "caption": "基准耗时",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "串行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "选第一条空闲线程",
+          "text": "两边空闲时刻都是 0，按规则选甲。",
+          "picture": {
+            "caption": "初次分派",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "甲可用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "乙可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查前置条件",
+          "text": "首项没有更早的前置工作，立刻从时刻 0 开始。",
+          "picture": {
+            "caption": "首项开始",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "开始",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "更新甲的空闲时间",
+          "text": "首项在时刻 2 结束，乙仍可从 0 开始。",
+          "picture": {
+            "caption": "第一次安排",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "甲可用",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "乙可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "再选较早空闲者",
+          "text": "分给乙。因为输入为 false，不必等甲的首项先完成。",
+          "picture": {
+            "caption": "第二项可重叠",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "甲可用",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "乙可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "乙完成第二项",
+          "text": "两项可在时刻 2 一起完成。若存在严格依赖，第二项只能在时刻 4 结束。",
+          "picture": {
+            "caption": "完成前两项",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "甲可用",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "乙可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "继续安排后两项",
+          "text": "甲乙各再处理一项，两个结束时刻都变为 4。",
+          "picture": {
+            "caption": "两条执行线",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "甲完成",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "乙完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "等待较慢的一边",
+          "text": "只有两边都结束，这一批的结果才可整体使用。",
+          "picture": {
+            "caption": "计算阶段",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "结束时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "加上一次分派和汇合",
+          "text": "并行总耗时为 4 加 1，得到 5。额外开销足够大时这一优势会消失。",
+          "picture": {
+            "caption": "总成本",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "工作",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "额外",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "比较两种方案",
+          "text": "8 大于 5，输出 multi。若改成严格依赖，双线程模型会用 9 个单位，改为 single。",
+          "picture": {
+            "caption": "选择依据",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "串行",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "并行",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 1 false\n",
+          "output": "8 5 multi\n"
+        },
+        {
+          "input": "4 1 true\n",
+          "output": "8 9 single\n"
+        },
+        {
+          "input": "3 2 false\n",
+          "output": "6 6 tie\n"
+        },
+        {
+          "input": "2 5 false\n",
+          "output": "4 7 single\n"
+        },
+        {
+          "input": "0 1 false\n",
+          "output": "0 0 tie\n"
+        }
+      ]
+    }
+  ]
+}

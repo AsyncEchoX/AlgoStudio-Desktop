@@ -1,0 +1,224 @@
+{
+  "prompt": "一个 Java 服务里启动两条平台线程。它们是否具有相同的进程号？能否直接访问同一份对象？为什么一个线程暂停时另一线程仍可能继续执行？",
+  "idea": "进程是资源和隔离的边界，通常拥有独立的虚拟地址空间、打开的文件等资源。同一进程中的线程共享许多资源，同时各有执行栈、程序计数和寄存器上下文。在常见系统上，内核可以独立调度各个操作系统线程。",
+  "proof": "示例创建两个平台线程，各自查询当前进程号并返回自己的 Thread 对象。两项观察来自同一进程、不同线程。它们对共享原子整数各加一，主线程等待两项完成后读到 2。",
+  "complexity": "线程间共享引用很方便，但共享可变状态需要协调，进程级故障也可能影响所有线程。需要更强隔离或独立生命周期时可以分进程，通过管道、套接字或显式共享内存交换数据。",
+  "boundary": "独立调度不意味着两条线程必定同时占用两个核心。进程也能显式映射共享内存。程序只观察当前 JVM 内的平台线程，比较的是 Java 线程对象身份，没有把 Java 线程标识当作内核线程号。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/tutorial/essential/concurrency/procthread.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    record Observation(long pid, Thread thread) {}\n    static final AtomicInteger total = new AtomicInteger();\n\n    static Observation observe() {\n        total.incrementAndGet();\n        return new Observation(ProcessHandle.current().pid(), Thread.currentThread());\n    }\n\n    public static void main(String[] args) throws Exception {\n        long parentPid = ProcessHandle.current().pid();\n        var a = new FutureTask<>(Main::observe);\n        var b = new FutureTask<>(Main::observe);\n        Thread first = Thread.ofPlatform().start(a);\n        Thread second = Thread.ofPlatform().start(b);\n        Observation x = a.get(3, TimeUnit.SECONDS);\n        Observation y = b.get(3, TimeUnit.SECONDS);\n        System.out.println(x.pid() == parentPid && y.pid() == parentPid);\n        System.out.println(x.thread() == first && y.thread() == second && first != second);\n        System.out.println(total.get());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "记录当前进程身份",
+          "text": "读取运行程序的进程号，后面只比较是否相等，避免依赖机器分配的具体数字。",
+          "picture": {
+            "caption": "当前进程",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "JVM 所在进程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "创建第一份工作",
+          "text": "FutureTask 保存任务结果，此时任务还没有开始运行。",
+          "picture": {
+            "caption": "两次观察的入口",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "待执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "创建第二份工作",
+          "text": "第二项也将调用 observe，两个线程可以访问相同的静态字段。",
+          "picture": {
+            "caption": "同一份计算逻辑",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "待执行",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "待执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "启动平台线程甲",
+          "text": "甲有独立的线程身份和执行栈。线程属于当前运行中的 JVM 进程。",
+          "picture": {
+            "caption": "进程中的第一条新路径",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "所属进程",
+                "active": false
+              },
+              {
+                "value": "甲",
+                "detail": "执行线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "启动平台线程乙",
+          "text": "乙也在同一进程中执行，调度先后和重叠程度由运行环境决定。",
+          "picture": {
+            "caption": "两条执行路径",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "所属进程",
+                "active": false
+              },
+              {
+                "value": "甲",
+                "detail": "平台线程",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "平台线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "更新同一个对象",
+          "text": "两个任务对 total 各执行一次原子加一，无论谁先运行，完成后总量都为 2。",
+          "picture": {
+            "caption": "共同访问堆对象",
+            "cards": [
+              {
+                "value": "+1",
+                "detail": "甲",
+                "active": false
+              },
+              {
+                "value": "+1",
+                "detail": "乙",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "分别记录身份",
+          "text": "两次观察都读取当前进程，并保存各自执行时的线程对象。",
+          "picture": {
+            "caption": "记录归属",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "甲所在进程",
+                "active": true
+              },
+              {
+                "value": "P",
+                "detail": "乙所在进程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "等两份观察都完成",
+          "text": "主线程取得两个结果才开始比较，此处没有只靠时间推测完成情况。",
+          "picture": {
+            "caption": "结果已就绪",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "返回记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对进程号",
+          "text": "两项结果都等于主线程查到的进程号，第一行是 true。",
+          "picture": {
+            "caption": "同一资源边界",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "同一进程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对线程身份",
+          "text": "各自的当前线程正是显式启动的那一条，而且两个对象不同。",
+          "picture": {
+            "caption": "不同执行路径",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "两条线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "读取共享总量",
+          "text": "主线程读到 2，验证对同一个对象的两个更新均已生效。",
+          "picture": {
+            "caption": "同一对象",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "最终值",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true\ntrue\n2\n"
+        }
+      ]
+    }
+  ]
+}

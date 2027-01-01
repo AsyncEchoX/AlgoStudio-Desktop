@@ -1,0 +1,217 @@
+{
+  "prompt": "同一个 C++ 多态类创建一百个对象，会复制一百份虚函数表吗？输入两个 0 到 100 的整数，用 Java 建立一张可见的函数表，再与接口调用的结果对照。",
+  "idea": "在常见的简单单继承布局中，每个多态对象有自己的虚表指针，同一动态类型的完整对象通常共享相应的虚表。指针随对象一起存放，表由编译器生成并由编译和链接过程组织，常见于程序或库的数据区。",
+  "proof": "示例用静态字段持有两张明确写出的函数表。各实例保存表的引用和自己的数值。相同的函数表可以处理多个实例的不同数据。换表后，两个数值相同的实例也可以执行不同规则。",
+  "complexity": "Java 的 Example.table 表示 C++ 简单对象布局中的虚表指针。表中只有一个可调用入口。最后一次计算使用 Java 的接口派发，验证相同输入能得到相同结果。它不检测 JVM 或 C++ 编译器生成的真实表。",
+  "boundary": "C++ 标准没有规定虚表必须在哪个段、必须有几个或位于对象第几个字节。多重继承可能需要多个指针和多张相关的表。不要把对象强转成指针数组去猜布局，也不要把函数代码计入每个对象的大小。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.virtual",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.function.IntUnaryOperator;\n\npublic class Main {\n    record Table(IntUnaryOperator function) {}\n    static final Table normal = new Table(x -> x);\n    static final Table doubled = new Table(x -> 2 * x);\n\n    record Example(Table table, int value) {\n        int call() {\n            return table.function.applyAsInt(value);\n        }\n    }\n\n    interface Rule { int apply(int x); }\n    static final class Twice implements Rule {\n        @Override public int apply(int x) {\n            return 2 * x;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int x = in.nextInt(), y = in.nextInt();\n        Example a = new Example(doubled, x), b = new Example(doubled, y);\n        Example c = new Example(normal, y);\n        System.out.println((a != b) + \" \" + (a.table == b.table) + \" \" + (b.table == c.table));\n        System.out.println(a.call() + \" \" + b.call() + \" \" + c.call());\n        Rule view = new Twice();\n        System.out.println(view.apply(y));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "放置普通规则",
+          "text": "教学模型里，normal 是一张由静态字段持有的显式表，里面的函数直接返回输入。",
+          "picture": {
+            "caption": "第一张表",
+            "cards": [
+              {
+                "value": "原值",
+                "detail": "普通规则",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "再放一张翻倍表",
+          "text": "doubled 只保存翻倍函数的入口，无须给每个对象复制函数代码。",
+          "picture": {
+            "caption": "可供对象选择的两张表",
+            "cards": [
+              {
+                "value": "原值",
+                "detail": "normal",
+                "active": false
+              },
+              {
+                "value": "翻倍",
+                "detail": "doubled",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "把数据和规则分开",
+          "text": "输入 3 7，a 和 b 使用翻倍表，c 也保存 7，但使用普通表。",
+          "picture": {
+            "caption": "各对象持有自己的表指针",
+            "cards": [
+              {
+                "value": "a = 3",
+                "detail": "翻倍",
+                "active": true
+              },
+              {
+                "value": "b = 7",
+                "detail": "翻倍",
+                "active": true
+              },
+              {
+                "value": "c = 7",
+                "detail": "原值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "比较三组对象身份",
+          "text": "a、b 是不同对象，它们引用同一张表。b 与 c 引用不同的表。",
+          "picture": {
+            "caption": "只比较模型中引用的对象身份",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "对象不同",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "甲乙同表",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "乙丙同表",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "通过表查找函数",
+          "text": "a 和 b 调用同一个翻倍函数，但传入各自的 3 和 7，得到 6 与 14。",
+          "picture": {
+            "caption": "同表可以处理不同数据",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "a 的结果",
+                "active": true
+              },
+              {
+                "value": "14",
+                "detail": "b 的结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "看第三个对象",
+          "text": "c 与 b 的数据相同，所用函数不同，c 返回 7。第二行打印 6 14 7。",
+          "picture": {
+            "caption": "相同数据走不同规则",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "b 的结果",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "c 的结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "换用真实的多态对象",
+          "text": "这次没有手动设置表，view 是指向 Twice 对象的 Java 接口变量。",
+          "picture": {
+            "caption": "标准规定了行为",
+            "cards": [
+              {
+                "value": "Rule",
+                "detail": "引用类型",
+                "active": false
+              },
+              {
+                "value": "Twice",
+                "detail": "动态类型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "选择最终重写者",
+          "text": "Java 的接口调用选择 Twice.apply，参数 7 在这里也变成 14。",
+          "picture": {
+            "caption": "真实调用与教学模型对应",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "返回值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "对照最后一行",
+          "text": "结果与 b.call 一致，可以验证这次调用的行为。真实对象内部是否恰好如此布局不能由输出证明。",
+          "picture": {
+            "caption": "两种实现的返回值",
+            "cards": [
+              {
+                "value": "14",
+                "detail": "显式模型",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "接口派发",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 7\n",
+          "output": "true true false\n6 14 7\n14\n"
+        },
+        {
+          "input": "4 4\n",
+          "output": "true true false\n8 8 4\n8\n"
+        },
+        {
+          "input": "0 11\n",
+          "output": "true true false\n0 22 11\n22\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+{
+  "prompt": "A 在主节点成功加锁，主节点随后故障。哨兵完成切换后，B 又在新主节点上拿到了同名锁。这个现象需要等原锁过期才会出现吗？多等两个副本确认就绝对安全吗？",
+  "idea": "复制有延迟。旧主可能先返回写入成功，还没把锁同步给某个副本就故障。若这个落后的副本被提升，它看不到锁记录，B 的条件写入可能成功。原客户端没有自动收到停止工作的指令，两方都可能进入业务操作。",
+  "proof": "可在同一连接上先写入，再用 WAIT 等待给定数量的副本确认，检查实际返回数量，达不到要求就不继续业务。它改善数据安全，却不能保证最终接管的一定是已确认的副本。等待本身还消耗租期，失败后也要尝试按所有权清理可能残留的锁。",
+  "complexity": "单实例宕机且没有接管者时，要区分无法继续提供服务与恢复后丢失旧记录。严格互斥的场景应评估具备一致性保证的协调服务，或让数据库在提交处校验版本。重试依赖独立幂等约束，避免把恢复连通误当成恢复安全。",
+  "boundary": "Java 回放故障时的一个快照。输入副本状态串、要求的确认数与被提升的副本编号。1 表示该副本收到并已确认，0 表示没收到，编号从 1 开始，编号 0 表示没有可用新主。假定原租期足够长且没有再同步。输出确认数、A 是否执行业务、B 能否加锁及有无重叠风险。实际选主会优先考虑较新的可用副本，本例故意允许已确认副本同时失联。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/wait/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String copies = in.next();\n        int required = in.nextInt(), promoted = in.nextInt();\n        int ack = 0;\n        for (int i = 0; i < copies.length(); i++) {\n            if (copies.charAt(i) == '1') ack++;\n        }\n        boolean aWorks = ack >= required;\n        boolean available = promoted != 0;\n        boolean hasLock = available && copies.charAt(promoted - 1) == '1';\n        boolean bWorks = available && !hasLock;\n        String b = !available ? \"DOWN\" : bWorks ? \"ACQUIRED\" : \"BUSY\";\n        String risk = aWorks && bWorks ? \"OVERLAP\" : \"NO_OVERLAP\";\n        System.out.println(ack + \" \" + (aWorks ? \"RUN\" : \"STOP\") + \" \" + b + \" \" + risk);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "还原旧主的写入",
+          "text": "A 已经在旧主上写入锁。三个副本的状态为 110，策略要求两个确认，指定第 3 个副本接管。",
+          "picture": {
+            "caption": "故障前快照",
+            "cards": [
+              {
+                "value": "110",
+                "detail": "副本状态",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "确认门槛",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "接管者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "确认两个副本",
+          "text": "编号 1 和 2 都收到了锁并作出确认，累计两份。",
+          "picture": {
+            "caption": "两份确认",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "副本1",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "副本2",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "副本3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "发现复制滞后",
+          "text": "第 3 个副本尚未拿到锁记录，旧主就在此时失联。",
+          "picture": {
+            "caption": "剩余副本不完整",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已同步",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "缺少记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "决定 A 是否继续",
+          "text": "两个确认达到了调用方要求，A 允许自己继续处理任务。",
+          "picture": {
+            "caption": "通过本地门槛",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "确认数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "要求",
+                "active": false
+              },
+              {
+                "value": "RUN",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "模拟一次接管",
+          "text": "假设两个已确认副本也暂不可用，副本 3 被选成新主。",
+          "picture": {
+            "caption": "接管节点",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "新主",
+                "active": true
+              },
+              {
+                "value": "1,2",
+                "detail": "失联",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "读新主状态",
+          "text": "在状态串中下标 2 处是 0，新主看不到 A 的锁。",
+          "picture": {
+            "caption": "条件写入前",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "锁记录",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "副本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "客户端 B 尝试加锁",
+          "text": "服务可用且记录缺失，新主接受 B 的条件写入。",
+          "picture": {
+            "caption": "B 也能工作",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "获准",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "仍在运行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "排除服务中断",
+          "text": "现在发生的是再次授予。如果根本没有新主，这一项应为 DOWN。",
+          "picture": {
+            "caption": "已经成功授锁",
+            "cards": [
+              {
+                "value": "ACQUIRED",
+                "detail": "B状态",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "比较两方状态",
+          "text": "A 和 B 同时满足了各自的执行条件，故障切换期间存在重叠风险。",
+          "picture": {
+            "caption": "发现风险",
+            "cards": [
+              {
+                "value": "RUN",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "ACQUIRED",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "OVERLAP",
+                "detail": "结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "只换接管者再看",
+          "text": "改为提升第 1 个副本，B 就会看到既有锁并得到 BUSY。相同确认数不保证相同结局。",
+          "picture": {
+            "caption": "接管对象很重要",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "可重复授锁",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "仍能挡住",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "110 2 3\n",
+          "output": "2 RUN ACQUIRED OVERLAP\n"
+        },
+        {
+          "input": "110 2 1\n",
+          "output": "2 RUN BUSY NO_OVERLAP\n"
+        },
+        {
+          "input": "000 1 3\n",
+          "output": "0 STOP ACQUIRED NO_OVERLAP\n"
+        },
+        {
+          "input": "000 0 1\n",
+          "output": "0 RUN ACQUIRED OVERLAP\n"
+        },
+        {
+          "input": "111 3 0\n",
+          "output": "3 RUN DOWN NO_OVERLAP\n"
+        },
+        {
+          "input": "111 2 3\n",
+          "output": "3 RUN BUSY NO_OVERLAP\n"
+        },
+        {
+          "input": "100 2 1\n",
+          "output": "1 STOP BUSY NO_OVERLAP\n"
+        }
+      ]
+    }
+  ]
+}

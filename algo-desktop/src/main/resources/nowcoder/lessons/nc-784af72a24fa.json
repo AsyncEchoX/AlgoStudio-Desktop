@@ -1,0 +1,268 @@
+{
+  "prompt": "给定正整数容量 m（≤ 100000），依次插入 n 个互异的有符号整数，n ≤ m。最后输入查询值 x。哈希函数取对 m 的非负余数。比较链地址法（桶内尾插）和开放定址法（线性探测）。输出 HIT 或 MISS、链表比较的键数和线性探测访问的槽位数，空槽算一次访问。",
+  "idea": "链地址法把落到同一桶的多个键放在一条链表中。开放定址法每个位置只存一项，遇到占用就向后找，走到末尾时回到开头。查找沿插入时的相同路径，仍要比较原始键，不能只看哈希值。Java 的 HashMap 可用作理解桶冲突的参考，本程序单独模拟两种策略。",
+  "proof": "链表保存了该桶的所有键，找遍就能判定是否存在。线性探测若遇到从未使用的空槽，则目标键在插入时也不会越过它。没有空槽时，至多查 m 次即可覆盖整张表。两个方法必须给出相同的存在性结论。",
+  "complexity": "哈希分布良好且负载因子保持较低时，两种查找通常为 O(1)。构建链表耗时 O(m+n)，全部键碰撞时，开放定址插入总成本可到 O(m+n²)。单次查询最坏 O(m)，两者总空间 O(m+n)。",
+  "boundary": "链地址法节点有额外空间开销，容易单独删除。线性探测内存连续，负载高时容易聚集。若支持删除，直接清空可能截断后续查找，需要删除标记或重排探测簇。扩容后桶数变化，必须重新定位。输入保证键互异，真实字典还要处理更新。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int m = in.nextInt(), n = in.nextInt();\n        var buckets = new ArrayList<List<Integer>>(m);\n        for (int i = 0; i < m; i++) buckets.add(new LinkedList<>());\n        Integer[] slots = new Integer[m];\n        for (int i = 0; i < n; i++) {\n            int key = in.nextInt();\n            int pos = Math.floorMod(key, m);\n            buckets.get(pos).add(key);\n            while (slots[pos] != null) pos = (pos + 1) % m;\n            slots[pos] = key;\n        }\n        int x = in.nextInt(), start = Math.floorMod(x, m);\n        int comparisons = 0, visits = 0;\n        boolean chained = false, probed = false;\n        for (int key : buckets.get(start)) {\n            comparisons++;\n            if (key == x) { chained = true; break; }\n        }\n        for (int i = start; visits < m; i = (i + 1) % m) {\n            visits++;\n            if (slots[i] == null) break;\n            if (slots[i] == x) { probed = true; break; }\n        }\n        if (chained != probed) throw new AssertionError();\n        System.out.println((chained ? \"HIT \" : \"MISS \") + comparisons + \" \" + visits);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "设置容量",
+          "text": "容量为 5，先放入 4、9、14，最后查询 19。",
+          "picture": {
+            "caption": "设置容量",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "槽位",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "键数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "开两张空表",
+          "text": "一张按桶挂链表，另一张使用五个独立槽位。",
+          "picture": {
+            "caption": "开两张空表",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已占用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "首个键",
+          "text": "4 除以 5 余 4。",
+          "picture": {
+            "caption": "首个键",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "桶号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "两边都在第 4 桶找到位置",
+          "text": "线性探测无需移动。",
+          "picture": {
+            "caption": "两边都在第 4 桶找到位置",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "槽4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "插入第二个键",
+          "text": "9 也落在第 4 桶，接到链表末端。",
+          "picture": {
+            "caption": "插入第二个键",
+            "cards": [
+              {
+                "value": "4→9",
+                "detail": "桶4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "开放定址需要绕回开头",
+          "text": "第 4 槽已有 4，所以下一步是第 0 槽。",
+          "picture": {
+            "caption": "开放定址需要绕回开头",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "已占",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "新位置",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第三个键也发生碰撞",
+          "text": "14 越过 4 和 9，放进第 1 槽。",
+          "picture": {
+            "caption": "第三个键也发生碰撞",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "槽4",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "槽0",
+                "active": false
+              },
+              {
+                "value": "14",
+                "detail": "槽1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "查找 19",
+          "text": "又是第 4 桶。",
+          "picture": {
+            "caption": "查找 19",
+            "cards": [
+              {
+                "value": "19",
+                "detail": "查找",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "逐个比较链表键",
+          "text": "4、9、14 都和 19 不同。",
+          "picture": {
+            "caption": "逐个比较链表键",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "比较次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "探测连续槽位",
+          "text": "依次走过槽位 4、0、1，还没碰到 19。",
+          "picture": {
+            "caption": "探测连续槽位",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "访问次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "定位到空槽",
+          "text": "槽位 2 从未使用，查找可以结束。",
+          "picture": {
+            "caption": "定位到空槽",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "空槽",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "总访问",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "比较两种代价",
+          "text": "两者均未找到目标，统计单位分别是键与槽。",
+          "picture": {
+            "caption": "比较两种代价",
+            "cards": [
+              {
+                "value": "MISS",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "键",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "槽",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 3\n4 9 14\n19\n",
+          "output": "MISS 3 4\n"
+        },
+        {
+          "input": "4 0\n0\n",
+          "output": "MISS 0 1\n"
+        },
+        {
+          "input": "3 3\n0 3 6\n9\n",
+          "output": "MISS 3 3\n"
+        },
+        {
+          "input": "5 3\n-1 4 0\n0\n",
+          "output": "HIT 1 2\n"
+        },
+        {
+          "input": "1 1\n-2147483648\n-2147483648\n",
+          "output": "HIT 1 1\n"
+        },
+        {
+          "input": "4 3\n900 904 908\n904\n",
+          "output": "HIT 2 2\n"
+        },
+        {
+          "input": "2 2\n0 2\n1\n",
+          "output": "MISS 0 2\n"
+        }
+      ]
+    }
+  ]
+}

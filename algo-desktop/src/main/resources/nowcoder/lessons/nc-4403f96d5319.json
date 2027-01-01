@@ -1,0 +1,254 @@
+{
+  "prompt": "有 200 万条待处理记录均匀分布在八个分区，分区内必须顺序处理。增加消费实例为什么有时收益很小？怎样判断先扩消费者、改批量还是扩数据库？",
+  "idea": "分别测量分区积压、拉取速度、单批固定开销、逐条处理耗时和下游可持续写速。常规 Kafka 消费组中一个分区同一时刻只交给一个成员，单分区串行时，最忙成员负责的分区数比简单的平均负载更重要。热点键可能让实际差距更大。",
+  "proof": "批量解析和批量入库能分摊网络与事务开销。批量太大会拉长单条等待和失败重放窗口，需要结合内存与轮询时限调节。Kafka 的 max.poll.records 约束一次轮询返回的条数，不是拉取字节上限。RabbitMQ 可用消费者预取限制未确认数，也要控制下游的实际并发。",
+  "complexity": "只有成功落库的连续进度才能确认，批中部分失败时隔离异常并按业务键重试，避免整批重复产生副作用。紧急任务可分队列保留资源，再为普通任务设最低服务份额，避免长期饥饿。写库达到上限后应限流或优化写入，盲目增加消费者可能放大争用。",
+  "boundary": "Java 输入消费者数、每批条数、每秒可写条数。每批固定处理开销 4000 微秒，每条另需 10 微秒，每分区 25 万条，批量要能整除分区条数。假设分配均衡、没有新增消息，取处理和写入两项下界的较大者并向上取整秒数。结果是理想下限，不是完成时刻的保证。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/42/configuration/consumer-configs/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int workers = in.nextInt(), batch = in.nextInt(), rate = in.nextInt();\n        long perPartition = 250_000L;\n        int partitions = 8;\n        if (workers < 1 || batch < 1 || rate < 1 || perPartition % batch != 0)\n            throw new IllegalArgumentException();\n        int active = Math.min(workers, partitions);\n        int maxParts = (partitions + active - 1) / active;\n        long batches = maxParts * perPartition / batch;\n        long batchCost = 4_000L + batch * 10L;\n        long workMicros = batches * batchCost;\n        long rows = perPartition * partitions;\n        long storeMicros = (rows * 1_000_000L + rate - 1L) / rate;\n        String bottleneck = workMicros == storeMicros ? \"BOTH\"\n            : (workMicros > storeMicros ? \"WORK\" : \"STORE\");\n        long bound = Math.max(workMicros, storeMicros);\n        long seconds = (bound + 999_999L) / 1_000_000L;\n        System.out.println(active + \" \" + maxParts + \" \" + bottleneck + \" \" + seconds);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先尝试扩大消费者数量",
+          "text": "输入 16 100 100000。启动十六个实例，每批处理一百条，全局每秒最多写十万条。",
+          "picture": {
+            "caption": "当前计划",
+            "cards": [
+              {
+                "value": "16",
+                "detail": "实例",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "每批条数",
+                "active": false
+              },
+              {
+                "value": "100000",
+                "detail": "每秒写入",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "找出真正能分到工作的成员",
+          "text": "八个分区最多分给八名成员。即使实例翻倍，也仍有八名空闲。",
+          "picture": {
+            "caption": "可用并行度",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "有任务",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "空闲",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查最慢成员的分区数",
+          "text": "均衡分配时每名活跃成员处理一个分区。若输入三个实例，最忙成员要处理三个分区。",
+          "picture": {
+            "caption": "关键成员",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "负责分区",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "换算最忙成员的批次数",
+          "text": "一个分区 25 万条，每批 100 条，需要完整处理 2500 批。",
+          "picture": {
+            "caption": "顺序批次",
+            "cards": [
+              {
+                "value": "2500",
+                "detail": "批",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "计算单批开销",
+          "text": "固定 4000 微秒，再加一百条各十微秒，合计 5000 微秒。",
+          "picture": {
+            "caption": "每批用时",
+            "cards": [
+              {
+                "value": "4000",
+                "detail": "固定",
+                "active": false
+              },
+              {
+                "value": "1000",
+                "detail": "逐条",
+                "active": false
+              },
+              {
+                "value": "5000",
+                "detail": "合计微秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "估算分区处理下界",
+          "text": "2500 批各需 5000 微秒，同一分区依次执行，合计 12.5 秒。",
+          "picture": {
+            "caption": "计算阶段",
+            "cards": [
+              {
+                "value": "12.5",
+                "detail": "秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "估算所有结果写入下界",
+          "text": "下游写速为全局上限，不能乘以消费者个数。两百万条至少需要 20 秒。",
+          "picture": {
+            "caption": "写入阶段",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "比较哪一段更慢",
+          "text": "写入至少 20 秒，超过处理的 12.5 秒，主要瓶颈是下游。",
+          "picture": {
+            "caption": "瓶颈定位",
+            "cards": [
+              {
+                "value": "12.5",
+                "detail": "处理秒数",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "写入秒数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "两段可以重叠但都必须完成",
+          "text": "即使处理与入库完全重叠，用时也不会少于较长的一段。",
+          "picture": {
+            "caption": "理想下限",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "以整秒报告",
+          "text": "20 秒恰好是整数。三名实例时分区处理要 37.5 秒，报告 38 秒。",
+          "picture": {
+            "caption": "取整规则",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "整秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "用不同配置核对建议",
+          "text": "输出 8 1 STORE 20。改为八个实例结果不变，改为四个则输出 4 2 WORK 25。",
+          "picture": {
+            "caption": "当前约束",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "活跃",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "最多分区",
+                "active": false
+              },
+              {
+                "value": "STORE",
+                "detail": "写入瓶颈",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "秒",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "16 100 100000\n",
+          "output": "8 1 STORE 20\n"
+        },
+        {
+          "input": "8 100 100000\n",
+          "output": "8 1 STORE 20\n"
+        },
+        {
+          "input": "4 100 100000\n",
+          "output": "4 2 WORK 25\n"
+        },
+        {
+          "input": "3 100 100000\n",
+          "output": "3 3 WORK 38\n"
+        },
+        {
+          "input": "8 1 100000\n",
+          "output": "8 1 WORK 1003\n"
+        },
+        {
+          "input": "8 400 400000\n",
+          "output": "8 1 BOTH 5\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "prompt": "同一笔订单支付回调被调用两次。第一次发消息时服务端已接收，但响应超时，客户端又重试一次。只打开生产者幂等选项，能同时解决回调重复和网络重试吗？",
+  "idea": "先挡重复的业务入口。按订单号、事件类型和业务版本生成稳定的事件标识，用唯一约束把同一意图合并到同一条待发记录。发送者以条件更新领取记录，记录状态和确认结果。重复回调复用原状态，不能每次都新建独立的发送任务。",
+  "proof": "再看客户端协议。Kafka 幂等生产者用生产者身份和分区内序号等信息识别同一批次的重试。若业务代码重新调用发送接口，即使内容相同，也可能得到新的序号。RocketMQ 生产者同样可能因发送结果未知而重发，消息键本身不构成通用的服务端唯一约束。",
+  "complexity": "已登记不代表已经成功投递，领取后退出要允许恢复。跨重启、发布确认遗失或并发接管时仍可能有重复，要保留状态、核对待发记录并要求消费幂等。去重键必须能区分同一订单的不同合法事件，例如首次支付和后续退款。",
+  "boundary": "Java 固定同一会话和分区，用序号表示不同的发送调用，模拟两次回调与第一次调用内部的一次重试。两个布尔值分别开关业务入口去重和协议重试去重。程序只展示这两个边界，未实现任何产品的完整协议。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/42/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        boolean guard = in.nextBoolean(), idem = in.nextBoolean();\n        String event = \"paid-7-v1\";\n        var registered = new HashSet<String>();\n        var requests = new ArrayList<Integer>();\n        int sequence = 0;\n        for (int call = 0; call < 2; call++) {\n            if (guard && !registered.add(event)) continue;\n            int serial = sequence++;\n            requests.add(serial);\n            if (call == 0) requests.add(serial);\n        }\n        var accepted = new ArrayList<Integer>();\n        var seen = new HashSet<Integer>();\n        for (int serial : requests) {\n            if (!idem || seen.add(serial)) accepted.add(serial);\n        }\n        System.out.println(requests);\n        System.out.println(accepted);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "只打开协议幂等",
+          "text": "输入 false true，业务层还没有挡住重复回调，传输层会对同一序号去重。",
+          "picture": {
+            "caption": "两道检查",
+            "cards": [
+              {
+                "value": "关闭",
+                "detail": "业务",
+                "active": false
+              },
+              {
+                "value": "开启",
+                "detail": "协议",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "固定同一付款事件",
+          "text": "两次回调都代表订单七的首次付款，事件标识应该保持不变。",
+          "picture": {
+            "caption": "业务号",
+            "cards": [
+              {
+                "value": "paid-7-v1",
+                "detail": "同一意图",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第一次进入发布逻辑",
+          "text": "第一次回调通过入口，准备执行一次新的发送调用。",
+          "picture": {
+            "caption": "发布入口",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首次回调",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "分配序号零",
+          "text": "这是第一次独立发送，序号为 0。",
+          "picture": {
+            "caption": "发送身份",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "初始序号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "在客户端内部重试",
+          "text": "响应丢失后仍沿用序号零，网络上出现两个相同序号。",
+          "picture": {
+            "caption": "请求列表",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "首次",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "重试",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第二次收到付款回调",
+          "text": "业务入口去重未开启，调用者再次通过。若打开入口保护，这里会直接结束第二轮。",
+          "picture": {
+            "caption": "重复意图",
+            "cards": [
+              {
+                "value": "通过",
+                "detail": "入口未挡住",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "新调用使用另一个序号",
+          "text": "这次是业务代码重新发起，分配 1。协议无法从序号推断两次回调代表同一业务。",
+          "picture": {
+            "caption": "新序号",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "首次",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "服务端接受序号零",
+          "text": "第一次看到零，保存一份记录。",
+          "picture": {
+            "caption": "已接收",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "序号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "跳过同序号重试",
+          "text": "第二个零命中协议去重，已保存的份数仍为一。",
+          "picture": {
+            "caption": "协议去重",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已见过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "序号一仍被接收",
+          "text": "新的调用有不同序号，所以服务端又保存一份。",
+          "picture": {
+            "caption": "两份记录",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "原调用",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新调用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对调用与传输次数",
+          "text": "第一行 [0, 0, 1] 表示两次独立发送和一次内部重试。",
+          "picture": {
+            "caption": "网络请求",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "总次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "观察开关组合",
+          "text": "第二行 [0, 1]。改为 true true，第一行只剩 [0, 0]，第二行只剩 [0]。",
+          "picture": {
+            "caption": "入队结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "本轮份数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "同时开启时",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "false true\n",
+          "output": "[0, 0, 1]\n[0, 1]\n"
+        },
+        {
+          "input": "true true\n",
+          "output": "[0, 0]\n[0]\n"
+        },
+        {
+          "input": "true false\n",
+          "output": "[0, 0]\n[0, 0]\n"
+        },
+        {
+          "input": "false false\n",
+          "output": "[0, 0, 1]\n[0, 0, 1]\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,227 @@
+{
+  "prompt": "Go 函数接收整数、指向一个计数器的指针和一张 map。函数内改写数值、更新指针所指内容和 map 条目，再让两个形参改指向新数据。调用者最终会看到什么？输入初值 n 和增量 d，使用小整数。",
+  "idea": "Go 所有实参的值都赋给各自形参。传整数时复制数值，传指针时复制指针值，传 map 时复制的值包含对同一底层数据的引用。复制形参不会自动把共享的数据也复制一遍。",
+  "proof": "函数先给整数形参加 d，再给指针指向的计数器加 d，最后让原 map 的 sum 条目也加 d。接下来给指针形参和 map 形参赋新值。调用方仍持有原指针和原 map，只能看到此前发生在原数据上的改变。",
+  "complexity": "赋值本身的开销取决于值的类型。传普通数组或结构体会复制其值，其中的指针字段仍可能指向共享数据。切片值还包含长度和容量，若想让调用者得到 append 后的新切片，通常需要返回并接收新值。",
+  "boundary": "Java 也按值传参。本例用可变的 Cell 代表指针能访问的目标，用 Java Map 表现共享条目与重新赋值的区别。Java 对象引用不能直接等同于 Go 的显式指针。这是 Java 演示，未在本机编译 Go 代码。",
+  "form": "解答要点",
+  "reference": "https://go.dev/ref/spec#Calls",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Cell {\n        int value;\n        Cell(int n) { value = n; }\n    }\n\n    static void print(String step, int n, Cell cell, Map<String, Integer> table) {\n        System.out.println(step + \" \" + n + \" \" + cell.value + \" \" + table.get(\"sum\"));\n    }\n\n    static void update(int local, Cell p, Map<String, Integer> m, int delta) {\n        local += delta;\n        p.value += delta;\n        m.put(\"sum\", m.get(\"sum\") + delta);\n        print(\"write\", local, p, m);\n        p = new Cell(0);\n        m = new HashMap<>();\n        m.put(\"sum\", 0);\n        print(\"rebind\", local, p, m);\n    }\n\n    public static void main(String[] args) {\n        var input = new Scanner(System.in);\n        int n = input.nextInt(), delta = input.nextInt();\n        Cell cell = new Cell(n);\n        Map<String, Integer> scores = new HashMap<>();\n        scores.put(\"sum\", n);\n        update(n, cell, scores, delta);\n        print(\"caller\", n, cell, scores);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "准备三个初值",
+          "text": "输入 7 3。外部整数、计数器和映射里的 sum 都从 7 开始。",
+          "picture": {
+            "caption": "三项按同一顺序观察",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "整数",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "计数器",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "sum",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "函数接收各自的副本",
+          "text": "进入函数时建立三个形参。整数有自己的值，后两项复制的数据仍可访问原对象。",
+          "picture": {
+            "caption": "形参与实参分开",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "数值副本",
+                "active": true
+              },
+              {
+                "value": "同一份",
+                "detail": "计数器",
+                "active": false
+              },
+              {
+                "value": "同一张",
+                "detail": "映射",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "只改本地整数",
+          "text": "local 加 3 变成 10。外层的 n 是另一个变量，保持 7。",
+          "picture": {
+            "caption": "数值不共享",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "local",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "外部 n",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "修改共享的目标",
+          "text": "通过形参访问原计数器，把它的字段从 7 改成 10。外层仍能读取这个目标。",
+          "picture": {
+            "caption": "修改发生在对象上",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "原计数器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "修改原映射条目",
+          "text": "在原先那张表中把 sum 更新成 10。调用方的 map 仍然能看到这一条目。",
+          "picture": {
+            "caption": "更新同一张表",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "原 sum",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "输出第一次观察",
+          "text": "输出 write 10 10 10。只看这一行还不能断言调用方的三个值都变了。",
+          "picture": {
+            "caption": "函数内部",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "本地整数",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "共享字段",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "共享条目",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "给形参换目标",
+          "text": "在函数中重新建立计数器和映射，将这两个形参指向新对象。原计数器与原映射还在。",
+          "picture": {
+            "caption": "原数据不会随形参改指向",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "新计数器",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "旧计数器",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "新对象的起点不同",
+          "text": "新映射的 sum 为 0。函数内部现在输出 rebind 10 0 0。",
+          "picture": {
+            "caption": "重新赋值只影响形参",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "本地整数",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "新计数器",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新条目",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "回到调用者",
+          "text": "最终输出 caller 7 10 10。外部整数没有变，原对象的两次写入被保留下来，新对象没有通过形参赋值传回。",
+          "picture": {
+            "caption": "调用方最终读数",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "外部 n",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "原计数器",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "原 sum",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 3\n",
+          "output": "write 10 10 10\nrebind 10 0 0\ncaller 7 10 10\n"
+        },
+        {
+          "input": "8 -2\n",
+          "output": "write 6 6 6\nrebind 6 0 0\ncaller 8 6 6\n"
+        },
+        {
+          "input": "0 4\n",
+          "output": "write 4 4 4\nrebind 4 0 0\ncaller 0 4 4\n"
+        }
+      ]
+    }
+  ]
+}

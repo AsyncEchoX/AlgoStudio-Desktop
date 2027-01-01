@@ -1,0 +1,186 @@
+{
+  "prompt": "模拟一个只允许设置页更换应用主题的 Electron 客户端。初始主题为 light。每次输入一对标签，分别表示宿主识别的来源页面和界面请求的主题。依次输出处理结果及处理后的主题。允许的页面是 settings，允许的主题是 light 和 dark。",
+  "idea": "渲染进程的页面调用预加载脚本通过 contextBridge 暴露的 setTheme 方法。预加载脚本固定通道名，用 ipcRenderer.invoke 传递可序列化参数。主进程事先用 ipcMain.handle 注册对应处理函数，函数的返回值经异步应答传回，页面等待 Promise 完成后更新显示。",
+  "proof": "主进程先根据事件里宿主提供的发送方与帧信息确定请求来源，再校验参数类型和取值。两者通过才更新主题。限定一个用途就暴露一个方法，页面无需自行拼接通道名。这里把拒绝作为普通业务结果返回，调用出错还要单独处理 Promise 拒绝。",
+  "complexity": "单向通知可以搭配 ipcRenderer.send 和 ipcMain.on，主进程主动通知某个窗口则可使用它的 webContents.send。需要响应时用 invoke 和 handle 可以省去手工配对请求与应答，也避免同步等待阻塞渲染。一次主题操作只传少量数据。",
+  "boundary": "Java 用普通方法调用和不可变记录表现消息边界，按顺序处理，不会启动 Electron 或写入配置文件。来源是测试驱动提供的宿主判定结果。真实应用应检查发送方、具体帧及其已解析来源，不能信任页面在参数中自报的身份。",
+  "form": "解答要点",
+  "reference": "https://www.electronjs.org/docs/latest/tutorial/ipc",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Message(String channel, String theme) {}\n    static Message setTheme(String theme) {\n        return new Message(\"app:theme\", theme);\n    }\n\n    static class Host {\n        String theme = \"light\";\n        String handle(String sender, Message msg) {\n            if (!sender.equals(\"settings\") || !msg.channel().equals(\"app:theme\")) {\n                return \"denied\";\n            }\n            if (!Set.of(\"light\", \"dark\").contains(msg.theme())) return \"invalid\";\n            theme = msg.theme();\n            return \"ok\";\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var app = new Host();\n        while (in.hasNext()) {\n            String sender = in.next();\n            Message msg = setTheme(in.next());\n            String answer = app.handle(sender, msg);\n            System.out.println(answer + \" \" + app.theme);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 25,
+          "title": "识别首个来源",
+          "text": "宿主标记本次消息来自设置页。",
+          "picture": {
+            "caption": "识别首个来源",
+            "cards": [
+              {
+                "value": "来源",
+                "detail": "settings",
+                "active": true
+              },
+              {
+                "value": "当前",
+                "detail": "light",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "走固定接口",
+          "text": "页面只给出 dark，通道名由预加载脚本固定。",
+          "picture": {
+            "caption": "走固定接口",
+            "cards": [
+              {
+                "value": "方法",
+                "detail": "setTheme",
+                "active": true
+              },
+              {
+                "value": "参数",
+                "detail": "dark",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "交给主进程",
+          "text": "本地模型把可信来源与页面参数分开传入。",
+          "picture": {
+            "caption": "交给主进程",
+            "cards": [
+              {
+                "value": "接收",
+                "detail": "handle",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "核对主题",
+          "text": "来源允许且 dark 在可选集合内。",
+          "picture": {
+            "caption": "核对主题",
+            "cards": [
+              {
+                "value": "主题",
+                "detail": "dark",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "保存并应答",
+          "text": "更新主题，第一次返回 ok，主进程现在使用 dark。",
+          "picture": {
+            "caption": "保存并应答",
+            "cards": [
+              {
+                "value": "应答",
+                "detail": "ok",
+                "active": true
+              },
+              {
+                "value": "主题",
+                "detail": "dark",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查下一条",
+          "text": "read 页面请求切回 light，来源检查失败，保持 dark。",
+          "picture": {
+            "caption": "检查下一条",
+            "cards": [
+              {
+                "value": "应答",
+                "detail": "denied",
+                "active": true
+              },
+              {
+                "value": "主题",
+                "detail": "dark",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查第三条",
+          "text": "设置页传来 blue，来源通过但值无效。",
+          "picture": {
+            "caption": "检查第三条",
+            "cards": [
+              {
+                "value": "应答",
+                "detail": "invalid",
+                "active": true
+              },
+              {
+                "value": "主题",
+                "detail": "dark",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "核对最后一条",
+          "text": "设置页请求 light，最终返回 ok light。",
+          "picture": {
+            "caption": "核对最后一条",
+            "cards": [
+              {
+                "value": "应答",
+                "detail": "ok",
+                "active": true
+              },
+              {
+                "value": "主题",
+                "detail": "light",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "settings dark read light settings blue settings light\n",
+          "output": "ok dark\ndenied dark\ninvalid dark\nok light\n"
+        },
+        {
+          "input": "read dark\n",
+          "output": "denied light\n"
+        },
+        {
+          "input": "settings auto settings dark\n",
+          "output": "invalid light\nok dark\n"
+        },
+        {
+          "input": "settings dark settings dark\n",
+          "output": "ok dark\nok dark\n"
+        }
+      ]
+    }
+  ]
+}

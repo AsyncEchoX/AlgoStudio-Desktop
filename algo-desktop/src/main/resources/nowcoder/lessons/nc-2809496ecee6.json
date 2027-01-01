@@ -1,0 +1,187 @@
+{
+  "prompt": "C++ 的两个同名函数分别接受 int 和 double。以 int、short、double 和 float 四种类型传入同一个数，哪一版会被调用？输入绝对值不超过 100 的整数，用 Java 重载验证这四组恰好相同的选择结果。",
+  "idea": "编译器先做名字查找，找出候选函数。再按参数数量和可用的隐式转换筛选可行函数，比较转换序列等规则以选出唯一最佳匹配。本例每次只有一个实参，两份非模板重载都可行，精确匹配优先于提升，提升优先于一般转换。",
+  "proof": "short 到 int 是整型提升，优于到 double 的一般转换。float 到 double 是浮点提升，优于到 int 的一般转换。版本在编译时依据表达式类型确定，因此数值恰好是整数也不会改变浮点实参的选择。",
+  "complexity": "许多 C++ 工具链会把参数类型等信息编码进链接符号以区分重载，具体编码由 ABI 决定。编译器可以内联调用，标准也不要求某种特定的名称修饰格式。",
+  "boundary": "Java 和 C++ 的重载决议规则不同。Java 对 short 选可用且更具体的 int 版本，float 可拓宽到 double，却不能在普通调用中自动缩窄成 int。下方转换等级按 C++ 解释。C++ 的普通函数只改变返回类型或按值参数的顶层 const 都不能单独形成重载。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/over.ics.scs",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static void pick(int x) {\n        System.out.println(\"int \" + (x + 10));\n    }\n    static void pick(double x) {\n        System.out.println(\"double \" + (x + 0.5));\n    }\n\n    public static void main(String[] args) {\n        int n = new Scanner(System.in).nextInt();\n        short small = (short) n;\n        float single = n;\n        pick(n);\n        pick(small);\n        pick((double) n);\n        pick(single);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "列出可见候选",
+          "text": "输入 6。pick(int) 和 pick(double) 都只接受一个数值参数，函数体用不同的输出标明被选中的版本。",
+          "picture": {
+            "caption": "候选集合",
+            "cards": [
+              {
+                "value": "int",
+                "detail": "加 10",
+                "active": true
+              },
+              {
+                "value": "double",
+                "detail": "加 0.5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "准备相同数值的不同类型",
+          "text": "small 是 short，single 是 float。它们和 n 的数值都为 6，但会以不同的静态类型参与重载决议。",
+          "picture": {
+            "caption": "类型先于运行期值决定选择",
+            "cards": [
+              {
+                "value": "int",
+                "detail": "n",
+                "active": false
+              },
+              {
+                "value": "short",
+                "detail": "small",
+                "active": true
+              },
+              {
+                "value": "float",
+                "detail": "single",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "精确匹配整数",
+          "text": "n 的类型本来就是 int，传给 double 版本还要经过一次一般转换。",
+          "picture": {
+            "caption": "第一处调用",
+            "cards": [
+              {
+                "value": "int",
+                "detail": "精确匹配",
+                "active": true
+              },
+              {
+                "value": "double",
+                "detail": "一般转换",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "查看整数版本",
+          "text": "计算 6 加 10，第一行是 int 16。",
+          "picture": {
+            "caption": "本次实际执行的函数体",
+            "cards": [
+              {
+                "value": "16",
+                "detail": "整数结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "比较 short 的两个去向",
+          "text": "按 C++ 规则，small 到 int 属于提升，优于转换到 double。Java 也选 int，第二行打印 int 16。",
+          "picture": {
+            "caption": "第二处调用",
+            "cards": [
+              {
+                "value": "int",
+                "detail": "提升",
+                "active": true
+              },
+              {
+                "value": "double",
+                "detail": "一般转换",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "显式构造 double 实参",
+          "text": "调用前的显式转换使表达式类型成为 double，这次 double 版本是精确匹配。",
+          "picture": {
+            "caption": "第三处调用",
+            "cards": [
+              {
+                "value": "int",
+                "detail": "一般转换",
+                "active": false
+              },
+              {
+                "value": "double",
+                "detail": "精确匹配",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "查看浮点版本",
+          "text": "整数数值 6 经 double 版本计算，第三行打印 double 6.5。",
+          "picture": {
+            "caption": "同值选择另一个函数体",
+            "cards": [
+              {
+                "value": "6.5",
+                "detail": "浮点结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "比较 float 的两个去向",
+          "text": "C++ 中 single 到 double 属于提升，到 int 属于一般转换。Java 中只有 double 版本适用，第四行同样是 double 6.5。",
+          "picture": {
+            "caption": "第四处调用的 C++ 转换等级",
+            "cards": [
+              {
+                "value": "int",
+                "detail": "一般转换",
+                "active": false
+              },
+              {
+                "value": "double",
+                "detail": "提升",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6\n",
+          "output": "int 16\nint 16\ndouble 6.5\ndouble 6.5\n"
+        },
+        {
+          "input": "0\n",
+          "output": "int 10\nint 10\ndouble 0.5\ndouble 0.5\n"
+        },
+        {
+          "input": "-9\n",
+          "output": "int 1\nint 1\ndouble -8.5\ndouble -8.5\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,217 @@
+{
+  "prompt": "比较 C++ 的 const int* p、int* const p 和 const int* const p。哪种声明允许改指向？哪种允许通过指针写入？输入两个可修改整数的初值 a、b 和写入值 x，观察三条访问路径。",
+  "idea": "先看星号。const int* 与 int const* 都表示指向只读整数的指针，常称常量指针，可以改指向。int* const 表示指针自身固定，常称指针常量，允许通过它修改可写的目标。两边都有限定时，改指向和经此写入都不允许。",
+  "proof": "三条路径最初都指向 a。经固定且可写的路径将 a 改为 x，只读路径也能读到这个变化。再把能改指向的只读路径转去读 b，其余两条路径仍指向 a。每行按只读可改向、固定可写、固定只读的顺序输出读数。",
+  "complexity": "检查一条语句是否合法时，分清是在给 p 赋值，还是在给 *p 赋值。若原对象本身就是 const，不能借去掉限定的方式写它。类似地，普通 const 成员函数通过 this 不能修改自身非 mutable 的普通数据成员。",
+  "boundary": "Java 的 final 只能固定这里的引用变量，不能让被引用对象自动只读。用只提供读取方法的接口限制访问，用 final 固定变量，组合两者做对照。Java 接口没有实现 C++ 的完整类型限定规则，示例仅执行合法操作。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/dcl.ptr",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    interface ReadOnly { int get(); }\n    static final class Cell implements ReadOnly {\n        private int value;\n        Cell(int value) { this.value = value; }\n        public int get() { return value; }\n        void set(int value) { this.value = value; }\n    }\n\n    static void print(ReadOnly view, Cell fixed, ReadOnly both) {\n        System.out.println(view.get() + \" \" + fixed.get() + \" \" + both.get());\n    }\n\n    public static void main(String[] args) {\n        var input = new Scanner(System.in);\n        Cell a = new Cell(input.nextInt());\n        Cell b = new Cell(input.nextInt());\n        int x = input.nextInt();\n        ReadOnly view = a;\n        final Cell fixed = a;\n        final ReadOnly both = a;\n        print(view, fixed, both);\n        fixed.set(x);\n        print(view, fixed, both);\n        view = b;\n        print(view, fixed, both);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "给两个目标不同的初值",
+          "text": "输入 4 9 6。a 保存 4，b 保存 9，稍后把 6 写入 a。",
+          "picture": {
+            "caption": "两个独立目标",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "只开放读取能力",
+          "text": "view 的静态类型只有 get 方法。它还能重新赋值，对应 const int* 的访问限制。",
+          "picture": {
+            "caption": "能换目标，不能经此写入",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "当前目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "固定指向",
+          "text": "fixed 不能重新赋成 b，类型 Cell 仍提供 set 方法。对应 int* const。",
+          "picture": {
+            "caption": "固定指向可修改对象",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "固定目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "叠加两种限制",
+          "text": "both 的变量不能换目标，类型也没有 set 方法。对应 const int* const 的两项限制。",
+          "picture": {
+            "caption": "固定且只读",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "只能读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "从三条路径读",
+          "text": "第一次输出 4 4 4。声明限制不同，指向的是同一个可修改对象。",
+          "picture": {
+            "caption": "初始读数",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "view",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "fixed",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "both",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "用允许写入的路径改值",
+          "text": "调用 fixed.set(6)。并没有给 fixed 重新赋值，改变的是 a 的内容。",
+          "picture": {
+            "caption": "改内容",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "再从只读路径观察",
+          "text": "第二次输出 6 6 6。只读路径限制的是经这条路径执行写入的能力，不能阻止其他合法路径更新可变目标。",
+          "picture": {
+            "caption": "共享可变对象",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "view",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "fixed",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "both",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "让可改向的变量换目标",
+          "text": "将 view 赋成 b。a 和 b 的内容都不变，其余两个变量仍指向 a。",
+          "picture": {
+            "caption": "改关联关系",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "view",
+                "active": true
+              },
+              {
+                "value": "a",
+                "detail": "fixed",
+                "active": false
+              },
+              {
+                "value": "a",
+                "detail": "both",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "对照末行",
+          "text": "最后输出 9 6 6。分开回答“可以改指向吗”和“可以经此写入吗”，就不怕两种中文名称混淆。",
+          "picture": {
+            "caption": "最终读数",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "view",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "fixed",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "both",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 9 6\n",
+          "output": "4 4 4\n6 6 6\n9 6 6\n"
+        },
+        {
+          "input": "1 1 0\n",
+          "output": "1 1 1\n0 0 0\n1 0 0\n"
+        },
+        {
+          "input": "-2 7 -2\n",
+          "output": "-2 -2 -2\n-2 -2 -2\n7 -2 -2\n"
+        }
+      ]
+    }
+  ]
+}

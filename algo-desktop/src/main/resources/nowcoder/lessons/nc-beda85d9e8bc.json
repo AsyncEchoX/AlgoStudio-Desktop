@@ -1,0 +1,207 @@
+{
+  "prompt": "C++ 表对象保存整数编号和一个指向可变明细的 shared_ptr。默认拷贝与深拷贝后，改副本的编号和明细会影响原表吗？输入两个整数表示原明细和新明细，用 Java 对象与列表对照。",
+  "idea": "C++ 对普通非联合类生成的拷贝构造会逐个复制基类和成员。复制 int 得到独立数值，复制 shared_ptr 会共享原有明细。深浅要看成员自身的复制语义，以及哪些可变数据仍由两边共用。",
+  "proof": "若明细通过 shared_ptr 管理，深拷贝要求把向量本身也复制一份，再由新指针管理。在模型中 duplicate 新建 ArrayList。之后向浅副本追加元素，深副本不受影响。程序分别核对列表身份、编号和长度。",
+  "complexity": "需要独立值语义时，直接把 vector 作为成员往往更简单。业务确实要共享同一份状态时再使用共享所有权。若类直接管理独占资源，要明确复制、移动和销毁的约定。",
+  "boundary": "Java 中把一个对象变量赋给另一个变量只复制引用，所以这里显式构造新 Sheet 模拟 C++ 逐成员复制。Java 的引用不表示 shared_ptr 控制块。假定明细非空且只含整数，复制元素后不需要再复制可变子对象。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.copy.ctor",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Sheet {\n        int id;\n        final List<Integer> rows;\n        Sheet(int id, List<Integer> rows) {\n            this.id = id;\n            this.rows = rows;\n        }\n        Sheet duplicate() {\n            return new Sheet(id, new ArrayList<>(rows));\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int first = in.nextInt(), next = in.nextInt();\n        Sheet original = new Sheet(1, new ArrayList<>(List.of(first)));\n        Sheet shallow = new Sheet(original.id, original.rows);\n        Sheet deep = original.duplicate();\n        System.out.println((original.rows == shallow.rows) + \" \" + (original.rows == deep.rows));\n        shallow.id = 2;\n        shallow.rows.add(next);\n        for (Sheet sheet : List.of(original, shallow, deep)) {\n            System.out.println(sheet.id + \" \" + sheet.rows.size() + \" \" + sheet.rows.getLast());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "建立原表",
+          "text": "输入 7 9。外层编号为 1，明细向量甲只有 7 一个元素。",
+          "picture": {
+            "caption": "外层和内层分开看",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "编号",
+                "active": false
+              },
+              {
+                "value": "甲",
+                "detail": "明细向量",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "末项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "显式模拟逐成员复制",
+          "text": "shallow 得到自己的编号字段，rows 仍指向甲，对应复制 shared_ptr 后共享明细。",
+          "picture": {
+            "caption": "两个对象共享明细",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "原表",
+                "active": true
+              },
+              {
+                "value": "甲",
+                "detail": "浅副本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "请求独立副本",
+          "text": "调用 duplicate，目标是让新表的明细可以独立修改。",
+          "picture": {
+            "caption": "要复制的是所指对象",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "原向量",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "待创建",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "复制整份向量",
+          "text": "由原 rows 构造新 ArrayList，表示新向量乙。初始的 7 也被复制过去。",
+          "picture": {
+            "caption": "相同内容，独立存储",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "向量甲",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "向量乙",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "比较两组列表引用",
+          "text": "原表与浅副本目标相同，原表与深副本目标不同。",
+          "picture": {
+            "caption": "第一行输出",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "原表与浅副本",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "原表与深副本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "修改外层编号",
+          "text": "把 shallow.id 设为 2。因为 int 是独立成员，其他两张表的编号仍为 1。",
+          "picture": {
+            "caption": "三份编号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原表",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "浅副本",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "深副本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "向浅副本追加 9",
+          "text": "shallow.rows 指向甲，原表能看到新元素。乙仍只有一个 7。",
+          "picture": {
+            "caption": "两个明细向量",
+            "cards": [
+              {
+                "value": "7 和 9",
+                "detail": "向量甲",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "向量乙",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "逐张读取",
+          "text": "每行输出编号、明细长度与末项。前两行的末项都是 9，深副本的末项仍为 7。",
+          "picture": {
+            "caption": "核对末项",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "原表",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "浅副本",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "深副本",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 9\n",
+          "output": "true false\n1 2 9\n2 2 9\n1 1 7\n"
+        },
+        {
+          "input": "1 1\n",
+          "output": "true false\n1 2 1\n2 2 1\n1 1 1\n"
+        },
+        {
+          "input": "0 -1\n",
+          "output": "true false\n1 2 -1\n2 2 -1\n1 1 0\n"
+        }
+      ]
+    }
+  ]
+}

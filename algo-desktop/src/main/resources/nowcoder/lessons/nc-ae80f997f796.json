@@ -1,0 +1,264 @@
+{
+  "prompt": "一份文档的初始版本是 1，正文是 X。甲乙都读取后分别想追加 A、B。甲先交，乙拿着旧版本提交时应收到冲突。若确认两次追加可以合并，怎样重试？",
+  "idea": "把版本与正文保存在同一个不可变对象中。提交时检查客户端携带的版本，再通过 AtomicReference.compareAndSet 让检查后的快照和替换动作关联起来。每次成功写入都生成新对象并递增版本。",
+  "proof": "版本检查能发现用户读取后已经完成的修改。即使检查通过，也可能有人在检查和写入之间抢先提交，因此替换还必须以当前引用仍是刚读取的对象为条件。失败时不覆盖别人写入的数据。",
+  "complexity": "在数据库里可以把主键和旧版本放进同一条更新语句的条件，同时递增版本，依据影响行数识别未命中。还要按业务区分记录不存在与版本冲突。冲突频繁时应评估重试成本或串行处理。",
+  "boundary": "演示中只追加一个互不冲突的片段，允许读取最新版后重新计算。若两个请求改的是同一字段，不能在换个版本号后直接重放旧正文。生产实现还要考虑版本溢出、删除重建和请求去重。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicReference.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.atomic.AtomicReference;\n\npublic class Main {\n    record Doc(long version, String text) {}\n    static final AtomicReference<Doc> doc = new AtomicReference<>(new Doc(1, \"X\"));\n\n    static boolean save(long expected, String text) {\n        Doc current = doc.get();\n        if (current.version() != expected) return false;\n        Doc next = new Doc(Math.incrementExact(expected), text);\n        return doc.compareAndSet(current, next);\n    }\n\n    public static void main(String[] args) throws Exception {\n        Doc a = doc.get();\n        Doc b = doc.get();\n        System.out.println(save(a.version(), a.text() + \"A\"));\n        System.out.println(save(b.version(), b.text() + \"B\"));\n        Doc latest = doc.get();\n        System.out.println(latest.version() + \" \" + latest.text());\n        System.out.println(save(latest.version(), latest.text() + \"B\"));\n        Doc result = doc.get();\n        System.out.println(result.version() + \" \" + result.text());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "初始化一份不可变文档",
+          "text": "内容 X 与版本 1 打包在一个对象中，读者一次取得完整快照。",
+          "picture": {
+            "caption": "原始文档",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "X",
+                "detail": "正文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "甲读取",
+          "text": "甲保存版本 1 的快照，计划在 X 后追加 A。",
+          "picture": {
+            "caption": "甲的修改",
+            "cards": [
+              {
+                "value": "XA",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "基准版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "乙读取",
+          "text": "此时甲还未提交，乙也得到版本 1，基于 X 生成 XB。",
+          "picture": {
+            "caption": "乙的修改",
+            "cards": [
+              {
+                "value": "XB",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "基准版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "甲先提交",
+          "text": "甲携带旧版本 1 和完整候选正文 XA。",
+          "picture": {
+            "caption": "第一次保存",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "预期版本",
+                "active": true
+              },
+              {
+                "value": "XA",
+                "detail": "候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "构造新对象",
+          "text": "读取的当前版本仍为 1，允许准备一个版本为 2 的不可变对象。",
+          "picture": {
+            "caption": "候选状态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "XA",
+                "detail": "正文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "原子替换引用",
+          "text": "没有第三方抢先写入，CAS 成功，打印 true。",
+          "picture": {
+            "caption": "第一次保存成功",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原版本",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "乙随后提交",
+          "text": "乙携带的仍是 1，若无限制覆盖会把甲的 A 丢掉。",
+          "picture": {
+            "caption": "冲突请求",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "乙携带",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "当前版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "提交前识别过期",
+          "text": "读取当前文档时版本已经不符，返回 false，未写入 XB。",
+          "picture": {
+            "caption": "过期请求被拒绝",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "保存结果",
+                "active": true
+              },
+              {
+                "value": "XA",
+                "detail": "保留正文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "乙重新取得快照",
+          "text": "最新状态包含甲的修改。若业务允许合并，乙应据此重新生成候选正文。",
+          "picture": {
+            "caption": "新的修改基准",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "XA",
+                "detail": "正文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "显示冲突后的状态",
+          "text": "程序先打印 2 XA，确认失败的提交没有产生新版本。",
+          "picture": {
+            "caption": "未丢失甲的修改",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "版本",
+                "active": false
+              },
+              {
+                "value": "XA",
+                "detail": "正文",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "基于新版追加",
+          "text": "将 B 追加到 XA 之后，再带上预期版本 2 调用 save。此次检查和替换都成功。",
+          "picture": {
+            "caption": "合并两次追加",
+            "cards": [
+              {
+                "value": "XAB",
+                "detail": "正文",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "新版本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "核对最终结果",
+          "text": "三次提交中只有两次生效，版本从 1 变为 3，正文包含 A 和 B。",
+          "picture": {
+            "caption": "最终文档",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "版本",
+                "active": true
+              },
+              {
+                "value": "XAB",
+                "detail": "正文",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true\nfalse\n2 XA\ntrue\n3 XAB\n"
+        }
+      ]
+    }
+  ]
+}

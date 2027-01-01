@@ -1,0 +1,219 @@
+{
+  "prompt": "业务需要区分“从未查询”和“已经查询但没有结果”。HashMap 与 ConcurrentHashMap 能否直接用 null 表示后者？多个请求同时回填时要怎样保留首个结果？",
+  "idea": "HashMap 允许空键和空值，单线程可配合 containsKey 区分缺失。ConcurrentHashMap 禁止空键和空值，可用非空对象表示已知的空结果，再通过 putIfAbsent 原子地保留首个绑定。",
+  "proof": "先观察普通表中缺失与空值都返回 null。并发表存入 Optional.empty 后，缺失键的 get 仍返回 null，而已有空结果的键返回非空包装对象。迟到的回填会看到原来的绑定。",
+  "complexity": "短期局部计算通常选 HashMap。多线程共享且需要按键条件更新时选 ConcurrentHashMap。空结果缓存可减少重复请求，但仍要按业务设置过期与失效规则。",
+  "boundary": "普通表的 containsKey 和 get 分成两步，在并发修改下不能视为同一时刻的判断。putIfAbsent 只决定哪份值被安装，放在调用前的昂贵计算仍可能执行多次。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var local = new HashMap<String, String>();\n        System.out.println(local.get(\"x\") == null);\n        local.put(\"x\", null);\n        System.out.println(local.get(\"x\") == null && local.containsKey(\"x\"));\n\n        var cache = new ConcurrentHashMap<String, Optional<String>>();\n        try {\n            cache.put(\"x\", null);\n        } catch (NullPointerException expected) {\n            System.out.println(\"rejected\");\n        }\n        System.out.println(cache.get(\"x\") == null);\n        var old = cache.putIfAbsent(\"x\", Optional.empty());\n        System.out.println(old == null);\n        var previous = cache.putIfAbsent(\"x\", Optional.of(\"late\"));\n        System.out.println(previous.isEmpty() && cache.get(\"x\").isEmpty());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "查找尚不存在的键",
+          "text": "普通表里没有 x，第一次 get 返回 null。",
+          "picture": {
+            "caption": "缺失的读数",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "读取",
+                "active": true
+              },
+              {
+                "value": "无",
+                "detail": "绑定",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "写入一个空值",
+          "text": "普通表允许 x 关联到 null。",
+          "picture": {
+            "caption": "现在已有绑定",
+            "cards": [
+              {
+                "value": "x",
+                "detail": "已存在",
+                "active": true
+              },
+              {
+                "value": "null",
+                "detail": "绑定值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "验证两种状态",
+          "text": "此时 get 仍是 null，但 containsKey 为真，两个条件同时成立。",
+          "picture": {
+            "caption": "把空值与缺失分开",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "读取",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "包含键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "准备共享缓存",
+          "text": "用 Optional 包装查询结果，预留一个非空对象表示查过但没有结果。",
+          "picture": {
+            "caption": "三种可能状态",
+            "cards": [
+              {
+                "value": "缺失",
+                "detail": "未查",
+                "active": true
+              },
+              {
+                "value": "空包装",
+                "detail": "查无",
+                "active": false
+              },
+              {
+                "value": "有值",
+                "detail": "查到",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "直接放入 null",
+          "text": "并发表不接受空值，调用将抛出 NullPointerException。",
+          "picture": {
+            "caption": "一次非法写入",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "待写",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "接住预期异常",
+          "text": "输出 rejected，表中没有产生这条映射。",
+          "picture": {
+            "caption": "未建立绑定",
+            "cards": [
+              {
+                "value": "rejected",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "验证缺失",
+          "text": "并发表中 get 返回 null，说明此时没有映射。",
+          "picture": {
+            "caption": "回填前的状态",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "尚未回填",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "原子安装空结果",
+          "text": "putIfAbsent 仅在没有绑定时写入非空的 Optional.empty 对象。",
+          "picture": {
+            "caption": "已经查询过",
+            "cards": [
+              {
+                "value": "空包装",
+                "detail": "当前值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "读取首次写入的返回值",
+          "text": "之前没有绑定，调用返回 null，所以判断为真。",
+          "picture": {
+            "caption": "首次安装成功",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "旧值为空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第二次回填到达",
+          "text": "late 已经准备好，但尝试安装它时 x 已存在，返回的仍是原来的空包装。",
+          "picture": {
+            "caption": "保留首个绑定",
+            "cards": [
+              {
+                "value": "late",
+                "detail": "新候选",
+                "active": false
+              },
+              {
+                "value": "空包装",
+                "detail": "原绑定",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "核对缓存状态",
+          "text": "首次结果没有被迟到的回填覆盖。两个包装都表示没有查到业务数据。",
+          "picture": {
+            "caption": "迟到的值未生效",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "复查通过",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true\ntrue\nrejected\ntrue\ntrue\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

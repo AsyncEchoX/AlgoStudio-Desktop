@@ -1,0 +1,201 @@
+{
+  "prompt": "用访问顺序实现 Vue 3 中 KeepAlive 的缓存选择。先给最大容量和 include 名单，再给连续切换的组件名，任意相邻两项不同。依次输出组件名和本次使用的实例编号。编号从 1 开始递增。名单用逗号分隔，星号表示本练习不限制名称。",
+  "idea": "默认情况下，切走的动态组件会被卸载。用 KeepAlive 包住它后，符合条件的实例可在离开时停用，回来时激活，局部状态得以保留。include 和 exclude 按组件 name 匹配，决定是否参与缓存。实际缓存身份可由显式 key 区分，否则按组件类型区分。",
+  "proof": "命中时拿回实例，同时把它移到最近访问的一端。未命中则创建实例，如果符合 include 就放入缓存。超出 max 后淘汰最久没访问的一项。未纳入缓存的页面既要新建实例，又不能挤掉缓存中的页面。",
+  "complexity": "通过 LinkedHashMap 的访问顺序迭代，最老的键始终在前。命中、插入和删除的平均代价都是 O(1)，最多保留 max 个缓存项。真实组件占用内存不同，应限制容量，在 onDeactivated 暂停不需要的工作，在 onActivated 恢复。",
+  "boundary": "Java 只复现筛选、复用和淘汰。每个名字对应唯一类型，不设显式 key，不涉及真实 DOM 移动或渲染钩子。Vue 3 的 include 也可传数组或正则，星号是本程序的输入约定。容量至少为 1，组件名为短英文单词。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/built-ins/keep-alive.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int max = in.nextInt();\n        var names = new HashSet<>(Arrays.asList(in.next().split(\",\")));\n        var cache = new LinkedHashMap<String, Integer>(16, 0.75f, true);\n        int serial = 0;\n        while (in.hasNext()) {\n            String name = in.next();\n            boolean allowed = names.contains(\"*\") || names.contains(name);\n            Integer id = allowed ? cache.get(name) : null;\n            if (id == null) {\n                id = ++serial;\n                if (allowed) {\n                    cache.put(name, id);\n                    if (cache.size() > max) {\n                        cache.remove(cache.keySet().iterator().next());\n                    }\n                }\n            }\n            System.out.println(name + \" \" + id);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "确认名单",
+          "text": "容量是 2，名单允许 A、B、C，临时页 X 不参与缓存。",
+          "picture": {
+            "caption": "确认名单",
+            "cards": [
+              {
+                "value": "容量",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "名单",
+                "detail": "A B C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "按访问顺序维护",
+          "text": "创建空表，读取已有实例也会让它移到表尾。",
+          "picture": {
+            "caption": "按访问顺序维护",
+            "cards": [
+              {
+                "value": "旧到新",
+                "detail": "空",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "首次进入两个页面",
+          "text": "A 拿到编号 1，B 拿到编号 2。",
+          "picture": {
+            "caption": "首次进入两个页面",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "回到 A",
+          "text": "找回 1，A 移到最近访问的一端，B 则成了最老的页面。",
+          "picture": {
+            "caption": "回到 A",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "跳过临时页",
+          "text": "X 不匹配，编号 3 只供本次使用，缓存仍是 B 和 A。",
+          "picture": {
+            "caption": "跳过临时页",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "X",
+                "detail": "3 临时",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "进入 C",
+          "text": "创建 4，缓存暂时超过 2 项，删除表头的 B。",
+          "picture": {
+            "caption": "进入 C",
+            "cards": [
+              {
+                "value": "移除",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "再开 B",
+          "text": "B 的旧实例已被淘汰，只能创建编号 5。",
+          "picture": {
+            "caption": "再开 B",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "5",
+                "active": true
+              },
+              {
+                "value": "将移除",
+                "detail": "A",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "验证是否复用",
+          "text": "A 两次都用 1，B 却先后获得 2 和 5。",
+          "picture": {
+            "caption": "验证是否复用",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1 → 1",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "2 → 5",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 A,B,C A B A X C B\n",
+          "output": "A 1\nB 2\nA 1\nX 3\nC 4\nB 5\n"
+        },
+        {
+          "input": "1 * A B A\n",
+          "output": "A 1\nB 2\nA 3\n"
+        },
+        {
+          "input": "1 A A X A X A\n",
+          "output": "A 1\nX 2\nA 1\nX 3\nA 1\n"
+        },
+        {
+          "input": "2 * Cart Pay Cart Pay\n",
+          "output": "Cart 1\nPay 2\nCart 1\nPay 2\n"
+        }
+      ]
+    }
+  ]
+}

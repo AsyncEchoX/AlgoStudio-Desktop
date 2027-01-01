@@ -1,0 +1,290 @@
+{
+  "prompt": "用户连续点击支付，第一次请求还可能在后台处理，客户端却已超时。怎样避免重复提交、重复扣款和成功通知重复入账？如果重试换了请求号，或者沿用请求号却改了金额，分别怎样处理？",
+  "idea": "前端禁用重复点击，并在同一次支付意图的重试中复用请求号。后端用调用方与请求号唯一定位意图，绑定订单、币种和服务端核定金额。同号不同参数拒绝，同号同参数返回已有结果。假设一个订单只允许一次全额支付，订单本身还要限制同时生效的支付意图，防止换号重复提交。",
+  "proof": "在本地事务中写入支付记录和待发送任务，以唯一约束处理竞争。调用支付渠道时沿用稳定的渠道幂等标识。超时只说明结果未知，按原业务号查单或对账。已核验的成功通知用条件更新推进到已支付，连同唯一账务记录在同一事务中提交，重复通知不产生新账务。",
+  "complexity": "Java 用内存顺序模拟一家商户和一种币种。首项是订单数，随后每单给编号与应付分。PAY 请求号 订单 金额申请支付，TIMEOUT 请求号表示结果待核实，CONFIRM 请求号 金额表示已核验来源的成功回执。每个事件期望 O(1)，保存订单和请求需 O(n) 空间。最后核对创建的意图数、已入账笔数和总分数。",
+  "boundary": "程序没有访问支付渠道或数据库。进程内映射无法承受多实例并发或重启。真实系统需核对渠道幂等有效期、交易号与订单归属，留存对账证据。若渠道结果未明，不能仅凭本地超时更换标识再次发起。明确失败后重新支付、分次付款和退款需另设状态转换。",
+  "form": "解答要点",
+  "reference": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    enum State { PENDING, UNKNOWN, PAID }\n    static class Payment {\n        final String order;\n        final long amount;\n        State state = State.PENDING;\n        Payment(String order, long amount) {\n            this.order = order;\n            this.amount = amount;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        Map<String, Long> due = new HashMap<>();\n        for (int i = 0; i < n; i++) due.put(in.next(), in.nextLong());\n        Map<String, Payment> byKey = new HashMap<>();\n        Map<String, String> byOrder = new HashMap<>();\n        int settled = 0;\n        long cents = 0;\n        while (in.hasNext()) {\n            String event = in.next(), key = in.next();\n            Payment p = byKey.get(key);\n            switch (event) {\n                case \"PAY\" -> {\n                    String order = in.next();\n                    long amount = in.nextLong();\n                    if (p != null) {\n                        if (!p.order.equals(order) || p.amount != amount) System.out.println(\"conflict\");\n                        else System.out.println(\"replay \" + p.state);\n                    } else if (amount <= 0 || due.getOrDefault(order, -1L) != amount) {\n                        System.out.println(\"bad order\");\n                    } else if (byOrder.containsKey(order)) {\n                        System.out.println(\"existing \" + byOrder.get(order));\n                    } else {\n                        byKey.put(key, new Payment(order, amount));\n                        byOrder.put(order, key);\n                        System.out.println(\"created \" + key);\n                    }\n                }\n                case \"TIMEOUT\" -> {\n                    if (p == null) System.out.println(\"unknown key\");\n                    else {\n                        if (p.state == State.PENDING) p.state = State.UNKNOWN;\n                        System.out.println(p.state);\n                    }\n                }\n                case \"CONFIRM\" -> {\n                    long amount = in.nextLong();\n                    if (p == null || p.amount != amount) System.out.println(\"check receipt\");\n                    else if (p.state == State.PAID) System.out.println(\"duplicate\");\n                    else {\n                        p.state = State.PAID;\n                        settled++;\n                        cents = Math.addExact(cents, amount);\n                        System.out.println(\"settled \" + p.order);\n                    }\n                }\n                default -> throw new IllegalArgumentException();\n            }\n        }\n        System.out.printf(\"intents %d settled %d cents %d%n\", byKey.size(), settled, cents);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "从订单读取应付金额",
+          "text": "订单 O7 的应付额是 500 分。服务端核定金额才是建立支付意图的依据。",
+          "picture": {
+            "caption": "从订单读取应付金额",
+            "cards": [
+              {
+                "value": "O7",
+                "detail": "订单",
+                "active": true
+              },
+              {
+                "value": "500",
+                "detail": "应付分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "区分请求和订单",
+          "text": "第一次支付使用请求号 R1。请求映射为空，随后再核对订单与金额。",
+          "picture": {
+            "caption": "区分请求和订单",
+            "cards": [
+              {
+                "value": "R1",
+                "detail": "未登记",
+                "active": true
+              },
+              {
+                "value": "O7",
+                "detail": "待支付",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "创建唯一支付意图",
+          "text": "记录 R1 的订单和金额，同时把 O7 关联到 R1。真实实现需要把两项约束放在同一事务内。",
+          "picture": {
+            "caption": "创建唯一支付意图",
+            "cards": [
+              {
+                "value": "R1",
+                "detail": "创建成功",
+                "active": true
+              },
+              {
+                "value": "O7",
+                "detail": "绑定订单",
+                "active": false
+              },
+              {
+                "value": "PENDING",
+                "detail": "处理中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "重复点击复用原状态",
+          "text": "第二次 PAY 的请求号、订单、金额都相同，因此只返回现有状态，没有第二个支付意图。",
+          "picture": {
+            "caption": "重复点击复用原状态",
+            "cards": [
+              {
+                "value": "PENDING",
+                "detail": "返回状态",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "意图数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "把超时建模为未知",
+          "text": "等不到响应无法断定是否已扣款。把处理中转成 UNKNOWN，等待查单或回执。",
+          "picture": {
+            "caption": "把超时建模为未知",
+            "cards": [
+              {
+                "value": "PENDING",
+                "detail": "原状态",
+                "active": false
+              },
+              {
+                "value": "UNKNOWN",
+                "detail": "待确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "拦住更换请求号",
+          "text": "重试换成 R2 时，订单索引中已经有 R1。返回原请求号，后续仍围绕它查单。",
+          "picture": {
+            "caption": "拦住更换请求号",
+            "cards": [
+              {
+                "value": "R2",
+                "detail": "新请求号",
+                "active": false
+              },
+              {
+                "value": "R1",
+                "detail": "原意图",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "拒绝同号改金额",
+          "text": "仍用 R1 却传入 600 分，和已绑定的 500 分不一致。原意图不变。",
+          "picture": {
+            "caption": "拒绝同号改金额",
+            "cards": [
+              {
+                "value": "500",
+                "detail": "绑定金额",
+                "active": false
+              },
+              {
+                "value": "600",
+                "detail": "冲突参数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "核对成功回执",
+          "text": "收到与 R1 对应、金额为 500 分的成功回执。样本假定回执来源已经核验。",
+          "picture": {
+            "caption": "核对成功回执",
+            "cards": [
+              {
+                "value": "R1",
+                "detail": "已存在",
+                "active": true
+              },
+              {
+                "value": "500",
+                "detail": "金额一致",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 56,
+          "title": "推进到已支付",
+          "text": "UNKNOWN 可以根据确定的成功结果进入 PAID。不能因为客户端超时就丢弃这条回执。",
+          "picture": {
+            "caption": "推进到已支付",
+            "cards": [
+              {
+                "value": "UNKNOWN",
+                "detail": "原状态",
+                "active": false
+              },
+              {
+                "value": "PAID",
+                "detail": "成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 58,
+          "title": "只登记一次",
+          "text": "成功转换伴随一笔入账。真实环境中要把状态与账务结果一同持久化。",
+          "picture": {
+            "caption": "只登记一次",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "入账笔数",
+                "active": true
+              },
+              {
+                "value": "500",
+                "detail": "总分数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "处理重复通知",
+          "text": "同一回执再次到达时已经是 PAID，不重复入账。迟来的超时事件也不能回退成功状态。",
+          "picture": {
+            "caption": "处理重复通知",
+            "cards": [
+              {
+                "value": "PAID",
+                "detail": "保持",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新增入账",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 65,
+          "title": "核对最终结果",
+          "text": "最后一次按原号重试看到已支付。尽管申请和通知都曾重复，最终只有一个支付意图和一笔入账。",
+          "picture": {
+            "caption": "核对最终结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "支付意图",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "入账笔数",
+                "active": true
+              },
+              {
+                "value": "500",
+                "detail": "总分数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 O7 500\nPAY R1 O7 500 PAY R1 O7 500 TIMEOUT R1\nPAY R2 O7 500 PAY R1 O7 600 CONFIRM R1 500\nCONFIRM R1 500 TIMEOUT R1 PAY R1 O7 500\n",
+          "output": "created R1\nreplay PENDING\nUNKNOWN\nexisting R1\nconflict\nsettled O7\nduplicate\nPAID\nreplay PAID\nintents 1 settled 1 cents 500\n"
+        },
+        {
+          "input": "1 X 100 PAY A X 10 PAY A Y 100 CONFIRM A 100 TIMEOUT A\n",
+          "output": "bad order\nbad order\ncheck receipt\nunknown key\nintents 0 settled 0 cents 0\n"
+        },
+        {
+          "input": "2 X 100 Y 100 PAY A X 100 PAY A Y 100 PAY B Y 100 CONFIRM B 100 CONFIRM A 100\n",
+          "output": "created A\nconflict\ncreated B\nsettled Y\nsettled X\nintents 2 settled 2 cents 200\n"
+        },
+        {
+          "input": "1 X 45 PAY A X 45 CONFIRM A 54 TIMEOUT A TIMEOUT A PAY A X 45\n",
+          "output": "created A\ncheck receipt\nUNKNOWN\nUNKNOWN\nreplay UNKNOWN\nintents 1 settled 0 cents 0\n"
+        },
+        {
+          "input": "1 X 800 PAY A X 800 CONFIRM A 800 PAY B X 800\n",
+          "output": "created A\nsettled X\nexisting A\nintents 1 settled 1 cents 800\n"
+        }
+      ]
+    }
+  ]
+}

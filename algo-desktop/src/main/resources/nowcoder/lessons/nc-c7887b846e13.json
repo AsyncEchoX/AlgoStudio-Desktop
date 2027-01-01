@@ -1,0 +1,219 @@
+{
+  "prompt": "分区共有三份副本，min.insync.replicas 为 2。同步副本集合中有三台时，已有两台写好，acks=all 能收到成功吗？换成 1 或 0，生产者知道什么？",
+  "idea": "acks=0 不等待服务端确认，客户端返回不能证明记录已收到，返回的偏移量为 -1。acks=1 等首领写入本地日志，不等跟随者追上。acks=all 与 -1 同义，要求满足最小同步副本数并等待当前同步副本集合确认。",
+  "proof": "同步副本集合 ISR 包含首领，跟随者可能仍在允许的时间内追赶最新一条记录。最小值 2 是允许成功所需的下限。当 ISR 有三台，仍须等第三台跟上。若只剩一台，强确认写入无法成功，应用要处理拒绝或写入后副本数不足等异常。",
+  "complexity": "确认覆盖的是配置约定的复制阶段。还要考虑副本是否跨故障域、非同步副本能否被选为首领、保留策略及业务是否已处理。设置较弱的 acks 时注意幂等生产者的配置约束，显式要求幂等与弱确认组合可能直接报配置错误。",
+  "boundary": "Java 模拟非事务普通记录的一个时刻。输入确认模式、写入前及观察期间固定的 ISR 数、其中已写入这条记录的份数，按首领先写计算。假设未启用 ELR，忽略重试、超时和掉出 ISR 的情形。输出当前可知的确认状态及首领此时故障后已写的跟随副本数。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/42/configuration/topic-configs/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String mode = in.next();\n        int isr = in.nextInt(), written = in.nextInt();\n        if (isr < 1 || isr > 3 || written < 0 || written > isr)\n            throw new IllegalArgumentException();\n        int minimum = 2;\n        int needed = switch (mode) {\n            case \"0\" -> 0;\n            case \"1\" -> 1;\n            case \"all\", \"-1\" -> isr;\n            default -> throw new IllegalArgumentException();\n        };\n        boolean strong = mode.equals(\"all\") || mode.equals(\"-1\");\n        boolean denied = strong && isr < minimum;\n        if (denied && written != 0) throw new IllegalArgumentException();\n        int missing = Math.max(0, needed - written);\n        String status;\n        if (denied) status = \"REJECT\";\n        else if (needed == 0) status = \"UNCONFIRMED\";\n        else status = missing == 0 ? \"ACK\" : \"WAIT\";\n        int followers = Math.max(0, written - 1);\n        System.out.println(status + \" \" + followers);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "固定观察时刻",
+          "text": "输入 all 3 2。首领和一台跟随者已经写入，第三台仍在同步集合中。",
+          "picture": {
+            "caption": "已复制的记录",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "首领已写",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "副本已写",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "仍在追赶",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "确定允许成功的副本下限",
+          "text": "最小同步副本数配置为 2。下限包含首领自己。",
+          "picture": {
+            "caption": "写入条件",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "最少同步数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "算本轮要等多少份",
+          "text": "all 取当前 ISR 的完整大小，本轮需要三份确认。",
+          "picture": {
+            "caption": "当前同步集合",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "所需份数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已写份数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "判断最小副本约束",
+          "text": "all 和 -1 都属于这里的强确认模式，不能只看首领是否写入。",
+          "picture": {
+            "caption": "确认方式",
+            "cards": [
+              {
+                "value": "all",
+                "detail": "强确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检查写入前的集合",
+          "text": "三台超过配置下限，本次不会因副本不足被预先拒绝。换成 all 1 0 则立刻拒绝。",
+          "picture": {
+            "caption": "是否拒绝",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "同步数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "下限",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "不拒绝",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "核对复制进度",
+          "text": "所需三份减去已完成的两份，还差一份。",
+          "picture": {
+            "caption": "未满足的确认",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "仍缺",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "判断能否回执",
+          "text": "即使两份已经等于配置下限，只要 C 仍在 ISR 又没写完，当前就得继续等。",
+          "picture": {
+            "caption": "确认进度",
+            "cards": [
+              {
+                "value": "WAIT",
+                "detail": "仍在等",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "模拟此刻首领失效",
+          "text": "已写入的两份中扣掉首领，还剩 B 的一份。本步只数现有副本，不预测新首领。",
+          "picture": {
+            "caption": "故障截面",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "失效",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "有记录",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "无记录",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "对比首领单独确认",
+          "text": "输出 WAIT 1。换成 1 3 1 则输出 ACK 0，说明存在已经回执却没有跟随副本的窗口。",
+          "picture": {
+            "caption": "回执与存量分开",
+            "cards": [
+              {
+                "value": "WAIT",
+                "detail": "未确认",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "跟随副本",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "all 3 2\n",
+          "output": "WAIT 1\n"
+        },
+        {
+          "input": "-1 2 2\n",
+          "output": "ACK 1\n"
+        },
+        {
+          "input": "all 1 0\n",
+          "output": "REJECT 0\n"
+        },
+        {
+          "input": "1 3 1\n",
+          "output": "ACK 0\n"
+        },
+        {
+          "input": "0 3 0\n",
+          "output": "UNCONFIRMED 0\n"
+        },
+        {
+          "input": "all 3 3\n",
+          "output": "ACK 2\n"
+        }
+      ]
+    }
+  ]
+}

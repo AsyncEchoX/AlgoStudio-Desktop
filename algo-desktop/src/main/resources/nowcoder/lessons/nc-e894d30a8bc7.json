@@ -1,0 +1,166 @@
+{
+  "prompt": "创建两个同类计数器。输入 fresh、shared 或 shallow，再输入若干 A 或 B 表示点击对应按钮。每次输出两边的点击次数。比较返回新数据、总返回同一个对象、只新建外层对象三种情况。",
+  "idea": "Vue 2 的可复用组件要求 data 是函数，使每个实例在初始化时都能调用它，得到各自的数据对象。Vue 2 根实例可直接提供对象，不能把这个例外套到反复创建的组件上。",
+  "proof": "隔离的关键是独立的可变状态。若函数每次都返回同一个外部对象，两个组件改的就是同一份数据。只浅拷贝外层而保留相同的嵌套对象，也会共享嵌套字段。",
+  "complexity": "每个组件各自拥有状态时，初始内存随实例数增加。应共享的状态可以显式放在共同父组件或状态库中，让修改来源清晰。",
+  "boundary": "Java 用工厂函数模拟 data，用单元素数组表示嵌套计数。shared 和 shallow 都刻意复用内部数组。示例只观察引用关系，没有实例化 Vue。",
+  "form": "解答要点",
+  "reference": "https://v2.vuejs.org/v2/guide/components.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.Supplier;\n\npublic class Main {\n    record Data(int[] count) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        Data shared = new Data(new int[1]);\n        Supplier<Data> data = switch (mode) {\n            case \"fresh\" -> () -> new Data(new int[1]);\n            case \"shallow\" -> () -> new Data(shared.count());\n            default -> () -> shared;\n        };\n        Data a = data.get();\n        Data b = data.get();\n        while (in.hasNext()) {\n            Data row = in.next().equals(\"A\") ? a : b;\n            row.count()[0]++;\n            System.out.println(a.count()[0] + \" \" + b.count()[0]);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "定位可变部分",
+          "text": "从 shallow A B A 开始，外部对象持有一个初值为 0 的数组。",
+          "picture": {
+            "caption": "定位可变部分",
+            "cards": [
+              {
+                "value": "数组",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "选择浅复制",
+          "text": "这个工厂每次都会创建外层记录。",
+          "picture": {
+            "caption": "选择浅复制",
+            "cards": [
+              {
+                "value": "模式",
+                "detail": "shallow",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "创建 A",
+          "text": "第一次调用工厂，生成 A 的记录。",
+          "picture": {
+            "caption": "创建 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "新记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "追到内部数组",
+          "text": "工厂把同一数组交给记录，外层虽然新建，内部没有复制。",
+          "picture": {
+            "caption": "追到内部数组",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "外层一",
+                "active": false
+              },
+              {
+                "value": "数组",
+                "detail": "共享",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "创建 B",
+          "text": "第二次调用仍然取那一个数组。",
+          "picture": {
+            "caption": "创建 B",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "外层一",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "外层二",
+                "active": true
+              },
+              {
+                "value": "内部",
+                "detail": "同一份",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "只点 A",
+          "text": "自增发生在共享数组，读 A 与 B 都为 1。",
+          "picture": {
+            "caption": "只点 A",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "验证联动",
+          "text": "点 B 再点 A，最终两边都是 3。改用 fresh，最后会是 2 和 1。",
+          "picture": {
+            "caption": "验证联动",
+            "cards": [
+              {
+                "value": "浅复制",
+                "detail": "3 3",
+                "active": true
+              },
+              {
+                "value": "独立创建",
+                "detail": "2 1",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "shallow A B A\n",
+          "output": "1 1\n2 2\n3 3\n"
+        },
+        {
+          "input": "fresh A B A\n",
+          "output": "1 0\n1 1\n2 1\n"
+        },
+        {
+          "input": "shared B A\n",
+          "output": "1 1\n2 2\n"
+        },
+        {
+          "input": "fresh B B\n",
+          "output": "0 1\n0 2\n"
+        }
+      ]
+    }
+  ]
+}

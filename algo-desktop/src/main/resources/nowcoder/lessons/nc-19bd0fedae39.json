@@ -1,0 +1,141 @@
+{
+  "prompt": "输入若干条点击路径，每条从目标向外排列，以斜杠分隔。list 是唯一安装 click 监听器的容器，btn-A 表示动作编号为 A 的元素，其余名字只是普通元素。输出在 list 内向上找到的最近动作编号，找不到则输出 skip。",
+  "idea": "事件冒泡描述事件怎样向外传播，委托是利用传播把同类子元素的处理集中到一个稳定祖先。处理时 currentTarget 是列表，target 却可能是按钮里的图标。只检查 target 本身会漏掉这类点击。",
+  "proof": "可以从目标元素用 closest 寻找最近的动作元素，并用 contains 或边界检查限制在当前列表。也可以沿父节点逐级查到容器即停。新增的列表项只要遵循相同属性约定，无须逐个补监听器。",
+  "complexity": "按路径搜索需 O(h) 时间，h 为到容器的层数。若子项阻止冒泡或事件本身不冒泡，依赖冒泡的方案未必收到事件。嵌套列表要进一步确认动作属于哪个容器，必要时改用捕获监听或选择合适事件。",
+  "boundary": "Java 把路径编码成字符串，先确认事件会到达容器，再从目标向外匹配。假设路径无重复容器、无 Shadow DOM、无中途拦截，btn- 后始终有非空编号。没有在 JVM 内派发真实浏览器事件。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/Learn_web_development/Core/Scripting/Event_bubbling",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            List<String> path = Arrays.asList(in.next().split(\"/\"));\n            int limit = path.indexOf(\"list\");\n            String action = \"skip\";\n            for (int i = 0; i < limit; i++) {\n                String element = path.get(i);\n                if (!element.startsWith(\"btn-\")) continue;\n                action = element.substring(4);\n                break;\n            }\n            System.out.println(action);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "还原一次点击",
+          "text": "图标 icon 在动作元素 btn-A 内，行 row 在 list 内。",
+          "picture": {
+            "caption": "还原一次点击",
+            "cards": [
+              {
+                "value": "路径",
+                "detail": "icon btn-A row list",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "确定边界",
+          "text": "list 位于索引 3，只检查索引 0 至 2。",
+          "picture": {
+            "caption": "确定边界",
+            "cards": [
+              {
+                "value": "边界",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "从图标开始",
+          "text": "点击的原始目标是 icon。",
+          "picture": {
+            "caption": "从图标开始",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "icon",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查最近动作",
+          "text": "icon 没有动作标记，继续向父级走。",
+          "picture": {
+            "caption": "检查最近动作",
+            "cards": [
+              {
+                "value": "下一项",
+                "detail": "btn-A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "读出动作",
+          "text": "在索引 1 找到 btn-A，取出编号 A。",
+          "picture": {
+            "caption": "读出动作",
+            "cards": [
+              {
+                "value": "编号",
+                "detail": "A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "结束查找",
+          "text": "找到最近匹配就够了，不必再处理更外层。",
+          "picture": {
+            "caption": "结束查找",
+            "cards": [
+              {
+                "value": "命中",
+                "detail": "1 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "比较后续路径",
+          "text": "第二条路径只在容器外有按钮，跳过。第三条直接命中 B。",
+          "picture": {
+            "caption": "比较后续路径",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "A skip B",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "icon/btn-A/row/list row/list/btn-outer btn-B/list\n",
+          "output": "A\nskip\nB\n"
+        },
+        {
+          "input": "btn-A/btn-B/list\n",
+          "output": "A\n"
+        },
+        {
+          "input": "btn-C/other\n",
+          "output": "skip\n"
+        },
+        {
+          "input": "list/btn-D button/list\n",
+          "output": "skip\nskip\n"
+        }
+      ]
+    }
+  ]
+}

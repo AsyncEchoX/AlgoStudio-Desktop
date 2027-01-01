@@ -1,0 +1,232 @@
+{
+  "prompt": "一个 HashMap 的桶数组长度从 4 增长到 8。原来在同一个桶的元素，新位置有哪些可能？输入 0 到 3 的一个整数 b，跟踪键 b、b+4、b+1 和 b+8 的变化。",
+  "idea": "指定初始容量 4，使用默认负载因子 0.75。OpenJDK 21 首次插入时建立表，本例第 4 个不同键让 size 超过阈值 3，触发翻倍。先在真实表里写入，再根据该版本的掩码规则推演迁移。",
+  "proof": "这些非负小整数的扰动哈希就是自身。下标从 h & 3 改为 h & 7，只多检查值为 4 的那一位。该位为 0 时留下，为 1 时移到原位置加 4。链表桶可以据此拆成两组，分别保持组内次序。",
+  "complexity": "输出先给触发扩容的映射数和两次容量，再列出键、旧桶号和新桶号，最后读取所有值核对。推演只用公开 API 观察 size 和键值，不读取私有桶数组。正常扩容需要遍历旧表和节点，已知数量可使用 HashMap.newHashMap 预估空间。",
+  "boundary": "翻倍不会让每个元素都移动，也不需要重新调用每个键的 hashCode。高冲突时小表可能更早扩容。实际容量受最大值、初始化和实现版本影响，示例只覆盖小表的普通翻倍路径。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        int b = new Scanner(System.in).nextInt();\n        int[] keys = {b, b + 4, b + 1, b + 8};\n        var map = new HashMap<Integer, Integer>(4);\n        int cap = 4, threshold = cap * 3 / 4;\n        for (int k : keys) {\n            map.put(k, k * 10);\n            if (map.size() > threshold) {\n                int old = cap;\n                cap *= 2;\n                threshold = cap * 3 / 4;\n                System.out.println(\"size \" + map.size() + \" \" + old + \" -> \" + cap);\n                for (int h : keys) {\n                    int from = h & (old - 1);\n                    int to = from + ((h & old) == 0 ? 0 : old);\n                    if (to != (h & (cap - 1))) throw new AssertionError();\n                    System.out.println(h + \" \" + from + \" -> \" + to);\n                }\n            }\n        }\n        for (int k : keys) System.out.println(k + \"=\" + map.get(k));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "构造同桶的键",
+          "text": "输入 1，写入顺序为 1、5、2、9。其中 1、5、9 的低两位都是 01。",
+          "picture": {
+            "caption": "初始桶号",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "桶 1",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "桶 1",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "桶 2",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "桶 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "计算扩容阈值",
+          "text": "初始容量 4 乘以 0.75 得到 3。",
+          "picture": {
+            "caption": "本次扩容条件",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "桶数量",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "阈值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "前三次正常写入",
+          "text": "三个键各不相同，插入 2 后 size 到了 3，仍没有超过阈值。",
+          "picture": {
+            "caption": "恰好达到阈值",
+            "cards": [
+              {
+                "value": "1 和 5",
+                "detail": "桶 1",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "桶 2",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "映射数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "第四个键触发翻倍",
+          "text": "写入 9 后，4 大于 3，表长从 4 变成 8，下一次普通扩容阈值为 6。",
+          "picture": {
+            "caption": "新的容量与阈值",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "原容量",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "新容量",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "新阈值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "以键 1 为例",
+          "text": "1 与 3 按位与得到旧下标 1。补看值为 4 的那一位时，它仍为 0，所以留在原位。",
+          "picture": {
+            "caption": "键 1 的低三位为 001",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原下标",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "新下标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "键 5 移到高位组",
+          "text": "5 的低三位为 101，5 与 4 按位与不为 0，迁移到 1 + 4。",
+          "picture": {
+            "caption": "只检查新增的一位",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原下标",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "偏移",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "新下标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查剩余两个键",
+          "text": "2 和 9 与 4 按位与均为 0，它们分别留在桶 2 和桶 1。",
+          "picture": {
+            "caption": "分裂后的分布",
+            "cards": [
+              {
+                "value": "1 和 9",
+                "detail": "桶 1",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "桶 2",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "桶 5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "按原键读取",
+          "text": "扩容只改变存放位置。四个键仍能取到各自的十倍值。",
+          "picture": {
+            "caption": "真实 HashMap 的读取结果",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "键 1",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "键 5",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "键 2",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "键 9",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1\n",
+          "output": "size 4 4 -> 8\n1 1 -> 1\n5 1 -> 5\n2 2 -> 2\n9 1 -> 1\n1=10\n5=50\n2=20\n9=90\n"
+        },
+        {
+          "input": "0\n",
+          "output": "size 4 4 -> 8\n0 0 -> 0\n4 0 -> 4\n1 1 -> 1\n8 0 -> 0\n0=0\n4=40\n1=10\n8=80\n"
+        },
+        {
+          "input": "3\n",
+          "output": "size 4 4 -> 8\n3 3 -> 3\n7 3 -> 7\n4 0 -> 4\n11 3 -> 3\n3=30\n7=70\n4=40\n11=110\n"
+        }
+      ]
+    }
+  ]
+}

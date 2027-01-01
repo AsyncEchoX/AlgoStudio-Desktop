@@ -1,0 +1,699 @@
+{
+  "prompt": "设计容量为 C 的缓存。每行一条操作，P t k v 写入，G t k 读取并输出值，未命中输出 MISS。固定 TTL 版首行为 C 和有效期。逐键版首行仅为 C，每条 P 的末尾再给出有效期。所有时间非负、不回退，时间与有效期之和不超过 10¹⁸。读取改变访问顺序，只有写入重置有效期。",
+  "idea": "保留两个独立顺序。先清掉所有已到期的键，再按访问顺序淘汰。固定有效期时按写入顺序就能找到最早过期的项。若每个键的有效期不同，改用按失效时间排序的集合或小根堆。",
+  "proof": "每个有效键在访问表中只占一格，命中和重写都会把它移到末尾。按过期顺序清理，遇到尚未过期的首项即可停止。此时访问表若已满，队首恰好是仍然有效且最久未访问的键。逐键版按到期时间和键排序，重写时撤销旧的到期记录。",
+  "complexity": "哈希表按期望常数时间计算。固定 TTL 下每次操作均摊 O(1)。逐键 TTL 下写入和清理每项的代价为 O(log(C+1))，一次操作可能清理多项，但每条到期记录最多移除一次。两版空间均为 O(C)。",
+  "boundary": "到期时刻本身已不可读。容量为零时不存储。写入有效期 0 会移除旧值。相同到期时刻按键区分。缓存和时钟均用单线程驱动，键和值为 32 位整数，假定输入格式合法。",
+  "form": "最优解",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "固定 TTL",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Entry(int value, long end) {}\n    final int capacity;\n    final LinkedHashMap<Integer, Entry> recent =\n        new LinkedHashMap<>(16, 0.75f, true);\n    final LinkedHashMap<Integer, Long> expires = new LinkedHashMap<>();\n\n    Main(int capacity) {\n        this.capacity = capacity;\n    }\n\n    void remove(int k) {\n        recent.remove(k);\n        expires.remove(k);\n    }\n\n    void purge(long now) {\n        while (!expires.isEmpty()) {\n            var first = expires.firstEntry();\n            if (first.getValue() > now) break;\n            remove(first.getKey());\n        }\n    }\n\n    Integer get(long now, int k) {\n        purge(now);\n        Entry hit = recent.get(k);\n        return hit == null ? null : hit.value();\n    }\n\n    void put(long now, int k, int v, long ttl) {\n        purge(now);\n        remove(k);\n        if (capacity == 0 || ttl == 0) return;\n        if (recent.size() == capacity)\n            remove(recent.firstEntry().getKey());\n        long end = now + ttl;\n        recent.put(k, new Entry(v, end));\n        expires.put(k, end);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var cache = new Main(in.nextInt());\n        long ttl = in.nextLong();\n        while (in.hasNext()) {\n            String op = in.next();\n            long now = in.nextLong();\n            int k = in.nextInt();\n            if (op.equals(\"P\")) {\n                cache.put(now, k, in.nextInt(), ttl);\n            } else {\n                var v = cache.get(now, k);\n                System.out.println(v == null ? \"MISS\" : v);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "把两个顺序分开",
+          "text": "容量为 2。下图把最久未访问的键放在左边，最近一次用过的键放在右边。读操作只改变这个顺序。",
+          "picture": {
+            "caption": "访问顺序从旧到新",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "容量 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "再维护失效时间",
+          "text": "所有写入的有效期都是 5，时间不回退，写入顺序就是过期顺序。另用一个按写入次序排列的表。",
+          "picture": {
+            "caption": "第二份索引按失效时间排列",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "等待第一次写入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "写入键 1，值为 10",
+          "text": "时间为 0，写入后保持 5 个时间单位。失效时刻为 0 + 5 = 5，到达时刻 5 就不能再读取它。",
+          "picture": {
+            "caption": "刚算出的失效时刻",
+            "cards": [
+              {
+                "value": "键 1",
+                "detail": "时刻 5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "接到访问队尾",
+          "text": "此时只有一个键。新写入的键也算最近使用过。",
+          "picture": {
+            "caption": "已占 1 / 2 个位置",
+            "cards": [
+              {
+                "value": "键 1",
+                "detail": "值 10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "写入键 2，值为 20",
+          "text": "时刻 1 插入第二个键。键 2 会在时刻 6 失效。两个顺序目前一致。",
+          "picture": {
+            "caption": "访问顺序与各自失效时刻",
+            "cards": [
+              {
+                "value": "键 1",
+                "detail": "到 5",
+                "active": false
+              },
+              {
+                "value": "键 2",
+                "detail": "到 6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "时刻 3 查键 1",
+          "text": "最早失效的键在时刻 5 到期。3 小于 5，所以现在没有要清理的键。",
+          "picture": {
+            "caption": "两项都有效",
+            "cards": [
+              {
+                "value": "键 1",
+                "detail": "到 5",
+                "active": true
+              },
+              {
+                "value": "键 2",
+                "detail": "到 6",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "命中，返回 10",
+          "text": "把键 1 移到访问队尾。读取不会延长有效期，过期顺序仍然以键 1 为首。",
+          "picture": {
+            "caption": "左侧是最久未访问的键",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "到 6",
+                "active": false
+              },
+              {
+                "value": "键 1",
+                "detail": "到 5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "时刻 5 准备写入键 3",
+          "text": "若直接淘汰最久未访问的键，就会错删仍然有效的键 2。先查过期索引，它指出键 1 已到期。",
+          "picture": {
+            "caption": "先看时间，再看容量",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "仍有效",
+                "active": false
+              },
+              {
+                "value": "键 1",
+                "detail": "恰好到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "释放键 1 的位置",
+          "text": "失效条件是到期时刻小于或等于当前时刻。移走键 1 后只剩一个有效键。",
+          "picture": {
+            "caption": "访问顺序只保留有效项",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "值 20",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "写入键 3，不用淘汰",
+          "text": "腾出的空间可以直接用。键 3 这次的到期时刻是 10。",
+          "picture": {
+            "caption": "已占 2 / 2 个位置",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "到 6",
+                "active": false
+              },
+              {
+                "value": "键 3",
+                "detail": "到 10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "读取键 2，返回 20",
+          "text": "该键没有被错删。读完后它变成最近访问的键，键 3 退到队首。",
+          "picture": {
+            "caption": "仍在时刻 5",
+            "cards": [
+              {
+                "value": "键 3",
+                "detail": "到 10",
+                "active": false
+              },
+              {
+                "value": "键 2",
+                "detail": "到 6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "写入键 4 前淘汰键 3",
+          "text": "当前没有过期项，又已达到容量。只能按访问顺序淘汰队首。",
+          "picture": {
+            "caption": "即将移走左侧的键",
+            "cards": [
+              {
+                "value": "键 3",
+                "detail": "最久未访问",
+                "active": true
+              },
+              {
+                "value": "键 2",
+                "detail": "最近访问",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "再读键 3，返回 MISS",
+          "text": "键 4 已加入，而键 3 已从访问索引移除。一次未命中的查询不会改变顺序。",
+          "picture": {
+            "caption": "当前的两个键",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "到 6",
+                "active": false
+              },
+              {
+                "value": "键 4",
+                "detail": "到 10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "把键 2 改写为 22",
+          "text": "先移除旧值。同时撤销旧的到期记录，防止后续清理意外删除新值。",
+          "picture": {
+            "caption": "更新同一个键不会多占容量",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "删除旧值 20",
+                "active": true
+              },
+              {
+                "value": "键 4",
+                "detail": "值 40",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "重新计时到 10",
+          "text": "更新也算一次写入。新有效期从时刻 5 算起，保证键 2 的新值不会被旧的失效时间误删。",
+          "picture": {
+            "caption": "写入后的访问顺序",
+            "cards": [
+              {
+                "value": "键 4",
+                "detail": "到 10",
+                "active": false
+              },
+              {
+                "value": "键 2",
+                "detail": "到 10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "时刻 8 仍能读到 22",
+          "text": "旧的到期时间已经过去了，但新记录到 10 才失效。",
+          "picture": {
+            "caption": "当前时间 8",
+            "cards": [
+              {
+                "value": "键 4",
+                "detail": "到 10",
+                "active": false
+              },
+              {
+                "value": "键 2",
+                "detail": "值 22",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "时刻 10 再查，返回 MISS",
+          "text": "键 2 刚好过期。键 4 和它同时过期，循环会清掉两项。",
+          "picture": {
+            "caption": "最后一次读取",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "已过期",
+                "active": true
+              },
+              {
+                "value": "键 4",
+                "detail": "已过期",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 5\nP 0 1 10\nP 1 2 20\nG 3 1\nP 5 3 30\nG 5 2\nP 5 4 40\nG 5 3\nP 5 2 22\nG 8 2\nG 10 2\n",
+          "output": "10\n20\nMISS\n22\nMISS\n"
+        },
+        {
+          "input": "0 5\nP 0 9 0\nG 0 9\n",
+          "output": "MISS\n"
+        },
+        {
+          "input": "1 5\nP 0 5 -1\nG 0 5\nP 4 5 0\nG 5 5\nG 9 5\n",
+          "output": "-1\n0\nMISS\n"
+        },
+        {
+          "input": "2 5\nP 4 1 15\nP 4 2 16\nG 8 1\nG 9 1\nG 9 2\n",
+          "output": "15\nMISS\nMISS\n"
+        },
+        {
+          "input": "1 0\nP 0 3 10\nG 0 3\n",
+          "output": "MISS\n"
+        }
+      ]
+    },
+    {
+      "language": "JAVA",
+      "variant": "逐键 TTL",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Entry(int value, long end) {}\n    final int capacity;\n    final LinkedHashMap<Integer, Entry> recent =\n        new LinkedHashMap<>(16, 0.75f, true);\n    record Due(long at, int key) {}\n    final TreeSet<Due> expires = new TreeSet<>(\n        Comparator.comparingLong(Due::at).thenComparingInt(Due::key));\n\n    Main(int capacity) {\n        this.capacity = capacity;\n    }\n\n    void remove(int k) {\n        Entry old = recent.remove(k);\n        if (old != null) expires.remove(new Due(old.end(), k));\n    }\n\n    void purge(long now) {\n        while (!expires.isEmpty()) {\n            Due first = expires.first();\n            if (first.at() > now) break;\n            remove(first.key());\n        }\n    }\n\n    Integer get(long now, int k) {\n        purge(now);\n        Entry hit = recent.get(k);\n        return hit == null ? null : hit.value();\n    }\n\n    void put(long now, int k, int v, long ttl) {\n        purge(now);\n        remove(k);\n        if (capacity == 0 || ttl == 0) return;\n        if (recent.size() == capacity)\n            remove(recent.firstEntry().getKey());\n        long end = now + ttl;\n        recent.put(k, new Entry(v, end));\n        expires.add(new Due(end, k));\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var cache = new Main(in.nextInt());\n        while (in.hasNext()) {\n            String op = in.next();\n            long now = in.nextLong();\n            int k = in.nextInt();\n            if (op.equals(\"P\")) {\n                cache.put(now, k, in.nextInt(), in.nextLong());\n            } else {\n                var v = cache.get(now, k);\n                System.out.println(v == null ? \"MISS\" : v);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "把两个顺序分开",
+          "text": "容量为 2。下图把最久未访问的键放在左边，最近一次用过的键放在右边。读操作只改变这个顺序。",
+          "picture": {
+            "caption": "访问顺序从旧到新",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "容量 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "再维护失效时间",
+          "text": "每个键有自己的过期时间。用有序集合或小根堆，让最早失效的键排在前面。",
+          "picture": {
+            "caption": "第二份索引按失效时间排列",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "等待第一次写入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "写入键 1，值为 10",
+          "text": "时间为 0，写入后保持 5 个时间单位。失效时刻为 0 + 5 = 5，到达时刻 5 就不能再读取它。",
+          "picture": {
+            "caption": "刚算出的失效时刻",
+            "cards": [
+              {
+                "value": "键 1",
+                "detail": "时刻 5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "接到访问队尾",
+          "text": "此时只有一个键。新写入的键也算最近使用过。",
+          "picture": {
+            "caption": "已占 1 / 2 个位置",
+            "cards": [
+              {
+                "value": "键 1",
+                "detail": "值 10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "写入键 2，值为 20",
+          "text": "时刻 1 插入第二个键。键 2 会在时刻 8 失效。两个顺序目前一致。",
+          "picture": {
+            "caption": "访问顺序与各自失效时刻",
+            "cards": [
+              {
+                "value": "键 1",
+                "detail": "到 5",
+                "active": false
+              },
+              {
+                "value": "键 2",
+                "detail": "到 8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "时刻 3 查键 1",
+          "text": "最早失效的键在时刻 5 到期。3 小于 5，所以现在没有要清理的键。",
+          "picture": {
+            "caption": "两项都有效",
+            "cards": [
+              {
+                "value": "键 1",
+                "detail": "到 5",
+                "active": true
+              },
+              {
+                "value": "键 2",
+                "detail": "到 8",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "命中，返回 10",
+          "text": "把键 1 移到访问队尾。读取不会延长有效期，过期顺序仍然以键 1 为首。",
+          "picture": {
+            "caption": "左侧是最久未访问的键",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "到 8",
+                "active": false
+              },
+              {
+                "value": "键 1",
+                "detail": "到 5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "时刻 5 准备写入键 3",
+          "text": "若直接淘汰最久未访问的键，就会错删仍然有效的键 2。先查过期索引，它指出键 1 已到期。",
+          "picture": {
+            "caption": "先看时间，再看容量",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "仍有效",
+                "active": false
+              },
+              {
+                "value": "键 1",
+                "detail": "恰好到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "释放键 1 的位置",
+          "text": "失效条件是到期时刻小于或等于当前时刻。移走键 1 后只剩一个有效键。",
+          "picture": {
+            "caption": "访问顺序只保留有效项",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "值 20",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "写入键 3，不用淘汰",
+          "text": "腾出的空间可以直接用。键 3 这次的到期时刻是 6。",
+          "picture": {
+            "caption": "已占 2 / 2 个位置",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "到 8",
+                "active": false
+              },
+              {
+                "value": "键 3",
+                "detail": "到 6",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "读取键 2，返回 20",
+          "text": "该键没有被错删。读完后它变成最近访问的键，键 3 退到队首。",
+          "picture": {
+            "caption": "仍在时刻 5",
+            "cards": [
+              {
+                "value": "键 3",
+                "detail": "到 6",
+                "active": false
+              },
+              {
+                "value": "键 2",
+                "detail": "到 8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "写入键 4 前淘汰键 3",
+          "text": "当前没有过期项，又已达到容量。只能按访问顺序淘汰队首。",
+          "picture": {
+            "caption": "即将移走左侧的键",
+            "cards": [
+              {
+                "value": "键 3",
+                "detail": "最久未访问",
+                "active": true
+              },
+              {
+                "value": "键 2",
+                "detail": "最近访问",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "再读键 3，返回 MISS",
+          "text": "键 4 已加入，而键 3 已从访问索引移除。一次未命中的查询不会改变顺序。",
+          "picture": {
+            "caption": "当前的两个键",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "到 8",
+                "active": false
+              },
+              {
+                "value": "键 4",
+                "detail": "到 25",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "把键 2 改写为 22",
+          "text": "先移除旧值。同时撤销旧的到期记录，防止后续清理意外删除新值。",
+          "picture": {
+            "caption": "更新同一个键不会多占容量",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "删除旧值 20",
+                "active": true
+              },
+              {
+                "value": "键 4",
+                "detail": "值 40",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "重新计时到 10",
+          "text": "更新也算一次写入。新有效期从时刻 5 算起，保证键 2 的新值不会被旧的失效时间误删。",
+          "picture": {
+            "caption": "写入后的访问顺序",
+            "cards": [
+              {
+                "value": "键 4",
+                "detail": "到 25",
+                "active": false
+              },
+              {
+                "value": "键 2",
+                "detail": "到 10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "时刻 8 仍能读到 22",
+          "text": "旧的到期时间已经过去了，但新记录到 10 才失效。",
+          "picture": {
+            "caption": "当前时间 8",
+            "cards": [
+              {
+                "value": "键 4",
+                "detail": "到 25",
+                "active": false
+              },
+              {
+                "value": "键 2",
+                "detail": "值 22",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "时刻 10 再查，返回 MISS",
+          "text": "键 2 刚好过期。键 4 还未到期，所以保留下来。",
+          "picture": {
+            "caption": "最后一次读取",
+            "cards": [
+              {
+                "value": "键 2",
+                "detail": "已过期",
+                "active": true
+              },
+              {
+                "value": "键 4",
+                "detail": "仍有效",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\nP 0 1 10 5\nP 1 2 20 7\nG 3 1\nP 5 3 30 1\nG 5 2\nP 5 4 40 20\nG 5 3\nP 5 2 22 5\nG 8 2\nG 10 2\n",
+          "output": "10\n20\nMISS\n22\nMISS\n"
+        },
+        {
+          "input": "0\nP 0 9 0 5\nG 0 9\n",
+          "output": "MISS\n"
+        },
+        {
+          "input": "1\nP 0 5 -1 5\nG 0 5\nP 4 5 0 5\nG 5 5\nG 9 5\n",
+          "output": "-1\n0\nMISS\n"
+        },
+        {
+          "input": "2\nP 4 1 15 5\nP 4 2 16 5\nG 8 1\nG 9 1\nG 9 2\n",
+          "output": "15\nMISS\nMISS\n"
+        },
+        {
+          "input": "2\nP 1 1 8 50\nP 2 2 10 1\nP 3 3 9 99\nG 3 1\nP 4 1 8 0\nG 4 1\nG 51 3\n",
+          "output": "8\nMISS\n9\n"
+        }
+      ]
+    }
+  ]
+}

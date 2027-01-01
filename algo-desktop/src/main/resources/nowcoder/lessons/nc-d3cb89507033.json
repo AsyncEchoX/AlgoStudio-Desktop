@@ -1,0 +1,264 @@
+{
+  "prompt": "A 获得五个独立 Redis 主节点中三个节点的同名锁。租期尚未结束，其中一个节点重启并丢失记录。这时 B 有没有机会也拿到三个成功回复？",
+  "idea": "Redlock 尝试在相互独立的实例上用同一把资源键和本轮唯一标识加锁。在足够短的时间内获得严格多数，并且扣掉加锁耗时和时钟漂移余量后仍有有效期，客户端才可使用锁。五个实例需要三个成功，主从复制出的多个副本不能当作多个独立投票者。",
+  "proof": "任意两个三节点集合在五个节点内至少重合一个。如果这些节点在共同有效期内一直记得 A 的记录，交集上的节点就会拒绝 B。若恰好重合的节点重启后丢掉记录并立刻重新服务，它可能先后答应两方。A 仍按原有回复判断有效，B 也获得了多数。",
+  "complexity": "可评估更强的持久化，或者让丢失状态的节点延迟超过最长相关租期再加入。时钟跳变、网络分区和进程长暂停仍要单独处理，关键资源应拒绝过时代次。多实例带来额外请求和运维开销，不能把拿到多数当成任意故障下的强一致性证明。Redisson 的旧 RedLock 类型已弃用。",
+  "boundary": "Java 输入三个五位串，从左到右代表节点 1 到 5。第一个标记给过 A 肯定答复的节点，第二个标记忘记旧状态后立刻恢复的节点，第三个标记 B 能联系的节点。1 表示是。假设时间预算充足、其余节点没有故障。输出 A 当初的票数、B 现在可得的票数和双方是否都认为成功。无网络或真实进程重启。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String initial = in.next(), forgot = in.next(), reachable = in.next();\n        int n = initial.length(), quorum = n / 2 + 1;\n        int aVotes = (int) initial.chars().filter(ch -> ch == '1').count();\n        int bVotes = 0;\n        for (int i = 0; i < n; i++) {\n            boolean grantedA = initial.charAt(i) == '1';\n            boolean remembers = grantedA && forgot.charAt(i) == '0';\n            if (reachable.charAt(i) == '1' && !remembers) bVotes++;\n        }\n        boolean aEntered = aVotes >= quorum;\n        boolean bEntered = bVotes >= quorum;\n        System.out.println(aVotes + \" \" + bVotes + \" \"\n            + (aEntered && bEntered ? \"BOTH\" : \"NO_OVERLAP\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "画出两次访问",
+          "text": "A 最先取得节点 1、2、3 的同意。B 随后能联系节点 3、4、5。中间节点 3 丢过一次状态。",
+          "picture": {
+            "caption": "三组节点",
+            "cards": [
+              {
+                "value": "123",
+                "detail": "曾同意A",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "重启",
+                "active": true
+              },
+              {
+                "value": "345",
+                "detail": "B可访问",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "计算严格多数",
+          "text": "五个节点的一半向下取整再加一，所以两个答复仍不够。",
+          "picture": {
+            "caption": "需要三票",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "节点数",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "门槛",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "保留历史答复",
+          "text": "A 按当初收到的回复计票，节点重启不会自动撤回客户端已经收到的答复。",
+          "picture": {
+            "caption": "原有三票",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "同意",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "同意",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "同意",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查前两个节点",
+          "text": "节点 1 和 2 保留了原有记录。即使 B 能联系它们，也无法立即申请同名锁。",
+          "picture": {
+            "caption": "仍有旧记录",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "记得A",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "记得A",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "交点丢失记录",
+          "text": "节点 3 曾经同意 A，但恢复后没有旧记录。两组多数的唯一交点正是它。",
+          "picture": {
+            "caption": "相交却无法阻止",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "丢失",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "B 获得第一票",
+          "text": "节点 3 可达，且记录已丢，接受 B 的请求。",
+          "picture": {
+            "caption": "重新授锁",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "改授B",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "B票数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "补足另两票",
+          "text": "节点 4 和 5 从未为 A 授锁，也能接受 B。",
+          "picture": {
+            "caption": "第二组多数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已同意",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "新增",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "检查 A 的判断",
+          "text": "时间预算尚未耗尽，A 按最初三张票仍认为自己可以工作。",
+          "picture": {
+            "caption": "旧客户端",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "原票数",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "门槛",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "检查 B 的判断",
+          "text": "B 也拿到了三个成功答复。当前没有任何一个节点同时存两把锁，却有两个客户端自认为有效。",
+          "picture": {
+            "caption": "新客户端",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "新票数",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "门槛",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "对照不丢记录的情况",
+          "text": "本次报告 BOTH。若节点 3 保留记录，B 只能得到两票，就无法进入。",
+          "picture": {
+            "caption": "唯一交点决定结果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "丢记录时",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "保留时",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "11100 00100 00111\n",
+          "output": "3 3 BOTH\n"
+        },
+        {
+          "input": "11100 00000 00111\n",
+          "output": "3 2 NO_OVERLAP\n"
+        },
+        {
+          "input": "11100 00100 00011\n",
+          "output": "3 2 NO_OVERLAP\n"
+        },
+        {
+          "input": "11000 00000 11111\n",
+          "output": "2 3 NO_OVERLAP\n"
+        },
+        {
+          "input": "11110 00100 11111\n",
+          "output": "4 2 NO_OVERLAP\n"
+        },
+        {
+          "input": "11110 00110 11111\n",
+          "output": "4 3 BOTH\n"
+        }
+      ]
+    }
+  ]
+}

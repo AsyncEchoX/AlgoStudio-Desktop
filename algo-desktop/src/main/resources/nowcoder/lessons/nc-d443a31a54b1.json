@@ -1,0 +1,226 @@
+{
+  "prompt": "同样一次数据转换失败，直接 execute 会打印异常，换成 submit 后日志却安静了。两者如何接收任务、返回结果、报告异常？",
+  "idea": "execute 接收 Runnable，返回类型为 void。标准 ThreadPoolExecutor 的工作线程直接执行普通 Runnable，未被任务捕获的运行时异常会使该工作线程异常结束，并到达它的未捕获异常处理器。提交者在 execute 外层捕获通常只能处理提交时的异常。",
+  "proof": "submit 可以接收 Runnable 或 Callable，返回 Future。标准实现默认用 FutureTask 包装任务，保存返回值或执行异常。取结果时，get 抛出的 ExecutionException 可用 getCause 找到业务异常。无返回值的 Runnable 成功时默认得到 null，也可以提交时指定一个成功结果。",
+  "complexity": "两种入口都可能在提交阶段遇到拒绝。超时、取消和任务自身失败分别处理。监控 afterExecute 时，包装任务抛出的业务错误可能不在 Throwable 参数里，需要检查已完成的 Future。若直接把 FutureTask 交给 execute，异常同样会被包装对象保存。",
+  "boundary": "Java 使用一个工作槽，输入两个布尔值表示普通任务与带结果任务是否失败。第一项由工作线程或其异常处理器写入观察结果，再提交第二项。使用限时等待和自动关闭，输出固定由主线程打印。示例不依赖工作线程是否已被线程池补建。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean failRun = in.nextBoolean(), failCall = in.nextBoolean();\n        var report = new CompletableFuture<String>();\n        ThreadFactory factory = command -> {\n            Thread worker = new Thread(command);\n            worker.setUncaughtExceptionHandler((t, error) ->\n                report.complete(\"handler:\" + error.getMessage()));\n            return worker;\n        };\n        try (var pool = Executors.newFixedThreadPool(1, factory)) {\n            pool.execute(() -> {\n                if (failRun) throw new IllegalArgumentException(\"row\");\n                report.complete(\"ran\");\n            });\n            String first = report.get(3, TimeUnit.SECONDS);\n            Future<Integer> result = pool.submit(() -> {\n                if (failCall) throw new IllegalStateException(\"index\");\n                return 42;\n            });\n            String second;\n            try {\n                second = \"value:\" + result.get(3, TimeUnit.SECONDS);\n            } catch (ExecutionException e) {\n                second = \"cause:\" + e.getCause().getMessage();\n            }\n            System.out.println(first + \" \" + second);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "让两个任务都失败",
+          "text": "输入 true true。第一个普通任务报 row，第二个带结果任务报 index。",
+          "picture": {
+            "caption": "两个故障点",
+            "cards": [
+              {
+                "value": "row",
+                "detail": "普通任务",
+                "active": true
+              },
+              {
+                "value": "index",
+                "detail": "带结果任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "为第一项增设观察通道",
+          "text": "report 是本例另建的通知对象，用于把工作线程观察到的结果传回主线程。",
+          "picture": {
+            "caption": "额外通知",
+            "cards": [
+              {
+                "value": "未完成",
+                "detail": "report",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "建立固定大小线程池",
+          "text": "工厂给工作线程安装未捕获异常处理器。固定一个工作槽，异常退出后允许补建。",
+          "picture": {
+            "caption": "工作线程配置",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "工作槽",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "提交普通 Runnable",
+          "text": "execute 没有返回任务结果，调用完成并不能证明任务已运行成功。",
+          "picture": {
+            "caption": "提交入口",
+            "cards": [
+              {
+                "value": "void",
+                "detail": "无结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "让异常离开普通任务",
+          "text": "failRun 为真，工作线程直接运行的普通任务抛出 row，没有 FutureTask 接住它。",
+          "picture": {
+            "caption": "执行线程出现异常",
+            "cards": [
+              {
+                "value": "row",
+                "detail": "未捕获",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "观察线程的终止异常",
+          "text": "自定义处理器将 handler:row 记入 report，演示未捕获异常去向。",
+          "picture": {
+            "caption": "异常报告",
+            "cards": [
+              {
+                "value": "row",
+                "detail": "处理器收到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "限时等到第一项报告",
+          "text": "主线程收到 handler:row。若任务成功，收到的是任务主动写入的 ran。",
+          "picture": {
+            "caption": "第一项结果",
+            "cards": [
+              {
+                "value": "row",
+                "detail": "来源为线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "换用有返回值的任务",
+          "text": "submit 返回 Future，调用方保留它以便稍后检查任务结果。",
+          "picture": {
+            "caption": "第二个入口",
+            "cards": [
+              {
+                "value": "Future",
+                "detail": "可观察",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "让包装任务也失败",
+          "text": "Callable 抛出 index。标准包装对象保存这次失败，业务异常没有逃出包装任务。",
+          "picture": {
+            "caption": "结果对象的状态",
+            "cards": [
+              {
+                "value": "异常完成",
+                "detail": "index",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "读取已提交任务的结果",
+          "text": "get 可以先等待，也可以直接读取已完成结果。本例以 ExecutionException 告知失败。",
+          "picture": {
+            "caption": "观察完成",
+            "cards": [
+              {
+                "value": "失败",
+                "detail": "读取 Future",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "查找业务异常",
+          "text": "取出包装异常的 cause，得到原始 IllegalStateException 的消息 index。",
+          "picture": {
+            "caption": "找到原因",
+            "cards": [
+              {
+                "value": "index",
+                "detail": "原始异常",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "对照两个观察结果",
+          "text": "输出 handler:row cause:index。输入 false false 时输出 ran value:42。",
+          "picture": {
+            "caption": "两条报告路径",
+            "cards": [
+              {
+                "value": "row",
+                "detail": "线程处理器",
+                "active": true
+              },
+              {
+                "value": "index",
+                "detail": "任务结果",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true true\n",
+          "output": "handler:row cause:index\n"
+        },
+        {
+          "input": "true false\n",
+          "output": "handler:row value:42\n"
+        },
+        {
+          "input": "false true\n",
+          "output": "ran cause:index\n"
+        },
+        {
+          "input": "false false\n",
+          "output": "ran value:42\n"
+        }
+      ]
+    }
+  ]
+}

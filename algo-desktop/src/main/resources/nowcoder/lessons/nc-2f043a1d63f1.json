@@ -1,0 +1,319 @@
+{
+  "prompt": "一个线程池只有一条工作线程和两个等待位。工作线程被占住后，任务分别在模拟时刻 10、30 到达。队首等待达到 50 个时间单位就预警。时刻 40、70 看到什么？下一项还进得去吗？",
+  "idea": "基础指标包括当前线程数、活跃数、最大上限、历史峰值、队列长度与剩余容量。结合提交速率、完成速率、排队时间分位数、执行时间、拒绝与失败数才能识别持续积压。示例给任务加上入队时间，直接观察先进先出队列的队首年龄。",
+  "proof": "用闩锁固定第一项正在执行。后两项留在队列里，两次观察的活跃数和队列长度完全相同，但队首年龄从 30 增至 60，第二次跨过预警线。再提交时容量已满，拒绝处理器记录一次拒绝并抛出异常。",
+  "complexity": "生产环境可按业务池分别导出指标，通过 JMX 或应用监控系统查看趋势。排队和执行耗时宜分别打点，按业务时限设置持续窗口与预警阈值。高活跃不一定是故障，还要结合下游延时和实际吞吐量。",
+  "boundary": "实验时间来自传入的逻辑时刻，并没有把程序运行毫秒数当成固定答案。实际耗时应使用同一单调时钟计算。线程池的多项查询是近似快照，队首年龄仅代表这条先进先出队列的当前最早项。完成数也不等于业务成功数。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    record Job(long arrival, Runnable action) implements Runnable {\n        @Override public void run() {\n            action.run();\n        }\n    }\n\n    static void sample(ThreadPoolExecutor pool, long now) {\n        var queue = pool.getQueue();\n        Job first = (Job) queue.peek();\n        long age = first == null ? 0 : now - first.arrival();\n        System.out.println(pool.getActiveCount() + \" \" + queue.size() + \" \"\n                + queue.remainingCapacity() + \" \" + age + \" \" + (age >= 50));\n    }\n\n    public static void main(String[] args) throws Exception {\n        var rejected = new AtomicInteger();\n        var pool = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,\n                new ArrayBlockingQueue<>(2), (job, owner) -> {\n                    rejected.incrementAndGet();\n                    throw new RejectedExecutionException();\n                });\n        var running = new CountDownLatch(1);\n        var gate = new CountDownLatch(1);\n        try (pool) {\n            try {\n                pool.execute(new Job(0, () -> {\n                    running.countDown();\n                    try {\n                        if (!gate.await(6, TimeUnit.SECONDS)) throw new AssertionError();\n                    } catch (InterruptedException e) {\n                        Thread.currentThread().interrupt();\n                    }\n                }));\n                if (!running.await(3, TimeUnit.SECONDS)) throw new TimeoutException();\n                pool.execute(new Job(10, () -> {}));\n                pool.execute(new Job(30, () -> {}));\n                sample(pool, 40);\n                sample(pool, 70);\n                try {\n                    pool.execute(new Job(71, () -> {}));\n                } catch (RejectedExecutionException e) {\n                    System.out.println(rejected.get());\n                }\n            } finally {\n                gate.countDown();\n            }\n        }\n        System.out.println(pool.getCompletedTaskCount());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "建立受限容量",
+          "text": "只有一条工作线程和两个队列位置，满载后的提交会交给指定的拒绝处理器。",
+          "picture": {
+            "caption": "线程池预算",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "等待位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "第一项占住工作线程",
+          "text": "时刻 0 的任务开始执行并等待闩锁，后续任务暂时没有机会运行。",
+          "picture": {
+            "caption": "首项正在执行",
+            "cards": [
+              {
+                "value": "首项",
+                "detail": "运行中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "确认工作线程正在忙",
+          "text": "running 信号说明第一个任务已经开始，后续观察不依赖线程启动速度。",
+          "picture": {
+            "caption": "当前负载",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "活跃线程",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "队列长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "时刻十提交第二项",
+          "text": "新任务进入队列，队首任务保存了入队时刻 10。",
+          "picture": {
+            "caption": "队列开始积压",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "队首时间",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "剩余位置",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "时刻三十再次提交",
+          "text": "第三项用完第二个等待位，队首仍是时刻 10 的任务。",
+          "picture": {
+            "caption": "队列已满",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "队尾",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余位置",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "第一次观察",
+          "text": "传入模拟时刻 40，此时活跃数为 1，排队两项且没有空位。",
+          "picture": {
+            "caption": "时刻四十",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "活跃",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "排队",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "计算队首年龄",
+          "text": "用 40 减去 10 得到 30，尚未达到预警阈值 50，第一行末尾为 false。",
+          "picture": {
+            "caption": "第一次判定",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "等待时间",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "阈值",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "告警",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "第二次观察",
+          "text": "模拟时刻走到 70，活跃数、队列长度和剩余空间都与上次一致。",
+          "picture": {
+            "caption": "时刻七十",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "活跃",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "排队",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "队首等待越过阈值",
+          "text": "70 减 10 得 60，已超过 50，第二行末尾为 true。只看队列长度会漏掉这次变化。",
+          "picture": {
+            "caption": "第二次判定",
+            "cards": [
+              {
+                "value": "60",
+                "detail": "等待时间",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "阈值",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "告警",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "新任务尝试进入",
+          "text": "队列已满，线程数也已到上限，时刻 71 的任务无法被接收。",
+          "picture": {
+            "caption": "容量耗尽",
+            "cards": [
+              {
+                "value": "第四项",
+                "detail": "提交",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余位置",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "记录一次拒绝",
+          "text": "处理器先给原子计数加一，再向提交者抛出异常。",
+          "picture": {
+            "caption": "拒绝可观测",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "拒绝次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "输出拒绝数",
+          "text": "主线程捕获拒绝异常并打印 1，队列中的两项仍保留。",
+          "picture": {
+            "caption": "第三行输出",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "拒绝",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "排队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "打开放行闩锁",
+          "text": "首项结束后工作线程处理两个排队任务。退出资源作用域时等待执行器完成有序关闭。",
+          "picture": {
+            "caption": "已接收的工作",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "待完成总数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "核对最终完成数",
+          "text": "关闭完成后读到 3。四项提交中有一项已经被拒绝，未进入完成计数。",
+          "picture": {
+            "caption": "最终核对",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "尝试提交",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "拒绝",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "执行完成",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "1 2 0 30 false\n1 2 0 60 true\n1\n3\n"
+        }
+      ]
+    }
+  ]
+}

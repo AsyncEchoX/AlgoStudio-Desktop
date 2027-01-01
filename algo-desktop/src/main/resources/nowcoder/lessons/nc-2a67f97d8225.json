@@ -1,0 +1,141 @@
+{
+  "prompt": "输入 yes 或 no 表示事件是否允许冒泡，接着从外到内给出一条节点路径，最后一个名字是目标。每个节点都安装捕获监听器 C 和非捕获监听器 B。输出各监听器的执行次序，前缀 1、2、3 表示捕获、目标和冒泡阶段。",
+  "idea": "先确定事件路径。捕获阶段沿祖先向目标方向前进，只运行相应的捕获监听器。需要父级先处理时，可以在父级用 addEventListener 的 capture 选项注册。随后轮到目标自身，先处理其捕获监听，再处理非捕获监听。",
+  "proof": "目标上的两个监听器执行时 eventPhase 都是 AT_TARGET。若 bubbles 为真，之后从近到远执行祖先的非捕获监听器。即使事件不冒泡，目标自身的非捕获监听器仍可运行。",
+  "complexity": "在普通 DOM 中，target 是原始目标，currentTarget 是正在执行监听器的节点。stopPropagation 用于阻断进一步传播，stopImmediatePropagation 还会阻止当前节点后续监听器。preventDefault 关注可取消的默认动作。",
+  "boundary": "Java 根据给定路径模拟普通 DOM。只列出路径内已安装的监听器，每个阶段每个节点至多一个，事件不被中途阻断。排除 Shadow DOM 的重定向、额外宿主节点及派发过程中的监听器修改。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Event/eventPhase",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean bubbles = in.next().equals(\"yes\");\n        var nodes = new ArrayList<String>();\n        while (in.hasNext()) nodes.add(in.next());\n        int target = nodes.size() - 1;\n        var log = new StringJoiner(\" \");\n        for (int i = 0; i < target; i++) log.add(\"1C-\" + nodes.get(i));\n        log.add(\"2C-\" + nodes.get(target));\n        log.add(\"2B-\" + nodes.get(target));\n        if (bubbles) {\n            for (int i = target - 1; i >= 0; i--) log.add(\"3B-\" + nodes.get(i));\n        }\n        System.out.println(log);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "读取事件属性",
+          "text": "yes 表示目标处理完后还可以向外传播。",
+          "picture": {
+            "caption": "读取事件属性",
+            "cards": [
+              {
+                "value": "冒泡",
+                "detail": "允许",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "确定目标",
+          "text": "root 包含 list，list 里有 button，最后一项是目标。",
+          "picture": {
+            "caption": "确定目标",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "button",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "从外往里",
+          "text": "root 的 C 在 list 的 C 之前，阶段号都是 1。",
+          "picture": {
+            "caption": "从外往里",
+            "cards": [
+              {
+                "value": "顺序",
+                "detail": "root list",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "到达目标",
+          "text": "button 的捕获监听先运行，前缀是 2C。",
+          "picture": {
+            "caption": "到达目标",
+            "cards": [
+              {
+                "value": "阶段",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "仍在目标",
+          "text": "button 的非捕获监听随后运行，前缀是 2B。",
+          "picture": {
+            "caption": "仍在目标",
+            "cards": [
+              {
+                "value": "阶段",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "从里往外",
+          "text": "先 list 再 root，前缀变成 3B。",
+          "picture": {
+            "caption": "从里往外",
+            "cards": [
+              {
+                "value": "顺序",
+                "detail": "list root",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "核对前缀",
+          "text": "六次调用中只有两个 3B，把 yes 换成 no 就会去掉这两次。",
+          "picture": {
+            "caption": "核对前缀",
+            "cards": [
+              {
+                "value": "调用",
+                "detail": "6",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "yes root list button\n",
+          "output": "1C-root 1C-list 2C-button 2B-button 3B-list 3B-root\n"
+        },
+        {
+          "input": "no root child\n",
+          "output": "1C-root 2C-child 2B-child\n"
+        },
+        {
+          "input": "yes input\n",
+          "output": "2C-input 2B-input\n"
+        },
+        {
+          "input": "yes a b\n",
+          "output": "1C-a 2C-b 2B-b 3B-a\n"
+        }
+      ]
+    }
+  ]
+}

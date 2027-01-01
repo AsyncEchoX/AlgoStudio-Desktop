@@ -1,0 +1,234 @@
+{
+  "prompt": "主线程把 M 写入本地缓冲区，两个子线程分别追加 A 和 B。它们都访问同一个静态 ThreadLocal，最终各能读出什么？",
+  "idea": "ThreadLocal 让当前线程根据同一个键取得自己的绑定值。以 OpenJDK 21 为例，线程持有映射表，键是 ThreadLocal 对象，表项指向值。首次读取没有绑定的键时会调用初始化逻辑。",
+  "proof": "初始化函数每次都创建新的 StringBuilder。三个线程各自首次访问时得到三个对象，同一线程再次访问则取回原对象。主线程按提交顺序取两个结果，输出不依赖谁先运行。",
+  "complexity": "适合在同一线程内跨方法读取请求信息。每个用到它的线程都会承担相应存储开销。需要在线程间共享修改时，应另外设计同步或消息传递。",
+  "boundary": "隔离的是绑定关系。若初始化函数总是返回同一个可变对象，各线程仍会修改同一对象。线程池会复用线程，请在最外层业务边界用 finally 清理本次绑定。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ThreadLocal.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    static final ThreadLocal<StringBuilder> local =\n            ThreadLocal.withInitial(StringBuilder::new);\n\n    static String record(String letter) {\n        try {\n            local.get().append(letter);\n            return local.get().toString();\n        } finally {\n            local.remove();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        local.get().append(\"M\");\n        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {\n            var a = pool.submit(() -> record(\"A\"));\n            var b = pool.submit(() -> record(\"B\"));\n            System.out.println(a.get() + \" \" + b.get());\n            System.out.println(local.get());\n        } finally {\n            local.remove();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "注册初始化函数",
+          "text": "静态字段保存一个键。创建这个键时还没有为任何线程分配缓冲区。",
+          "picture": {
+            "caption": "共享访问入口",
+            "cards": [
+              {
+                "value": "local",
+                "detail": "同一个键",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "主线程首次读取",
+          "text": "主线程得到新建的缓冲区，向其中追加 M。",
+          "picture": {
+            "caption": "主线程的绑定",
+            "cards": [
+              {
+                "value": "M",
+                "detail": "主线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "每项使用独立线程",
+          "text": "执行器为每个任务新建虚拟线程。下面按一种允许的顺序观察，两个任务也能交换先后。",
+          "picture": {
+            "caption": "线程与任务一一对应",
+            "cards": [
+              {
+                "value": "M",
+                "detail": "主线程",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "各新线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "提交任务 A",
+          "text": "任务 A 只接收一个字符，不需要把缓冲区传进去。",
+          "picture": {
+            "caption": "第一个子线程",
+            "cards": [
+              {
+                "value": "M",
+                "detail": "主线程",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "输入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "找到甲的缓冲区",
+          "text": "甲自己的映射里没有绑定，初始化函数为甲创建空缓冲区，再写入 A。",
+          "picture": {
+            "caption": "两份独立的值",
+            "cards": [
+              {
+                "value": "M",
+                "detail": "主线程",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "线程甲",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "再次通过键取值",
+          "text": "甲再次调用 get，仍取得刚写过的缓冲区，先转成字符串返回。",
+          "picture": {
+            "caption": "甲的读取结果",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "返回值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "清掉甲的绑定",
+          "text": "finally 在甲线程上执行，主线程的绑定没有被移除。",
+          "picture": {
+            "caption": "清理作用于当前线程",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "甲的绑定",
+                "active": true
+              },
+              {
+                "value": "M",
+                "detail": "主线程",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "提交任务 B",
+          "text": "第二个任务也使用同一个静态字段 local。",
+          "picture": {
+            "caption": "第二个子线程",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "输入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "在乙线程追加",
+          "text": "乙首次访问时得到另一份空缓冲区。它读不到 M 或 A，最终返回 B 并清理。",
+          "picture": {
+            "caption": "乙的独立写入",
+            "cards": [
+              {
+                "value": "M",
+                "detail": "主线程",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "线程乙",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "按指定顺序汇总",
+          "text": "两个 Future 依次给出 A 和 B，后台的完成顺序不会改变打印顺序。",
+          "picture": {
+            "caption": "第一行输出",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "第一项",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "第二项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "复查主线程",
+          "text": "主线程从自己的表中找到原来的那份缓冲区，内容仍只有 M。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "M",
+                "detail": "主线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "清理最后一份绑定",
+          "text": "结束本次使用。主线程的 remove 只作用于自己的映射。",
+          "picture": {
+            "caption": "本次绑定均清理",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余绑定",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "A B\nM\n"
+        }
+      ]
+    }
+  ]
+}

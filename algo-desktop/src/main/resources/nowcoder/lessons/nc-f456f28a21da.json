@@ -1,0 +1,368 @@
+{
+  "prompt": "A 在群里发了一条消息，B 同时在手机和电脑在线，C 离线，D 刚入群，E 已退群。A 因回执迟到再次发送。怎样避免群历史出现两条相同消息，怎样让有权查看的人都能拿到它？换成十万人的大群，存储与推送策略如何变化？",
+  "idea": "接入层校验发送身份、群成员资格和发言权限。以群号、发送人和客户端消息号组成幂等键，约束重复请求的内容一致。同一群内分配可排序序号，把消息和待分发事件一起持久化，提交后向发送端确认。重试返回同一消息号。发送成功、接收设备确认和用户已读是三种不同状态。",
+  "proof": "小群可以写扩散，把消息引用写入每个合格成员的收件箱，以用户和消息的组合去重，再把通知发到该用户的在线连接。大群可只写一份群时间线，按在线订阅的网关分发提示，客户端凭进度拉取缺口。省掉了每次为所有离线成员写索引的成本，读取时需做权限检查、分页、去重和进度合并。",
+  "complexity": "每条消息面向 n 个成员、d 条在线连接时，小群最多新增 n 份索引，大群可省去这一轮逐人写入，真正推到 d 台设备仍有相应传输成本。可用 Redis 保存带过期时间的在线路由，可靠历史另存。消息落库与实际推送分开，失败可重投，同一消息到达多次时设备按消息号去重。已读进度按会话单调推进，设备补收进度单独维护。",
+  "boundary": "Java 离线模拟一个群。输入 small 或 large、发送序号、当前序号及同一请求到达次数，约束 1 ≤ 发送序号 ≤ 当前序号 ≤ 20，次数为 1 到 5。模型不展示发送者 A。成员须在发送时与当前均有权限，约定退群即不可再取历史，不模拟重新入群。输出群记录数、个人索引数、拟推送的设备和能补收的离线用户，空集用短横线。内存集合只模拟一次成功分发，不代替持久化事务。",
+  "form": "解答要点",
+  "reference": "https://docs.aws.amazon.com/apigateway/latest/developerguide/websocket-api-chat-app.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Member(String user, int joined, int left, int devices) {\n        boolean canRead(int messageSeq, int currentSeq) {\n            return joined <= messageSeq && currentSeq < left;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean small = switch (in.next()) {\n            case \"small\" -> true;\n            case \"large\" -> false;\n            default -> throw new IllegalArgumentException();\n        };\n        int seq = in.nextInt(), now = in.nextInt(), attempts = in.nextInt();\n        if (seq < 1 || seq > now || now > 20 || attempts < 1 || attempts > 5)\n            throw new IllegalArgumentException();\n        var members = List.of(new Member(\"B\", 1, 21, 2), new Member(\"C\", 3, 21, 0),\n                new Member(\"D\", 12, 21, 1), new Member(\"E\", 1, 11, 1));\n        var online = members.stream().filter(m -> m.devices() > 0).toList();\n        var timeline = new HashMap<String, Integer>();\n        var inbox = new HashSet<String>();\n        var push = new StringJoiner(\",\");\n        String message = \"group7/A/M9\";\n        for (int i = 0; i < attempts; i++) {\n            if (timeline.putIfAbsent(message, seq) != null) continue;\n            for (Member m : small ? members : online) {\n                if (!m.canRead(seq, now)) continue;\n                if (small) inbox.add(m.user() + \"/\" + message);\n                for (int d = 0; d < m.devices(); d++)\n                    push.add(m.user() + d);\n            }\n        }\n        var catchUp = new StringJoiner(\",\");\n        for (Member m : members) {\n            if (m.devices() != 0) continue;\n            Integer stored = timeline.get(message);\n            if (stored == null || !m.canRead(stored, now)) continue;\n            if (!small || inbox.contains(m.user() + \"/\" + message)) catchUp.add(m.user());\n        }\n        System.out.println(timeline.size() + \" \" + inbox.size() + \" \"\n                + push.setEmptyValue(\"-\") + \" \" + catchUp.setEmptyValue(\"-\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "确定发送和分发的时间点",
+          "text": "输入 small 10 15 2。消息在序号 10 时写入，序号 15 时执行分发。同一个请求到达两次。",
+          "picture": {
+            "caption": "小群实验",
+            "cards": [
+              {
+                "value": "small",
+                "detail": "写收件箱",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "发送时",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "请求次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "给出每人的可见区间",
+          "text": "B 从 1 入群，C 从 3 入群，D 从 12 入群。E 的区间到 11 之前为止。21 表示整个观察期内没有退出。",
+          "picture": {
+            "caption": "一次入群区间",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "从1开始",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "从3开始",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "从12开始",
+                "active": true
+              },
+              {
+                "value": "E",
+                "detail": "到11之前",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "取得在线设备清单",
+          "text": "B 两端在线，C 离线，D 和 E 各有一个在线设备。设备在线只能说明可能有连接，不能证明对这条消息有权限。",
+          "picture": {
+            "caption": "设备路由",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "2台",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "0台",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "1台",
+                "active": false
+              },
+              {
+                "value": "E",
+                "detail": "1台",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "记录唯一消息",
+          "text": "群号、发送人及客户端消息号构成一个键。第一次插入成功，记录序号 10。",
+          "picture": {
+            "caption": "群时间线",
+            "cards": [
+              {
+                "value": "M9",
+                "detail": "唯一请求",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "序号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "小群逐个检查成员",
+          "text": "small 访问所有成员，包括不在线的 C。大群分发分支只查在线路由，离线读取另走时间线。",
+          "picture": {
+            "caption": "候选集合",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "小群候选",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "在线候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "先核验 B",
+          "text": "B 在序号 10 时已经入群，到 15 仍未退出，因此有资格接收这一条。",
+          "picture": {
+            "caption": "两端时间都有效",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "允许",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "发送",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "当前",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "为 B 写一份收件箱索引",
+          "text": "索引按用户和消息唯一，两个设备属于同一名用户，无须创建两份个人索引。",
+          "picture": {
+            "caption": "索引按人计算",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "B的索引",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "对两条连接分别推送",
+          "text": "在允许访问的前提下，分别把 B0 和 B1 加入发送清单。这里记录的是发送目标，尚未收到设备回执。",
+          "picture": {
+            "caption": "在线分发",
+            "cards": [
+              {
+                "value": "B0",
+                "detail": "手机",
+                "active": true
+              },
+              {
+                "value": "B1",
+                "detail": "电脑",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "给 C 留下可补收的记录",
+          "text": "C 也有权查看，写入第二份索引。设备数为零，当前没有推送目标。",
+          "picture": {
+            "caption": "C 暂时离线",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "索引总数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "C在线设备",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "跳过 D 与 E",
+          "text": "D 在序号 12 才入群，看不到 10。E 虽然早先在群里，当前已经退群。按照本题约定两者均不允许。",
+          "picture": {
+            "caption": "不能凭连接绕过权限",
+            "cards": [
+              {
+                "value": "D",
+                "detail": "入群太晚",
+                "active": true
+              },
+              {
+                "value": "E",
+                "detail": "已经退群",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "重发只得到原消息",
+          "text": "第二次到达时同一幂等键已存在，沿用序号 10。此处不再安排第二次分发。",
+          "picture": {
+            "caption": "去除发送重试",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "请求",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "群记录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "离线用户随后补收",
+          "text": "模拟 C 再次打开会话。时间线里存在序号 10 的消息，读取前重新核对它的可见范围。",
+          "picture": {
+            "caption": "查群历史",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "补收者",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "找到的序号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "按群规模选择读取凭据",
+          "text": "小群还要在 C 的收件箱里找到对应索引。大群可直接按权限和进度读取群时间线。",
+          "picture": {
+            "caption": "允许 C 补收",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "有索引",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "有权读取",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "比较两种写入成本",
+          "text": "输出 1 2 B0,B1 C。改为 large 10 15 2，输出 1 0 B0,B1 C，仍然可以补收。若分发时 E 尚未退群，清单还会包含 E0。",
+          "picture": {
+            "caption": "小群结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "群记录",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "个人索引",
+                "active": true
+              },
+              {
+                "value": "B0,B1",
+                "detail": "在线目标",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "可补收",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "small 10 15 2\n",
+          "output": "1 2 B0,B1 C\n"
+        },
+        {
+          "input": "large 10 15 2\n",
+          "output": "1 0 B0,B1 C\n"
+        },
+        {
+          "input": "small 10 10 1\n",
+          "output": "1 3 B0,B1,E0 C\n"
+        },
+        {
+          "input": "small 10 11 1\n",
+          "output": "1 2 B0,B1 C\n"
+        },
+        {
+          "input": "small 12 15 3\n",
+          "output": "1 3 B0,B1,D0 C\n"
+        },
+        {
+          "input": "large 1 20 5\n",
+          "output": "1 0 B0,B1 -\n"
+        },
+        {
+          "input": "small 1 1 1\n",
+          "output": "1 2 B0,B1,E0 -\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,289 @@
+{
+  "prompt": "知识库初始已有 10 条记录，两个任务分别新增 3 条和 4 条。Python 中把计数器交给线程或子进程，等任务都结束再读，为什么会得到不同的值？怎样选执行方式并汇总结果？",
+  "idea": "同一 Python 进程中的线程共享地址空间，传入同一个可变对象时可以观察到彼此的修改。共享读改写须用锁等手段保护。不同进程通常有各自的地址空间，普通变量不会自动同步。通过 multiprocessing.Queue 传递普通对象会序列化，接收方取得重建的对象。",
+  "proof": "进程间可以通过队列或管道回传每个分片的增量，由主进程统一合并。若把各自的完整计数 13 和 14 直接相加，会把初始的 10 算两次。需要直接共享数据时，可显式使用共享内存并约定布局、同步方式和释放责任。",
+  "complexity": "常规启用全局解释器锁的 CPython 中，等待网络或文件时常选线程。纯 Python 的重计算可考虑多进程，须衡量启动、通信、复制和内存成本。扩展模块若释放解释器锁，或采用关闭该锁的自由线程构建，也可评估线程并行。应按实际负载测量，不能只看处理器数量。",
+  "boundary": "Java 只在一个进程内启动两个任务。thread 使用同一原子计数器，copy 从相同的四字节快照各建私有计数器，reduce 再把两份增量合回主计数器。这里模拟普通对象的传值边界，没有启动 Python 进程，也不测量其运行开销。输入模式及两个绝对值不超过 1000 的增量。输出合并前的主计数、回传增量之和与最终主计数。",
+  "form": "解答要点",
+  "reference": "https://docs.python.org/3.14/library/multiprocessing.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicInteger;\nimport java.nio.ByteBuffer;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String mode = in.next();\n        int left = in.nextInt(), right = in.nextInt();\n        if (!Set.of(\"thread\", \"copy\", \"reduce\").contains(mode)\n                || Math.abs((long) left) > 1000 || Math.abs((long) right) > 1000)\n            throw new IllegalArgumentException();\n        var mainCount = new AtomicInteger(10);\n        byte[] snapshot = ByteBuffer.allocate(4).putInt(mainCount.get()).array();\n        var pool = Executors.newFixedThreadPool(2);\n        try {\n            var jobs = new ArrayList<Future<Integer>>();\n            for (int delta : new int[]{left, right}) {\n                jobs.add(pool.submit(() -> {\n                    AtomicInteger count = mode.equals(\"thread\") ? mainCount\n                            : new AtomicInteger(ByteBuffer.wrap(snapshot).getInt());\n                    int old = count.getAndAdd(delta);\n                    int updated = old + delta;\n                    return updated - old;\n                }));\n            }\n            int sum = 0;\n            for (var job : jobs) sum += job.get(2, TimeUnit.SECONDS);\n            int before = mainCount.get();\n            if (mode.equals(\"reduce\")) mainCount.addAndGet(sum);\n            System.out.println(before + \" \" + sum + \" \" + mainCount.get());\n        } finally {\n            pool.shutdownNow();\n            if (!pool.awaitTermination(2, TimeUnit.SECONDS)) throw new TimeoutException();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "选择传副本并回传增量",
+          "text": "输入 reduce 3 4。任务能在本地改计数，主任务另行汇总。",
+          "picture": {
+            "caption": "两个分片",
+            "cards": [
+              {
+                "value": "reduce",
+                "detail": "合并模式",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "增量甲",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "增量乙",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "初始化主计数",
+          "text": "主任务先保存 10。每个分片都从这一份基础数据开始。",
+          "picture": {
+            "caption": "初始记录数",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "主计数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "编码一份只读快照",
+          "text": "用四个字节保存整数 10。以后工作任务只读这组字节，不会通过它写回主计数。",
+          "picture": {
+            "caption": "传值边界",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "主计数",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "启动两个任务",
+          "text": "两个 Java 工作线程各拿到一个增量。这里用它们运行两个分片，进程隔离由下一步的复制来模拟。",
+          "picture": {
+            "caption": "分派工作",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "甲增加",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "乙增加",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "各自建立新对象",
+          "text": "两个新计数器起点都是 10，彼此独立，也都不指向主计数器。",
+          "picture": {
+            "caption": "三份独立状态",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "主计数",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "甲副本",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "乙副本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "只修改各自的副本",
+          "text": "甲加 3，乙加 4，先后顺序不影响两个副本的值。主计数还没有改变。",
+          "picture": {
+            "caption": "任务内更新",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "主计数",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "甲副本",
+                "active": true
+              },
+              {
+                "value": "14",
+                "detail": "乙副本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "回传本次增加量",
+          "text": "甲返回 13 减 10，乙返回 14 减 10。避免同时把两份基础值也交给汇总者。",
+          "picture": {
+            "caption": "两个返回值",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "甲返回",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "乙返回",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "取得两份结果",
+          "text": "任务完成后，主线程通过两个 Future 拿到增量，总和为 7。此时两个私有对象的修改不会自动反映到主对象。",
+          "picture": {
+            "caption": "结果通道",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "甲",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "乙",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "检查合并之前的值",
+          "text": "主计数仍然是 10。换成 thread，两个任务操作同一个原子计数器，这里就已经是 17。",
+          "picture": {
+            "caption": "是否共享对象",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "副本模式",
+                "active": true
+              },
+              {
+                "value": "17",
+                "detail": "共享模式",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "显式应用增量",
+          "text": "reduce 将 7 加回去一次。thread 已在任务阶段更新，所以不能再加一次。",
+          "picture": {
+            "caption": "统一合并",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "新增",
+                "active": false
+              },
+              {
+                "value": "17",
+                "detail": "合并后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "对照缺少合并的情况",
+          "text": "输出 10 7 17。输入 copy 3 4 得到 10 7 10，说明等到任务结束与把结果写回是两件事。",
+          "picture": {
+            "caption": "结果检查",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "合并前",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "回传和",
+                "active": false
+              },
+              {
+                "value": "17",
+                "detail": "最终",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "reduce 3 4\n",
+          "output": "10 7 17\n"
+        },
+        {
+          "input": "thread 3 4\n",
+          "output": "17 7 17\n"
+        },
+        {
+          "input": "copy 3 4\n",
+          "output": "10 7 10\n"
+        },
+        {
+          "input": "reduce -3 4\n",
+          "output": "10 1 11\n"
+        },
+        {
+          "input": "thread 0 0\n",
+          "output": "10 0 10\n"
+        },
+        {
+          "input": "copy 0 -1\n",
+          "output": "10 -1 10\n"
+        }
+      ]
+    }
+  ]
+}

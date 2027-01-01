@@ -1,0 +1,319 @@
+{
+  "prompt": "浏览器复用了昨天下载的图片，服务器一定返回了 304 吗？模拟对同一 URL 的一串普通 GET 请求，逐次指出网络上发生了什么，以及页面最终使用的是哪个版本。",
+  "idea": "先确认是否有匹配请求的缓存副本，再比较当前年龄和新鲜期。可直接复用的新鲜响应无需向服务器发请求，所以这次没有新的网络状态码。开发者工具可能显示原先的 200，并标记来自内存或磁盘。过期或响应带 no-cache 时一般要验证。有 ETag 可带 If-None-Match，有修改时间还可用 If-Modified-Since。前者存在时优先按它判断。",
+  "proof": "对条件 GET，验证器匹配时，服务器可用 304 Not Modified 告知复用缓存的表示，响应没有新的正文。缓存会用验证响应更新相应元数据，页面还原出可用的完整响应。内容已变化时本题服务器返回带新正文的 200。没有可用验证器时，即使资源恰好没变，也可能要重新下载。no-cache 允许保存但要求验证，no-store 要求不要存储这次响应。",
+  "complexity": "输入请求数 Q，随后每次给请求秒数、服务器当前版本、新鲜期秒数和 E 或 P。时间非递减，时间和新鲜期为非负 long。版本是短单词，E 表示有与版本一致的 ETag，P 表示没有验证器。同一版本的标志固定。初始缓存为空，网络响应瞬时到达且年龄归零。验证成功也采用本次返回的新鲜期。时间 O(Q)，额外空间 O(1)。",
+  "boundary": "每次输出 LOCAL、304 或 200，再输出页面使用的版本。只有年龄严格小于新鲜期才直接复用。Java 只回放允许保存的成功 GET，未模拟 Last-Modified、强制刷新、代理、离线复用和 Service Worker。版本与新鲜期是服务器此时的状态，若没有发请求，浏览器就不知道它们是否变化。",
+  "form": "解答要点",
+  "reference": "https://www.rfc-editor.org/rfc/rfc9111.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按缓存年龄和验证器回放同一资源的请求",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int q = in.nextInt();\n        String saved = null;\n        boolean withTag = false;\n        long checked = 0, lifetime = 0;\n        for (int i = 0; i < q; i++) {\n            long now = in.nextLong();\n            String current = in.next();\n            long nextLife = in.nextLong();\n            boolean nextTag = in.next().equals(\"E\");\n            if (saved != null && now - checked < lifetime) {\n                System.out.println(\"LOCAL \" + saved);\n                continue;\n            }\n            boolean match = withTag && saved.equals(current);\n            if (match) {\n                System.out.println(\"304 \" + saved);\n            } else {\n                saved = current;\n                System.out.println(\"200 \" + saved);\n            }\n            checked = now;\n            lifetime = nextLife;\n            withTag = nextTag;\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "检查本地副本",
+          "text": "第一张图片还没下载过。没有缓存正文，也没有可发送的标签。",
+          "picture": {
+            "caption": "检查本地副本",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "缓存",
+                "active": true
+              },
+              {
+                "value": "无",
+                "detail": "验证器",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "看第一条请求",
+          "text": "时间为 0，服务器会返回版本 A，新鲜期 10 秒，并提供 ETag。",
+          "picture": {
+            "caption": "看第一条请求",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "秒",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "当前版本",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "秒",
+                "active": false
+              },
+              {
+                "value": "E",
+                "detail": "有标签",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "首次收到正文",
+          "text": "没有本地版本可用，服务器给出 200 和完整的 A。",
+          "picture": {
+            "caption": "首次收到正文",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "网络状态",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "页面正文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "记住响应元数据",
+          "text": "保存标签和 10 秒的新鲜期。到下一次请求时依据这份已知信息判断。",
+          "picture": {
+            "caption": "记住响应元数据",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "缓存",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "新鲜期",
+                "active": true
+              },
+              {
+                "value": "E",
+                "detail": "标签",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "第九秒沿用本地版本",
+          "text": "即使服务器已变为 B，缓存年龄 9 仍小于 10。没有网络请求，页面继续看到 A。",
+          "picture": {
+            "caption": "第九秒沿用本地版本",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "年龄",
+                "active": false
+              },
+              {
+                "value": "LOCAL",
+                "detail": "本地",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "页面正文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第十秒正好到期",
+          "text": "年龄恰好等于新鲜期，必须离开直接复用分支。",
+          "picture": {
+            "caption": "第十秒正好到期",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "年龄",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "新鲜期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "带旧标签询问",
+          "text": "带上 A 的验证条件，当前服务器版本是 B，两者不匹配。",
+          "picture": {
+            "caption": "带旧标签询问",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "条件",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "当前版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "接收新的表示",
+          "text": "下载完整的 B，新鲜期变成 5 秒，仍有标签。",
+          "picture": {
+            "caption": "接收新的表示",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "网络状态",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "正文",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "第十五秒验证成功",
+          "text": "B 的年龄刚好到 5 秒。服务器仍是 B，条件命中，返回 304，页面重用旧正文。",
+          "picture": {
+            "caption": "第十五秒验证成功",
+            "cards": [
+              {
+                "value": "304",
+                "detail": "网络状态",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "复用正文",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "更新检查时间",
+          "text": "本次验证后新鲜期延长到 20 秒。第 30 秒时年龄为 15，仍可直接使用 B。",
+          "picture": {
+            "caption": "更新检查时间",
+            "cards": [
+              {
+                "value": "15",
+                "detail": "重新验证时刻",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "新鲜期",
+                "active": false
+              },
+              {
+                "value": "LOCAL",
+                "detail": "第30秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "第三十五秒获取无标签版本",
+          "text": "缓存再次到期，服务器此时是 C，下载正文。C 没有标签且新鲜期为零。",
+          "picture": {
+            "caption": "第三十五秒获取无标签版本",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "网络状态",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "版本",
+                "active": false
+              },
+              {
+                "value": "P",
+                "detail": "无标签",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "相同正文也可能再次下载",
+          "text": "第 36 秒本地 C 无法直接使用，又没有验证器可发。服务器仍返回 200 和 C。",
+          "picture": {
+            "caption": "相同正文也可能再次下载",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "网络状态",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "页面正文",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7\n0 A 10 E\n9 B 5 E\n10 B 5 E\n15 B 20 E\n30 C 0 P\n35 C 0 P\n36 C 0 P\n",
+          "output": "200 A\nLOCAL A\n200 B\n304 B\nLOCAL B\n200 C\n200 C\n"
+        },
+        {
+          "input": "3\n1 A 0 E\n1 A 0 E\n1 B 0 E\n",
+          "output": "200 A\n304 A\n200 B\n"
+        },
+        {
+          "input": "3\n0 A 1 P\n0 B 2 E\n1 A 1 P\n",
+          "output": "200 A\nLOCAL A\n200 A\n"
+        },
+        {
+          "input": "4\n3 X 0 E\n6 X 2 E\n7 Y 5 P\n8 Y 0 P\n",
+          "output": "200 X\n304 X\nLOCAL X\n200 Y\n"
+        },
+        {
+          "input": "2\n9223372036854775800 old 20 E\n9223372036854775807 new 0 P\n",
+          "output": "200 old\nLOCAL old\n"
+        },
+        {
+          "input": "3\n1 a 1 P\n2 b 1 E\n3 b 1 E\n",
+          "output": "200 a\n200 b\n304 b\n"
+        }
+      ]
+    }
+  ]
+}

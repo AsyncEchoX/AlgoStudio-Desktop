@@ -1,0 +1,249 @@
+{
+  "prompt": "导入任务由读取、校验和写入三步组成。Kafka 已将任务交给消费者，第二步执行到一半机器重启。在哪里找到哪些步骤已经完成？如果上一次写库成功却没来得及提交消息位点，重试怎样避免产生两次结果？",
+  "idea": "先在数据库保存任务号、状态、当前进度、重试次数和下次重试时间，并用本地消息表跟踪投递。Kafka 携带稳定任务号。消费者按记录取得执行权，把每步业务结果与完成标记一起提交。跨系统副作用使用任务号加步骤号去重，遇到不确定结果先查回执。",
+  "proof": "示例的步骤必须按序完成，所以一个连续进度值就够了。收到重复的已完成步骤可直接跳过，超前的步骤不能推进进度。Kafka 位点记录分区中下次消费的位置，不代表任务内部的执行步骤。只有任务已经完成或重试责任已持久化，才可推进连续安全的消息位点。",
+  "complexity": "演示中每次事件和额外空间均为 O(1)。并行子任务要按子任务号分别记录进度，不能用最大完成号代替。服务恢复时扫描超时未完成的租约，带版本接管。短暂故障采用有上限的退避重试，持续失败进入人工处理，主任务按子任务状态汇总。",
+  "boundary": "输入正步骤数与每步最多失败次数，随后为步骤编号和结果字符。S 表示成功提交，F 表示已知失败，C 表示提交前宕机且业务事务回滚。编号从 1 开始。程序保存已完成前缀和累计已知失败数，宕机不算一次已登记失败。真实系统还要限制整体处理期限。输出每次处理决定及最终状态。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/architecture/patterns/pipes-and-filters",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int steps = in.nextInt(), limit = in.nextInt();\n        int completed = 0, failures = 0;\n        while (in.hasNextInt()) {\n            int step = in.nextInt();\n            String event = in.next();\n            if (step <= completed) {\n                System.out.println(\"SKIP \" + step);\n            } else if (failures >= limit) {\n                System.out.println(\"BLOCKED\");\n            } else if (step != completed + 1) {\n                System.out.println(\"WAIT \" + (completed + 1));\n            } else if (event.equals(\"C\")) {\n                System.out.println(\"RESTART \" + step);\n            } else if (event.equals(\"F\")) {\n                failures++;\n                System.out.println(failures < limit ? \"RETRY \" + step : \"REVIEW\");\n            } else {\n                completed = step;\n                failures = 0;\n                System.out.println(\"SAVED \" + completed);\n            }\n        }\n        String status = completed == steps ? \"DONE\" : failures >= limit ? \"REVIEW\" : \"PENDING\";\n        System.out.println(status + \" \" + completed);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "为三步任务设恢复规则",
+          "text": "每步累计两次已知失败就停止自动重试，初始没有完成任何一步。",
+          "picture": {
+            "caption": "为三步任务设恢复规则",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "总步数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "失败上限",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "进度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "核查第一步",
+          "text": "现在要处理步骤 1。它恰好跟在完成前缀之后，允许执行。",
+          "picture": {
+            "caption": "核查第一步",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "需处理",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已完成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "保存第一步结果",
+          "text": "读取结果与完成位置在同一事务中提交，之后即使消息重放也不用重读。",
+          "picture": {
+            "caption": "保存第一步结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "进度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第二步提交前宕机",
+          "text": "事务回滚，第二步未留下完成标记。重启后查到的进度仍是 1。",
+          "picture": {
+            "caption": "第二步提交前宕机",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "已提交",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "需恢复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第一条消息重新到达",
+          "text": "重放步骤 1 时发现已完成，不要重复产生副作用。",
+          "picture": {
+            "caption": "第一条消息重新到达",
+            "cards": [
+              {
+                "value": "SKIP",
+                "detail": "步骤1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "拦住超前步骤",
+          "text": "步骤 3 提前到达。步骤 2 仍未完成，不能把进度直接推进到 3。",
+          "picture": {
+            "caption": "拦住超前步骤",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "本次编号",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "仍缺",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "第二步已知失败",
+          "text": "登记一次可计数的失败，和之前没有完成记录的宕机分开处理。",
+          "picture": {
+            "caption": "第二步已知失败",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "步骤",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "保留重试机会",
+          "text": "一次小于两次的上限，安排下次重试，进度暂不移动。",
+          "picture": {
+            "caption": "保留重试机会",
+            "cards": [
+              {
+                "value": "RETRY",
+                "detail": "步骤2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "第二步重试成功",
+          "text": "完成前缀增加到 2。清空本步骤失败数，给第三步独立的重试预算。",
+          "picture": {
+            "caption": "第二步重试成功",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "进度",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "失败",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "第三步完成写入",
+          "text": "保存位置 3，后续若因提交位点失败而再次收到步骤 3，仍可根据进度跳过。",
+          "picture": {
+            "caption": "第三步完成写入",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "完成前缀",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "确认整个任务完成",
+          "text": "完成前缀等于总步数，任务进入终态。Kafka 位点仍需按分区的其他在途记录判断。",
+          "picture": {
+            "caption": "确认整个任务完成",
+            "cards": [
+              {
+                "value": "DONE",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "进度",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 2 1 S 2 C 1 S 3 S 2 F 2 S 3 S\n",
+          "output": "SAVED 1\nRESTART 2\nSKIP 1\nWAIT 2\nRETRY 2\nSAVED 2\nSAVED 3\nDONE 3\n"
+        },
+        {
+          "input": "2 1 1 F 1 S\n",
+          "output": "REVIEW\nBLOCKED\nREVIEW 0\n"
+        },
+        {
+          "input": "2 2 1 F 1 S 2 F 2 S\n",
+          "output": "RETRY 1\nSAVED 1\nRETRY 2\nSAVED 2\nDONE 2\n"
+        },
+        {
+          "input": "1 2 1 S 1 S\n",
+          "output": "SAVED 1\nSKIP 1\nDONE 1\n"
+        },
+        {
+          "input": "3 2\n",
+          "output": "PENDING 0\n"
+        },
+        {
+          "input": "2 2 1 C 1 C 1 S 2 F 2 F\n",
+          "output": "RESTART 1\nRESTART 1\nSAVED 1\nRETRY 2\nREVIEW\nREVIEW 1\n"
+        }
+      ]
+    }
+  ]
+}

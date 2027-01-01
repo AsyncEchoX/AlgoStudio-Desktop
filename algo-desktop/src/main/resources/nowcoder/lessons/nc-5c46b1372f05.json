@@ -1,0 +1,314 @@
+{
+  "prompt": "CPython 的全局解释器锁（GIL）如何影响多线程执行？同一进程内的两个 Python 线程，一个持续执行 Python 计算，另一个可能也在计算、等待文件，或者调用原生扩展。操作系统有两个可用核心时，两个线程能否同时做有效计算？",
+  "idea": "CPython 的线程通常由操作系统调度。在启用 GIL 的同一解释器中，线程需要先取得这把锁，才能执行 Python 字节码或进行大多数 Python 对象操作。因此同一时刻只能有一个线程在执行这些字节码。解释器会尝试让其他线程得到运行机会，实际切换还取决于操作系统与当前代码。两个任务可以交替推进，不能据此断定两段字节码在并行。",
+  "proof": "进行阻塞式文件读写时，CPython 通常释放全局解释器锁，其他线程可以继续执行。等待结束后要重新取得相应权限才能继续运行 Python 代码。明确释放解释器锁、且计算阶段不访问相关 Python 对象的原生扩展，可在另一核心与 Python 计算真正并行。",
+  "complexity": "CPython 自 3.13 起提供自由线程构建。须区分构建是否支持、运行时是否实际关闭了锁，某些扩展可能重新启用它。线程池复用线程，不能自行绕开解释器锁。无论是否开启这把锁，复合业务更新都要设计同步，不能把多条语句当作天然原子操作。",
+  "boundary": "Java 离线模型只模拟执行约束。输入是否启用解释器锁，以及第二个任务的类型 python、io 或 native。每个任务需要三格。P 执行字节码，W 等待输入输出，N 运行已释放锁的原生计算，短横线表示等待锁，点表示已完成。两者争锁时模型约定轮流获得，首次给 A，真实调度不承诺轮流。输出两条时间线和真正同时计算的格数。",
+  "form": "解答要点",
+  "reference": "https://docs.python.org/3.14/c-api/threads.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean gil = in.nextBoolean();\n        char initial = switch (in.next()) {\n            case \"python\" -> 'P';\n            case \"io\" -> 'W';\n            case \"native\" -> 'N';\n            default -> throw new IllegalArgumentException();\n        };\n        int a = 0, b = 0, parallel = 0;\n        boolean preferA = true;\n        var left = new StringBuilder();\n        var right = new StringBuilder();\n        while (a < 3 || b < 3) {\n            char x = a < 3 ? 'P' : '.';\n            char y = b == 3 ? '.' : b == 2 ? 'P' : initial;\n            if (gil && x == 'P' && y == 'P') {\n                if (preferA) y = '-'; else x = '-';\n                preferA = !preferA;\n            }\n            if (x == 'P' && (y == 'N' || y == 'P')) parallel++;\n            if (x == 'P') a++;\n            if (y == 'W' || y == 'N' || y == 'P') b++;\n            left.append(x);\n            right.append(y);\n        }\n        System.out.println(left + \" \" + right + \" \" + parallel);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "指定第二个任务的工作",
+          "text": "输入 true native。A 始终做 Python 计算。B 的前两格运行已释放锁的原生代码，最后一格回到 Python。",
+          "picture": {
+            "caption": "两种计算",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "启用锁",
+                "active": false
+              },
+              {
+                "value": "P",
+                "detail": "任务甲",
+                "active": false
+              },
+              {
+                "value": "N",
+                "detail": "任务乙起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "只在争锁时使用偏好",
+          "text": "两个线程都有独立的执行位置。模型在首次争用时优先让 A 继续，之后才轮换。",
+          "picture": {
+            "caption": "初始进度",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "甲已完成",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "乙已完成",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "首次优先",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第一格观察 A",
+          "text": "A 尚有三格 Python 工作，在这一格尝试执行字节码。",
+          "picture": {
+            "caption": "甲的请求",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "需要锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第一格观察 B",
+          "text": "B 仍在原生阶段，模型假定这段扩展代码不需要持有解释器锁。",
+          "picture": {
+            "caption": "乙的请求",
+            "cards": [
+              {
+                "value": "N",
+                "detail": "不需锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查是否互相排斥",
+          "text": "只有同一格出现两段 P，且锁启用，才需要在两者中选一个等待。本格只有一个 P。",
+          "picture": {
+            "caption": "检查执行权限",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "甲",
+                "active": false
+              },
+              {
+                "value": "N",
+                "detail": "乙",
+                "active": false
+              },
+              {
+                "value": "无",
+                "detail": "争锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "两个核心同时计算",
+          "text": "A 执行 P，B 执行 N，两者都在做计算。若把 N 换成 W，只是利用了等待时间。",
+          "picture": {
+            "caption": "并行计算",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "累计格数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "推进两项工作",
+          "text": "各自都完成了一格，写入时间线。模型不把真实耗时和字节码条数等同。",
+          "picture": {
+            "caption": "第一格结束",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "甲进度",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "乙进度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "第二格同样可以重叠",
+          "text": "两个任务都推进到第二格，已有两格真正的并行计算。",
+          "picture": {
+            "caption": "第二格结束",
+            "cards": [
+              {
+                "value": "PP",
+                "detail": "甲轨迹",
+                "active": false
+              },
+              {
+                "value": "NN",
+                "detail": "乙轨迹",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "并行格数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第三格回到 Python",
+          "text": "B 还有最后一格需要执行 Python 字节码。A 也需要 P，这次触发解释器锁的限制。",
+          "picture": {
+            "caption": "首次争锁",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "甲请求",
+                "active": false
+              },
+              {
+                "value": "P",
+                "detail": "乙请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "只让一个请求通过",
+          "text": "模型让 A 完成第三格，B 暂时等待。此格只有一个计算者，并行格数保持为 2。",
+          "picture": {
+            "caption": "第三格结束",
+            "cards": [
+              {
+                "value": "P",
+                "detail": "甲完成",
+                "active": true
+              },
+              {
+                "value": "-",
+                "detail": "乙等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第四格 A 已结束",
+          "text": "A 标记为点，B 独自获得执行机会，完成剩余的 Python 工作。",
+          "picture": {
+            "caption": "乙恢复执行",
+            "cards": [
+              {
+                "value": ".",
+                "detail": "甲结束",
+                "active": false
+              },
+              {
+                "value": "P",
+                "detail": "乙执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "拼出完整时间线",
+          "text": "A 的轨迹为 PPP.，B 的轨迹为 NN-P。B 等锁的那一格没有推进自己的计算位置。",
+          "picture": {
+            "caption": "两条轨迹",
+            "cards": [
+              {
+                "value": "PPP.",
+                "detail": "甲",
+                "active": false
+              },
+              {
+                "value": "NN-P",
+                "detail": "乙",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "与另外两类工作对照",
+          "text": "输出 PPP. NN-P 2。输入 true io 时是 PPP. WW-P 0，输入 false python 时两个任务可以同时计算三格。",
+          "picture": {
+            "caption": "同时计算的格数",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "释放锁计算",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "等待输入",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "无锁限制",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true native\n",
+          "output": "PPP. NN-P 2\n"
+        },
+        {
+          "input": "true python\n",
+          "output": "P-P-P. -P-P-P 0\n"
+        },
+        {
+          "input": "true io\n",
+          "output": "PPP. WW-P 0\n"
+        },
+        {
+          "input": "false python\n",
+          "output": "PPP PPP 3\n"
+        },
+        {
+          "input": "false native\n",
+          "output": "PPP NNP 3\n"
+        },
+        {
+          "input": "false io\n",
+          "output": "PPP WWP 1\n"
+        }
+      ]
+    }
+  ]
+}

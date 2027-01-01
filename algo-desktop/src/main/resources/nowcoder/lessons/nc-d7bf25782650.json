@@ -1,0 +1,244 @@
+{
+  "prompt": "有 n 组已由人工复核的成对回答。每组给三个字母。第一个代表人工结论，第二个是模型按原顺序盲评的结论，第三个是将两份答案交换展示后再次盲评的结论。A 表示选当次排第一的答案，B 表示选第二个，T 表示平手。首行给 n。输出原序与人工一致的组数、换序还原后与人工一致的组数、两次判断不一致的组数，以及两次都和人工一致的组数。",
+  "idea": "评估模型前，先写明正确性、引用、相关性等分项标准，对一批样本进行独立人工标注，分歧由第三人复核。隐藏回答者身份，随机轮换展示位置。还原换序后的 A 和 B，平手原样保留，然后分别比较稳定性和准确性。",
+  "proof": "每组只交换位置，不改变回答身份，因此换序后的 A 对应原答案 B，反之亦然。两次选中同一答案只说明在这对样本上结果稳定。加入人工比较可以识别稳定地选错的样本。最后一个计数必然不超过前两个计数中的较小者。",
+  "complexity": "n 不超过 10 万，逐组统计，时间 O(n)，额外空间 O(1)。如果还要计算一致率，使用各计数除以 n，空集单独处理。",
+  "boundary": "若模型有随机性，两次不一致不能单独证明存在位置偏好。用固定版本、多次随机重复与置信区间做进一步检查。按任务和回答长度分层抽查，遇到高风险结果、争议或证据不足时保留人工复核入口。",
+  "form": "解答要点",
+  "reference": "https://arxiv.org/abs/2306.05685",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int n = in.nextInt(), first = 0, second = 0, changed = 0, both = 0;\n        for (int i = 0; i < n; i++) {\n            String human = in.next(), direct = in.next(), swapped = in.next();\n            String restored = switch (swapped) {\n                case \"A\" -> \"B\";\n                case \"B\" -> \"A\";\n                default -> \"T\";\n            };\n            boolean x = direct.equals(human), y = restored.equals(human);\n            if (x) first++;\n            if (y) second++;\n            if (!direct.equals(restored)) changed++;\n            if (x && y) both++;\n        }\n        System.out.println(first + \" \" + second + \" \" + changed + \" \" + both);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "先看第一组",
+          "text": "人工偏好原回答 A，评委原序选 A，换序选 B。",
+          "picture": {
+            "caption": "先看第一组",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "人工",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "原序",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "换序",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "还原答案身份",
+          "text": "换序后的 B 仍然是原回答 A。",
+          "picture": {
+            "caption": "还原答案身份",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "展示位",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "原答案",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "稳定且一致",
+          "text": "两次都同意人工，三个一致性计数各加一。",
+          "picture": {
+            "caption": "稳定且一致",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原序",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "换序",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "两次都对",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "检查第二组",
+          "text": "人工偏好 B，模型两次都选展示在前面的回答。换序后的 A 实际是 B。",
+          "picture": {
+            "caption": "检查第二组",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "人工",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "原序",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "还原",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "记录判断变化",
+          "text": "还原后两次选择不同，此组只有第二次与人工一致。",
+          "picture": {
+            "caption": "记录判断变化",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "原序累计",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "换序累计",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "变化",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "处理第三组平手",
+          "text": "三次结论都是 T，交换位置不会改变平手。",
+          "picture": {
+            "caption": "处理第三组平手",
+            "cards": [
+              {
+                "value": "T",
+                "detail": "人工",
+                "active": true
+              },
+              {
+                "value": "T",
+                "detail": "原序",
+                "active": false
+              },
+              {
+                "value": "T",
+                "detail": "还原",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "识别第四组稳定误判",
+          "text": "人工选择 A，评委还原后两次都选了 B。稳定但两次都错。",
+          "picture": {
+            "caption": "识别第四组稳定误判",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "人工",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "原序",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "还原",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "分开汇总",
+          "text": "四组中两组原序正确，三组换序正确，一组改变了选择，两组始终正确。",
+          "picture": {
+            "caption": "分开汇总",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "原序",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "换序",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "变化",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "两次都对",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4\nA A B\nB A A\nT T T\nA B A\n",
+          "output": "2 3 1 2\n"
+        },
+        {
+          "input": "0\n",
+          "output": "0 0 0 0\n"
+        },
+        {
+          "input": "1\nA T T\n",
+          "output": "0 0 0 0\n"
+        },
+        {
+          "input": "1\nB B A\n",
+          "output": "1 1 0 1\n"
+        },
+        {
+          "input": "2\nT T A\nB T A\n",
+          "output": "1 1 2 0\n"
+        },
+        {
+          "input": "1\nA A A\n",
+          "output": "1 0 1 0\n"
+        }
+      ]
+    }
+  ]
+}

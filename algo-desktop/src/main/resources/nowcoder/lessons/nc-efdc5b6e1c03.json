@@ -1,0 +1,156 @@
+{
+  "prompt": "购物车初值为 0。输入整数表示给数量加上该值，flush 表示小程序宿主处理本批视图更新，read 表示记录一次观察。每次 read 输出业务数据、直接写入的网页 DOM 文本、小程序已同步的视图数据，最后输出小程序实际传输批次数。",
+  "idea": "普通网页可以在浏览器主线程通过 DOM 接口设置文本，再同步读取节点对应的值。屏幕何时呈现还要等渲染。常见小程序把业务逻辑与视图分开，脚本通过宿主提供的数据更新和组件接口推动视图，不能直接照搬依赖 document 的逻辑。",
+  "proof": "这里把同一轮的多次变化合并，只向视图传最新的数量。逻辑值可以先变化，视图在同步前仍保留旧值。实际平台可借助完成回调等机制安排依赖视图更新的操作。批处理由示例显式实现。",
+  "complexity": "小程序能借助宿主分发、组件和设备接口，但要遵守宿主的权限、页面生命周期和发布要求。网页适合直接链接访问和跨浏览器覆盖。选择时结合触达用户的入口、平台能力、维护成本和更新频率。",
+  "boundary": "Java 用三个整数模拟数据快照，flush 代表本例定义的批次边界。各家小程序的渲染架构和更新策略会有差异，网页框架也可批处理。演示既不访问 DOM，也不测量像素上屏时刻。数量在非负 int 范围内。",
+  "form": "解答要点",
+  "reference": "https://www.w3.org/TR/mini-app-white-paper/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int model = 0, dom = 0, view = 0, batches = 0;\n        boolean dirty = false;\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"read\")) {\n                System.out.println(model + \" \" + dom + \" \" + view);\n            } else if (op.equals(\"flush\")) {\n                if (!dirty) continue;\n                view = model;\n                dirty = false;\n                batches++;\n            } else {\n                model += Integer.parseInt(op);\n                dom = model;\n                dirty = true;\n            }\n        }\n        System.out.println(batches);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "同一初值",
+          "text": "数据、DOM 文本和宿主视图都显示 0。",
+          "picture": {
+            "caption": "同一初值",
+            "cards": [
+              {
+                "value": "初始",
+                "detail": "0 0 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "增加数量",
+          "text": "首次输入 2，业务值变成 2。",
+          "picture": {
+            "caption": "增加数量",
+            "cards": [
+              {
+                "value": "数据",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "设置网页文本",
+          "text": "网页直接写 DOM，读取文本可见 2。",
+          "picture": {
+            "caption": "设置网页文本",
+            "cards": [
+              {
+                "value": "DOM",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "同步前观察",
+          "text": "宿主未处理本批更新，先读到 2 2 0。",
+          "picture": {
+            "caption": "同步前观察",
+            "cards": [
+              {
+                "value": "视图",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "合并最新数据",
+          "text": "数量又加 3，随后 flush 把最新的 5 传给视图。",
+          "picture": {
+            "caption": "合并最新数据",
+            "cards": [
+              {
+                "value": "视图",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "记录一次传输",
+          "text": "两次业务改动合成一个批次。",
+          "picture": {
+            "caption": "记录一次传输",
+            "cards": [
+              {
+                "value": "批次",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "没有新改动",
+          "text": "第二次 flush 跳过，批次数保持 1。",
+          "picture": {
+            "caption": "没有新改动",
+            "cards": [
+              {
+                "value": "新增",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "观察最终结果",
+          "text": "最后一次 read 得到 5 5 5，末行是 1。",
+          "picture": {
+            "caption": "观察最终结果",
+            "cards": [
+              {
+                "value": "一致",
+                "detail": "5 5 5",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 read 3 flush flush read\n",
+          "output": "2 2 0\n5 5 5\n1\n"
+        },
+        {
+          "input": "read flush\n",
+          "output": "0 0 0\n0\n"
+        },
+        {
+          "input": "1 flush 1 read flush read\n",
+          "output": "2 2 1\n2 2 2\n2\n"
+        },
+        {
+          "input": "8 -3 read\n",
+          "output": "5 5 0\n0\n"
+        }
+      ]
+    }
+  ]
+}

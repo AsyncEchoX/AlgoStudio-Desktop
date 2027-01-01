@@ -1,0 +1,271 @@
+{
+  "prompt": "持锁业务抛出异常、工作线程退出、整个客户端进程终止，这三种情况都能靠 finally 解锁吗？看门狗已经延长过租期，进程崩溃后其他人还要等多久？",
+  "idea": "正常的异常传播仍会执行 finally，获取成功后应在这里校验所有权并释放。持锁进程被强制终止时，不能指望应用还会发送解锁命令。因此即使客户端有主动清理逻辑，存储中的锁也应设置有限租期。",
+  "proof": "只要服务端独立运行且保留租期，进程停止后就不会再有新的成功续期。最后一次生效的时刻加上租期才是到期点。崩溃时已消耗的时间无需再等一遍。若只有工作线程退出，客户端仍活着且续期登记未撤销，就不能照搬进程崩溃的结论。",
+  "complexity": "异常回收后要核对任务是否部分完成。接管者重试前检查业务状态，使用幂等约束。原客户端可能只是暂时失联，恢复后它的迟到写入仍要受版本约束。没有有效期的遗留锁应按持有者和业务事实核查后再处理。",
+  "boundary": "Java 输入 error 或 crash、watch 或 fixed 或 forever、正租期与故障时刻，单位秒。假定在 0 秒获取且没有其他申请者提前接管，watch 每隔租期的三分之一成功续期，要求租期能被三整除。若故障恰与定时回调同时发生，先处理故障。error 表示正常抛错后清理成功。输出从故障时刻算起最早可用的绝对时刻及还需等待的秒数。无到期点时报告 STUCK。本例不终止真实进程。",
+  "form": "解答要点",
+  "reference": "https://redisson.pro/docs/data-and-services/locks-and-synchronizers/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String event = in.next(), policy = in.next();\n        long ttl = in.nextLong(), failure = in.nextLong();\n        if (event.equals(\"error\")) {\n            System.out.println(failure + \" 0\");\n            return;\n        }\n        if (policy.equals(\"forever\")) {\n            System.out.println(\"STUCK\");\n            return;\n        }\n        long last = 0;\n        if (policy.equals(\"watch\")) {\n            long interval = ttl / 3;\n            long ticks = failure == 0 ? 0 : (failure - 1) / interval;\n            last = ticks * interval;\n        }\n        long deadline = Math.addExact(last, ttl);\n        long available = Math.max(deadline, failure);\n        System.out.println(available + \" \" + (available - failure));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "区分退出方式",
+          "text": "第一个例子是进程崩溃，锁原本允许自动续期。",
+          "picture": {
+            "caption": "故障类型",
+            "cards": [
+              {
+                "value": "crash",
+                "detail": "进程终止",
+                "active": true
+              },
+              {
+                "value": "watch",
+                "detail": "自动续期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "标记故障时刻",
+          "text": "租期为 30 秒，客户端在第 25 秒崩溃。",
+          "picture": {
+            "caption": "两个时间量",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "租期",
+                "active": false
+              },
+              {
+                "value": "25",
+                "detail": "故障时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "不依赖主动解锁",
+          "text": "进程已经停止，不能假定还有机会执行 finally。普通业务异常才走这里的快速释放分支。",
+          "picture": {
+            "caption": "未主动释放",
+            "cards": [
+              {
+                "value": "跳过",
+                "detail": "清理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "检查兜底机制",
+          "text": "此次设置了租期。如果一开始只有无期限的占用记录，就没有自然恢复时间。",
+          "picture": {
+            "caption": "存在到期点",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "租期秒数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "查找最后一次续期",
+          "text": "按本例定时计划寻找崩溃前已经完成的回调。",
+          "picture": {
+            "caption": "恢复时间依据",
+            "cards": [
+              {
+                "value": "watch",
+                "detail": "需核对续期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "计算回调间隔",
+          "text": "30 秒租期按三等分排定，每隔 10 秒刷新。",
+          "picture": {
+            "caption": "计划时刻",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "第一次",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "第二次",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "第三次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "计算成功次数",
+          "text": "故障前只有第 10、20 秒的回调成功，第 30 秒已不再有客户端。",
+          "picture": {
+            "caption": "成功两次",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "成功",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "成功",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "不再执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "定位最后生效点",
+          "text": "最后一次续期是在第 20 秒，不在第 25 秒。",
+          "picture": {
+            "caption": "最后刷新",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "刷新",
+                "active": true
+              },
+              {
+                "value": "25",
+                "detail": "崩溃",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "推导失效时刻",
+          "text": "最后一次刷新加上完整租期，得到第 50 秒。",
+          "picture": {
+            "caption": "过期时间",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "最后刷新",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "租期",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "到期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "选择最早重试点",
+          "text": "在第 25 秒观察时，这把锁还要等到第 50 秒才失效。",
+          "picture": {
+            "caption": "此后才能再争抢",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "最早可用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "报告等待时间",
+          "text": "50 减 25 还剩 25 秒。若是同一时刻普通异常并正常解锁，则无需再等。",
+          "picture": {
+            "caption": "比较两条路径",
+            "cards": [
+              {
+                "value": "25",
+                "detail": "崩溃后等待",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "正常清理",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "crash watch 30 25\n",
+          "output": "50 25\n"
+        },
+        {
+          "input": "error watch 30 25\n",
+          "output": "25 0\n"
+        },
+        {
+          "input": "crash fixed 30 25\n",
+          "output": "30 5\n"
+        },
+        {
+          "input": "crash forever 30 25\n",
+          "output": "STUCK\n"
+        },
+        {
+          "input": "error forever 30 25\n",
+          "output": "25 0\n"
+        },
+        {
+          "input": "crash watch 30 20\n",
+          "output": "40 20\n"
+        },
+        {
+          "input": "crash watch 30 21\n",
+          "output": "50 29\n"
+        },
+        {
+          "input": "crash fixed 30 45\n",
+          "output": "45 0\n"
+        },
+        {
+          "input": "crash watch 30 0\n",
+          "output": "30 30\n"
+        }
+      ]
+    }
+  ]
+}

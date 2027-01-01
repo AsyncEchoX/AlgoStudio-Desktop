@@ -1,0 +1,214 @@
+{
+  "prompt": "历史按 A、B、C 前进。文件有两个独立设置，A 为 00，B 启用第一项变成 10，C 再启用第二项变成 11。B 有问题，哪些操作能撤销第一项又保住第二项？输入 revert、soft、mixed、hard 或 restore，依次输出当前提交名、该提交的快照、暂存区和工作区。",
+  "idea": "对已共享的分支，优先在干净工作区用 git revert 加出错提交的标识，审查反向修改并测试。示例中只反转 B 相对父提交 A 的第一项改动。若是尚未共享的本地历史，git reset 可移动当前分支指针。soft 保留暂存区和工作区，默认 mixed 同步暂存区，hard 连工作区也会受影响。仅需恢复某个文件时，git restore 可以指定来源和目标路径。",
+  "proof": "反向提交 D 以 C 为父，保留了 C 改动的第二项。直接回到 A 会同时回到第二项尚未打开的历史状态。只恢复工作区可以看到未暂存的差异，提交和暂存区仍是 C 的内容。",
+  "complexity": "两个设置的教学模型只需常数时间和空间。实际反向应用补丁的成本取决于变更范围、重叠行和冲突处理。",
+  "boundary": "先看 git status、git diff 与 git log，保留未提交改动并确认是本地还是共享分支。强制重置可能丢失工作区内容。revert 在同一位置被后续改动时也可能冲突，合并提交还要选主线。程序不会读写真实仓库或执行命令。",
+  "form": "解答要点",
+  "reference": "https://git-scm.com/docs/git-revert",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String action = in.hasNext() ? in.next() : \"\";\n        String a = \"00\", b = \"10\", c = \"11\";\n        String id = \"C\", head = c, index = c, work = c;\n        switch (action) {\n            case \"revert\" -> {\n                if (c.charAt(0) != b.charAt(0)) {\n                    System.out.println(\"CONFLICT\");\n                    return;\n                }\n                head = a.substring(0, 1) + c.substring(1);\n                id = \"D\";\n                index = work = head;\n            }\n            case \"soft\", \"mixed\", \"hard\" -> {\n                id = \"A\"; head = a;\n                if (!action.equals(\"soft\")) index = head;\n                if (action.equals(\"hard\")) work = head;\n            }\n            case \"restore\" -> work = a;\n            default -> { System.out.println(\"INVALID\"); return; }\n        }\n        System.out.println(String.join(\" \", id, head, index, work));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "定位出错的变更",
+          "text": "B 只改第一项，C 只改第二项。目标是关闭第一项，同时保留第二项。",
+          "picture": {
+            "caption": "定位出错的变更",
+            "cards": [
+              {
+                "value": "00",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "C",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "核对当前状态",
+          "text": "演示输入 revert。C 是当前提交，暂存区和工作区均与它一致。",
+          "picture": {
+            "caption": "核对当前状态",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "提交 C",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "暂存区",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "工作区",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "决定保留历史",
+          "text": "团队可能已经拉取 C。将反向修改追加到历史，其他人可以正常合并更新。",
+          "picture": {
+            "caption": "决定保留历史",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "有误",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "当前",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "将新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查改动有没有重叠",
+          "text": "此例用独立开关模拟文件的两个位置。C 的第一项与 B 相同，可以直接回拨。",
+          "picture": {
+            "caption": "检查改动有没有重叠",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "B 第一项",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "C 第一项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "只撤销第一项",
+          "text": "取 A 的第一项 0，接上 C 的第二项 1，得到目标状态 01。",
+          "picture": {
+            "caption": "只撤销第一项",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "来自 A",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "保留 C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "整理新快照",
+          "text": "产生新提交 D，暂存区和工作区都与 D 同步。",
+          "picture": {
+            "caption": "整理新快照",
+            "cards": [
+              {
+                "value": "01",
+                "detail": "D",
+                "active": true
+              },
+              {
+                "value": "01",
+                "detail": "暂存区",
+                "active": false
+              },
+              {
+                "value": "01",
+                "detail": "工作区",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "比较另一种需求",
+          "text": "revert 输出 D 01 01 01。若输入 mixed 则得到 A 00 00 11，差异留在工作区，历史位置也改变了。",
+          "picture": {
+            "caption": "比较另一种需求",
+            "cards": [
+              {
+                "value": "01",
+                "detail": "反向提交",
+                "active": true
+              },
+              {
+                "value": "00",
+                "detail": "混合重置后提交",
+                "active": false
+              },
+              {
+                "value": "11",
+                "detail": "混合重置后工作区",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "revert\n",
+          "output": "D 01 01 01\n"
+        },
+        {
+          "input": "soft\n",
+          "output": "A 00 11 11\n"
+        },
+        {
+          "input": "mixed\n",
+          "output": "A 00 00 11\n"
+        },
+        {
+          "input": "hard\n",
+          "output": "A 00 00 00\n"
+        },
+        {
+          "input": "restore\n",
+          "output": "C 11 11 00\n"
+        },
+        {
+          "input": "bad\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

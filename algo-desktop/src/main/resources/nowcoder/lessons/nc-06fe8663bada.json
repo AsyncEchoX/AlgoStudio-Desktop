@@ -1,0 +1,169 @@
+{
+  "prompt": "输入一个标记名 Component、Service、Repository、Controller 或 Plain，再输入 0 或 1 表示是否位于扫描范围内。假定类均符合实例化条件。输出标记来源 direct、meta 或 none，以及本例能否发现该组件。",
+  "idea": "Spring 的 Component 标记通用组件。Service 通常用于业务层，Repository 表示数据访问组件，Controller 表示控制器。后三者本身带有 Component 元注解，默认的组件扫描可以据此识别候选。",
+  "proof": "Configuration 用于声明配置类，Bean 通常标在工厂方法上。ComponentScan 控制扫描范围和过滤条件。Autowired 参与依赖注入，Qualifier 可限定候选。Transactional 为启用了事务管理的组件声明事务语义。",
+  "complexity": "示例用自定义 Java 注解模拟一层组合关系。先识别直接标记，再检查标记自身是否带 Component，最后与包范围条件结合。即使注解成立，类不在扫描范围内也不会经这次扫描加入。",
+  "boundary": "程序没有引入 Spring。真实容器还能通过显式注册发现组件，支持更复杂的组合注解、别名和过滤规则。被识别为候选只说明可以参与注册，不能保证初始化一定成功。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.lang.annotation.*;\n\npublic class Main {\n    @Retention(RetentionPolicy.RUNTIME)\n    @interface Component {}\n    @Component @interface Service {}\n    @Component @interface Repository {}\n    @Component @interface Controller {}\n    @interface Plain {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String name = in.next();\n        boolean inScope = in.nextInt() == 1;\n        Class<?> marker = switch (name) {\n            case \"Component\" -> Component.class;\n            case \"Service\" -> Service.class;\n            case \"Repository\" -> Repository.class;\n            case \"Controller\" -> Controller.class;\n            default -> Plain.class;\n        };\n        boolean direct = marker == Component.class;\n        boolean meta = marker.isAnnotationPresent(Component.class);\n        String path = direct ? \"direct\" : (meta ? \"meta\" : \"none\");\n        boolean found = inScope && (direct || meta);\n        System.out.println(path + \" \" + found);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "读取标记",
+          "text": "类带有 Service 注解。",
+          "picture": {
+            "caption": "读取标记",
+            "cards": [
+              {
+                "value": "标记",
+                "detail": "Service",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "查看扫描包",
+          "text": "该类处在扫描范围内。",
+          "picture": {
+            "caption": "查看扫描包",
+            "cards": [
+              {
+                "value": "范围内",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "获取注解类型",
+          "text": "取到示例中的 Service 注解定义。",
+          "picture": {
+            "caption": "获取注解类型",
+            "cards": [
+              {
+                "value": "类型",
+                "detail": "Service",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "直接匹配",
+          "text": "标记名称和 Component 不同。",
+          "picture": {
+            "caption": "直接匹配",
+            "cards": [
+              {
+                "value": "直接",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查元注解",
+          "text": "Service 的声明上带有 Component。",
+          "picture": {
+            "caption": "检查元注解",
+            "cards": [
+              {
+                "value": "间接",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "确定发现路径",
+          "text": "使用组合注解路径 meta。",
+          "picture": {
+            "caption": "确定发现路径",
+            "cards": [
+              {
+                "value": "路径",
+                "detail": "meta",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "合并两个条件",
+          "text": "标记成立，范围也满足，扫描成功。",
+          "picture": {
+            "caption": "合并两个条件",
+            "cards": [
+              {
+                "value": "识别",
+                "detail": "是",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "输出结果",
+          "text": "Service 可以通过元注解被识别。",
+          "picture": {
+            "caption": "输出结果",
+            "cards": [
+              {
+                "value": "路径",
+                "detail": "meta",
+                "active": false
+              },
+              {
+                "value": "发现",
+                "detail": "true",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "Service 1\n",
+          "output": "meta true\n"
+        },
+        {
+          "input": "Service 0\n",
+          "output": "meta false\n"
+        },
+        {
+          "input": "Repository 1\n",
+          "output": "meta true\n"
+        },
+        {
+          "input": "Controller 1\n",
+          "output": "meta true\n"
+        },
+        {
+          "input": "Component 1\n",
+          "output": "direct true\n"
+        },
+        {
+          "input": "Plain 1\n",
+          "output": "none false\n"
+        }
+      ]
+    }
+  ]
+}

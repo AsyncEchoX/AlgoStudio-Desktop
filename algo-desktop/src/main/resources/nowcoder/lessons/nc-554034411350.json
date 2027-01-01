@@ -1,0 +1,275 @@
+{
+  "prompt": "线上服务在相似负载下多轮回收后存活堆仍增长。请说明如何定位可疑对象，并从简化堆快照中还原一条强引用路径。先读对象数 n、引用数 m、根对象数 k 和目标编号 t，再读 k 个根编号与 m 对编号 u、v，表示 u 强引用 v。编号为 0 到 n−1。输出从任一根到目标的一条最短路径，等长时按根和边的输入顺序优先。目标不可达时输出 UNREACHABLE。",
+  "idea": "先在流量、预热和工作集相近时比较回收后的存活量。结合 GC 日志与 JFR 查看分配和保留趋势，用类直方图筛选数量或占用持续增加的类型，再到快照中检查支配关系和通向 GC 根的强引用链。练习把根对象同时入队，沿引用方向分层扩展，每个对象第一次到达时记下它的来源。",
+  "proof": "所有起点距离都是零。队列每一层比上一层多一条引用，因此一个对象第一次入队时，记录的路径长度已经最短。每次沿来源返回都会离起点近一步，最终到达某个根。只有互相引用但没有从根可达路径的对象，在这个简化模型里仍然可以被回收。",
+  "complexity": "每个对象至多入队一次，每条强引用最多检查一次，时间 O(n + m + k)，图、队列和来源数组需要 O(n + m) 空间。真实堆快照可能很大，应先评估磁盘和停顿开销，妥善保护包含应用数据的快照。",
+  "boundary": "有强引用链只说明对象在采样时可达。检查是否超过应有生命周期，以及还有哪些路径持有它。例如缓存缺少淘汰，监听器用完未注销，线程复用后仍保留请求数据。调整生命周期后重复同一负载，比较回收后堆基线、对象数量和业务正确性。进程内存增长但堆稳定时，还要区分直接内存、线程栈等堆外占用。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "从多个 GC 根寻找最短强引用链",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt();\n        int k = in.nextInt(), target = in.nextInt();\n        List<List<Integer>> refs = new ArrayList<>();\n        for (int i = 0; i < n; i++) refs.add(new ArrayList<>());\n        int[] parent = new int[n];\n        Arrays.fill(parent, -1);\n        Queue<Integer> queue = new ArrayDeque<>();\n        for (int i = 0; i < k; i++) {\n            int root = in.nextInt();\n            if (parent[root] != -1) continue;\n            parent[root] = root;\n            queue.add(root);\n        }\n        for (int i = 0; i < m; i++) {\n            int u = in.nextInt(), v = in.nextInt();\n            refs.get(u).add(v);\n        }\n        while (!queue.isEmpty() && parent[target] == -1) {\n            int u = queue.remove();\n            for (int v : refs.get(u)) {\n                if (parent[v] != -1) continue;\n                parent[v] = u;\n                queue.add(v);\n            }\n        }\n        if (parent[target] == -1) {\n            System.out.println(\"UNREACHABLE\");\n            return;\n        }\n        Deque<String> path = new ArrayDeque<>();\n        for (int v = target; ; v = parent[v]) {\n            path.addFirst(Integer.toString(v));\n            if (parent[v] == v) break;\n        }\n        System.out.println(String.join(\" \", path));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "标出增长的目标类型",
+          "text": "在简化快照中，目标对象为 5。可以把它看成一次请求留下的详情对象。",
+          "picture": {
+            "caption": "标出增长的目标类型",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "目标",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "对象总数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "清空来源标记",
+          "text": "先用 −1 标记尚未发现的对象。即使对象之间形成环，也只会记录第一次到达的来源。",
+          "picture": {
+            "caption": "清空来源标记",
+            "cards": [
+              {
+                "value": "−1",
+                "detail": "尚未发现",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "同时从两个根开始",
+          "text": "对象 0 与 1 都是根，来源记为自身。它们在任意非根对象之前入队。",
+          "picture": {
+            "caption": "同时从两个根开始",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一根",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第二根",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "读入关键引用",
+          "text": "对象 0 引用 2，1 引用 4。两条引用链最后都通向 5，要找较短的一条。",
+          "picture": {
+            "caption": "读入关键引用",
+            "cards": [
+              {
+                "value": "0 到 2",
+                "detail": "第一层",
+                "active": false
+              },
+              {
+                "value": "1 到 4",
+                "detail": "第一层",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "先访问第一个根",
+          "text": "从 0 首次发现对象 2，它到根的距离是一条引用。此时 1 仍在队首。",
+          "picture": {
+            "caption": "先访问第一个根",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "正在访问",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "待访问",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新入队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "处理第二个根",
+          "text": "从 1 到达 4，记录 parent[4] 为 1。",
+          "picture": {
+            "caption": "处理第二个根",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "对象",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "来源",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "跳过已经到达的对象",
+          "text": "轮到 2 时先发现 3，再遇到指向 0 的回边。0 是根，无须再次入队。",
+          "picture": {
+            "caption": "跳过已经到达的对象",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "首次发现",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "已有来源",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "从对象 4 找到目标",
+          "text": "队列先处理 4，再处理 3。4 引用 5，目标的来源记为 4。",
+          "picture": {
+            "caption": "从对象 4 找到目标",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "根",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "保留者",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "目标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "从目标回溯",
+          "text": "5 的来源是 4，4 的来源是 1。沿来源数组可以重建发现顺序。",
+          "picture": {
+            "caption": "从目标回溯",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "上一级",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "根",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "按引用方向还原",
+          "text": "每回溯一步都把编号放在路径头部。最终顺序符合从根到目标的原始引用方向。",
+          "picture": {
+            "caption": "按引用方向还原",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "根",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "中间对象",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "目标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "接着查为什么仍然可达",
+          "text": "输出路径 1、4、5。样例还存在经 0、2、3 到 5 的另一条路径，只断开第一条未必能释放对象。",
+          "picture": {
+            "caption": "接着查为什么仍然可达",
+            "cards": [
+              {
+                "value": "1 4 5",
+                "detail": "最短路径",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "引用数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 7 2 5\n0 1\n0 2\n1 4\n2 3\n2 0\n3 5\n4 5\n5 6\n",
+          "output": "1 4 5\n"
+        },
+        {
+          "input": "4 3 1 3\n0\n0 1\n2 3\n3 2\n",
+          "output": "UNREACHABLE\n"
+        },
+        {
+          "input": "2 1 2 1\n1 1\n0 1\n",
+          "output": "1\n"
+        },
+        {
+          "input": "1 0 0 0\n",
+          "output": "UNREACHABLE\n"
+        },
+        {
+          "input": "4 4 1 3\n0\n0 2\n0 1\n1 3\n2 3\n",
+          "output": "0 2 3\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "prompt": "秒杀脚本成功把 Redis 库存从 1 扣到 0，应用正要发订单消息就停止了。下次查询只知道库存少了一件，该给谁建单？重启后补发会不会重复？",
+  "idea": "只记剩余数量无法还原这次预扣的身份。用稳定请求号保存预留记录，核验重复和库存后，让扣减、预留和追加到 Redis Stream 的待发事件在同一次成功的服务端脚本执行中完成。集群环境中相关键须满足同槽要求，可按活动分片组织。",
+  "proof": "由独立转发者读取事件，外部消息服务明确接收后才确认 Stream 中的交付。若发布已成功但确认记录未更新，恢复时可能补发同一事件。消费端按预留号幂等创建订单，用条件更新把预留从待确认推进到已完成或已释放，防止迟到回执导致二次释放。",
+  "complexity": "Redis 脚本运行时不会与其他命令交错，也不能把外部消息服务纳入同一原子操作。写入之前先检查参数、键类型和前置状态，不能指望脚本出错后自动回滚已执行写入。还要核查持久化、故障切换和裁剪策略，高可靠业务可让数据库预留账本成为核对依据。",
+  "boundary": "Java 把一次成功的本地脚本抽象为预留状态与待发条目同时可见。crash 表示尚未外发，reply 表示已发但无明确回执，ok 表示正常，unsafe 对照只写预留不留事件，empty 表示无库存。假设本地状态未随进程丢失，恢复转发最终成功。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/develop/programmability/eval-intro/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Reservation(int stock, String id, String event) {}\n    static Reservation reserve(int available, boolean keepEvent) {\n        if (available == 0) return new Reservation(0, null, null);\n        return new Reservation(available - 1, \"R7\", keepEvent ? \"R7\" : null);\n    }\n\n    public static void main(String[] args) throws Exception {\n        String mode = new Scanner(System.in).next();\n        if (!Set.of(\"crash\", \"reply\", \"ok\", \"unsafe\", \"empty\").contains(mode))\n            throw new IllegalArgumentException();\n        int initial = mode.equals(\"empty\") ? 0 : 1;\n        Reservation local = reserve(initial, !mode.equals(\"unsafe\"));\n        var broker = new ArrayList<String>();\n        boolean acknowledged = false;\n        if (local.event() != null && !mode.equals(\"crash\")) {\n            broker.add(local.event());\n            acknowledged = mode.equals(\"ok\");\n        }\n        boolean pending = local.event() != null && !acknowledged;\n        System.out.println(local.stock() + \" \" + pending + \" \" + broker.size());\n        if (pending) {\n            broker.add(local.event());\n            acknowledged = true;\n        }\n        var orders = new HashSet<>(broker);\n        boolean orphan = local.id() != null && !orders.contains(local.id());\n        System.out.println(broker.size() + \" \" + orders.size() + \" \" + orphan);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "选择确认结果不明",
+          "text": "输入 reply，模拟 Redis 已经成功预扣、外部已经收件，但中间的转发者没有拿到确认。",
+          "picture": {
+            "caption": "故障点",
+            "cards": [
+              {
+                "value": "已扣",
+                "detail": "本地",
+                "active": true
+              },
+              {
+                "value": "已收",
+                "detail": "外部",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "留下可恢复的业务身份",
+          "text": "消费一件库存，保存预留 R7，同时记下一条待发事件。",
+          "picture": {
+            "caption": "同次本地操作",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": true
+              },
+              {
+                "value": "R7",
+                "detail": "预留",
+                "active": false
+              },
+              {
+                "value": "R7",
+                "detail": "待发",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "外部服务第一次接收",
+          "text": "转发者向外部发送 R7，队列已经收到一份。若输入 crash，这次发送根本不会发生。",
+          "picture": {
+            "caption": "首次外发",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "队列收到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "外部确认未到达",
+          "text": "reply 使确认标记仍然为假，转发者不能把此次交接当作已经完成。",
+          "picture": {
+            "caption": "确认状态",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "尚未确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "区分未确认和无记录",
+          "text": "事件存在且没有外部成功回执，所以它仍在可恢复的待办范围。",
+          "picture": {
+            "caption": "需要接手",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "待转发",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "观察应用恢复时的状态",
+          "text": "输出 0 true 1。库存已经扣了、存在待发记录、外部已经存入一份消息。",
+          "picture": {
+            "caption": "故障现场",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "库存",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "待发",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "已入队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "从事件日志恢复",
+          "text": "转发者按预留号 R7 补发，收到外部确认后再完成本地确认。",
+          "picture": {
+            "caption": "补发事件",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "累计发送",
+                "active": true
+              },
+              {
+                "value": "R7",
+                "detail": "同一预留",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "按预留号建单",
+          "text": "外部有两份 R7，按预留号建立的集合只会保留一个订单标识。",
+          "picture": {
+            "caption": "业务结果",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "订单数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "寻找无订单的预留",
+          "text": "预留 R7 已经对应一笔订单，没有残留的孤立预留。",
+          "picture": {
+            "caption": "对账检查",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "无缺口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "比较不同故障",
+          "text": "当前输出 2 1 false。输入 crash，恢复后有一份消息。输入 unsafe，预留存在但缺少待发记录，输出 0 0 true。",
+          "picture": {
+            "caption": "关键结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "消息",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "订单",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "无缺口",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "reply\n",
+          "output": "0 true 1\n2 1 false\n"
+        },
+        {
+          "input": "crash\n",
+          "output": "0 true 0\n1 1 false\n"
+        },
+        {
+          "input": "ok\n",
+          "output": "0 false 1\n1 1 false\n"
+        },
+        {
+          "input": "unsafe\n",
+          "output": "0 false 0\n0 0 true\n"
+        },
+        {
+          "input": "empty\n",
+          "output": "0 false 0\n0 0 false\n"
+        }
+      ]
+    }
+  ]
+}

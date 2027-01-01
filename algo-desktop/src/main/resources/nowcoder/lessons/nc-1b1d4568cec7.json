@@ -1,0 +1,267 @@
+{
+  "prompt": "执行 Parcel p = create(weight, name) 时，局部变量、实例字段、类信息各属于哪里？方法返回后，为什么局部变量消失了，创建的包裹却仍然可用？输入 0 到 100 的重量和一个单词。",
+  "idea": "按 JVM 规范的逻辑模型作答。线程私有的虚拟机栈中，每次调用有独立栈帧，局部变量表里可以放整数和对象引用。实例和数组从共享堆分配。方法区保存每个类的运行时常量池、字段和方法等信息。",
+  "proof": "执行 new 涉及类解析和必要的初始化、实例分配及初始化。实例字段先取得默认值，此例的构造方法随后写入参数。工厂方法返回的是引用值，调用方接住它，对象就仍然可达。",
+  "complexity": "示例通过构造时的默认值、别名比较和字段修改观察逻辑关系。创建两个包裹，重量各自独立，名称字段可以指向同一字符串。类的元数据不需要为每个包裹重复建立。",
+  "boundary": "不要把方法返回等同于对象立即被回收。即使对象不再可达，回收时间也不确定。JIT 还可能做内联或标量替换，普通 Java 打印不能证明本次实际分配的物理地址或字节数。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html#jvms-2.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Parcel {\n        int weight;\n        String name;\n\n        Parcel(int value, String text) {\n            System.out.println(\"defaults \" + weight + \" \" + name);\n            this.weight = value;\n            this.name = text;\n        }\n    }\n\n    static Parcel create(int weight, String name) {\n        Parcel local = new Parcel(weight, name);\n        return local;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int weight = in.nextInt();\n        String name = in.next();\n        Parcel p = create(weight, name);\n        Parcel alias = p;\n        Parcel q = create(weight, name);\n        alias.weight++;\n        System.out.println((p == alias) + \" \" + (p == q) + \" \" + (p.name == q.name));\n        System.out.println(p.weight + \" \" + q.weight + \" \" + p.name);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 23,
+          "title": "准备调用参数",
+          "text": "输入 3 box。main 的局部变量保存整数 3 和指向 box 的引用。",
+          "picture": {
+            "caption": "调用者的两个参数",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "重量",
+                "active": true
+              },
+              {
+                "value": "box",
+                "detail": "名称引用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "进入工厂方法",
+          "text": "create 接到参数值，有自己的局部变量。此时调用者正在等待返回值。",
+          "picture": {
+            "caption": "两个方法各有执行状态",
+            "cards": [
+              {
+                "value": "main",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "create",
+                "detail": "正在执行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "创建实例",
+          "text": "new 要求一个新的 Parcel。类信息可以共用，包裹本身有独立的实例字段。",
+          "picture": {
+            "caption": "准备初始化甲",
+            "cards": [
+              {
+                "value": "Parcel",
+                "detail": "共享类信息",
+                "active": false
+              },
+              {
+                "value": "甲",
+                "detail": "新对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "观察默认值",
+          "text": "实例的 int 字段默认为 0，String 字段默认为 null。这里没有提前赋值的字段初始化器。",
+          "picture": {
+            "caption": "构造方法体开头",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "weight",
+                "active": true
+              },
+              {
+                "value": "null",
+                "detail": "name",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "写入构造参数",
+          "text": "this 指向正在构造的包裹甲，两个字段分别得到 3 和对 box 的引用。",
+          "picture": {
+            "caption": "甲完成初始化",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "weight",
+                "active": true
+              },
+              {
+                "value": "box",
+                "detail": "name",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "返回局部引用的值",
+          "text": "create 的栈帧可以退出。调用方把返回的引用保存在 p 中，甲仍然可达。",
+          "picture": {
+            "caption": "局部变量与对象寿命不同",
+            "cards": [
+              {
+                "value": "已退出",
+                "detail": "create",
+                "active": false
+              },
+              {
+                "value": "甲",
+                "detail": "p 所指对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "复制引用",
+          "text": "alias 与 p 指向同一个包裹，赋值本身没有创建新的 Parcel。",
+          "picture": {
+            "caption": "两个外部变量",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "p",
+                "active": true
+              },
+              {
+                "value": "甲",
+                "detail": "alias",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "再次调用 create",
+          "text": "产生独立的包裹乙，构造时再次打印默认值。名称参数仍来自同一变量。",
+          "picture": {
+            "caption": "两个对象，共享名称",
+            "cards": [
+              {
+                "value": "甲",
+                "detail": "包裹一",
+                "active": false
+              },
+              {
+                "value": "乙",
+                "detail": "包裹二",
+                "active": true
+              },
+              {
+                "value": "box",
+                "detail": "同一字符串",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "通过别名改重量",
+          "text": "alias.weight 自增只修改甲。乙没有和甲共享重量字段。",
+          "picture": {
+            "caption": "两份独立的实例状态",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "甲重量",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "乙重量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "比较三个身份关系",
+          "text": "p 与 alias 相同，p 与 q 不同，两个包裹的名称引用相同。",
+          "picture": {
+            "caption": "比较结果",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "同包裹",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "不同包裹",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "同名称引用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "核实方法退出后的数据",
+          "text": "现在两次 create 都已返回，main 仍能读到 4、3 和 box。",
+          "picture": {
+            "caption": "末行输出",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "甲",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "乙",
+                "active": false
+              },
+              {
+                "value": "box",
+                "detail": "名称",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 box\n",
+          "output": "defaults 0 null\ndefaults 0 null\ntrue false true\n4 3 box\n"
+        },
+        {
+          "input": "0 a\n",
+          "output": "defaults 0 null\ndefaults 0 null\ntrue false true\n1 0 a\n"
+        },
+        {
+          "input": "100 B\n",
+          "output": "defaults 0 null\ndefaults 0 null\ntrue false true\n101 100 B\n"
+        }
+      ]
+    }
+  ]
+}

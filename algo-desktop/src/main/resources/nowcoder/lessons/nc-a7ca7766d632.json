@@ -1,0 +1,309 @@
+{
+  "prompt": "团队把一个大脚本拆成多个文件，最大的文件变小了。这能说明首屏下载量和全部代码体积都下降了吗？给定两版生产构建清单和一个冷启动预算，分别核算两个指标。",
+  "idea": "先固定入口、构建模式、浏览器目标、压缩算法和缓存状态。用构建统计定位大依赖、同库多版本和重复打包，检查是否整包引入组件、图标或语言资源。消除重复依赖，保留 ES 模块供未用导出分析，去掉确实无用的代码和样式，对 JS 和 CSS 分别做生产压缩。动态导入可以推迟不常用的页面，但可能增加封装开销。每次改一项，再查看构建统计并做功能回归。",
+  "proof": "区分三个口径。生产构建产物可以已经过代码压缩，服务器还可以在传输时使用 gzip 或 Brotli。资源计时中的 encodedBodySize 是内容编码后的正文大小，decodedBodySize 是解码后的大小，transferSize 还受响应头和缓存命中影响。比较首屏用同样的冷缓存网络记录，同时观察脚本解析执行和页面指标。练习用两个集合分别记录全量资源和首屏资源，某文件即使先在异步页出现，也不能漏掉随后对它的首屏引用。",
+  "complexity": "输入旧版记录数 N、新版记录数 M 和首屏编码后正文预算 B。按版本顺序给出记录，每条含短资源名、类型 JS 或 CSS 或 MAP、加载阶段 FIRST 或 LATER、已做代码压缩但未经传输编码的字节数、传输编码后的正文字节数。同一版本中同名文件的类型与两种大小一致。每版至多十万条，单个文件两种大小均为零至十亿，B 在零至十万亿间。按集合均摊操作计，时间 O(N + M)，空间 O(N + M)。",
+  "boundary": "首两行分别输出旧版和新版的全量构建字节数、首屏编码后正文字节数。第三行输出两项各自节省的字节数和新版首屏是否达标的 OK 或 OVER。节省量为旧减新，负数表示增加。只算 JS 和 CSS，排除调试映射文件 MAP。Java 用离线清单核算，不读取工程，也不推算实际加载时间。",
+  "form": "解答要点",
+  "reference": "https://webpack.js.org/configuration/performance/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "对比全量构建大小和首屏传输预算",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Totals(long built, long first) {}\n\n    static Totals read(Scanner in, int count) {\n        Set<String> all = new HashSet<>(), initial = new HashSet<>();\n        long built = 0, first = 0;\n        for (int i = 0; i < count; i++) {\n            String name = in.next(), type = in.next(), phase = in.next();\n            long raw = in.nextLong(), encoded = in.nextLong();\n            if (type.equals(\"MAP\")) continue;\n            if (all.add(name)) built += raw;\n            if (phase.equals(\"FIRST\") && initial.add(name)) first += encoded;\n        }\n        return new Totals(built, first);\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt();\n        long budget = in.nextLong();\n        Totals before = read(in, n);\n        Totals after = read(in, m);\n        System.out.println(before.built() + \" \" + before.first());\n        System.out.println(after.built() + \" \" + after.first());\n        long allSaved = before.built() - after.built();\n        long firstSaved = before.first() - after.first();\n        String verdict = after.first() <= budget ? \"OK\" : \"OVER\";\n        System.out.println(allSaved + \" \" + firstSaved + \" \" + verdict);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "约定冷启动预算",
+          "text": "对照旧版五条和新版六条引用。示例预算为 225 字节，针对首屏编码后的 JS 与 CSS 正文。",
+          "picture": {
+            "caption": "约定冷启动预算",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "旧引用",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "新引用",
+                "active": false
+              },
+              {
+                "value": "225",
+                "detail": "预算",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "开始核对旧版",
+          "text": "每版单独创建两个集合。同名文件跨版本可能已改变，因此不能沿用上一版的去重状态。",
+          "picture": {
+            "caption": "开始核对旧版",
+            "cards": [
+              {
+                "value": "旧版",
+                "detail": "当前清单",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已计资源",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "加入主脚本",
+          "text": "app 是首个构建资源，未做传输编码时为 800 字节。",
+          "picture": {
+            "caption": "加入主脚本",
+            "cards": [
+              {
+                "value": "800",
+                "detail": "构建字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "记录首屏传输",
+          "text": "app 的编码后正文为 280 字节。随后 main 样式增加 160 个构建字节和 45 个传输字节。",
+          "picture": {
+            "caption": "记录首屏传输",
+            "cards": [
+              {
+                "value": "960",
+                "detail": "累计构建",
+                "active": false
+              },
+              {
+                "value": "325",
+                "detail": "累计首屏",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "计入后续页面",
+          "text": "chart 的 240 字节算入构建总量，首页还没有请求它。重复出现的 main 也不能再计算一份。",
+          "picture": {
+            "caption": "计入后续页面",
+            "cards": [
+              {
+                "value": "1200",
+                "detail": "构建",
+                "active": true
+              },
+              {
+                "value": "325",
+                "detail": "首屏",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "排除调试映射",
+          "text": "appmap 标为 MAP，正常页面的本题预算排除调试文件。",
+          "picture": {
+            "caption": "排除调试映射",
+            "cards": [
+              {
+                "value": "MAP",
+                "detail": "跳过",
+                "active": true
+              },
+              {
+                "value": "1200",
+                "detail": "构建",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "独立核对新版",
+          "text": "新版 common 先出现在异步页，200 字节计入全量。接下来 app 和 main 都属于首屏。",
+          "picture": {
+            "caption": "独立核对新版",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "公共资源构建量",
+                "active": true
+              },
+              {
+                "value": "LATER",
+                "detail": "首次出现",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "捕获后续的首屏引用",
+          "text": "common 在首页也有引用。虽然全量不再增加，但首屏首次见到它，应加 50 字节。",
+          "picture": {
+            "caption": "捕获后续的首屏引用",
+            "cards": [
+              {
+                "value": "140",
+                "detail": "脚本",
+                "active": false
+              },
+              {
+                "value": "35",
+                "detail": "样式",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "公共资源",
+                "active": true
+              },
+              {
+                "value": "225",
+                "detail": "合计",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "汇总新版",
+          "text": "最后 editor 的 500 字节只算全量。首页只加载 app、main 和 common。",
+          "picture": {
+            "caption": "汇总新版",
+            "cards": [
+              {
+                "value": "1260",
+                "detail": "构建",
+                "active": true
+              },
+              {
+                "value": "225",
+                "detail": "首屏",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "查看是否真正减小总体积",
+          "text": "旧版 1200 减新版 1260 得负 60，说明构建总量增加了 60 字节。",
+          "picture": {
+            "caption": "查看是否真正减小总体积",
+            "cards": [
+              {
+                "value": "1200",
+                "detail": "旧版",
+                "active": false
+              },
+              {
+                "value": "1260",
+                "detail": "新版",
+                "active": false
+              },
+              {
+                "value": "−60",
+                "detail": "全量节省",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "判断首屏预算",
+          "text": "新版首屏恰好为 225 字节，等于预算仍达标。",
+          "picture": {
+            "caption": "判断首屏预算",
+            "cards": [
+              {
+                "value": "225",
+                "detail": "实际",
+                "active": true
+              },
+              {
+                "value": "225",
+                "detail": "预算",
+                "active": false
+              },
+              {
+                "value": "OK",
+                "detail": "达标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "分开报告两种变化",
+          "text": "首屏传输节省 100 字节，同时全量构建增加 60 字节。继续检查分包开销和重复依赖。",
+          "picture": {
+            "caption": "分开报告两种变化",
+            "cards": [
+              {
+                "value": "−60",
+                "detail": "构建节省",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "首屏节省",
+                "active": true
+              },
+              {
+                "value": "OK",
+                "detail": "结论",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 6 225\napp JS FIRST 800 280\nmain CSS FIRST 160 45\nchart JS LATER 240 100\nmain CSS LATER 160 45\nappmap MAP FIRST 400 150\ncommon JS LATER 200 50\napp JS FIRST 400 140\nmain CSS FIRST 160 35\ncommon JS FIRST 200 50\neditor JS LATER 500 190\nappmap MAP LATER 500 210\n",
+          "output": "1200 325\n1260 225\n-60 100 OK\n"
+        },
+        {
+          "input": "0 0 0\n",
+          "output": "0 0\n0 0\n0 0 OK\n"
+        },
+        {
+          "input": "2 1 10\nx JS FIRST 40 11\nx JS FIRST 40 11\nx JS FIRST 40 12\n",
+          "output": "40 11\n40 12\n0 -1 OVER\n"
+        },
+        {
+          "input": "1 2 0\na MAP FIRST 60 50\nb JS LATER 90 44\nb JS LATER 90 44\n",
+          "output": "0 0\n90 0\n-90 0 OK\n"
+        },
+        {
+          "input": "2 1 100\nx JS FIRST 1000 283\ny CSS FIRST 80 35\nz JS FIRST 200 99\n",
+          "output": "1080 318\n200 99\n880 219 OK\n"
+        },
+        {
+          "input": "3 0 0\na JS FIRST 1000000000 999999999\nb JS FIRST 1000000000 999999999\nc CSS FIRST 1000000000 999999999\n",
+          "output": "3000000000 2999999997\n0 0\n3000000000 2999999997 OK\n"
+        }
+      ]
+    }
+  ]
+}

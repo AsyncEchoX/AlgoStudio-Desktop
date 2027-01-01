@@ -1,0 +1,200 @@
+{
+  "prompt": "哪类跨源请求会先走 OPTIONS？每组输入四项，分别为 same 或 cross、全大写方法、请求媒体类型（- 表示不指定），以及是否额外设置 X-Note 请求头（1 或 0）。可以连续输入多组。",
+  "idea": "对常规跨源 fetch，先看方法是否为 GET、HEAD 或 POST，再核对脚本主动添加的请求头及其值是否符合 CORS 安全列表。任一不符合通常就要预检。跨源 POST 若使用 application/json，即使没有自定义头也可能先发 OPTIONS。",
+  "proof": "示例把请求头限制为合法的简单媒体类型和一个可选的 X-Note。用三个布尔值分别记录方法、媒体类型和附加头是否满足条件。先同源返回，再逐一检查，输出第一个需要预检的原因。",
+  "complexity": "预检由浏览器代发，声明原始方法与待用头，服务端允许后才发实际请求。缓存还有效的预检结果可能避免再次发送 OPTIONS。简单请求也需要实际响应满足跨源读取规则。",
+  "boundary": "Java 只判断常见条件，不发网络请求。忽略预检缓存、上传监听器、流式请求体、其他特殊标志以及头字段长度和字符限制。媒体类型仅用小写且不带参数的输入，不能直接拿此模型替代 Fetch 标准。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Set<String> methods = Set.of(\"GET\", \"HEAD\", \"POST\");\n        Set<String> media = Set.of(\"-\", \"text/plain\",\n            \"multipart/form-data\", \"application/x-www-form-urlencoded\");\n        while (in.hasNext()) {\n            boolean cross = in.next().equals(\"cross\");\n            boolean methodOk = methods.contains(in.next());\n            boolean mediaOk = media.contains(in.next());\n            boolean custom = in.nextInt() == 1;\n            if (!cross) System.out.println(\"same-origin\");\n            else if (!methodOk) System.out.println(\"OPTIONS method\");\n            else if (!mediaOk) System.out.println(\"OPTIONS content-type\");\n            else if (custom) System.out.println(\"OPTIONS X-Note\");\n            else System.out.println(\"direct\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先列方法",
+          "text": "首组输入 cross POST application/json 0。POST 是允许直接考虑的三种方法之一。",
+          "picture": {
+            "caption": "方法列表",
+            "cards": [
+              {
+                "value": "GET",
+                "detail": "可候选",
+                "active": false
+              },
+              {
+                "value": "HEAD",
+                "detail": "可候选",
+                "active": false
+              },
+              {
+                "value": "POST",
+                "detail": "命中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "区分请求范围",
+          "text": "cross 说明页面与资源的源不同，需要继续检查。",
+          "picture": {
+            "caption": "请求范围",
+            "cards": [
+              {
+                "value": "cross",
+                "detail": "跨源",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "检查动作",
+          "text": "POST 得到 true。只凭方法还不能断言是否预检。",
+          "picture": {
+            "caption": "条件一",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "方法通过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "查看媒体类型",
+          "text": "本例列表里没有 application/json，mediaOk 为 false。",
+          "picture": {
+            "caption": "条件二",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "JSON",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "记录额外头",
+          "text": "最后的 0 表示没有设置 X-Note。前面的媒体类型条件仍然失败。",
+          "picture": {
+            "caption": "条件三",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "没有附加头",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "判定原因",
+          "text": "输出 OPTIONS content-type。若换成 text/plain 且其他条件不变，结果会不同。",
+          "picture": {
+            "caption": "首组结果",
+            "cards": [
+              {
+                "value": "OPTIONS",
+                "detail": "媒体类型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "对比普通表单",
+          "text": "cross POST text/plain 0 输出 direct。还要看实际响应是否允许读取。",
+          "picture": {
+            "caption": "第二组",
+            "cards": [
+              {
+                "value": "direct",
+                "detail": "不预检",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "换成 PUT",
+          "text": "cross PUT - 0 输出 OPTIONS method。",
+          "picture": {
+            "caption": "第三组",
+            "cards": [
+              {
+                "value": "PUT",
+                "detail": "方法触发",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "给 GET 添加头",
+          "text": "cross GET - 1 输出 OPTIONS X-Note。GET 也可能触发预检。",
+          "picture": {
+            "caption": "第四组",
+            "cards": [
+              {
+                "value": "X-Note",
+                "detail": "额外头",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "对照同源请求",
+          "text": "same PUT application/json 1 走同源分支，无须进行跨源预检。",
+          "picture": {
+            "caption": "同源对照",
+            "cards": [
+              {
+                "value": "same-origin",
+                "detail": "结束",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "cross POST application/json 0\ncross POST text/plain 0\ncross PUT - 0\ncross GET - 1\n",
+          "output": "OPTIONS content-type\ndirect\nOPTIONS method\nOPTIONS X-Note\n"
+        },
+        {
+          "input": "same PUT application/json 1\n",
+          "output": "same-origin\n"
+        },
+        {
+          "input": "cross HEAD - 0\n",
+          "output": "direct\n"
+        },
+        {
+          "input": "cross POST application/x-www-form-urlencoded 0\n",
+          "output": "direct\n"
+        },
+        {
+          "input": "cross DELETE - 0\n",
+          "output": "OPTIONS method\n"
+        }
+      ]
+    }
+  ]
+}

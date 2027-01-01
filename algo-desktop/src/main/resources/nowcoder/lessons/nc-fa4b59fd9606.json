@@ -1,0 +1,201 @@
+{
+  "prompt": "两个独立容器都能提供同一类型的计数器。连续取出并使用它们，哪些请求会看到同一个对象？输入若干记号，首字母 A 或 B 选容器，第二个字符 x、y 表示两个独立默认定义，p 表示原型定义。例如 Ax Ax Ay Bx Ap Ap。",
+  "idea": "Spring 的默认作用域是 singleton。范围由容器和 Bean 定义共同限定。一个定义即使有多个别名，也可以指向同一份单例。两个定义即使使用同一个 Java 类，也不必共享对象。容器每次直接查找 prototype 都会创建新实例。面试若追问 Web 环境，还要区分 request、session、application 和 websocket，它们分别依附一次 HTTP 请求、一次 HTTP 会话、一个 ServletContext 和一次 WebSocket 会话。",
+  "proof": "把每个容器画成独立的表。每次按名称查找，默认定义可以从表中取回旧对象。prototype 则会在每次向容器请求时创建新对象。如果把原型直接注入单例字段，通常只在装配时请求一次，后续反复读字段不会重新获取。",
+  "complexity": "输出中的 # 后面是全局递增的演示编号，末尾是本对象被使用的次数。单例可以减少对象重复创建，但容器的共享规则不提供业务字段的并发保护。一般让服务保持无状态，把每次请求的数据留在局部。",
+  "boundary": "Java 用两个 Map 模拟相互独立容器的查找效果。没有加载 Spring，也没有模拟预实例化、父子容器、别名映射、工厂 Bean 或作用域代理。只在首次查询时创建，不能由此推断真实 Bean 的创建时机。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int sequence;\n    static final class Counter {\n        final int id = ++sequence;\n        int uses;\n    }\n    static final class Container {\n        final Map<String, Counter> singletons = new HashMap<>();\n        Counter get(String name) {\n            if (name.equals(\"p\")) return new Counter();\n            return singletons.computeIfAbsent(name, k -> new Counter());\n        }\n    }\n\n    public static void main(String[] args) {\n        var input = new Scanner(System.in);\n        Container a = new Container(), b = new Container();\n        while (input.hasNext()) {\n            String token = input.next();\n            Container selected = token.charAt(0) == 'A' ? a : b;\n            String name = token.substring(1);\n            Counter c = selected.get(name);\n            c.uses++;\n            System.out.println(token + \" #\" + c.id + \" \" + c.uses);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "分开两张表",
+          "text": "主例输入 Ax Ax Ay Bx Ap Ap。A 和 B 都能创建 Counter，却不共用缓存。",
+          "picture": {
+            "caption": "容器边界",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "空表",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "空表",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "拆分查询",
+          "text": "首个 Ax 的 A 表示容器，x 表示默认作用域的一个定义。",
+          "picture": {
+            "caption": "输入语义",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "容器",
+                "active": true
+              },
+              {
+                "value": "x",
+                "detail": "定义",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "选中容器",
+          "text": "选择 a，只查看 a 持有的表。",
+          "picture": {
+            "caption": "范围",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "当前表",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "未使用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "查询 x",
+          "text": "容器收到名称后判断是否是原型定义，x 不满足。",
+          "picture": {
+            "caption": "查找目标",
+            "cards": [
+              {
+                "value": "x",
+                "detail": "默认作用域",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第一次创建",
+          "text": "表内没有 x，创建编号 1，并把引用保存到 A 的表中。",
+          "picture": {
+            "caption": "默认缓存",
+            "cards": [
+              {
+                "value": "A.x",
+                "detail": "对象 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "修改对象状态",
+          "text": "编号 1 的 uses 从 0 变成 1，首行输出 Ax #1 1。",
+          "picture": {
+            "caption": "初次调用",
+            "cards": [
+              {
+                "value": "对象 1",
+                "detail": "使用 1 次",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "再查同一定义",
+          "text": "第二个 Ax 拿到旧引用，输出 Ax #1 2。第三个 Ay 是另一个定义，输出 Ay #2 1。",
+          "picture": {
+            "caption": "同类的两个定义",
+            "cards": [
+              {
+                "value": "A.x",
+                "detail": "对象 1 用 2 次",
+                "active": true
+              },
+              {
+                "value": "A.y",
+                "detail": "对象 2 用 1 次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "换容器",
+          "text": "Bx 查询 B 的表，得到全新对象，输出 Bx #3 1。",
+          "picture": {
+            "caption": "同名也可不同",
+            "cards": [
+              {
+                "value": "A.x",
+                "detail": "对象 1",
+                "active": false
+              },
+              {
+                "value": "B.x",
+                "detail": "对象 3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "连续读取原型",
+          "text": "两个 Ap 都直接创建新 Counter，分别是编号 4 和 5，各自的使用次数为 1。",
+          "picture": {
+            "caption": "每次向容器请求",
+            "cards": [
+              {
+                "value": "Ap",
+                "detail": "对象 4",
+                "active": true
+              },
+              {
+                "value": "Ap",
+                "detail": "对象 5",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "Ax Ax Ay Bx Ap Ap\n",
+          "output": "Ax #1 1\nAx #1 2\nAy #2 1\nBx #3 1\nAp #4 1\nAp #5 1\n"
+        },
+        {
+          "input": "Bx Ax Bx\n",
+          "output": "Bx #1 1\nAx #2 1\nBx #1 2\n"
+        },
+        {
+          "input": "Bp Bp Bp\n",
+          "output": "Bp #1 1\nBp #2 1\nBp #3 1\n"
+        },
+        {
+          "input": "Ay Ax Ay\n",
+          "output": "Ay #1 1\nAx #2 1\nAy #1 2\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "prompt": "输入初值和同一次点击登记的更新序列。snap 表示 setCount(count + 1)，inc 表示 setCount(n => n + 1)，reset 表示替换为 0。输出首次挂载内容、点击时读到的快照和 DOM 数字、下一次渲染的候选值，最后输出是否改写文本。",
+  "idea": "初次渲染时 React 调用函数组件，用初始状态计算界面，提交时插入对应 DOM。点击引发的 set 操作排入更新队列，本次处理函数捕获的 count 保持不变。通常等同一事件处理完毕再批量处理更新。",
+  "proof": "snap 计算出一个固定值放入队列，inc 放入一个函数，它在计算下一状态时读取前一项结果。初值 2，连续两个 snap 都要写入 3，再接 inc 得到 4。不能把三次登记直接算成三次加一。",
+  "complexity": "下一次渲染会计算需要显示的内容，提交阶段才改动真实 DOM，之后浏览器才有机会绘制。同一位置、同一类型的文本节点只需要按差异更新内容。如果最终值相同，本题连一次文本写入都不需要。",
+  "boundary": "Java 用整数和函数队列表示一次普通的客户端事件与候选结果。初值绝对值至多一百万，操作至多一万。这里统一打印候选值，真实 React 可能跳过相同状态的重新渲染，开发模式也可能多次试算。省略强制同步刷新和跨事件更新。",
+  "form": "解答要点",
+  "reference": "https://react.dev/learn/render-and-commit",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int state = in.nextInt();\n        int dom = state;\n        System.out.println(\"mount \" + dom);\n        int snapshot = state;\n        var queue = new ArrayList<IntUnaryOperator>();\n        while (in.hasNext()) {\n            switch (in.next()) {\n                case \"snap\" -> queue.add(ignored -> snapshot + 1);\n                case \"inc\" -> queue.add(n -> n + 1);\n                case \"reset\" -> queue.add(ignored -> 0);\n                default -> throw new IllegalArgumentException();\n            }\n        }\n        System.out.println(\"click \" + snapshot + \" \" + dom);\n        int candidate = state;\n        for (var update : queue) candidate = update.applyAsInt(candidate);\n        System.out.println(\"render \" + candidate);\n        state = candidate;\n        if (dom != state) {\n            dom = state;\n            System.out.println(\"write \" + dom);\n        } else {\n            System.out.println(\"keep \" + dom);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "首次挂载",
+          "text": "组件初值为 2，提交后界面显示 2。",
+          "picture": {
+            "caption": "首次挂载",
+            "cards": [
+              {
+                "value": "DOM",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "点击开始",
+          "text": "本次函数读取的 count 快照是 2。",
+          "picture": {
+            "caption": "点击开始",
+            "cards": [
+              {
+                "value": "快照",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "DOM",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "登记两次替换",
+          "text": "两次都从同一份快照计算 2 加 1。",
+          "picture": {
+            "caption": "登记两次替换",
+            "cards": [
+              {
+                "value": "替换",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "替换",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "登记函数",
+          "text": "最后一项保留函数，等前两项算完再执行。",
+          "picture": {
+            "caption": "登记函数",
+            "cards": [
+              {
+                "value": "替换",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "替换",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "函数",
+                "detail": "加 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查提交前",
+          "text": "事件处理过程中还没提交，输出 click 2 2。",
+          "picture": {
+            "caption": "检查提交前",
+            "cards": [
+              {
+                "value": "快照",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "DOM",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "处理队列",
+          "text": "依次把候选值改成 3、3、4。最后一次读取的是第二项的 3。",
+          "picture": {
+            "caption": "处理队列",
+            "cards": [
+              {
+                "value": "初值",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "前两项",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "函数后",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "计算下一屏",
+          "text": "现在知道要显示 4，真实文字仍然是 2。",
+          "picture": {
+            "caption": "计算下一屏",
+            "cards": [
+              {
+                "value": "候选",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "DOM",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "提交差异",
+          "text": "改写一次文字，最后打印 write 4。",
+          "picture": {
+            "caption": "提交差异",
+            "cards": [
+              {
+                "value": "DOM",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 snap snap inc\n",
+          "output": "mount 2\nclick 2 2\nrender 4\nwrite 4\n"
+        },
+        {
+          "input": "2 inc inc inc\n",
+          "output": "mount 2\nclick 2 2\nrender 5\nwrite 5\n"
+        },
+        {
+          "input": "1 inc reset inc\n",
+          "output": "mount 1\nclick 1 1\nrender 1\nkeep 1\n"
+        },
+        {
+          "input": "0 inc inc snap\n",
+          "output": "mount 0\nclick 0 0\nrender 1\nwrite 1\n"
+        }
+      ]
+    }
+  ]
+}

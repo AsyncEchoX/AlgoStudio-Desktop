@@ -1,0 +1,210 @@
+{
+  "prompt": "业务线程调用 KafkaProducer.send 后就把待发表改成已送达。为什么消息有时仍找不到？怎样区分客户端接受、服务端确认、等待超时与明确失败？",
+  "idea": "send 通常在记录进入客户端缓冲区后返回 Future，元数据获取或缓冲不足也可能使调用等待，序列化等问题可能直接抛错。业务若需要确认，应保留返回结果限时读取，或在回调里检查异常和 RecordMetadata，不要只检查有没有拿到 Future。",
+  "proof": "用可靠的确认配置，核实主题、分区和偏移量。acks=0 时即使客户端结束发送也不能证明服务端收到，偏移量为 -1。成功确认只说明满足本次发送的确认约定，事务生产还要等事务提交，消费者处理成功也需另行验证。",
+  "complexity": "调用方等待超时不等于底层发送失败，原操作可能仍在继续。记录未知状态并关联迟到回执，配置合理的发送总时限和重试策略。确定无法编码的消息需要修复。对结果不明的请求不要无条件换业务号再发，消费端要能识别原事件。回调中避免阻塞网络处理线程。",
+  "boundary": "Java 以可控 Future 模拟一次非事务发送。输入 ok、late、bad、none 或 pending。bad 表示可判定的记录错误，none 表示不要求回执，pending 表示当前仍未知。先用零时限检查一次，再按设定交付迟到结果并复查。没有联网，零时限只是为了稳定复现观察顺序。",
+  "form": "解答要点",
+  "reference": "https://kafka.apache.org/42/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    record Receipt(int partition, long offset) {}\n    static String observe(Future<Receipt> future) throws InterruptedException {\n        try {\n            Receipt r = future.get(0, TimeUnit.MILLISECONDS);\n            return r.offset() < 0 ? \"NO_ACK\" : \"ACK-\" + r.partition() + \"-\" + r.offset();\n        } catch (TimeoutException timeout) {\n            return \"UNKNOWN\";\n        } catch (ExecutionException badRecord) {\n            return badRecord.getCause().getMessage();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        String mode = new Scanner(System.in).next();\n        var future = new CompletableFuture<Receipt>();\n        Receipt ack = new Receipt(2, 41);\n        switch (mode) {\n            case \"ok\" -> future.complete(ack);\n            case \"bad\" -> future.completeExceptionally(new IllegalArgumentException(\"INVALID\"));\n            case \"none\" -> future.complete(new Receipt(2, -1));\n            case \"late\", \"pending\" -> { }\n            default -> throw new IllegalArgumentException();\n        }\n        String early = observe(future);\n        if (mode.equals(\"late\")) future.complete(ack);\n        String end = observe(future);\n        System.out.println(early + \" \" + end);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "模拟确认比等待窗口更晚到达",
+          "text": "输入 late。服务端最终会给出有效的分区与偏移量，第一次检查时回执还没送达。",
+          "picture": {
+            "caption": "观察顺序",
+            "cards": [
+              {
+                "value": "先超时",
+                "detail": "第一次",
+                "active": true
+              },
+              {
+                "value": "后确认",
+                "detail": "第二次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "区分进入发送流程和发送完成",
+          "text": "创建尚未完成的 Future，表示调用方已拿到跟踪此次提交的对象。",
+          "picture": {
+            "caption": "客户端状态",
+            "cards": [
+              {
+                "value": "未完成",
+                "detail": "已有回执入口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "规定随后会到达的元数据",
+          "text": "模拟记录位于分区 2、偏移量 41。此刻只是测试设定，业务还没有收到它。",
+          "picture": {
+            "caption": "预设回执",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "分区",
+                "active": true
+              },
+              {
+                "value": "41",
+                "detail": "偏移",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "保持第一次检查前的未完成状态",
+          "text": "late 分支暂不完成 Future。ok 分支会在第一次观察前返回成功。",
+          "picture": {
+            "caption": "第一次检查前",
+            "cards": [
+              {
+                "value": "等待",
+                "detail": "无回执",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "只检查当前是否有结果",
+          "text": "第一次调用 observe 对同一个结果对象做有限等待，不重新发消息。",
+          "picture": {
+            "caption": "调用方动作",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "等待毫秒",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "保留结果未知这一事实",
+          "text": "超时只让这次读取结束，Future 并未取消，返回 UNKNOWN。",
+          "picture": {
+            "caption": "状态待定",
+            "cards": [
+              {
+                "value": "UNKNOWN",
+                "detail": "尚未确认",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "让迟到的确认生效",
+          "text": "同一 Future 收到分区 2、偏移 41。应用可以用原事件号把这份回执关联到待发表。",
+          "picture": {
+            "caption": "原操作完成",
+            "cards": [
+              {
+                "value": "41",
+                "detail": "偏移",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "分区",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "再次观察原提交",
+          "text": "第二次检查得到已经完成的返回对象，准备核验偏移量。",
+          "picture": {
+            "caption": "不重复发送",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "提交次数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "区分有效回执和无确认配置",
+          "text": "偏移量为 41，可以记录 ACK。若是 -1，程序会报告 NO_ACK，不能断言到达服务端。",
+          "picture": {
+            "caption": "回执核验",
+            "cards": [
+              {
+                "value": "ACK-2-41",
+                "detail": "有偏移量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "对比未知与明确失败",
+          "text": "输出 UNKNOWN ACK-2-41。pending 两次均为 UNKNOWN，bad 两次均为 INVALID，处置方式不同。",
+          "picture": {
+            "caption": "两次检查",
+            "cards": [
+              {
+                "value": "UNKNOWN",
+                "detail": "首次",
+                "active": false
+              },
+              {
+                "value": "ACK-2-41",
+                "detail": "复查",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "late\n",
+          "output": "UNKNOWN ACK-2-41\n"
+        },
+        {
+          "input": "ok\n",
+          "output": "ACK-2-41 ACK-2-41\n"
+        },
+        {
+          "input": "bad\n",
+          "output": "INVALID INVALID\n"
+        },
+        {
+          "input": "none\n",
+          "output": "NO_ACK NO_ACK\n"
+        },
+        {
+          "input": "pending\n",
+          "output": "UNKNOWN UNKNOWN\n"
+        }
+      ]
+    }
+  ]
+}

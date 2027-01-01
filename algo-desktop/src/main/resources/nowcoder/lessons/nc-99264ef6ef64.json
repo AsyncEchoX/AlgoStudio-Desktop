@@ -1,0 +1,304 @@
+{
+  "prompt": "只用数组实现一个先进先出队列。输入首个整数是正的初始容量，随后是 PUSH x、POP、TOP、SIZE、EMPTY 或 CLEAR，直到结束。x 为任意 int。PUSH 追加，CLEAR 清空，二者不打印。POP 取走队头，TOP 只读队头，空时都输出 EMPTY。SIZE 输出元素数，EMPTY 输出 true 或 false。初始容量和操作数均不超过 1000000。",
+  "idea": "将数组首尾相接，只记录 head 和 size。逻辑位置 i 对应物理位置 (head+i) % capacity。尾部写入前若数组已满，就分两段从队头开始复制到两倍大的数组中，重置 head 为 0。出队时只前进队头。JavaScript 中也能使用两个下标实现相同的接口，避免每次删除首项都重排数组。",
+  "proof": "初始队列为空。追加时写入的位置紧接所有有效项，出队后新队头恰为原来的第二项。扩容时先复制 head 至数组尾，再复制回绕到数组首的其余元素，顺序完全等于逻辑队列。满和空时首尾可能相同，size 可以消除这个歧义。",
+  "complexity": "除扩容外每个操作用时 O(1)，一次扩容用 O(n)。由于容量按倍数增长，总复制次数受容量的几何级数限制，所以入队均摊 O(1)。空间为 O(c)，c 是历史上达到的最大容量。CLEAR 保留空间以供后续使用。",
+  "boundary": "初始容量为 1 时也能区分空和满。示例用 int 数组，清空只需重置下标。如果用对象数组，移除元素后应清掉旧引用，全部清空需要遍历在用的槽位。面试只要求固定容量时，可在满时拒绝入队，原题库还有固定容量的循环队列。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static final class IntQueue {\n        int[] data;\n        int head, size;\n        IntQueue(int capacity) {\n            if (capacity < 1) throw new IllegalArgumentException();\n            data = new int[capacity];\n        }\n        boolean empty() { return size == 0; }\n        void clear() { head = size = 0; }\n        void push(int value) {\n            if (size == data.length) {\n                int[] bigger = new int[Math.multiplyExact(size, 2)];\n                int first = data.length - head;\n                System.arraycopy(data, head, bigger, 0, first);\n                System.arraycopy(data, 0, bigger, first, size - first);\n                data = bigger;\n                head = 0;\n            }\n            data[(head + size) % data.length] = value;\n            size++;\n        }\n        int front(boolean remove) {\n            if (empty()) throw new IllegalStateException(\"empty\");\n            int value = data[head];\n            if (remove) {\n                head = (head + 1) % data.length;\n                size--;\n            }\n            return value;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        var queue = new IntQueue(in.nextInt());\n        while (in.hasNext()) {\n            String cmd = in.next();\n            switch (cmd) {\n                case \"PUSH\" -> queue.push(in.nextInt());\n                case \"TOP\", \"POP\" ->\n                    System.out.println(queue.empty() ? \"EMPTY\" : queue.front(cmd.equals(\"POP\")));\n                case \"SIZE\" -> System.out.println(queue.size);\n                case \"EMPTY\" -> System.out.println(queue.empty());\n                case \"CLEAR\" -> queue.clear();\n                default -> throw new IllegalArgumentException(cmd);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 38,
+          "title": "两个槽位",
+          "text": "初始容量为 2，队头是 0，下一个写入位置也是 0。",
+          "picture": {
+            "caption": "两个槽位",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "容量",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "元素数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "写入 7 和 8",
+          "text": "两条 PUSH 依次占据 0 号和 1 号位置。",
+          "picture": {
+            "caption": "写入 7 和 8",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "位置 0",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "位置 1",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "第一次出队",
+          "text": "先读到 7，再改变队头。",
+          "picture": {
+            "caption": "第一次出队",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "读到",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "下一项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "队头移到 1",
+          "text": "7 仍然留在底层数组中，但已不属于队列。",
+          "picture": {
+            "caption": "队头移到 1",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "head",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "size",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "新元素 9 回绕",
+          "text": "写入下标 (1+1) % 2 = 0，物理数组为 [9,8]，逻辑顺序为 8、9。",
+          "picture": {
+            "caption": "新元素 9 回绕",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "位置 0",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "位置 1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "再加入 10 时扩容",
+          "text": "原来两项已满，先准备 4 个槽，原队头后面只有一个连续元素。",
+          "picture": {
+            "caption": "再加入 10 时扩容",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "新容量",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "第一段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "先复制后半段",
+          "text": "先把当前队头 8 复制到新数组第 0 个位置。",
+          "picture": {
+            "caption": "先复制后半段",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "新位置 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "再复制开头",
+          "text": "把之前回绕的 9 接在 8 后面，恢复线性顺序。",
+          "picture": {
+            "caption": "再复制开头",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "新位置 0",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "新位置 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "尾部写入 10",
+          "text": "重设 head 为 0，10 写入下标 2。",
+          "picture": {
+            "caption": "尾部写入 10",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "头",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "中间",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "查看队头",
+          "text": "TOP 返回 8，不修改 head 和 size。",
+          "picture": {
+            "caption": "查看队头",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "队头",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "size",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "查看队长",
+          "text": "此时还有三项。",
+          "picture": {
+            "caption": "查看队长",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "长度",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "清空",
+          "text": "同时重置队头和长度，保留数组。",
+          "picture": {
+            "caption": "清空",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "长度",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "容量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "验证空状态",
+          "text": "EMPTY 返回 true，随后 POP 也只能返回 EMPTY。",
+          "picture": {
+            "caption": "验证空状态",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "为空",
+                "active": true
+              },
+              {
+                "value": "EMPTY",
+                "detail": "再取",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2\nPUSH 7\nPUSH 8\nPOP\nPUSH 9\nPUSH 10\nTOP\nSIZE\nCLEAR\nEMPTY\nPOP\n",
+          "output": "7\n8\n3\ntrue\nEMPTY\n"
+        },
+        {
+          "input": "1\nEMPTY\nTOP\nPOP\n",
+          "output": "true\nEMPTY\nEMPTY\n"
+        },
+        {
+          "input": "1\nPUSH -1\nPUSH 0\nTOP\nTOP\nPOP\nPOP\nPOP\n",
+          "output": "-1\n-1\n-1\n0\nEMPTY\n"
+        },
+        {
+          "input": "3\nPUSH 1\nPUSH 2\nPUSH 3\nPOP\nPOP\nPUSH 4\nPUSH 5\nPUSH 6\nPOP\nPOP\nPOP\nPOP\n",
+          "output": "1\n2\n3\n4\n5\n6\n"
+        },
+        {
+          "input": "1\nPUSH -2147483648\nPUSH 2147483647\nEMPTY\nPOP\nPOP\n",
+          "output": "false\n-2147483648\n2147483647\n"
+        },
+        {
+          "input": "2\nPUSH 1\nCLEAR\nCLEAR\nPUSH 66\nSIZE\nPOP\nSIZE\n",
+          "output": "1\n66\n0\n"
+        }
+      ]
+    }
+  ]
+}

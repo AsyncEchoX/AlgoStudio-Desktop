@@ -1,0 +1,324 @@
+{
+  "prompt": "聊天页面有标题、两行消息和输入框。服务器已经返回 HTML，为什么还没有画面？若隐藏两行消息，输入框的坐标是否改变？",
+  "idea": "浏览器边接收边解析 HTML，构建 DOM 并发现样式、脚本和图片。解析 CSS 形成 CSSOM，结合选择器、层叠和继承确定每个元素的样式，再生成参与渲染的盒子。普通阻塞脚本可能暂停解析，也能改动 DOM。关键样式迟到会推迟可用画面。",
+  "proof": "布局确定盒子的尺寸与位置。绘制阶段根据样式和层叠顺序记录要画的内容，栅格化把绘制指令变成像素，合成阶段组合相关图层。页面可以分多次显示，无须等全部图片下载完毕。DOM 节点、布局盒子与合成层没有一一对应关系。",
+  "complexity": "父元素设置 display 为 none 时，整棵子树都不生成布局盒子。visibility 为 hidden 时盒子仍占空间，后代通常继承隐藏，但可显式改回 visible。尺寸变化可能让邻居重新布局，纯颜色变化通常只需要更新绘制，已有图层上的某些变换可以仅更新合成。",
+  "boundary": "Java 输入消息容器样式 show、hidden、none 及第二行是否显式设为 visible。标题高 20，两行消息分别高 30、40，输入框高 10。各块垂直排列，无边距、遮挡或滚动。输出总高度和实际画出的块及其顶端坐标。程序用记录模拟样式、布局和绘制，省去了 HTML 解析、真实像素和分层算法。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Node(String name, int height, boolean inGroup, boolean explicitVisible) {}\n    record Box(Node node, boolean visible) {}\n    record Placement(Box box, int top) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String style = in.next();\n        boolean reveal = in.nextBoolean();\n        List<Node> dom = List.of(new Node(\"title\", 20, false, false),\n            new Node(\"first\", 30, true, false),\n            new Node(\"second\", 40, true, reveal),\n            new Node(\"input\", 10, false, false));\n        List<Box> boxes = new ArrayList<>();\n        for (Node node : dom) {\n            if (node.inGroup() && style.equals(\"none\")) continue;\n            boolean visible = !node.inGroup() || !style.equals(\"hidden\")\n                || node.explicitVisible();\n            boxes.add(new Box(node, visible));\n        }\n        int y = 0;\n        List<Placement> layout = new ArrayList<>();\n        for (Box box : boxes) {\n            layout.add(new Placement(box, y));\n            y += box.node().height();\n        }\n        StringJoiner paint = new StringJoiner(\" \");\n        for (Placement p : layout) {\n            if (!p.box().visible()) continue;\n            paint.add(p.box().node().name() + \"@\" + p.top());\n        }\n        System.out.println(y + \" \" + paint);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "确认样式规则",
+          "text": "消息容器隐藏，第二条消息显式设成可见。标题和输入框不在容器内。",
+          "picture": {
+            "caption": "两层样式",
+            "cards": [
+              {
+                "value": "hidden",
+                "detail": "父容器",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "子项覆盖",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "整理文档顺序",
+          "text": "从 DOM 取出四个叶节点。是否隐藏不会从 DOM 删除消息。",
+          "picture": {
+            "caption": "解析后的叶节点",
+            "cards": [
+              {
+                "value": "title",
+                "detail": "标题",
+                "active": false
+              },
+              {
+                "value": "first",
+                "detail": "消息一",
+                "active": false
+              },
+              {
+                "value": "second",
+                "detail": "消息二",
+                "active": true
+              },
+              {
+                "value": "input",
+                "detail": "输入框",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "确认是否生成盒子",
+          "text": "hidden 只隐藏显示，容器没有被设为 none，消息仍然参与布局。",
+          "picture": {
+            "caption": "保留两行",
+            "cards": [
+              {
+                "value": "hidden",
+                "detail": "保留空间",
+                "active": true
+              },
+              {
+                "value": "none",
+                "detail": "跳过子树",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "继承父级隐藏",
+          "text": "第一行没有覆盖规则，计算后的可见性为假。",
+          "picture": {
+            "caption": "消息一继承",
+            "cards": [
+              {
+                "value": "hidden",
+                "detail": "父级",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "第一行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "应用子项声明",
+          "text": "第二行显式设为 visible，因此这一行可以画出来。",
+          "picture": {
+            "caption": "消息二覆盖",
+            "cards": [
+              {
+                "value": "hidden",
+                "detail": "父级",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "第二行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查盒子数量",
+          "text": "两条消息与外部的标题、输入框都有布局盒子。",
+          "picture": {
+            "caption": "四个叶盒",
+            "cards": [
+              {
+                "value": "title",
+                "detail": "可见",
+                "active": false
+              },
+              {
+                "value": "first",
+                "detail": "隐藏",
+                "active": true
+              },
+              {
+                "value": "second",
+                "detail": "可见",
+                "active": false
+              },
+              {
+                "value": "input",
+                "detail": "可见",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "从页面顶端排版",
+          "text": "标题的顶端是 0。排完标题后，第一行从 20 开始。",
+          "picture": {
+            "caption": "第一个坐标",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "标题顶端",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "消息一顶端",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "隐藏仍占高度",
+          "text": "第一行高 30，尽管不绘制，第二行仍要从 20 加 30 的位置开始。",
+          "picture": {
+            "caption": "留出空白",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "起点",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "占高",
+                "active": false
+              },
+              {
+                "value": "50",
+                "detail": "消息二顶端",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "放置输入框",
+          "text": "第二行从 50 开始，高 40，所以输入框顶端在 90。",
+          "picture": {
+            "caption": "总高为 100",
+            "cards": [
+              {
+                "value": "50",
+                "detail": "消息二",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "输入框",
+                "active": true
+              },
+              {
+                "value": "100",
+                "detail": "末尾",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "过滤绘制项",
+          "text": "布局结束后才按可见性挑选绘制内容。第一行留下空白。",
+          "picture": {
+            "caption": "不画第一行",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "标题",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "留空",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "消息二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "收集可见内容",
+          "text": "第二行与输入框都有可见内容，沿用布局得到的坐标。",
+          "picture": {
+            "caption": "保留原有坐标",
+            "cards": [
+              {
+                "value": "title@0",
+                "detail": "标题",
+                "active": false
+              },
+              {
+                "value": "second@50",
+                "detail": "消息二",
+                "active": true
+              },
+              {
+                "value": "input@90",
+                "detail": "输入框",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "对照移除效果",
+          "text": "本次总高 100。改成 none 后两条消息都消失，输入框移到 20，总高只剩 30。",
+          "picture": {
+            "caption": "核对两种隐藏",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "隐藏",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "不生成盒",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "hidden true\n",
+          "output": "100 title@0 second@50 input@90\n"
+        },
+        {
+          "input": "hidden false\n",
+          "output": "100 title@0 input@90\n"
+        },
+        {
+          "input": "none true\n",
+          "output": "30 title@0 input@20\n"
+        },
+        {
+          "input": "none false\n",
+          "output": "30 title@0 input@20\n"
+        },
+        {
+          "input": "show false\n",
+          "output": "100 title@0 first@20 second@50 input@90\n"
+        },
+        {
+          "input": "show true\n",
+          "output": "100 title@0 first@20 second@50 input@90\n"
+        }
+      ]
+    }
+  ]
+}

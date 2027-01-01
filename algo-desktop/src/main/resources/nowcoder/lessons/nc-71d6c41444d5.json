@@ -1,0 +1,199 @@
+{
+  "prompt": "模拟外层方法 B 调用方法 A，A 要求 REQUIRES_NEW。输入 outer 或 plain 表示 B 是否已有事务，输入 self 或 split 表示直接调用同类方法还是交给另一个经过代理的服务，最后输入 ok 或 fail 表示 B 在 A 成功后正常结束或抛出运行时异常。输出 A 实际使用的事务环境和最后留下的记录。",
+  "idea": "默认代理模式在经过代理的入口读取事务属性。B 已经进入目标对象后，直接调用 this.A 不会再次经过代理。此时 A 自己要求的新事务没有建立。若 B 已有事务，A 的数据库操作仍可能参与 B 的事务。若没有，示例中的写入按自动提交处理。",
+  "proof": "若审计记录必须独立保留，可以把 A 拆到另一个受 Spring 管理的服务，通过注入的代理调用它。REQUIRES_NEW 会在已有外层事务时将其挂起，独立提交审计记录后恢复原事务。此后 B 回滚，已提交的审计记录仍在。",
+  "complexity": "若不适合拆分，也可明确用配置了传播行为的 TransactionTemplate 划定边界。若两份记录必须一起成败，应让外层统一管理事务。独立事务通常还要占用额外数据库连接，必须评估连接池和资源竞争。",
+  "boundary": "Java 用两份内存列表和方法包装器演示代理边界。要求 A 成功，B 的 fail 代表异常传播到外层事务边界。没有启动 Spring，也没有实际数据库。假定使用单线程、支持挂起的事务管理器和默认回滚规则。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Store {\n        final List<String> saved = new ArrayList<>();\n        List<String> pending;\n        int depth;\n\n        void write(String row) {\n            (pending == null ? saved : pending).add(row);\n        }\n        void audit() {\n            System.out.println(depth == 0 ? \"auto\" : \"tx\" + depth);\n            write(\"audit\");\n        }\n        void newTransaction(Runnable method, boolean rollback) {\n            var previous = pending;\n            pending = new ArrayList<>();\n            depth++;\n            try {\n                method.run();\n                if (!rollback) saved.addAll(pending);\n            } finally {\n                pending = previous;\n                depth--;\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean outer = in.next().equals(\"outer\");\n        boolean split = in.next().equals(\"split\");\n        boolean fail = in.next().equals(\"fail\");\n        var db = new Store();\n        Runnable body = () -> {\n            db.write(\"order\");\n            if (split) db.newTransaction(db::audit, false);\n            else db.audit();\n        };\n        if (outer) db.newTransaction(body, fail);\n        else body.run();\n        System.out.println(db.saved);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 32,
+          "title": "确认调用条件",
+          "text": "B 有外层事务，A 通过另一个服务的代理调用，最后 B 失败。",
+          "picture": {
+            "caption": "确认调用条件",
+            "cards": [
+              {
+                "value": "外层",
+                "detail": "outer",
+                "active": true
+              },
+              {
+                "value": "路径",
+                "detail": "split",
+                "active": true
+              },
+              {
+                "value": "结果",
+                "detail": "fail",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "启动外层",
+          "text": "第一次进入事务包装器，原来没有缓冲区，建立外层缓冲区。",
+          "picture": {
+            "caption": "启动外层",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "tx1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "暂存订单",
+          "text": "order 只在外层缓冲区里，尚未提交。",
+          "picture": {
+            "caption": "暂存订单",
+            "cards": [
+              {
+                "value": "tx1",
+                "detail": "order",
+                "active": true
+              },
+              {
+                "value": "已提交",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "经过独立入口",
+          "text": "代理再次进入事务包装器，保留外层缓冲区并开辟另一个缓冲区。",
+          "picture": {
+            "caption": "经过独立入口",
+            "cards": [
+              {
+                "value": "tx1",
+                "detail": "挂起",
+                "active": false
+              },
+              {
+                "value": "当前",
+                "detail": "tx2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "记录实际环境",
+          "text": "A 输出 tx2，audit 写入独立缓冲区。",
+          "picture": {
+            "caption": "记录实际环境",
+            "cards": [
+              {
+                "value": "tx1",
+                "detail": "order",
+                "active": false
+              },
+              {
+                "value": "tx2",
+                "detail": "audit",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "先提交审计",
+          "text": "内层执行成功，audit 被加入已提交列表。",
+          "picture": {
+            "caption": "先提交审计",
+            "cards": [
+              {
+                "value": "已提交",
+                "detail": "audit",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "恢复外层",
+          "text": "恢复 tx1。B 随后失败，不会把 order 加入已提交列表。",
+          "picture": {
+            "caption": "恢复外层",
+            "cards": [
+              {
+                "value": "tx1",
+                "detail": "回滚",
+                "active": true
+              },
+              {
+                "value": "已提交",
+                "detail": "audit",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "验证隔离",
+          "text": "最后输出 [audit]。相同输入改为 self 时，两个记录会一起回滚。",
+          "picture": {
+            "caption": "验证隔离",
+            "cards": [
+              {
+                "value": "保留",
+                "detail": "audit",
+                "active": true
+              },
+              {
+                "value": "回滚",
+                "detail": "order",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "outer split fail\n",
+          "output": "tx2\n[audit]\n"
+        },
+        {
+          "input": "outer self fail\n",
+          "output": "tx1\n[]\n"
+        },
+        {
+          "input": "outer self ok\n",
+          "output": "tx1\n[order, audit]\n"
+        },
+        {
+          "input": "plain self fail\n",
+          "output": "auto\n[order, audit]\n"
+        },
+        {
+          "input": "plain split fail\n",
+          "output": "tx1\n[order, audit]\n"
+        },
+        {
+          "input": "outer split ok\n",
+          "output": "tx2\n[audit, order]\n"
+        }
+      ]
+    }
+  ]
+}

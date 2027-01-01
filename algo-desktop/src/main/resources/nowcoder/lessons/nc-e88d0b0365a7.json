@@ -1,0 +1,297 @@
+{
+  "prompt": "三个任务 A、B、C 同时到达，分别需要 5、1、2 个计算单位。登记次序是 A、B、C，紧急程度从高到低是 C、B、A。怎样安排能尽快做完短任务？怎样让每个任务都尽早得到一次运行机会？",
+  "idea": "先来先服务按登记次序，简单但短任务可能排在耗时任务之后。已知时长、同时到达、单处理器的非抢占模型下，短作业优先可以最小化平均周转时间。优先级调度可先满足紧急任务，轮转则让就绪任务按时间片依次取得执行机会。",
+  "proof": "周转时间是完成时刻减到达时刻，首次响应时间是第一次开始运行的时刻减到达时刻。本题都从零到达，因此只需分别累加首次开始与完成时刻。把相邻的长短任务交换为短的先做，第二个完成时刻不变，第一个能更早完成，周转总和便减少。",
+  "complexity": "交互式服务重视快速响应，短时间片能减少首次等待，却增加切换开销。批处理若能估计时长，可考虑短作业优先。持续有更高优先级任务到来时，低优先级任务可能长期等不到，可随等待时间提升优先级。真实系统还要照顾阻塞、唤醒和多核负载。",
+  "boundary": "Java 用一个处理器的离散模型计算，输入轮转时间片 1 到 8，忽略上下文切换开销。每行依次打印策略、逐拍轨迹、首次响应总和和周转总和。总和除以 3 就是均值。不同到达时刻、可抢占或执行时长未知时，结论要重新分析。",
+  "form": "解答要点",
+  "reference": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static void run(String name, String order, int quantum) {\n        int[] left = {5, 1, 2};\n        boolean[] seen = new boolean[3];\n        var queue = new ArrayDeque<Character>();\n        for (char c : order.toCharArray()) queue.addLast(c);\n        var trace = new StringBuilder();\n        int now = 0, response = 0, turnaround = 0;\n        while (!queue.isEmpty()) {\n            char c = queue.removeFirst();\n            int id = c - 'A';\n            if (!seen[id]) response += now;\n            seen[id] = true;\n            int dt = Math.min(left[id], quantum);\n            trace.append(String.valueOf(c).repeat(dt));\n            now += dt;\n            left[id] -= dt;\n            if (left[id] == 0) turnaround += now;\n            else queue.addLast(c);\n        }\n        System.out.println(name + \" \" + trace + \" \" + response + \" \" + turnaround);\n    }\n\n    public static void main(String[] args) throws Exception {\n        int q = new Scanner(System.in).nextInt();\n        if (q < 1 || q > 8) throw new IllegalArgumentException();\n        run(\"FCFS\", \"ABC\", 8);\n        run(\"SJF\", \"BCA\", 8);\n        run(\"PRIO\", \"CBA\", 8);\n        run(\"RR\", \"ABC\", q);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 27,
+          "title": "选择轮转时间片",
+          "text": "输入 1。前三种非抢占策略统一给足八拍，保证每个任务一次运行到结束。",
+          "picture": {
+            "caption": "两种配额",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "轮转",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "非抢占",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "先看先来先服务",
+          "text": "A 占满前五拍，B 到时刻 5 才运行，C 到时刻 6 才运行。完成时刻之和为 5 加 6 加 8。",
+          "picture": {
+            "caption": "登记次序",
+            "cards": [
+              {
+                "value": "ABC",
+                "detail": "顺序",
+                "active": true
+              },
+              {
+                "value": "11",
+                "detail": "响应总和",
+                "active": false
+              },
+              {
+                "value": "19",
+                "detail": "周转总和",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "按时长从小到大",
+          "text": "B、C、A 依次完成于 1、3、8。总计算量没变，较短的两项提早完成使周转总和降至 12。",
+          "picture": {
+            "caption": "短作业优先",
+            "cards": [
+              {
+                "value": "BCA",
+                "detail": "顺序",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "响应总和",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "周转总和",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "保证 C 最先执行",
+          "text": "C 在时刻 2 结束，B 在时刻 3 结束。业务优先级压过了短作业 B 的时长优势。",
+          "picture": {
+            "caption": "优先级",
+            "cards": [
+              {
+                "value": "CBA",
+                "detail": "顺序",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "响应总和",
+                "active": false
+              },
+              {
+                "value": "13",
+                "detail": "周转总和",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "从相同登记次序开始轮转",
+          "text": "三项都从就绪队首取得不超过一拍的运行机会。下面只跟踪轮转分支。",
+          "picture": {
+            "caption": "队列初值",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "剩五拍",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "剩一拍",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "剩两拍",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "第一次轮到 A",
+          "text": "A 在时刻 0 得到响应。执行一拍后还剩四拍，移到队尾。",
+          "picture": {
+            "caption": "第一拍后",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "其次",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "剩四拍",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "B 一次完成",
+          "text": "B 在时刻 1 开始，时刻 2 结束，不再放回队列。当前周转总和为 2。",
+          "picture": {
+            "caption": "第二拍后",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "B结束",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "队尾",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "C 首次运行",
+          "text": "C 在时刻 2 第一次运行。三个首次响应时刻为 0、1、2，总和为 3。",
+          "picture": {
+            "caption": "首次响应",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "A",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "继续轮转剩余工作",
+          "text": "C 剩一拍时回到队尾，队列变成 A、C。A 再执行一拍后又轮到 C。",
+          "picture": {
+            "caption": "接下来的顺序",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "第四拍",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "第五拍",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "C 完成后只剩 A",
+          "text": "C 的完成时刻为 5，A 最终为 8。加上 B 的 2，周转总和为 15。",
+          "picture": {
+            "caption": "三个完成时刻",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "B",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "C",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "A",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "比较最后一行",
+          "text": "轮转输出 ABCACAAA、3、15。把时间片改为 5 后，每项都能一次跑完，轮转结果与先来先服务相同。",
+          "picture": {
+            "caption": "时间片为一",
+            "cards": [
+              {
+                "value": "ABCACAAA",
+                "detail": "轨迹",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "响应总和",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "周转总和",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1\n",
+          "output": "FCFS AAAAABCC 11 19\nSJF BCCAAAAA 4 12\nPRIO CCBAAAAA 5 13\nRR ABCACAAA 3 15\n"
+        },
+        {
+          "input": "2\n",
+          "output": "FCFS AAAAABCC 11 19\nSJF BCCAAAAA 4 12\nPRIO CCBAAAAA 5 13\nRR AABCCAAA 5 16\n"
+        },
+        {
+          "input": "5\n",
+          "output": "FCFS AAAAABCC 11 19\nSJF BCCAAAAA 4 12\nPRIO CCBAAAAA 5 13\nRR AAAAABCC 11 19\n"
+        }
+      ]
+    }
+  ]
+}

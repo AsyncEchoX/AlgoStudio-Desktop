@@ -1,0 +1,277 @@
+{
+  "prompt": "Python 列表的两个位置都指向同一条路径。浅拷贝和深拷贝之后，追加编号与替换槽位各影响谁？输入三个路径编号，在 Java 中用嵌套列表和按身份记录的副本复现这组 Python 语义。",
+  "idea": "普通赋值只给同一对象添加名字。对本例的列表，copy.copy 创建一个新外层列表，里面仍保存原来的元素引用。copy.deepcopy 会递归复制嵌套列表，并在本次复制过程中记住已经处理过的对象。",
+  "proof": "浅副本内的列表与原表共享，原地追加会互相可见。替换浅副本的一个槽位只改变这个外层列表。深副本不与原表共享路径列表，但两个位置仍指向同一份复制出的新路径。",
+  "complexity": "保存回溯过程中的一维整数路径时，path.copy() 通常足够。如果还会原地修改嵌套列表，可对需要独立的层逐层复制或使用 deepcopy。深拷贝通常要遍历更多对象，也需要额外内存。",
+  "boundary": "Python 的 is 比较身份，== 通常比较值。相应地，Java 示例用引用的 == 比较身份，用 IdentityHashMap 手工保留共享关系。示例只复制两层整数列表，没有实现通用的 deepcopy。Python 的不可变对象可能复用，自定义类型也可控制复制行为。",
+  "form": "解答要点",
+  "reference": "https://docs.python.org/3/library/copy.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static List<List<Integer>> duplicatePaths(List<List<Integer>> source) {\n        // 按对象身份记录已经复制的路径，模拟 deepcopy 的 memo。\n        Map<List<Integer>, List<Integer>> memo = new IdentityHashMap<>();\n        List<List<Integer>> result = new ArrayList<>();\n        for (List<Integer> path : source) {\n            result.add(memo.computeIfAbsent(path, key -> new ArrayList<>(key)));\n        }\n        return result;\n    }\n\n    static void flags(boolean... values) {\n        var line = new StringJoiner(\" \");\n        for (boolean value : values) line.add(value ? \"True\" : \"False\");\n        System.out.println(line);\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int a = in.nextInt(), b = in.nextInt(), c = in.nextInt();\n        List<Integer> path = new ArrayList<>(List.of(a));\n        List<List<Integer>> original = new ArrayList<>(List.of(path, path));\n        var alias = original;\n        var shallow = new ArrayList<>(original);\n        var deep = duplicatePaths(original);\n        flags(alias == original, shallow == original, deep == original);\n        flags(shallow.get(0) == path, deep.get(0) == path, deep.get(0) == deep.get(1));\n\n        shallow.get(0).add(b);\n        deep.get(1).add(c);\n        shallow.set(1, new ArrayList<>());\n        System.out.println(original);\n        System.out.println(shallow);\n        System.out.println(deep);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "建立共享路径",
+          "text": "输入 2 5 9。两个位置引用同一个 [2]，没有创建两条独立路径。",
+          "picture": {
+            "caption": "初始别名",
+            "cards": [
+              {
+                "value": "位置 0",
+                "detail": "原路径",
+                "active": true
+              },
+              {
+                "value": "位置 1",
+                "detail": "原路径",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "只绑定新名字",
+          "text": "alias 和 original 指向同一个外层列表。",
+          "picture": {
+            "caption": "没有发生复制",
+            "cards": [
+              {
+                "value": "同一对象",
+                "detail": "两个名字",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "浅拷贝一层",
+          "text": "shallow 自己拥有两个独立槽位，其中保存的引用仍指向原路径。",
+          "picture": {
+            "caption": "外层分开内层共享",
+            "cards": [
+              {
+                "value": "新列表",
+                "detail": "外层",
+                "active": true
+              },
+              {
+                "value": "原路径",
+                "detail": "两个位置",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "复制嵌套路径",
+          "text": "按对象身份记忆副本，第一次访问 path 时创建新路径，再次遇到它时复用这次复制的结果。",
+          "picture": {
+            "caption": "新副本保留内部共享关系",
+            "cards": [
+              {
+                "value": "新列表",
+                "detail": "外层",
+                "active": true
+              },
+              {
+                "value": "新路径",
+                "detail": "两个位置",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "判断外层身份",
+          "text": "第一行是 True False False。只有普通赋值得到的名字仍然表示原外层列表。",
+          "picture": {
+            "caption": "与 original 比较",
+            "cards": [
+              {
+                "value": "True",
+                "detail": "alias",
+                "active": true
+              },
+              {
+                "value": "False",
+                "detail": "shallow",
+                "active": false
+              },
+              {
+                "value": "False",
+                "detail": "deep",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "判断内层身份",
+          "text": "第二行是 True False True。深副本的路径与原路径独立，但 deep 的两项仍指向同一个对象。",
+          "picture": {
+            "caption": "观察三个身份比较",
+            "cards": [
+              {
+                "value": "True",
+                "detail": "浅副本共享原路径",
+                "active": false
+              },
+              {
+                "value": "False",
+                "detail": "深副本共享原路径",
+                "active": false
+              },
+              {
+                "value": "True",
+                "detail": "深副本两项共享",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "原地修改浅副本中的路径",
+          "text": "添加 5 后，原路径变成 [2, 5]。original 的两个位置都能看到。",
+          "picture": {
+            "caption": "修改共享对象",
+            "cards": [
+              {
+                "value": "2, 5",
+                "detail": "原路径",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "复制路径",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "修改深副本中的路径",
+          "text": "给深副本的第二项追加 9。它的第一项同时看见 [2, 9]，原路径不受影响。",
+          "picture": {
+            "caption": "只在深副本内部共享",
+            "cards": [
+              {
+                "value": "2, 5",
+                "detail": "原路径",
+                "active": false
+              },
+              {
+                "value": "2, 9",
+                "detail": "复制路径",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "替换浅副本中的槽位",
+          "text": "把浅副本中下标 1 的位置换成空列表。它不再指向原路径，原路径本身没被清空。",
+          "picture": {
+            "caption": "替换引用与修改元素有别",
+            "cards": [
+              {
+                "value": "2, 5",
+                "detail": "浅副本首项",
+                "active": false
+              },
+              {
+                "value": "空列表",
+                "detail": "浅副本次项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "读回原表",
+          "text": "两个位置都保留 [2, 5]，因为原表的槽位并没有被替换。",
+          "picture": {
+            "caption": "原表",
+            "cards": [
+              {
+                "value": "2, 5",
+                "detail": "位置 0",
+                "active": true
+              },
+              {
+                "value": "2, 5",
+                "detail": "位置 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "对比浅副本",
+          "text": "只有浅副本的第二项变为空列表，第一项还和原表共享路径。",
+          "picture": {
+            "caption": "浅副本",
+            "cards": [
+              {
+                "value": "2, 5",
+                "detail": "位置 0",
+                "active": false
+              },
+              {
+                "value": "空列表",
+                "detail": "位置 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "对比深副本",
+          "text": "最后一行是 [[2, 9], [2, 9]]。这两项共享新路径，没混入编号 5。",
+          "picture": {
+            "caption": "深副本",
+            "cards": [
+              {
+                "value": "2, 9",
+                "detail": "位置 0",
+                "active": true
+              },
+              {
+                "value": "2, 9",
+                "detail": "位置 1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 5 9\n",
+          "output": "True False False\nTrue False True\n[[2, 5], [2, 5]]\n[[2, 5], []]\n[[2, 9], [2, 9]]\n"
+        },
+        {
+          "input": "0 0 0\n",
+          "output": "True False False\nTrue False True\n[[0, 0], [0, 0]]\n[[0, 0], []]\n[[0, 0], [0, 0]]\n"
+        },
+        {
+          "input": "-3 2 -1\n",
+          "output": "True False False\nTrue False True\n[[-3, 2], [-3, 2]]\n[[-3, 2], []]\n[[-3, -1], [-3, -1]]\n"
+        }
+      ]
+    }
+  ]
+}

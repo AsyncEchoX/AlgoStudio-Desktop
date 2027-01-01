@@ -1,0 +1,161 @@
+{
+  "prompt": "设计一个即时消息服务。输入环境 live 或 test，接着输入若干接收人编号。live 使用模拟在线渠道，test 使用本地记录渠道。输出当前渠道收到的所有编号并保持输入顺序，无接收人时为空列表。",
+  "idea": "项目里常把有外部依赖的能力抽成接口，如消息投递、文件存储、第三方通知。业务服务只关心调用接口的时机，由 Spring 根据配置把适当实现交给服务。这样可以独立验证投递顺序和重复请求。",
+  "proof": "在生产环境，可以用配置类和 Profile 条件提供在线投递适配器。在测试环境，注册一个记录接收人编号的替身。构造器注入让服务创建后立即具有所需依赖，也容易在单元测试中手动构造。",
+  "complexity": "示例将环境选择放在服务之外。服务依次调用注入的同一个渠道，测试替身把每次调用写入列表，即使传入同一个编号两次也会留下两条记录。这样才能发现业务层是否错误重复调用。",
+  "boundary": "Java 运行不依赖 Spring，两个渠道都只写入内存。记录列表属于本次运行，真实在线环境还需考虑投递失败、幂等、顺序与并发。容器的职责是提供依赖，业务层仍须决定何时投递。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    interface Channel {\n        void send(String receiver);\n    }\n    record Chat(Channel channel) {\n        void notifyUser(String receiver) {\n            channel.send(receiver);\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String env = in.next();\n        List<String> events = new ArrayList<>();\n        Channel channel = env.equals(\"test\")\n                ? id -> events.add(\"seen-\" + id)\n                : id -> events.add(\"push-\" + id);\n        Chat chat = new Chat(channel);\n        while (in.hasNext()) {\n            String receiver = in.next();\n            chat.notifyUser(receiver);\n        }\n        System.out.println(events);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "确定环境",
+          "text": "test 代表一次独立的投递测试。",
+          "picture": {
+            "caption": "确定环境",
+            "cards": [
+              {
+                "value": "环境",
+                "detail": "test",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "创建观察列表",
+          "text": "开始时没有任何投递记录。",
+          "picture": {
+            "caption": "创建观察列表",
+            "cards": [
+              {
+                "value": "次数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "提供测试渠道",
+          "text": "本次装配只记录接收人，无需访问实际网络。",
+          "picture": {
+            "caption": "提供测试渠道",
+            "cards": [
+              {
+                "value": "渠道",
+                "detail": "seen",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "创建消息服务",
+          "text": "服务得到 Channel，业务逻辑不再判断环境。",
+          "picture": {
+            "caption": "创建消息服务",
+            "cards": [
+              {
+                "value": "依赖",
+                "detail": "已注入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "获取第一个接收人",
+          "text": "输入中先出现编号 5。",
+          "picture": {
+            "caption": "获取第一个接收人",
+            "cards": [
+              {
+                "value": "接收人",
+                "detail": "5",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "记录调用",
+          "text": "第一次投递形成一条 seen-5。",
+          "picture": {
+            "caption": "记录调用",
+            "cards": [
+              {
+                "value": "次数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "再次投递",
+          "text": "第二个接收人也是 5，替身将两次调用都保留下来。",
+          "picture": {
+            "caption": "再次投递",
+            "cards": [
+              {
+                "value": "次数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "核对顺序",
+          "text": "可以直接用列表判断是否发生过重复调用。",
+          "picture": {
+            "caption": "核对顺序",
+            "cards": [
+              {
+                "value": "首项",
+                "detail": "seen-5",
+                "active": true
+              },
+              {
+                "value": "次项",
+                "detail": "seen-5",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "test 5 5\n",
+          "output": "[seen-5, seen-5]\n"
+        },
+        {
+          "input": "live 5 5\n",
+          "output": "[push-5, push-5]\n"
+        },
+        {
+          "input": "test\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "live a b c\n",
+          "output": "[push-a, push-b, push-c]\n"
+        }
+      ]
+    }
+  ]
+}

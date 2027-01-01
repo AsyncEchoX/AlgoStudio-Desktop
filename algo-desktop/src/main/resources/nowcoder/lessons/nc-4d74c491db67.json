@@ -1,0 +1,201 @@
+{
+  "prompt": "输入若干组业务方法名称和结果，ok 表示调用成功，fail 表示目标方法抛出异常。按名称首次出现顺序输出方法名、调用总次数、失败次数。每个方法至少出现一次，输入至少有一组。",
+  "idea": "若每个接口都手动维护统计，异常分支容易漏记。可把统计逻辑封装在一个切面，用切点选择目标方法，为匹配的调用织入环绕通知。日志、权限校验、事务边界、耗时记录也常采用类似分工。",
+  "proof": "调用前加总次数，然后执行目标方法。若目标抛出本例规定的异常，就增加失败次数并原样抛出。外层调用者接住异常后才继续下一次请求。真实的环绕通知还要返回原方法的结果并保持异常语义。",
+  "complexity": "本例统计的是经过观测点的调用次数。请求重试若也经过切面就可能多计一次。按用户请求统计时需要另外定义去重口径，避免把方法调用量直接当成业务订单量。",
+  "boundary": "Java 用普通包装函数模拟环绕通知，按顺序处理输入。Spring AOP 通常依靠代理，同一对象内部经 this 直接调用通常不会再次经过代理。实际监控应考虑并发安全，并限制标签种类以控制开销。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/aop/introduction-defn.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Stats {\n        int calls, failed;\n    }\n    static void observe(Stats stats, Runnable target) {\n        stats.calls++;\n        try {\n            target.run();\n        } catch (IllegalStateException error) {\n            stats.failed++;\n            throw error;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Map<String, Stats> metrics = new LinkedHashMap<>();\n        while (in.hasNext()) {\n            String name = in.next(), result = in.next();\n            Stats stats = metrics.computeIfAbsent(name, k -> new Stats());\n            try {\n                observe(stats, () -> {\n                    if (result.equals(\"fail\")) throw new IllegalStateException();\n                });\n            } catch (IllegalStateException expected) {\n                continue;\n            }\n        }\n        metrics.forEach((k, s) -> System.out.println(k + \" \" + s.calls + \" \" + s.failed));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "准备监控表",
+          "text": "表按业务方法首次出现顺序保留统计。",
+          "picture": {
+            "caption": "准备监控表",
+            "cards": [
+              {
+                "value": "方法数",
+                "detail": "0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "定位发送接口",
+          "text": "第一次读取 send，创建一份计数器。",
+          "picture": {
+            "caption": "定位发送接口",
+            "cards": [
+              {
+                "value": "总数",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "失败",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "调用前计数",
+          "text": "环绕逻辑在进入业务前就记录本次调用。",
+          "picture": {
+            "caption": "调用前计数",
+            "cards": [
+              {
+                "value": "总数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "业务抛错",
+          "text": "结果为 fail，目标方法抛出异常。",
+          "picture": {
+            "caption": "业务抛错",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "累加失败数",
+          "text": "只在异常路径增加失败数。",
+          "picture": {
+            "caption": "累加失败数",
+            "cards": [
+              {
+                "value": "总数",
+                "detail": "1",
+                "active": false
+              },
+              {
+                "value": "失败",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "保留语义",
+          "text": "继续抛出收到的异常，让调用方按自身规则处理。",
+          "picture": {
+            "caption": "保留语义",
+            "cards": [
+              {
+                "value": "异常",
+                "detail": "向外传播",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "处理下一次",
+          "text": "外层调用者允许继续进行下一组实验。",
+          "picture": {
+            "caption": "处理下一次",
+            "cards": [
+              {
+                "value": "剩余",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "复用计数器",
+          "text": "第二次同样访问 send，调用次数变为 2。",
+          "picture": {
+            "caption": "复用计数器",
+            "cards": [
+              {
+                "value": "总数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "第二次成功",
+          "text": "ok 不触发异常，失败次数保持为 1。",
+          "picture": {
+            "caption": "第二次成功",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "汇总结果",
+          "text": "send 被观察两次，发生一次失败。",
+          "picture": {
+            "caption": "汇总结果",
+            "cards": [
+              {
+                "value": "次数",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "失败",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "send fail send ok\n",
+          "output": "send 2 1\n"
+        },
+        {
+          "input": "read ok write fail read ok\n",
+          "output": "read 2 0\nwrite 1 1\n"
+        },
+        {
+          "input": "query fail\n",
+          "output": "query 1 1\n"
+        },
+        {
+          "input": "sync ok\n",
+          "output": "sync 1 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,303 @@
+{
+  "prompt": "一项语音功能已经可以运行，如何把“真实环境下也好用”改成可复测的验收标准？请按事先约定的场景分别核对样本量、成功率和严重问题，给出整体验收结论。",
+  "idea": "先让业务、开发和测试一起写出可观察的操作和结果。例如在限定时长的录音里说出指定内容，系统需在期限内返回正确文本。约定什么算一次尝试、如何判定正确、超时和重试如何计数、样本从哪里来。把需求关联到用例和验收指标，先测现有版本，再依据使用风险和用户目标设门槛。",
+  "proof": "区分安静、背景噪声、弱网及二者叠加等场景，记录设备、语言、音量和网络条件。固定样本做版本间配对，再用独立的真实分布样本复核。除功能质量外，观察首次响应延迟、卡顿、耗电和资源开销。关键场景逐项验收，避免大量简单样本掩盖弱网下的问题。",
+  "complexity": "输入场景数 K 和批次数 N。按顺序给 K 个互异的场景名、最低有效尝试数、目标成功率的整数百分数，再给 N 批场景名、尝试数、在规定时间内成功的次数、未解决严重问题数。K 为正，批次互不重叠，场景名来自清单，每场景最低尝试数为正，百分数在 0 到 100 之间。各场景合计不超过十亿。短名称下期望时间 O(K + N)，额外空间 O(K)。",
+  "boundary": "按清单顺序输出场景、成功数与总数和判断。存在严重问题优先报 FAIL，证据不足报 MORE，其余按成功率决定 PASS 或 FAIL。汇总也以 FAIL 优先，其次 MORE。程序回放合成数据，目标和最低样本数均为示例。门槛附近应报告波动和不确定性，补测后再作发布决定，不用四舍五入后的比例判定通过。",
+  "form": "解答要点",
+  "reference": "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按场景汇总批次并检查需求验收条件",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Rule {\n        final int minimum, percent;\n        long total, ok, critical;\n        Rule(int minimum, int percent) {\n            this.minimum = minimum;\n            this.percent = percent;\n        }\n        String check() {\n            if (critical > 0) return \"FAIL\";\n            if (total < minimum) return \"MORE\";\n            return ok * 100 >= total * percent ? \"PASS\" : \"FAIL\";\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int k = in.nextInt(), n = in.nextInt();\n        Map<String, Rule> rules = new LinkedHashMap<>();\n        for (int i = 0; i < k; i++)\n            rules.put(in.next(), new Rule(in.nextInt(), in.nextInt()));\n        for (int i = 0; i < n; i++) {\n            Rule rule = rules.get(in.next());\n            rule.total += in.nextInt();\n            rule.ok += in.nextInt();\n            rule.critical += in.nextInt();\n        }\n        String overall = \"PASS\";\n        for (var entry : rules.entrySet()) {\n            Rule r = entry.getValue();\n            String verdict = r.check();\n            System.out.println(entry.getKey() + \" \" + r.ok + \"/\" + r.total + \" \" + verdict);\n            if (verdict.equals(\"FAIL\")) overall = \"FAIL\";\n            else if (verdict.equals(\"MORE\") && overall.equals(\"PASS\")) overall = \"MORE\";\n        }\n        System.out.println(\"overall \" + overall);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "把需求拆成场景",
+          "text": "三项验收标准分别对应安静环境、背景噪声与弱网。四批测试结果需要按场景归并。",
+          "picture": {
+            "caption": "把需求拆成场景",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "场景",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "结果批次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "验收前确定门槛",
+          "text": "安静和噪声场景各至少 10 次，目标分别为 90% 和 80%。弱网场景至少 5 次，目标为 60%。",
+          "picture": {
+            "caption": "验收前确定门槛",
+            "cards": [
+              {
+                "value": "90%",
+                "detail": "安静",
+                "active": false
+              },
+              {
+                "value": "80%",
+                "detail": "噪声",
+                "active": true
+              },
+              {
+                "value": "60%",
+                "detail": "弱网",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "按同一场景汇总",
+          "text": "第一批安静环境做了 8 次，最后一批又做 2 次。合计 10 次，满足最低样本量。",
+          "picture": {
+            "caption": "按同一场景汇总",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "第一批",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "第四批",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "按实际成功次数累计",
+          "text": "安静场景两批分别成功 8 次、1 次，合计 9 次。把两个批次的成功率直接平均会得到错误的 75%。",
+          "picture": {
+            "caption": "按实际成功次数累计",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "首批成功",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "末批成功",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "累计成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "汇总严重问题",
+          "text": "噪声场景的 10 次尝试有 9 次达标，但存在一个未解决严重问题。该证据需要独立保留。",
+          "picture": {
+            "caption": "汇总严重问题",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "按时成功",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "严重问题",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检验恰好达标",
+          "text": "安静环境的 9 乘 100 等于 90 乘 10，成功率刚好到达约定门槛。",
+          "picture": {
+            "caption": "检验恰好达标",
+            "cards": [
+              {
+                "value": "900",
+                "detail": "实际乘积",
+                "active": true
+              },
+              {
+                "value": "900",
+                "detail": "门槛乘积",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "先报告安静环境",
+          "text": "这一行给出分子和分母，便于复查样本量，也说明该场景的门槛已经满足。",
+          "picture": {
+            "caption": "先报告安静环境",
+            "cards": [
+              {
+                "value": "9/10",
+                "detail": "安静",
+                "active": true
+              },
+              {
+                "value": "PASS",
+                "detail": "通过",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "优先检查严重问题",
+          "text": "噪声场景即使成功率超过 80%，仍因未解决的严重问题被判为 FAIL。",
+          "picture": {
+            "caption": "优先检查严重问题",
+            "cards": [
+              {
+                "value": "9/10",
+                "detail": "噪声",
+                "active": false
+              },
+              {
+                "value": "FAIL",
+                "detail": "有阻断问题",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "保留不通过结论",
+          "text": "发现任一关键场景未通过，整体结果先记为 FAIL，后续继续输出其他场景的详细证据。",
+          "picture": {
+            "caption": "保留不通过结论",
+            "cards": [
+              {
+                "value": "FAIL",
+                "detail": "当前整体",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "检查弱网样本量",
+          "text": "已采到 2 次且全部成功，仍没有达到最低 5 次。这一场景需要补测。",
+          "picture": {
+            "caption": "检查弱网样本量",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "实际",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "约定",
+                "active": false
+              },
+              {
+                "value": "MORE",
+                "detail": "需补测",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "防止较轻结论覆盖较重问题",
+          "text": "弱网的 MORE 不会把先前的 FAIL 改掉。下一步要同时修复严重问题并补齐样本。",
+          "picture": {
+            "caption": "防止较轻结论覆盖较重问题",
+            "cards": [
+              {
+                "value": "FAIL",
+                "detail": "保留整体结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "给出可行动的验收意见",
+          "text": "只有安静环境完成验收。噪声场景要跟踪阻断问题，弱网至少还需三次有效尝试。",
+          "picture": {
+            "caption": "给出可行动的验收意见",
+            "cards": [
+              {
+                "value": "PASS",
+                "detail": "安静",
+                "active": false
+              },
+              {
+                "value": "FAIL",
+                "detail": "噪声",
+                "active": true
+              },
+              {
+                "value": "MORE",
+                "detail": "弱网",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 4\nquiet 10 90\nnoise 10 80\nweak 5 60\nquiet 8 8 0\nweak 2 2 0\nnoise 10 9 1\nquiet 2 1 0\n",
+          "output": "quiet 9/10 PASS\nnoise 9/10 FAIL\nweak 2/2 MORE\noverall FAIL\n"
+        },
+        {
+          "input": "1 0\ncombined 8 50\n",
+          "output": "combined 0/0 MORE\noverall MORE\n"
+        },
+        {
+          "input": "1 1\nA 1 67\nA 3 2 0\n",
+          "output": "A 2/3 FAIL\noverall FAIL\n"
+        },
+        {
+          "input": "2 2\nA 5 80\nB 2 100\nB 2 2 0\nA 5 4 0\n",
+          "output": "A 4/5 PASS\nB 2/2 PASS\noverall PASS\n"
+        },
+        {
+          "input": "1 1\nA 100 10\nA 1 1 1\n",
+          "output": "A 1/1 FAIL\noverall FAIL\n"
+        },
+        {
+          "input": "1 1\nA 1 90\nA 1000000000 900000000 0\n",
+          "output": "A 900000000/1000000000 PASS\noverall PASS\n"
+        },
+        {
+          "input": "2 1\nA 3 50\nB 1 10\nB 1 0 0\n",
+          "output": "A 0/0 MORE\nB 0/1 FAIL\noverall FAIL\n"
+        }
+      ]
+    }
+  ]
+}

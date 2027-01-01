@@ -1,0 +1,171 @@
+{
+  "prompt": "输入两个非负整数作为业务编号。分别构造两个 Key 对象，输出第一个对象的类名和文本、两个引用是否相同、内容是否相同、哈希是否相同，以及加入集合后的元素数量。",
+  "idea": "Object 是 Java 类层次的根。getClass 返回实际运行时类型，toString 用于提供文字描述。Object 的默认 equals 比较引用，若业务按编号判断相等，则自定义 equals 时还要令相等对象的 hashCode 一致。",
+  "proof": "本例故意只取编号的末一位作为哈希码，便于看到碰撞。两个不同编号可能产生同一哈希，此时集合还需比较 equals。用作键的编号保持不变，避免元素入表后查找位置失效。",
+  "complexity": "wait、notify、notifyAll 用于对象监视器上的线程协调，调用者必须持有对应监视器。wait 等待时会释放该监视器，返回前需重新获得。它们不负责进程间通信。",
+  "boundary": "受保护的 clone 默认提供浅拷贝机制，通常配合 Cloneable。finalize 已被弃用并计划移除，外部资源宜用显式关闭或 try-with-resources。此处只演示对象身份、类型和业务相等性。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Key {\n        final int id;\n        Key(int id) { this.id = id; }\n        @Override public boolean equals(Object o) {\n            return o instanceof Key other && id == other.id;\n        }\n        @Override public int hashCode() { return id % 10; }\n        @Override public String toString() { return \"K\" + id; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Key a = new Key(in.nextInt()), b = new Key(in.nextInt());\n        String type = a.getClass().getSimpleName();\n        System.out.println(type + \" \" + a.toString());\n        boolean identity = a == b;\n        boolean equal = a.equals(b);\n        boolean sameHash = a.hashCode() == b.hashCode();\n        Set<Key> set = new HashSet<>();\n        set.add(a);\n        set.add(b);\n        System.out.println(identity + \" \" + equal + \" \" + sameHash + \" \" + set.size());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 16,
+          "title": "构造业务键",
+          "text": "编号分别为 13 和 23。",
+          "picture": {
+            "caption": "构造业务键",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "13",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "23",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "获取实际类型",
+          "text": "第一个对象的类型是 Key。",
+          "picture": {
+            "caption": "获取实际类型",
+            "cards": [
+              {
+                "value": "类名",
+                "detail": "Key",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "生成说明",
+          "text": "自定义的文本方法输出 K13。",
+          "picture": {
+            "caption": "生成说明",
+            "cards": [
+              {
+                "value": "文本",
+                "detail": "K13",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "比较引用",
+          "text": "两次 new 创建了不同对象。",
+          "picture": {
+            "caption": "比较引用",
+            "cards": [
+              {
+                "value": "同一对象",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "比较编号",
+          "text": "13 与 23 不同，equals 返回 false。",
+          "picture": {
+            "caption": "比较编号",
+            "cards": [
+              {
+                "value": "内容相同",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "碰撞出现",
+          "text": "两个编号的末位都是 3。",
+          "picture": {
+            "caption": "碰撞出现",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查第二次插入",
+          "text": "即使哈希相同，集合仍会保留这两个编号。",
+          "picture": {
+            "caption": "检查第二次插入",
+            "cards": [
+              {
+                "value": "数量",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "读取最终结果",
+          "text": "引用与内容都不同，哈希相同，集合大小为 2。",
+          "picture": {
+            "caption": "读取最终结果",
+            "cards": [
+              {
+                "value": "哈希相同",
+                "detail": "是",
+                "active": true
+              },
+              {
+                "value": "元素",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "13 23\n",
+          "output": "Key K13\nfalse false true 2\n"
+        },
+        {
+          "input": "9 9\n",
+          "output": "Key K9\nfalse true true 1\n"
+        },
+        {
+          "input": "1 2\n",
+          "output": "Key K1\nfalse false false 2\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "Key K0\nfalse true true 1\n"
+        }
+      ]
+    }
+  ]
+}

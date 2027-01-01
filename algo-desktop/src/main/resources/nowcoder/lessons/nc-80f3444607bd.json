@@ -1,0 +1,156 @@
+{
+  "prompt": "初始表单为 name=A、city=X。输入字段名 name 或 city 与新值。分别输出模拟类组件 setState、直接调用一个对象状态的 Hook 更新函数、复制旧字段后再更新这三种结果。缺字段用 -。",
+  "idea": "类组件用 this.state 访问状态，setState 传入对象时与旧状态做顶层浅合并。函数组件每次执行读到本轮状态快照，useState 的更新函数直接替换这一项状态，不代替开发者合并对象。",
+  "proof": "若只传入新字段，旧对象的其他字段会丢失。用函数式更新基于上一次状态创建新对象并覆盖目标字段，可以保留同级字段。更新嵌套字段还要沿修改路径复制。",
+  "complexity": "类组件常把同一外部订阅拆到挂载、更新和卸载方法中。函数组件可以在一个 Effect 里描述同步和清理，提取自定义 Hook 复用。Effect 依赖外部值，应明确列出，不能简单当成某一个生命周期方法。",
+  "boundary": "Java 用三个映射对照提交后的结果。为便于观察，每次只提交一个操作，省略 React 批处理和调度过程。每次复制代价与字段数成正比。",
+  "form": "解答要点",
+  "reference": "https://react.dev/reference/react/Component",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static Map<String,String> merge(Map<String,String> old, Map<String,String> patch) {\n        var copy = new HashMap<>(old);\n        copy.putAll(patch);\n        return copy;\n    }\n    static String show(Map<String,String> row) {\n        return row.getOrDefault(\"name\", \"-\") + \"/\" + row.getOrDefault(\"city\", \"-\");\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var start = Map.of(\"name\", \"A\", \"city\", \"X\");\n        Map<String, String> cls = start, direct = start, safe = start;\n        while (in.hasNext()) {\n            String key = in.next(), value = in.next();\n            var patch = Map.of(key, value);\n            cls = merge(cls, patch);\n            direct = patch;\n            safe = merge(safe, patch);\n            System.out.println(show(cls) + \" \" + show(direct) + \" \" + show(safe));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "给定表单",
+          "text": "三组初始值都是 A/X。",
+          "picture": {
+            "caption": "给定表单",
+            "cards": [
+              {
+                "value": "昵称",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "城市",
+                "detail": "X",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "改昵称",
+          "text": "第一笔操作为 name B。",
+          "picture": {
+            "caption": "改昵称",
+            "cards": [
+              {
+                "value": "昵称",
+                "detail": "B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "查看新对象",
+          "text": "本次只提供一个字段，没有 city。",
+          "picture": {
+            "caption": "查看新对象",
+            "cards": [
+              {
+                "value": "补丁",
+                "detail": "name=B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "浅合并",
+          "text": "类组件保留旧 city，得到 B/X。",
+          "picture": {
+            "caption": "浅合并",
+            "cards": [
+              {
+                "value": "类组件",
+                "detail": "B/X",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "直接替换",
+          "text": "对象状态只剩 name，新结果是 B/-。",
+          "picture": {
+            "caption": "直接替换",
+            "cards": [
+              {
+                "value": "直接传值",
+                "detail": "B/-",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "保留同级项",
+          "text": "基于旧对象构造的新值仍然有两个字段。",
+          "picture": {
+            "caption": "保留同级项",
+            "cards": [
+              {
+                "value": "复制更新",
+                "detail": "B/X",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "再改城市",
+          "text": "city Y 之后，三组依次显示 B/Y、-/Y、B/Y。",
+          "picture": {
+            "caption": "再改城市",
+            "cards": [
+              {
+                "value": "类",
+                "detail": "B/Y",
+                "active": false
+              },
+              {
+                "value": "替换",
+                "detail": "-/Y",
+                "active": true
+              },
+              {
+                "value": "复制",
+                "detail": "B/Y",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "name B city Y\n",
+          "output": "B/X B/- B/X\nB/Y -/Y B/Y\n"
+        },
+        {
+          "input": "city Z\n",
+          "output": "A/Z -/Z A/Z\n"
+        },
+        {
+          "input": "name A\n",
+          "output": "A/X A/- A/X\n"
+        },
+        {
+          "input": "name C name D\n",
+          "output": "C/X C/- C/X\nD/X D/- D/X\n"
+        }
+      ]
+    }
+  ]
+}

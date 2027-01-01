@@ -1,0 +1,313 @@
+{
+  "prompt": "多人共同编辑一份文档。浏览器要持续接收远端操作，同时上传本地编辑和光标移动。为什么考虑 WebSocket？如果网络变慢，还能在每次光标移动时直接发送吗？",
+  "idea": "双方都频繁产生独立事件，且希望尽快传给对方。WebSocket 建立会话后，两边都能主动发送消息，无须为每次本地移动创建新的请求，也不必等远端回复才能接收其他人的编辑。可在同一通道里按类型区分编辑、光标和回执。若交互很少，维持大量长连接的投入未必值得。",
+  "proof": "在连接开放时，浏览器的 send 通常把数据放进发送缓冲，并不等待网络传输完成。此时不能显示“对方已收到”。bufferedAmount 表示已交给浏览器但尚未发往网络的字节数。可以设置发送水位，在调用 send 之前就把连续光标合并成最后位置。已经进入浏览器内部缓冲的数据不能靠改本地变量撤回。",
+  "complexity": "内容编辑需要保序、操作编号和确认。队列达到上限时应暂缓接收新编辑并反馈，或写可靠的待发记录，不可静默覆盖。还要限制入站积压，处理连接路由、权限、断线后的版本恢复与并发编辑冲突。一个双向连接本身不能解决这些业务问题。",
+  "boundary": "Java 模拟发送前的本地队列。输入至多 40 个事件，数字为光标位置，大写字母为编辑，感叹号为收到远端操作，大于号表示此时可发送一项。队列最多存两项编辑，满时明确拒收新编辑并计数。发送优先处理编辑，再处理最后的光标。输出收发轨迹、合并数、拒收数、待发编辑数和待发光标，空项用短横线。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/bufferedAmount",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        String events = new Scanner(System.in).next();\n        if (!events.matches(\"[A-Z0-9!>]{1,40}\")) throw new IllegalArgumentException();\n        var edits = new ArrayDeque<Character>();\n        var trace = new StringBuilder();\n        Character cursor = null;\n        int merged = 0, rejected = 0;\n        for (char e : events.toCharArray()) {\n            if (e == '!') {\n                trace.append('!');\n            } else if (e == '>') {\n                if (!edits.isEmpty()) {\n                    trace.append(edits.removeFirst());\n                } else if (cursor != null) {\n                    trace.append(cursor);\n                    cursor = null;\n                }\n            } else if (e >= '0' && e <= '9') {\n                if (cursor != null) merged++;\n                cursor = e;\n            } else {\n                if (edits.size() == 2) rejected++;\n                else edits.addLast(e);\n            }\n        }\n        System.out.println((trace.isEmpty() ? \"-\" : trace.toString()) + \" \"\n                + merged + \" \" + rejected + \" \" + edits.size() + \" \"\n                + (cursor == null ? \"-\" : cursor.toString()));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 5,
+          "title": "看一段双向交互",
+          "text": "输入 12A!>3B>>。本地光标先后移动到 1 和 2，产生编辑 A，这时还没有发送机会。",
+          "picture": {
+            "caption": "输入序列",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "光标移动",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "本地编辑",
+                "active": false
+              },
+              {
+                "value": "!",
+                "detail": "远端操作",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "分开保存两种消息",
+          "text": "编辑按发生顺序排队，光标只保留一个尚未发出的最新位置。",
+          "picture": {
+            "caption": "两种存储",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "编辑待发",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "光标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "暂存第一次移动",
+          "text": "光标位置变成 1，仍留在应用自己的内存里。",
+          "picture": {
+            "caption": "待发状态",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "光标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "合并一次过时的光标",
+          "text": "新位置 2 到来时，1 尚未发送。用 2 覆盖 1，并把合并计数加一。",
+          "picture": {
+            "caption": "减少过期消息",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧坐标",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "新坐标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "保留编辑 A",
+          "text": "编辑必须按序送达。即使光标后来改变，这份编辑也不会被覆盖。",
+          "picture": {
+            "caption": "等待可写",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "编辑",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "光标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "收到他人的操作",
+          "text": "感叹号表示远端操作已经到达。此时本地仍有两类数据待发，接收不必等发送队列排空。",
+          "picture": {
+            "caption": "两个方向独立推进",
+            "cards": [
+              {
+                "value": "!",
+                "detail": "已收到",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "待发",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "光标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "第一次允许发送",
+          "text": "遇到大于号，先移出编辑 A。收发轨迹成为 !A，位置 2 仍在应用层暂存。",
+          "picture": {
+            "caption": "优先发送编辑",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "发出",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "光标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "再合并一次光标",
+          "text": "本地光标移到 3，旧位置 2 失效。合并计数累计到 2。",
+          "picture": {
+            "caption": "保留最新状态",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "光标",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "合并次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "收下另一项编辑",
+          "text": "B 进入队尾。若编辑队列已有两项，则会明确拒收新编辑，原有两项不受影响。",
+          "picture": {
+            "caption": "编辑排队",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "待发",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "光标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "第二次允许发送",
+          "text": "先发送 B。轨迹中的 A、B 保持本地产生顺序。",
+          "picture": {
+            "caption": "编辑队列排空",
+            "cards": [
+              {
+                "value": "!AB",
+                "detail": "当前轨迹",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第三次允许发送",
+          "text": "没有待发编辑，才把最后一次光标位置 3 加入轨迹。位置 1、2 从未占据传输机会。",
+          "picture": {
+            "caption": "发送有效位置",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "最终光标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "清空待发光标",
+          "text": "已经交出的光标不再重复发送。这里仍没有推断远端已经确认收取。",
+          "picture": {
+            "caption": "本地待发状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "编辑",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "光标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "检查轨迹和拒收结果",
+          "text": "输出 !AB3 2 0 0 -。换成 ABC>>，第三项编辑被拒收，输出 AB 0 1 0 -，调用方可以据此保留未提交的修改。",
+          "picture": {
+            "caption": "收发汇总",
+            "cards": [
+              {
+                "value": "!AB3",
+                "detail": "轨迹",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已合并",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "被拒收",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "待发编辑",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "12A!>3B>>\n",
+          "output": "!AB3 2 0 0 -\n"
+        },
+        {
+          "input": "ABC>>\n",
+          "output": "AB 0 1 0 -\n"
+        },
+        {
+          "input": "3A!\n",
+          "output": "! 0 0 1 3\n"
+        },
+        {
+          "input": "12>!\n",
+          "output": "2! 1 0 0 -\n"
+        },
+        {
+          "input": ">>>\n",
+          "output": "- 0 0 0 -\n"
+        },
+        {
+          "input": "!A!B!\n",
+          "output": "!!! 0 0 2 -\n"
+        },
+        {
+          "input": "1A>>\n",
+          "output": "A1 0 0 0 -\n"
+        }
+      ]
+    }
+  ]
+}

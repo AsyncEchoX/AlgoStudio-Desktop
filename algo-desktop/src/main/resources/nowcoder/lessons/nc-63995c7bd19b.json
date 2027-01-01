@@ -1,0 +1,306 @@
+{
+  "prompt": "多个接口偶发超时，有时网关返回 504，有时调用成功率突然下降后自行恢复。两端机器的 CPU 与内存平稳，也没看到明显的垃圾回收停顿。没有完整的链路记录时，先查哪里？从短时间窗内的请求明细找出最值得复查的目标实例，再比较超时和成功请求在哪个阶段差得最多。",
+  "idea": "先对齐客户端、网关、上游实例的时钟、截止时间和请求标识。504 表示网关未能及时等到上游响应，上游可能仍在执行。按秒或短窗口保留次数与分母，分接口、实例、机房、依赖和版本对照。检查发布变更、连接池等待、队列、连接建立、网络重传、上游慢查询与停顿。缺少完整追踪时，先从访问日志和已有指标缩小范围，再补充带采样的分段计时。",
+  "proof": "本题按目标实例统计。只考虑达到最低请求数且有超时的组，先选超时占比最高者，同率取实例名按字典序最小者。计数相乘比较比例可避免舍入。再对该组每个阶段比较超时均值与成功均值，选差值最大的正增长阶段。各阶段使用同一批完整样本，因此均值之差可用共同分母下的分子排序。",
+  "complexity": "首行 N 和最低请求数，0≤N≤100000，门槛为正。每条给接口短名、实例短名、结果和排队、建连、等响应的毫秒数。结果为 OK、500、504 或 TIMEOUT，后两者算超时，500 只计入总数。三段时间均在 0 到 600000 或全部为 -1 表示缺测。输出实例、超时数/总数、超时接口去重数和阶段，找不到候选输出 NONE。短名下期望耗时 O(N)，额外空间 O(N)。",
+  "boundary": "QUEUE、CONNECT、READ 分别指排队、建连和等响应。缺一侧完整计时记 UNKNOWN，无正增长记 FLAT，最大正增长并列记 TIE。演示只分析合成日志，实例间流量构成与超时截断可能扭曲均值，需再按同接口、同请求量级核实。先控制重试放大和故障影响，核对超时写入的最终状态，再验证修复后各分组的超时率和尾延迟。",
+  "form": "解答要点",
+  "reference": "https://sre.google/sre-book/monitoring-distributed-systems/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "按实例计算超时比例并比较阶段耗时",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Window {\n        long total, timeouts;\n        Set<String> routes = new HashSet<>();\n        long[] measured = new long[2];\n        long[][] sum = new long[2][3];\n        String phase() {\n            if (measured[0] == 0 || measured[1] == 0) return \"UNKNOWN\";\n            String[] names = {\"QUEUE\", \"CONNECT\", \"READ\"};\n            long max = 0;\n            String choice = \"FLAT\";\n            for (int j = 0; j < 3; j++) {\n                long diff = sum[1][j] * measured[0] - sum[0][j] * measured[1];\n                if (diff > max) {\n                    max = diff;\n                    choice = names[j];\n                } else if (diff > 0 && diff == max) {\n                    choice = \"TIE\";\n                }\n            }\n            return choice;\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), threshold = in.nextInt();\n        Map<String, Window> groups = new HashMap<>();\n        for (int i = 0; i < n; i++) {\n            String route = in.next(), name = in.next(), result = in.next();\n            int[] times = {in.nextInt(), in.nextInt(), in.nextInt()};\n            Window w = groups.computeIfAbsent(name, k -> new Window());\n            w.total++;\n            if (result.equals(\"500\")) continue;\n            boolean timed = result.equals(\"504\") || result.equals(\"TIMEOUT\");\n            if (timed) {\n                w.timeouts++;\n                w.routes.add(route);\n            }\n            if (times[0] < 0) continue;\n            int side = timed ? 1 : 0;\n            w.measured[side]++;\n            for (int j = 0; j < 3; j++) w.sum[side][j] += times[j];\n        }\n        String name = null;\n        Window best = null;\n        for (var e : groups.entrySet()) {\n            Window w = e.getValue();\n            if (w.total < threshold || w.timeouts == 0) continue;\n            long diff = best == null ? 1 : w.timeouts * best.total - best.timeouts * w.total;\n            if (diff > 0 || (diff == 0 && e.getKey().compareTo(name) < 0)) {\n                name = e.getKey();\n                best = w;\n            }\n        }\n        if (best == null) {\n            System.out.println(\"NONE\");\n        } else {\n            String phase = best.phase();\n            System.out.printf(\"%s %d/%d %d %s%n\", name, best.timeouts, best.total,\n                    best.routes.size(), phase);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "划定同一窗口",
+          "text": "十条记录来自三个接口。门槛设为 3 条，避免让只有一两次请求的实例排在最前。",
+          "picture": {
+            "caption": "划定同一窗口",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "本窗口请求",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "最低请求数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "沿共同目标分组",
+          "text": "chat、pay 和 read 可能经过同一个目标实例。先按实例归并，仍记录哪些接口受到超时影响。",
+          "picture": {
+            "caption": "沿共同目标分组",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "首个实例",
+                "active": true
+              },
+              {
+                "value": "chat",
+                "detail": "首个接口",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "合并两类超时",
+          "text": "实例 b 的 read 请求超时，pay 收到 504。两条都计入超时，涉及两个不同接口。",
+          "picture": {
+            "caption": "合并两类超时",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "TIMEOUT",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "504",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "受影响接口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "将成功和超时分开",
+          "text": "b 的成功请求三段耗时分别为 1、2、7。两条超时请求的三段总和分别为 100、6、22。",
+          "picture": {
+            "caption": "将成功和超时分开",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "排队总和",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "建连总和",
+                "active": false
+              },
+              {
+                "value": "22",
+                "detail": "等响应总和",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "处理普通服务错误",
+          "text": "b 的第四条记录为 500。它增加请求总数，但不计入超时，也不参与成功耗时统计。",
+          "picture": {
+            "caption": "处理普通服务错误",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "请求",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "超时",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "其他错误",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "检查统计门槛",
+          "text": "实例 c 两次访问都超时，但只有两条记录。它仍需观察，本题按门槛不让它参与排名。",
+          "picture": {
+            "caption": "检查统计门槛",
+            "cards": [
+              {
+                "value": "2/2",
+                "detail": "实例 c",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "最低请求数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 52,
+          "title": "比较占比",
+          "text": "a 为 1/4，b 为 2/4。交叉相乘得到 4 与 8，比较次数时也考虑了流量规模。",
+          "picture": {
+            "caption": "比较占比",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "a 的乘积",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "b 的乘积",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 61,
+          "title": "选出复查对象",
+          "text": "b 的超时率最高且达到门槛。它有一条成功计时和两条超时计时，可以对照。",
+          "picture": {
+            "caption": "选出复查对象",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "实例",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "成功计时",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "超时计时",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "算同一分母下的差",
+          "text": "排队一项得到 100×1−1×2 等于 98，除以共同分母 2 得 49 毫秒。建连和等响应分别增长 1、4 毫秒。",
+          "picture": {
+            "caption": "算同一分母下的差",
+            "cards": [
+              {
+                "value": "49",
+                "detail": "排队增量",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "建连增量",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "等响应增量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "定位变化最大的阶段",
+          "text": "排队是唯一增长最大的阶段。应继续对照正常时段的线程池、连接池和等待队列，确认排队发生在哪里。",
+          "picture": {
+            "caption": "定位变化最大的阶段",
+            "cards": [
+              {
+                "value": "QUEUE",
+                "detail": "首查阶段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 63,
+          "title": "解释输出",
+          "text": "b 共接收 4 条请求，2 条超时，涉及 2 个接口。还要分接口比较相近请求，避免把不同业务本来的耗时差当成故障。",
+          "picture": {
+            "caption": "解释输出",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "实例",
+                "active": true
+              },
+              {
+                "value": "2/4",
+                "detail": "超时占比",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "接口数",
+                "active": false
+              },
+              {
+                "value": "QUEUE",
+                "detail": "线索",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "10 3\nchat a OK 2 2 8\npay a TIMEOUT 2 4 95\nread a OK 3 3 8\nchat b OK 1 2 7\nread b TIMEOUT 45 3 21\npay b 504 55 3 1\nchat b 500 0 2 1\nread c TIMEOUT 0 3 20\nchat c TIMEOUT 1 3 26\nread a OK 3 1 6\n",
+          "output": "b 2/4 2 QUEUE\n"
+        },
+        {
+          "input": "4 2\np z OK 0 0 0\np z 504 50 10 0\nq a OK 1 1 1\nq a TIMEOUT 2 15 1\n",
+          "output": "a 1/2 1 CONNECT\n"
+        },
+        {
+          "input": "4 1\np b TIMEOUT 0 0 100\np b 504 -1 -1 -1\np b OK 5 5 5\nx b 500 0 0 1\n",
+          "output": "b 2/4 1 READ\n"
+        },
+        {
+          "input": "2 1\np a TIMEOUT -1 -1 -1\nq a OK 3 3 3\n",
+          "output": "a 1/2 1 UNKNOWN\n"
+        },
+        {
+          "input": "2 1\np n 504 1 2 3\np n OK 2 2 4\n",
+          "output": "n 1/2 1 FLAT\n"
+        },
+        {
+          "input": "2 1\np n OK 1 2 3\nq n TIMEOUT 3 4 4\n",
+          "output": "n 1/2 1 TIE\n"
+        },
+        {
+          "input": "3 2\np a 504 1 1 1\np b OK 0 0 0\nq b 500 1 1 1\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "0 1\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "2 1\np z TIMEOUT 0 1 5\np z TIMEOUT 2 10 60\n",
+          "output": "z 2/2 1 UNKNOWN\n"
+        }
+      ]
+    }
+  ]
+}

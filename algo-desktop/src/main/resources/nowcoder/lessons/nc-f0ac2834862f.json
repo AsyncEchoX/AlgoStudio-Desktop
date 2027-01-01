@@ -1,0 +1,211 @@
+{
+  "prompt": "自己实现一个最小互斥量。只有空闲时才允许获取，持有者再次申请也要失败。一个未持有锁的线程调用释放时，怎样确保它不会清掉别人的锁？",
+  "idea": "用单个原子引用记录所有者，null 表示空闲。获取时以一次比较交换将 null 改为当前线程。若拆成检查和赋值，多个线程可能都认为自己已获准进入。释放时也要原子地校验所有者并清空，校验失败就报告错误，不改变原状态。",
+  "proof": "原子状态还要提供必要的内存顺序。Java 的 AtomicReference.compareAndSet 具有相应的易失性读写语义，持有者在释放前完成的受保护写入可通过后续成功获取传递。所有访问者必须遵守同一协议。只有已成功获得锁的线程才在 finally 中释放。",
+  "complexity": "本例的 tryLock 是非阻塞、不可重入的尝试，不保证公平，也没有等待队列。真正的阻塞互斥量还要解决登记等待者、重查锁状态、休眠与唤醒之间的竞争。可重入实现还要记录持有次数，最后一次释放才对外开放。常规业务应优先使用经过验证的同步工具。",
+  "boundary": "输入两个布尔值，分别表示主线程是否提前持锁、后台线程进入后是否抛出模拟异常。后台抢锁失败时故意误调用一次释放，验证所有者不会被清掉。输出本次尝试结果、主线程原有所有权是否仍在、最后能否再获取。程序没有自旋循环。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicReference.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicReference;\n\npublic class Main {\n    static final class Mutex {\n        private final AtomicReference<Thread> owner = new AtomicReference<>();\n        boolean tryLock() {\n            return owner.compareAndSet(null, Thread.currentThread());\n        }\n        boolean mine() {\n            return owner.get() == Thread.currentThread();\n        }\n        void unlock() {\n            if (!owner.compareAndSet(Thread.currentThread(), null))\n                throw new IllegalMonitorStateException();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        boolean held = in.nextBoolean(), fail = in.nextBoolean();\n        Mutex mutex = new Mutex();\n        if (held && !mutex.tryLock()) throw new AssertionError();\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            try {\n                Future<String> f = pool.submit(() -> {\n                    if (!mutex.tryLock()) {\n                        try {\n                            mutex.unlock();\n                            return \"BUG\";\n                        } catch (IllegalMonitorStateException expected) {\n                            return \"DENIED\";\n                        }\n                    }\n                    try {\n                        if (fail) throw new IllegalStateException(\"test\");\n                        return \"OK\";\n                    } catch (IllegalStateException problem) {\n                        return \"FAILED\";\n                    } finally {\n                        mutex.unlock();\n                    }\n                });\n                String status = f.get(3, TimeUnit.SECONDS);\n                boolean stillOwner = mutex.mine();\n                if (stillOwner && mutex.tryLock()) throw new AssertionError();\n                System.out.println(status + \" \" + stillOwner);\n            } finally {\n                if (held) mutex.unlock();\n            }\n        }\n        boolean reopened = mutex.tryLock();\n        try {\n            System.out.println(reopened);\n        } finally {\n            if (reopened) mutex.unlock();\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "设置冲突场景",
+          "text": "输入 true false，主线程会先持锁，后台线程即使能进入也不会主动抛错。",
+          "picture": {
+            "caption": "初始安排",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "主线程先持有",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "不抛错",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "用单个原子引用表示状态",
+          "text": "新建互斥量，所有者为 null 代表空闲。",
+          "picture": {
+            "caption": "所有权",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "空闲",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "由主线程拿到锁",
+          "text": "主线程成功将空引用替换为自身，暂时保留所有权。",
+          "picture": {
+            "caption": "第一次获取",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持有者",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "让另一个工作线程尝试",
+          "text": "比较交换要求原值为 null，但这里仍是主线程。后台线程立即得知失败。",
+          "picture": {
+            "caption": "后台申请",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "未获准",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "故意让非持有者尝试释放",
+          "text": "错误调用要求把工作线程替换成 null，实际值却是主线程，因此不会写入。",
+          "picture": {
+            "caption": "释放前提",
+            "cards": [
+              {
+                "value": "工作线程",
+                "detail": "期望",
+                "active": false
+              },
+              {
+                "value": "主线程",
+                "detail": "实际",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "把错误明确报告给调用者",
+          "text": "unlock 抛出 IllegalMonitorStateException，后台把结果记为 DENIED。",
+          "picture": {
+            "caption": "拒绝误释放",
+            "cards": [
+              {
+                "value": "DENIED",
+                "detail": "没有权限",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "回到主线程确认状态",
+          "text": "读取当前所有者，仍然是本线程。第一行将显示 DENIED true。",
+          "picture": {
+            "caption": "锁未被破坏",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "仍持有",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "检查非重入约束",
+          "text": "即使当前就是持有者，再次获取仍然需要原值为 null，故本次失败。",
+          "picture": {
+            "caption": "再次申请",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "拒绝重入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "在主线程的 finally 中释放",
+          "text": "这一次实际所有者和调用者相同，比较交换把引用恢复为 null。",
+          "picture": {
+            "caption": "成功释放",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "空闲",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 53,
+          "title": "在临界区之外再次获取",
+          "text": "原锁已经释放，主线程可以发起一次全新的获取。",
+          "picture": {
+            "caption": "新一轮",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "已获取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 55,
+          "title": "检查异常路径也会释放",
+          "text": "第二行输出 true。输入 false true 时，后台正常获取后失败并清理，第一行是 FAILED false，第二行仍是 true。",
+          "picture": {
+            "caption": "所有路径收尾",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "可再次获取",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "true false\n",
+          "output": "DENIED true\ntrue\n"
+        },
+        {
+          "input": "false false\n",
+          "output": "OK false\ntrue\n"
+        },
+        {
+          "input": "false true\n",
+          "output": "FAILED false\ntrue\n"
+        },
+        {
+          "input": "true true\n",
+          "output": "DENIED true\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

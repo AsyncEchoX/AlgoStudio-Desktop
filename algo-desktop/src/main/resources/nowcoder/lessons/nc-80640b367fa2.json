@@ -1,0 +1,171 @@
+{
+  "prompt": "给出初始整数，再输入多组 set 或 replace 加新整数。set 修改当前对象的 count，replace 给容器换一个对象。每次依次打印容器中当前值、最初对象的属性、首次解构出的数字。",
+  "idea": "Vue 3 的 ref 可以保存数字，也可以保存对象。在脚本中通过 value 访问或替换其内容。reactive 只接受对象，返回深层响应式代理，适合稳定对象上的属性读写。",
+  "proof": "直接解构出一个数字只会拿到当时的值。需要保留与属性的联系时，可在原对象上使用 toRef，或读取属性的 getter。整个对象更换后，仍然引用老代理的代码不会自动指向新对象。",
+  "complexity": "若要整份替换数据，用 ref 容器并在每次取值时访问其最新内容。若只改固定字段，保持同一个 reactive 对象更直接。模板常会自动解包顶层 ref，响应式数组元素等位置另有规则。",
+  "boundary": "Java 用可替换的容器、最初对象引用及 int 快照模拟三条访问路径，不提供代理跟踪和自动解包。高亮的三列仅说明读到了什么。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/essentials/reactivity-fundamentals.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Counter {\n        int count;\n        Counter(int n) { count = n; }\n    }\n    static class Box { Counter value; }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Counter initial = new Counter(in.nextInt());\n        Box box = new Box();\n        box.value = initial;\n        int snapshot = initial.count;\n        while (in.hasNext()) {\n            String op = in.next();\n            int n = in.nextInt();\n            if (op.equals(\"set\")) box.value.count = n;\n            else box.value = new Counter(n);\n            int latest = box.value.count;\n            System.out.println(latest + \" \" + initial.count + \" \" + snapshot);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "建立对象",
+          "text": "初值为 1，先保存最初的对象。",
+          "picture": {
+            "caption": "建立对象",
+            "cards": [
+              {
+                "value": "旧对象",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "放入容器",
+          "text": "容器指向这个对象，没有复制其属性。",
+          "picture": {
+            "caption": "放入容器",
+            "cards": [
+              {
+                "value": "容器",
+                "detail": "旧对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "取出数字",
+          "text": "保存的 1 已经脱离属性访问。",
+          "picture": {
+            "caption": "取出数字",
+            "cards": [
+              {
+                "value": "快照",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "改同一对象",
+          "text": "set 4 后，前两列都能看到 4，最后一列仍为 1。",
+          "picture": {
+            "caption": "改同一对象",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "旧对象",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "快照",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "更换内容",
+          "text": "replace 9 创建另一个对象，旧引用依然有效。",
+          "picture": {
+            "caption": "更换内容",
+            "cards": [
+              {
+                "value": "新对象",
+                "detail": "9",
+                "active": true
+              },
+              {
+                "value": "旧对象",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "读取最新地址",
+          "text": "set 8 只修改新对象，首列读到 8。",
+          "picture": {
+            "caption": "读取最新地址",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "8",
+                "active": true
+              },
+              {
+                "value": "旧对象",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "对照三列",
+          "text": "最后一行是 8 4 1，三种路径完全分开。",
+          "picture": {
+            "caption": "对照三列",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "8",
+                "active": true
+              },
+              {
+                "value": "旧对象",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "快照",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 set 4 replace 9 set 8\n",
+          "output": "4 4 1\n9 4 1\n8 4 1\n"
+        },
+        {
+          "input": "0 replace 3\n",
+          "output": "3 0 0\n"
+        },
+        {
+          "input": "5 set 0\n",
+          "output": "0 0 5\n"
+        },
+        {
+          "input": "2 replace 2 set 6\n",
+          "output": "2 2 2\n6 2 2\n"
+        }
+      ]
+    }
+  ]
+}

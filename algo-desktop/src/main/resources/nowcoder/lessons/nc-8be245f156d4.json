@@ -1,0 +1,184 @@
+{
+  "prompt": "输入入口名 send、query 或 health，再输入 ok 或 fail 表示业务调用结果。要求仅对带 Trace 注解的入口记录开始与结束事件。若 showResult 为 true，在结束事件中附上最终状态。输出按发生顺序排列的事件。",
+  "idea": "先声明注解的适用目标和保留策略。Target 选择方法，Retention 使用 RUNTIME 以便运行时读取。注解提供一个业务标签和一个带默认值的开关。标记只描述数据，需要额外的处理逻辑才能产生行为。",
+  "proof": "使用 Spring AOP 时可注册切面，通过匹配方法注解的切点绑定参数。在环绕通知中按需加入记录，调用 proceed 执行业务逻辑，再在 finally 中记录结束。返回值和业务异常应按原有语义传递。",
+  "complexity": "具体项目可以把标签换成分布式锁的键来源或数据范围标识。锁的等待和释放规则、数据范围的实际过滤仍须由相应组件执行。还应核对调用是否经过代理，尤其留意同一实例内的直接调用。",
+  "boundary": "示例真实定义并读取 Java 注解，用包装方法模拟环绕通知。业务异常只在最外层实验程序中捕获，确保能查看完整轨迹。未标记的入口仅执行业务调用。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/aop/ataspectj/advice.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.lang.annotation.*;\n\npublic class Main {\n    @Target(ElementType.METHOD)\n    @Retention(RetentionPolicy.RUNTIME)\n    @interface Trace {\n        String value();\n        boolean showResult() default true;\n    }\n    static class Endpoints {\n        @Trace(\"msg\") void send() {}\n        @Trace(value = \"read\", showResult = false) void query() {}\n        void health() {}\n    }\n    static void observe(Trace tag, List<String> log, Runnable work) {\n        if (tag == null) {\n            work.run();\n            return;\n        }\n        log.add(\"begin-\" + tag.value());\n        boolean ok = false;\n        try {\n            work.run();\n            ok = true;\n        } finally {\n            String suffix = tag.showResult() ? (ok ? \"-ok\" : \"-fail\") : \"\";\n            log.add(\"end-\" + tag.value() + suffix);\n        }\n    }\n\n    public static void main(String[] args) throws ReflectiveOperationException {\n        var in = new Scanner(System.in);\n        String entry = in.next(), result = in.next();\n        var method = Endpoints.class.getDeclaredMethod(entry);\n        Trace trace = method.getAnnotation(Trace.class);\n        List<String> events = new ArrayList<>();\n        try {\n            observe(trace, events, () -> {\n                events.add(\"call\");\n                if (result.equals(\"fail\")) throw new IllegalStateException();\n            });\n            events.add(\"ok\");\n        } catch (IllegalStateException failure) {\n            events.add(\"fail\");\n        }\n        System.out.println(String.join(\" \", events));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 34,
+          "title": "确认输入",
+          "text": "对 send 模拟一次失败的业务调用。",
+          "picture": {
+            "caption": "确认输入",
+            "cards": [
+              {
+                "value": "入口",
+                "detail": "send",
+                "active": true
+              },
+              {
+                "value": "结果",
+                "detail": "fail",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "定位声明",
+          "text": "在固定的入口类上查找无参方法。",
+          "picture": {
+            "caption": "定位声明",
+            "cards": [
+              {
+                "value": "方法",
+                "detail": "send",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "读取注解",
+          "text": "取得标签 msg，showResult 沿用默认的 true。",
+          "picture": {
+            "caption": "读取注解",
+            "cards": [
+              {
+                "value": "标签",
+                "detail": "msg",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "写入开始事件",
+          "text": "包装方法先记录 begin-msg。",
+          "picture": {
+            "caption": "写入开始事件",
+            "cards": [
+              {
+                "value": "事件",
+                "detail": "begin-msg",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "执行业务",
+          "text": "回调记录一次 call。",
+          "picture": {
+            "caption": "执行业务",
+            "cards": [
+              {
+                "value": "调用数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "模拟异常",
+          "text": "回调抛出异常，成功标志仍为 false。",
+          "picture": {
+            "caption": "模拟异常",
+            "cards": [
+              {
+                "value": "成功",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "进入 finally",
+          "text": "即使抛出异常也会记录带失败状态的结束事件。",
+          "picture": {
+            "caption": "进入 finally",
+            "cards": [
+              {
+                "value": "事件",
+                "detail": "end-msg-fail",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "调用者处理",
+          "text": "原异常继续传到外层，最后添加 fail。",
+          "picture": {
+            "caption": "调用者处理",
+            "cards": [
+              {
+                "value": "事件",
+                "detail": "fail",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "核对完整轨迹",
+          "text": "调用恰好一次，开始与结束事件都存在。",
+          "picture": {
+            "caption": "核对完整轨迹",
+            "cards": [
+              {
+                "value": "事件数",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "send fail\n",
+          "output": "begin-msg call end-msg-fail fail\n"
+        },
+        {
+          "input": "send ok\n",
+          "output": "begin-msg call end-msg-ok ok\n"
+        },
+        {
+          "input": "query ok\n",
+          "output": "begin-read call end-read ok\n"
+        },
+        {
+          "input": "query fail\n",
+          "output": "begin-read call end-read fail\n"
+        },
+        {
+          "input": "health ok\n",
+          "output": "call ok\n"
+        },
+        {
+          "input": "health fail\n",
+          "output": "call fail\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+{
+  "prompt": "客户端通过 HTTP/1.1 发起 WebSocket 升级，网关返回 101。客户端还要核实哪些字段才能按 WebSocket 帧读取后面的字节？如果 Connection 里同时包含 keep-alive 和 Upgrade，应该怎样判断？",
+  "idea": "客户端向目标路径发送 GET，用 Host 指明主机。Upgrade、Connection、Sec-WebSocket-Version 和 Sec-WebSocket-Key 的典型取值依次为 websocket、Upgrade、版本 13 和随机 16 字节的 Base64 编码。浏览器还会提供 Origin。服务端要检查请求、来源与访问资格，再决定是否接受升级。",
+  "proof": "接受后服务端返回 101，Upgrade 标明 websocket，Connection 的标记列表中包含 Upgrade。将请求的 Key 字段文本拼接规范固定的 GUID，对拼接后的 ASCII 字节按协议计算 SHA-1 摘要并用 Base64 编码，得到应返回的 Sec-WebSocket-Accept。不要先把 Key 解码再拼接。客户端独立计算并逐项验证。",
+  "complexity": "字段名和这些升级标记按大小写不敏感的规则比较，Base64 结果则区分大小写。握手响应只能证明对端完成了相应协议处理，不能代替用户身份验证。若协商扩展或子协议，还要验证返回值属于所提议的合法选项。HTTP/2 和 HTTP/3 另有扩展 CONNECT 方案，无须照搬 101。",
+  "boundary": "Java 离线使用规范中的固定请求样例，真实客户端每次连接应使用新的随机 Key。输入四行已经解析出的状态码、Upgrade 值、Connection 值和 Accept 值，缺失用短横线。本例仅检查无扩展、无子协议时的四项核心条件，假设头部格式已验证且没有重复的 Accept。依次输出四个布尔值及是否进入帧阶段。",
+  "form": "解答要点",
+  "reference": "https://www.rfc-editor.org/rfc/rfc6455.html#section-4.1",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.security.MessageDigest;\nimport java.nio.charset.StandardCharsets;\n\npublic class Main {\n    static boolean has(String field, String expected) {\n        return Arrays.stream(field.split(\",\"))\n                .map(String::trim).anyMatch(expected::equalsIgnoreCase);\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int status = Integer.parseInt(in.nextLine().trim());\n        String upgrade = in.nextLine(), connection = in.nextLine();\n        String received = in.nextLine().trim();\n        String key = \"dGhlIHNhbXBsZSBub25jZQ==\";\n        String guid = \"258EAFA5-E914-47DA-95CA-C5AB0DC85B11\";\n        byte[] input = (key + guid).getBytes(StandardCharsets.US_ASCII);\n        byte[] digest = MessageDigest.getInstance(\"SHA-1\").digest(input);\n        String expected = Base64.getEncoder().encodeToString(digest);\n        boolean switched = status == 101;\n        boolean protocol = has(upgrade, \"websocket\");\n        boolean requested = has(connection, \"Upgrade\");\n        boolean matched = expected.equals(received);\n        boolean open = switched && protocol && requested && matched;\n        System.out.println(switched + \" \" + protocol + \" \" + requested + \" \" + matched\n                + (open ? \" OPEN\" : \" REJECT\"));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "读取升级响应",
+          "text": "首行是 101，表示服务端声称正在切换协议。仅凭这一行还不能开始收发消息。",
+          "picture": {
+            "caption": "响应起点",
+            "cards": [
+              {
+                "value": "101",
+                "detail": "状态码",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "取出两个升级字段",
+          "text": "第二行 WebSocket 指向目标协议，第三行 keep-alive, Upgrade 同时包含两个连接标记。",
+          "picture": {
+            "caption": "待检查的标记",
+            "cards": [
+              {
+                "value": "WebSocket",
+                "detail": "目标协议",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "连接标记数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "暂存收到的 Accept",
+          "text": "第四行填了 wrong。此时先记录它，随后要用本次请求的原始 Key 计算预期值。",
+          "picture": {
+            "caption": "服务端给出的结果",
+            "cards": [
+              {
+                "value": "wrong",
+                "detail": "收到的值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "取本次请求的 Key",
+          "text": "使用规范公开样例的 24 个字符，末尾的等号也属于字段值。",
+          "picture": {
+            "caption": "参与计算的文本",
+            "cards": [
+              {
+                "value": "24",
+                "detail": "字符数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "接上固定后缀",
+          "text": "请求的 Base64 文本与 36 个字符的 GUID 直接拼接，按 ASCII 得到 60 字节。",
+          "picture": {
+            "caption": "两段合成",
+            "cards": [
+              {
+                "value": "24",
+                "detail": "请求文本",
+                "active": false
+              },
+              {
+                "value": "36",
+                "detail": "固定后缀",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "总字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "按握手规则生成摘要",
+          "text": "调用 Java 的标准库完成协议规定的计算，得到 20 字节结果。",
+          "picture": {
+            "caption": "固定长度",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "摘要字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "转成响应字段文本",
+          "text": "标准 Base64 编码后有 28 个字符，开头为 s3pP。比较时必须检查完整字符串。",
+          "picture": {
+            "caption": "本次预期结果",
+            "cards": [
+              {
+                "value": "28",
+                "detail": "字符数",
+                "active": true
+              },
+              {
+                "value": "s3pP",
+                "detail": "开头四字符",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查状态码",
+          "text": "101 通过。返回 200 即便 HTTP 请求本身成功，也没有完成这里要求的协议切换。",
+          "picture": {
+            "caption": "条件一",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "状态通过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "确认升级目标",
+          "text": "WebSocket 与 websocket 的标记值忽略大小写后相同，协议项通过。",
+          "picture": {
+            "caption": "条件二",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "协议通过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "按逗号分隔连接标记",
+          "text": "去除每一项周围的空白，第二项正好是 Upgrade。不能只搜子串，否则 upgraded 也会误通过。",
+          "picture": {
+            "caption": "条件三",
+            "cards": [
+              {
+                "value": "keep-alive",
+                "detail": "第一项",
+                "active": false
+              },
+              {
+                "value": "Upgrade",
+                "detail": "第二项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检验是否对应本次请求",
+          "text": "收到的 wrong 与独立算出的完整文本不同。即使前三项都通过也要中止。",
+          "picture": {
+            "caption": "条件四",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "响应不符",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "拒绝进入帧阶段",
+          "text": "输出 true true true false REJECT。第二组输入用规范的正确 Accept，可得到四个 true 和 OPEN。",
+          "picture": {
+            "caption": "四项必须全通过",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "状态",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "升级",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "连接",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "响应",
+                "active": true
+              },
+              {
+                "value": "REJECT",
+                "detail": "中止",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "101\nWebSocket\nkeep-alive, Upgrade\nwrong\n",
+          "output": "true true true false REJECT\n"
+        },
+        {
+          "input": "101\nWebSocket\nkeep-alive, Upgrade\ns3pPLMBiTxaQ9kYGzzhZRbK+xOo=\n",
+          "output": "true true true true OPEN\n"
+        },
+        {
+          "input": "101\nwebsocket\nupgraded\ns3pPLMBiTxaQ9kYGzzhZRbK+xOo=\n",
+          "output": "true true false true REJECT\n"
+        },
+        {
+          "input": "200\nwebsocket\nupgrade\ns3pPLMBiTxaQ9kYGzzhZRbK+xOo=\n",
+          "output": "false true true true REJECT\n"
+        },
+        {
+          "input": "101\n-\nUpgrade\ns3pPLMBiTxaQ9kYGzzhZRbK+xOo=\n",
+          "output": "true false true true REJECT\n"
+        },
+        {
+          "input": "426\n-\n-\n-\n",
+          "output": "false false false false REJECT\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "prompt": "输入行数 n、视口高 v 和 n 个实际行高，接若干个滚动位置。行号从 0 开始，输出首个可见行、可见区间的右开边界，以及首个可见行距离整个列表顶部的偏移。n 为 0 到十万，视口和行高均为正整数，像素输入绝对值不超过一百万。",
+  "idea": "记录前缀高度 P，P[0]=0，P[i+1]=P[i]+第 i 行高度。第 i 行覆盖 [P[i], P[i+1])。若视口是 [top,bottom)，行底必须大于 top，行顶必须小于 bottom 才可见。",
+  "proof": "首行是第一个严格大于 top 的前缀位置减一。右开边界是第一个大于等于 bottom 的前缀位置。严格与非严格的区别恰好处理刚好贴边却没有露出像素的行。内容层从 P[首行] 开始放置。",
+  "complexity": "建表 O(n)，每次二分定位 O(log n)，前缀表占 O(n)。未知行高可先估计，通过 ResizeObserver 更新实测值。朴素更新需要重算后缀，频繁改高可用树状数组维护前缀并按累计值定位。",
+  "boundary": "Java 接收正整数高度，不模拟异步测量和真实渲染。实际页面中若可见区域之前的行高发生变化，应记住首个可见项目和行内偏移，再按新位置校正滚动量，避免阅读位置跳动。本题不加额外缓冲行。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int bound(long[] p, long value, boolean strict) {\n        int lo = 0, hi = p.length;\n        while (lo < hi) {\n            int mid = (lo + hi) >>> 1;\n            if (p[mid] < value || (strict && p[mid] == value)) lo = mid + 1;\n            else hi = mid;\n        }\n        return lo;\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        long v = in.nextLong();\n        long[] p = new long[n + 1];\n        for (int i = 0; i < n; i++) p[i + 1] = p[i] + in.nextLong();\n        while (in.hasNextLong()) {\n            long top = Math.max(0, Math.min(in.nextLong(), p[n] - v));\n            long bottom = Math.min(p[n], top + v);\n            int first = bound(p, top, true) - 1;\n            int end = bound(p, bottom, false);\n            System.out.println(first + \" \" + end + \" \" + p[first]);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 19,
+          "title": "累计实测高度",
+          "text": "行高依次 10、30、20、40，边界为 0、10、40、60、100。",
+          "picture": {
+            "caption": "累计实测高度",
+            "cards": [
+              {
+                "value": "前缀",
+                "detail": "0 10 40 60 100",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "指定首屏区间",
+          "text": "首次滚动到 10，正好是第 0 行底部。",
+          "picture": {
+            "caption": "指定首屏区间",
+            "cards": [
+              {
+                "value": "顶部",
+                "detail": "10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "确定底边",
+          "text": "视口高 30，底边正好是 40。",
+          "picture": {
+            "caption": "确定底边",
+            "cards": [
+              {
+                "value": "底部",
+                "detail": "40",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "首次二分",
+          "text": "严格查找时遇到等于 10 的值要继续向右。",
+          "picture": {
+            "caption": "首次二分",
+            "cards": [
+              {
+                "value": "条件",
+                "detail": "大于 10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "得到首行",
+          "text": "第一个大于 10 的边界是 P[2]，所以首行为 1。",
+          "picture": {
+            "caption": "得到首行",
+            "cards": [
+              {
+                "value": "首行",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "得到终点",
+          "text": "第一个大于等于 40 的边界是 P[2]，行 2 尚未露出。",
+          "picture": {
+            "caption": "得到终点",
+            "cards": [
+              {
+                "value": "终点",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "移动一个像素",
+          "text": "首次输出 1 2 10，再滚到 11 时第 2 行露出一像素，输出 1 3 10。",
+          "picture": {
+            "caption": "移动一个像素",
+            "cards": [
+              {
+                "value": "次屏",
+                "detail": "[1,3)",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 30 10 30 20 40 10 11\n",
+          "output": "1 2 10\n1 3 10\n"
+        },
+        {
+          "input": "0 100 0\n",
+          "output": "0 0 0\n"
+        },
+        {
+          "input": "2 40 8 7 0 20\n",
+          "output": "0 2 0\n0 2 0\n"
+        },
+        {
+          "input": "3 4 10 20 30 0 55 60\n",
+          "output": "0 1 0\n2 3 30\n2 3 30\n"
+        }
+      ]
+    }
+  ]
+}

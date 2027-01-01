@@ -1,0 +1,264 @@
+{
+  "prompt": "订单服务已提交数据库事务，还没来得及通知 RocketMQ 提交消息就退出了。消息会直接交给消费者吗？新实例如何得知该提交还是回滚？",
+  "idea": "先在事务主题发送半消息，确认服务端收到后再执行本地事务。半消息此时不可供正常消费。将可查询的业务标识放进消息，本地事务提交时同时留下可靠的判定依据。事务成功后通知提交消息，明确失败则通知回滚消息。",
+  "proof": "二次确认缺失时，服务端可向生产者侧发起事务状态回查。回查逻辑应能在不同实例上依据稳定事务号查询权威状态，已经提交就返回提交，已确定失败才回滚。尚在执行、读到滞后副本或查询失败时应保留未知，不能据此再跑一次扣款或假定失败。",
+  "complexity": "半消息等待有上限，长期未决会触发超时处理。应监控回查耗时、失败数量和本地已提交却没有对应事件的差异，并准备对账补发。这项机制协调本地事务与消息可见性，不能替下游完成自己的数据库事务。消费端仍需幂等和失败恢复。",
+  "boundary": "Java 输入 yes、no、late 或 timeout 表示本地状态变化，再输入二次确认能否送达。late 在第二次回查前提交，timeout 在模拟截止后才发现本地已提交。用两次回查后的默认回滚演示超时风险，次数和时长仅为示例。输出服务端状态、回查次数、可见性与是否需要补偿排查。",
+  "form": "解答要点",
+  "reference": "https://rocketmq.apache.org/docs/featureBehavior/04transactionmessage/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static String decide(Map<String, String> journal, String order) {\n        return journal.getOrDefault(order, \"HALF\");\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String path = in.next();\n        boolean delivered = in.nextBoolean();\n        if (!Set.of(\"yes\", \"no\", \"late\", \"timeout\").contains(path))\n            throw new IllegalArgumentException();\n        String order = \"O8\";\n        String broker = \"HALF\";\n        Map<String, String> journal = new HashMap<>();\n        if (path.equals(\"yes\")) journal.put(order, \"COMMIT\");\n        if (path.equals(\"no\")) journal.put(order, \"ROLLBACK\");\n        if (delivered) broker = decide(journal, order);\n        int checks = 0;\n        while (broker.equals(\"HALF\") && checks < 2) {\n            checks++;\n            if (path.equals(\"late\") && checks == 2) journal.put(order, \"COMMIT\");\n            broker = decide(journal, order);\n        }\n        if (broker.equals(\"HALF\")) broker = \"ROLLBACK\";\n        if (path.equals(\"timeout\")) journal.put(order, \"COMMIT\");\n        boolean visible = broker.equals(\"COMMIT\");\n        boolean gap = \"COMMIT\".equals(journal.get(order)) && !visible;\n        System.out.println(broker + \" \" + checks + \" \" + visible + \" \" + gap);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 11,
+          "title": "让本地事务稍后才提交",
+          "text": "输入 late false，事务开始时没有确定结果，直接返回的确认也未送达。",
+          "picture": {
+            "caption": "故障条件",
+            "cards": [
+              {
+                "value": "late",
+                "detail": "稍后提交",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "无直接回执",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "保存半消息",
+          "text": "服务端已经接收关联订单 O8 的半消息，当前不对普通消费者开放。",
+          "picture": {
+            "caption": "消息初始状态",
+            "cards": [
+              {
+                "value": "O8",
+                "detail": "订单号",
+                "active": false
+              },
+              {
+                "value": "HALF",
+                "detail": "不可见",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "先不要编造终态",
+          "text": "当前没有提交或明确回滚的记录。空记录在本模型中表示未知。",
+          "picture": {
+            "caption": "本地事务表",
+            "cards": [
+              {
+                "value": "未知",
+                "detail": "仍在处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "检查二次确认",
+          "text": "delivered 为 false，服务端保持 HALF。若输入 yes true，则可直接提交，无须回查。",
+          "picture": {
+            "caption": "直接确认缺失",
+            "cards": [
+              {
+                "value": "HALF",
+                "detail": "继续等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "进入限次回查",
+          "text": "当前状态未决且检查次数尚未到上限，按 O8 查询本地事务记录。",
+          "picture": {
+            "caption": "检查预算",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已查",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "示例上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "第一次仍然未知",
+          "text": "第一次查询未取得可靠终态，保持 HALF。此时若误判回滚，随后成功的本地订单就可能失去通知。",
+          "picture": {
+            "caption": "第一次查询",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "次数",
+                "active": false
+              },
+              {
+                "value": "HALF",
+                "detail": "未知",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "本地事务产生提交记录",
+          "text": "第二次回查之前，模拟本地事务成功，把 O8 的可靠判定更新为 COMMIT。",
+          "picture": {
+            "caption": "本地终态",
+            "cards": [
+              {
+                "value": "COMMIT",
+                "detail": "已提交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "按同一个事务号再次回查",
+          "text": "第二次读取 O8，得到提交结论，服务端可结束半消息阶段。",
+          "picture": {
+            "caption": "回查决议",
+            "cards": [
+              {
+                "value": "COMMIT",
+                "detail": "服务端",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "回查次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "判断是否要执行超时策略",
+          "text": "已有终态，本次不触发回滚。timeout 模式下两次回查都未决，会走模拟的截止处理。",
+          "picture": {
+            "caption": "未超时",
+            "cards": [
+              {
+                "value": "提交",
+                "detail": "保持原决议",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "判断消费者能否读取",
+          "text": "只有服务端决议为 COMMIT 时，本题的普通消费者才可见消息。",
+          "picture": {
+            "caption": "可见性",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "可消费",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "核对本地成功和消息可见性",
+          "text": "本地提交且消息已发布，当前没有缺口。若本地提交晚于回查截止，就需要对账修复。",
+          "picture": {
+            "caption": "核对两侧状态",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "无缺口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "对比长期未决的后果",
+          "text": "输出 COMMIT 2 true false。输入 timeout false 会得到 ROLLBACK 2 false true，本地记录需要另行核查。",
+          "picture": {
+            "caption": "观察结果",
+            "cards": [
+              {
+                "value": "COMMIT",
+                "detail": "发布",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "回查",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "可见",
+                "active": false
+              },
+              {
+                "value": "false",
+                "detail": "缺口",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "late false\n",
+          "output": "COMMIT 2 true false\n"
+        },
+        {
+          "input": "yes false\n",
+          "output": "COMMIT 1 true false\n"
+        },
+        {
+          "input": "yes true\n",
+          "output": "COMMIT 0 true false\n"
+        },
+        {
+          "input": "no false\n",
+          "output": "ROLLBACK 1 false false\n"
+        },
+        {
+          "input": "timeout false\n",
+          "output": "ROLLBACK 2 false true\n"
+        },
+        {
+          "input": "no true\n",
+          "output": "ROLLBACK 0 false false\n"
+        }
+      ]
+    }
+  ]
+}

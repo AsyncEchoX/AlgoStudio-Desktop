@@ -1,0 +1,274 @@
+{
+  "prompt": "Go 运行时一个 P 的本地可运行队列为空，另一个 P 上却排了很多 goroutine。为什么从别处拿一批工作？两个执行者同时看中了同一批任务，又如何避免重复领取？",
+  "idea": "G 表示待执行的 goroutine，M 是执行用的系统线程，P 保存运行 Go 代码所需的调度资源。空闲一方可检查全局队列、网络就绪事件并尝试从其他 P 分担可运行的 G，减少有的处理资源空闲、另一些长时间排队的情况。",
+  "proof": "以当前 Go 运行时普通本地队列的 runqgrab 与 runqsteal 路径为例，读取目标队首与队尾，尝试取大约一半。候选条目复制后仍要原子推进目标队首，失败则重新观察，不能直接使用过期副本。成功后交出其中一个立即执行，剩余的进入本地队列。",
+  "complexity": "成批领取可分摊访问其他队列的开销，也保留一部分工作给原执行者。取太多可能破坏局部性或导致反向失衡。真实运行时还有专用的下一任务槽、计时器、其他队列与多轮查找，具体顺序和取整都属于实现细节，Go 规范没有承诺固定调度顺序。",
+  "boundary": "Java 只模拟普通队列的一次竞争，任务编号从 1 开始。输入初始数量 0 至 9 及是否由另一方先抢到首批。队首用原子下标，按当前长度减去向下取整的一半计算领取数，取回批次的最后一个立即执行。输出发生冲突与否、对方取得的数量、我方立即执行的编号、我方排队编号和原队剩余数。",
+  "form": "解答要点",
+  "reference": "https://go.dev/src/runtime/proc.go",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    static int amount(int ready) { return ready - ready / 2; }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int tail = in.nextInt();\n        boolean rival = in.nextBoolean();\n        if (tail < 0 || tail > 9) throw new IllegalArgumentException();\n        AtomicInteger head = new AtomicInteger();\n        int snapshot = head.get();\n        int count = amount(tail - snapshot);\n        int theirs = 0;\n        if (rival && count > 0 && head.compareAndSet(snapshot, snapshot + count))\n            theirs = count;\n        boolean conflict = count > 0 && !head.compareAndSet(snapshot, snapshot + count);\n        if (conflict) {\n            snapshot = head.get();\n            count = amount(tail - snapshot);\n            if (count > 0 && !head.compareAndSet(snapshot, snapshot + count))\n                throw new AssertionError();\n        }\n        List<String> local = new ArrayList<>();\n        for (int i = 1; i <= count; i++) local.add(Integer.toString(snapshot + i));\n        String run = local.isEmpty() ? \"-\" : local.removeLast();\n        int remaining = tail - head.get();\n        if (theirs + count + remaining != tail) throw new AssertionError();\n        System.out.println(conflict + \" \" + theirs + \" \" + run + \" \"\n            + (local.isEmpty() ? \"-\" : String.join(\",\", local)) + \" \" + remaining);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "两方同时需要工作",
+          "text": "输入 6 true，目标队列中依次为 1 至 6，另一方会先成功推进队首。",
+          "picture": {
+            "caption": "初始队列",
+            "cards": [
+              {
+                "value": "1 到 6",
+                "detail": "六项可运行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "记录尚未领取的位置",
+          "text": "head 初始为 0，表示已经领取了零项，下一个任务的编号为 1。",
+          "picture": {
+            "caption": "读取队首",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已领取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "按初始长度选择一批",
+          "text": "六项取一半，我方最初看中编号 1、2、3，此刻还没有获得它们的执行权。",
+          "picture": {
+            "caption": "仅为候选",
+            "cards": [
+              {
+                "value": "1,2,3",
+                "detail": "拟取三项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "对方先完成原子推进",
+          "text": "对方将队首从 0 改成 3，前三项已经归对方。",
+          "picture": {
+            "caption": "竞争结果",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "当前队首",
+                "active": true
+              },
+              {
+                "value": "1,2,3",
+                "detail": "对方取得",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "旧快照无法再次提交",
+          "text": "我方仍期待队首为 0，比较交换发现不相等并失败，不能重复取走前三项。",
+          "picture": {
+            "caption": "发现冲突",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "旧值",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "实际值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "重新读取队首",
+          "text": "当前已经取走三项，剩余可选的任务从编号 4 开始。",
+          "picture": {
+            "caption": "新范围",
+            "cards": [
+              {
+                "value": "4,5,6",
+                "detail": "仍可领取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "按剩余队列长度重算",
+          "text": "三项减去 3 除以 2 的整数部分 1，新的候选批量为 2。",
+          "picture": {
+            "caption": "重新计算",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "本次领取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "在新位置完成领取",
+          "text": "只有一次竞争的假设下，队首从 3 成功改到 5，编号 4 和 5 归我方。",
+          "picture": {
+            "caption": "确认新批次",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "新队首",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "将示例编号还原为任务列表",
+          "text": "通过领取后的有效区间重建 4、5。实际实现可能提前复制候选数据，此处只展示已成功的一批。",
+          "picture": {
+            "caption": "已取得",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "本地",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "本地",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "取其中一个立即运行",
+          "text": "在本例对应的普通队列路径中，取最后一项 5 立即运行，4 留在本地队列。",
+          "picture": {
+            "caption": "我方安排",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "立即运行",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "核对没有重复或遗漏",
+          "text": "对方得到三项，我方两项，原队列仍有一项，合计为六。",
+          "picture": {
+            "caption": "数量守恒",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "对方",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "我方",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "原队剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "验证无竞争和空队列",
+          "text": "输出 true 3 5 4 1。输入 6 false，直接获得前三项，输出 false 0 3 1,2 3。空队列则无需推进。",
+          "picture": {
+            "caption": "本轮窃取结果",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "有竞争",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "对方领取",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "执行编号",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "本地排队",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 true\n",
+          "output": "true 3 5 4 1\n"
+        },
+        {
+          "input": "6 false\n",
+          "output": "false 0 3 1,2 3\n"
+        },
+        {
+          "input": "1 true\n",
+          "output": "true 1 - - 0\n"
+        },
+        {
+          "input": "0 false\n",
+          "output": "false 0 - - 0\n"
+        },
+        {
+          "input": "5 true\n",
+          "output": "true 3 4 - 1\n"
+        },
+        {
+          "input": "3 false\n",
+          "output": "false 0 2 1 1\n"
+        }
+      ]
+    }
+  ]
+}

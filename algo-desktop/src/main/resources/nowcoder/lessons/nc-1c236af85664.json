@@ -1,0 +1,288 @@
+{
+  "prompt": "对同一应用用相同数据和请求分布做两轮压测，只改变一个 JVM 配置项。输入样本数 n、停顿 P95 上限、每秒最低成功请求数、调整前后实际成功吞吐，随后两行各有 n 个非负整数，分别为两轮 GC 停顿毫秒数。n 为正。输出两次 P95 和本轮结论。若新吞吐未达到业务下限或不足原吞吐的 95% 记 RATE，新停顿超标记 PAUSE，通过两项且停顿严格下降记 TRIAL，其余记 NO_GAIN。若两项都不达标，优先报告 RATE。",
+  "idea": "先记录 JDK 版本、容器内存与 CPU 限额、启动参数和基线。可通过 jcmd 的 VM.flags 核对生效参数，结合 GC 日志和 JFR 判断是分配压力、存活对象过多还是单次停顿过长。以 G1 为例，若尝试调整 MaxGCPauseMillis，应把它当作停顿目标，结合暂停阶段和吞吐变化验证。每轮保持预热条件与采样口径一致。",
+  "proof": "这里采用最近秩定义。样本按从小到大排列，P95 是从 1 起算的第 ceil(0.95n) 项。因为 n 是整数，它等于第 n−floor(n÷20) 项。代码将其转换为从 0 开始的下标。只比较百分位数可能遗漏吞吐下降，所以先检查业务下限和题设的 95% 吞吐保留率，再检查停顿是否达标和有无改善。",
+  "complexity": "两轮各对 n 个样本排序，时间 O(n log(n + 1))。两轮分开读取和计算，存储样本数组需要 O(n) 空间。停顿采样和运行压测的成本不计在离线程序内。",
+  "boundary": "TRIAL 表示值得继续小流量验证。GC 停顿与接口响应时间是两种指标，还要检查应用 P99、最长停顿、错误率和进程总内存，重复实验以排除抖动。真实对照通常固定相同观察时长，停顿事件数可以不同，应分别统计频次与占用比例。保留旧配置，发生回退时能恢复基线。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-garbage-collector-tuning.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "比较两次压测的停顿与吞吐",
+      "code": "import java.util.*;\n\npublic class Main {\n    static int percentile(Scanner in, int n) {\n        int[] samples = new int[n];\n        for (int i = 0; i < n; i++) samples[i] = in.nextInt();\n        Arrays.sort(samples);\n        int index = n - n / 20 - 1;\n        return samples[index];\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), maxPause = in.nextInt();\n        int required = in.nextInt();\n        int oldRate = in.nextInt(), newRate = in.nextInt();\n        int before = percentile(in, n);\n        int after = percentile(in, n);\n        String status;\n        if (newRate < required || 100L * newRate < 95L * oldRate) status = \"RATE\";\n        else if (after > maxPause) status = \"PAUSE\";\n        else if (after < before) status = \"TRIAL\";\n        else status = \"NO_GAIN\";\n        System.out.println(before + \" \" + after + \" \" + status);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "把目标写成可检查的条件",
+          "text": "两轮各取 20 次 GC 停顿。本题要求 P95 不超过 20 毫秒。",
+          "picture": {
+            "caption": "把目标写成可检查的条件",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "每轮样本",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "停顿上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "固定最低吞吐",
+          "text": "压测中每秒成功完成的请求应至少为 940。这个门槛由业务要求给定。",
+          "picture": {
+            "caption": "固定最低吞吐",
+            "cards": [
+              {
+                "value": "940",
+                "detail": "最低吞吐",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "观察对照组和实验组",
+          "text": "调整前每秒完成 1000 次，调整后每秒完成 970 次。已经出现 3% 的下降，要纳入判断。",
+          "picture": {
+            "caption": "观察对照组和实验组",
+            "cards": [
+              {
+                "value": "1000",
+                "detail": "调整前",
+                "active": false
+              },
+              {
+                "value": "970",
+                "detail": "调整后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "分开排序基线样本",
+          "text": "基线最大的三个停顿是 20、24、50 毫秒。改变配置后用同一规则统计。",
+          "picture": {
+            "caption": "分开排序基线样本",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "第 18 项",
+                "active": false
+              },
+              {
+                "value": "24",
+                "detail": "第 19 项",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "第 20 项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "确定分位数位置",
+          "text": "20 个样本的第 19 个是最近秩 P95，对应下标 18。",
+          "picture": {
+            "caption": "确定分位数位置",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "样本数",
+                "active": false
+              },
+              {
+                "value": "19",
+                "detail": "排名",
+                "active": false
+              },
+              {
+                "value": "18",
+                "detail": "下标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "得到基线停顿",
+          "text": "调整前 P95 为 24 毫秒，比设定上限多了 4 毫秒。",
+          "picture": {
+            "caption": "得到基线停顿",
+            "cards": [
+              {
+                "value": "24",
+                "detail": "基线",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "获取实验组停顿",
+          "text": "调整后最大的两个样本是 18 和 75 毫秒，P95 降至 18，最大停顿反而增加了。",
+          "picture": {
+            "caption": "获取实验组停顿",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "新 P95",
+                "active": true
+              },
+              {
+                "value": "75",
+                "detail": "新最大值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查吞吐约束",
+          "text": "970 大于最低要求 940，也超过基线的 95%，即 950，允许进入下一项比较。",
+          "picture": {
+            "caption": "检查吞吐约束",
+            "cards": [
+              {
+                "value": "940",
+                "detail": "业务门槛",
+                "active": false
+              },
+              {
+                "value": "950",
+                "detail": "基线门槛",
+                "active": false
+              },
+              {
+                "value": "970",
+                "detail": "通过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查停顿目标",
+          "text": "实验组 P95 为 18 毫秒，已满足 20 毫秒上限。",
+          "picture": {
+            "caption": "检查停顿目标",
+            "cards": [
+              {
+                "value": "18",
+                "detail": "新 P95",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "确认指标有改进",
+          "text": "18 小于 24。按本次规则可以继续验证，仍需关注最大停顿上升和吞吐变化。",
+          "picture": {
+            "caption": "确认指标有改进",
+            "cards": [
+              {
+                "value": "24",
+                "detail": "原值",
+                "active": false
+              },
+              {
+                "value": "18",
+                "detail": "新值",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "下降量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "给出试验结论",
+          "text": "返回前后 P95 和 TRIAL。将最大停顿和吞吐波动列为下一轮观察项。",
+          "picture": {
+            "caption": "给出试验结论",
+            "cards": [
+              {
+                "value": "24",
+                "detail": "调整前",
+                "active": false
+              },
+              {
+                "value": "18",
+                "detail": "调整后",
+                "active": false
+              },
+              {
+                "value": "TRIAL",
+                "detail": "继续验证",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "20 20 940 1000 970\n12 8 9 14 8 11 20 5 18 13 7 9 24 10 15 18 8 6 50 8\n5 17 3 8 12 13 9 10 18 9 10 11 6 8 9 8 14 13 9 75\n",
+          "output": "24 18 TRIAL\n"
+        },
+        {
+          "input": "1 3 5 100 94\n5\n2\n",
+          "output": "5 2 RATE\n"
+        },
+        {
+          "input": "1 8 7 10 6\n12\n15\n",
+          "output": "12 15 RATE\n"
+        },
+        {
+          "input": "2 10 20 10 20\n21 1\n16 2\n",
+          "output": "21 16 PAUSE\n"
+        },
+        {
+          "input": "2 9 10 10 10\n1 7\n5 7\n",
+          "output": "7 7 NO_GAIN\n"
+        },
+        {
+          "input": "1 3 8 8 8\n5\n3\n",
+          "output": "5 3 TRIAL\n"
+        },
+        {
+          "input": "2 0 0 0 0\n0 0\n0 0\n",
+          "output": "0 0 NO_GAIN\n"
+        }
+      ]
+    }
+  ]
+}

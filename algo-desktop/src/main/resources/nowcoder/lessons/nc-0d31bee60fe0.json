@@ -1,0 +1,210 @@
+{
+  "prompt": "主线程用 postMessage 把一段二进制数据交给专用 Web Worker，后台把第一个数字加 3。原页面会不会也看见新数值？为了避免复制大文件，可以怎样交接？",
+  "idea": "页面在 Worker 对象上发消息，工作者在自己的全局环境中接收 message 事件并读取 data，反向也可以发消息。普通可克隆数据采用结构化克隆，两端各有自己的副本。函数和 DOM 节点等无法按这种方式传递，不能把消息当成同步函数调用。",
+  "proof": "传输大块数据可以让消息携带 ArrayBuffer，并把它列入转移列表。转移后发送者原缓冲区被分离，普通 ArrayBuffer 的 byteLength 变为 0，接收者取得底层数据。只把它写入转移列表而不让消息能够引用它，接收者可能拿不到可用对象。类型化数组通常转移其底层缓冲区。",
+  "complexity": "需要双方同时读写时可考虑 SharedArrayBuffer。浏览器网页使用共享内存通常要满足安全上下文和跨源隔离要求，双方仍需通过 Atomics 等建立同步规则。共享的是底层内存，不能把 SharedArrayBuffer 当可转移的普通缓冲区。消息协议还应包含请求号、成功或失败结果和超时处理。",
+  "boundary": "Java 中 copy 显式复制，move 清空原端的容器引用，share 共同引用原子数组，输入模式和 0 至 100 的初始值。通过后台任务完成后再读，排除观察时序的干扰。Java 清空一个引用不会强制分离其他别名，示例不实现浏览器的结构化克隆或真实所有权转移。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Worker/postMessage",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.*;\n\npublic class Main {\n    static String observe(AtomicIntegerArray data) {\n        return data == null ? \"DETACHED\" : Integer.toString(data.get(0));\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String mode = in.next();\n        int base = in.nextInt();\n        if (base < 0 || base > 100) throw new IllegalArgumentException();\n        var page = new AtomicReference<>(new AtomicIntegerArray(new int[]{base}));\n        AtomicIntegerArray payload = switch (mode) {\n            case \"copy\" -> new AtomicIntegerArray(new int[]{page.get().get(0)});\n            case \"move\" -> page.getAndSet(null);\n            case \"share\" -> page.get();\n            default -> throw new IllegalArgumentException();\n        };\n        String afterSend = observe(page.get());\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            Future<Integer> reply = pool.submit(() -> payload.addAndGet(0, 3));\n            int value = reply.get(3, TimeUnit.SECONDS);\n            String afterWork = observe(page.get());\n            System.out.println(afterSend + \" \" + value + \" \" + afterWork);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "准备一项转移操作",
+          "text": "输入 move 5。发送前主线程拥有一个元素为 5 的缓冲区模型。",
+          "picture": {
+            "caption": "输入数据",
+            "cards": [
+              {
+                "value": "move",
+                "detail": "移交",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "初值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "保存原端的访问入口",
+          "text": "page 记录页面现在可以使用的原子数组，尚未建立第二份数组。",
+          "picture": {
+            "caption": "发送前",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "页面可读",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "区分三种传递语义",
+          "text": "copy 另建副本，share 共用数据，move 让页面的原访问入口失效。",
+          "picture": {
+            "caption": "本次选择",
+            "cards": [
+              {
+                "value": "move",
+                "detail": "转移",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "取出缓冲区并清空页面入口",
+          "text": "getAndSet 返回原数组交给接收端，页面只剩一个空入口。",
+          "picture": {
+            "caption": "交接完成",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "页面入口",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "接收端",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "检查刚发送后的页面",
+          "text": "页面观察结果是 DETACHED。浏览器真实分离的是缓冲区，Java 这里只模拟禁止原端继续使用。",
+          "picture": {
+            "caption": "页面发送后",
+            "cards": [
+              {
+                "value": "DETACHED",
+                "detail": "已移交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "后台处理收到的数据",
+          "text": "工作者取得数值 5，并把它加 3。",
+          "picture": {
+            "caption": "后台写入",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "原始值",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "新值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "等待结果被送回",
+          "text": "主线程拿到的是后台另行返回的数字 8，原缓冲区的使用权没有随这个数字一起回到页面。",
+          "picture": {
+            "caption": "回复值",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "计算结果",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "再查看页面的数据入口",
+          "text": "move 下仍显示 DETACHED。copy 下页面一直保有 5，share 下此时会看到 8。",
+          "picture": {
+            "caption": "三种结果",
+            "cards": [
+              {
+                "value": "DETACHED",
+                "detail": "转移",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "复制",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "共享",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "核对两端读数",
+          "text": "输出 DETACHED 8 DETACHED。改用 copy 5 得 5 8 5，改用 share 5 得 5 8 8。",
+          "picture": {
+            "caption": "页面和后台",
+            "cards": [
+              {
+                "value": "DETACHED",
+                "detail": "刚发送",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "后台返回",
+                "active": true
+              },
+              {
+                "value": "DETACHED",
+                "detail": "结束后",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "move 5\n",
+          "output": "DETACHED 8 DETACHED\n"
+        },
+        {
+          "input": "copy 5\n",
+          "output": "5 8 5\n"
+        },
+        {
+          "input": "share 5\n",
+          "output": "5 8 8\n"
+        },
+        {
+          "input": "copy 0\n",
+          "output": "0 3 0\n"
+        },
+        {
+          "input": "share 100\n",
+          "output": "100 103 103\n"
+        }
+      ]
+    }
+  ]
+}

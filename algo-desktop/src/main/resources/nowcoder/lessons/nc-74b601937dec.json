@@ -1,0 +1,219 @@
+{
+  "prompt": "一个房间只有两个名额。预约 A 重复到达两次，预约 B 到达一次，处理完这三次请求后又收到 C。怎样保证重复请求不多扣、名额不超卖，并能一致地读取当前状态？",
+  "idea": "让同一个对象上的同步方法保护剩余数和已登记集合。预约时在一个临界区依次检查重复、检查容量、登记和扣减。查询也使用同一把锁，避免只看到更新的一半。",
+  "proof": "每次成功都会同时增加一条记录并减少一个名额，重复或已满则两个字段都不变。前三次请求只有 A、B 两个不同编号，无论谁先拿到锁都恰好成功两次，C 到达时已经满员。",
+  "complexity": "内置锁适合同一进程内短小、涉及多个字段的成组操作。只在锁内改变内存状态，耗时的通知和远程调用应放到合适的锁外流程中。",
+  "boundary": "如果每次请求都新建房间对象，不同实例上的同步方法就无法协调。多个服务进程也不会共享这把锁，需要另用数据库条件更新、唯一约束等机制保证跨进程的一致性。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.1",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.HashSet;\nimport java.util.concurrent.*;\n\npublic class Main {\n    static final class Room {\n        private int remaining = 2;\n        private final HashSet<String> ids = new HashSet<>();\n\n        synchronized int reserve(String id) {\n            if (ids.contains(id) || remaining == 0) return 0;\n            ids.add(id);\n            remaining--;\n            return 1;\n        }\n\n        synchronized String snapshot() {\n            return remaining + \" \" + ids.size();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var room = new Room();\n        try (var pool = Executors.newFixedThreadPool(3)) {\n            var a = pool.submit(() -> room.reserve(\"A\"));\n            var retry = pool.submit(() -> room.reserve(\"A\"));\n            var b = pool.submit(() -> room.reserve(\"B\"));\n            System.out.println(a.get() + retry.get() + b.get());\n        }\n        System.out.println(room.reserve(\"C\"));\n        System.out.println(room.snapshot());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 22,
+          "title": "一间房只有两个名额",
+          "text": "多项请求共享同一个 room 对象，初始已登记集合为空。",
+          "picture": {
+            "caption": "初始约束",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "剩余",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "已登记",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "收到预约 A",
+          "text": "受保护的预约操作需要检查请求编号和剩余容量。下面选取 A 先拿到锁的顺序。",
+          "picture": {
+            "caption": "第一位访客",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "请求编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "确认没有重复",
+          "text": "A 还未出现，剩余 2 个名额，允许进入更新步骤。",
+          "picture": {
+            "caption": "第一次核对",
+            "cards": [
+              {
+                "value": "新编号",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "可用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "在同一临界区完成登记",
+          "text": "先登记 A，再把剩余数减一。其他预约和同步查询不能插入两次修改之间。",
+          "picture": {
+            "caption": "首次成功",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已登记",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "A 的请求又到达",
+          "text": "重复请求可能来自重试，这次必须避免再次扣减。",
+          "picture": {
+            "caption": "相同编号",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "再次提交",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "发现已有记录",
+          "text": "已登记集合包含 A，返回 0，两个字段都保持不变。",
+          "picture": {
+            "caption": "重复请求被忽略",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "新增",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "B 使用最后一个名额",
+          "text": "B 尚未登记且还有一个名额。成功后登记人数为 2，剩余数为 0。",
+          "picture": {
+            "caption": "第二个有效预约",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "已登记",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "已登记",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "统计成功的请求",
+          "text": "三个任务都返回后再求和，结果为 2，不依赖两个 A 中的哪一个先成功。",
+          "picture": {
+            "caption": "三次请求",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "总请求",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "满员后收到 C",
+          "text": "C 虽然没有重复，但已无名额，返回 0。",
+          "picture": {
+            "caption": "容量约束",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "新增",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "一起读取两项状态",
+          "text": "查询在同一把锁下取出剩余数与已登记数。0 加 2 仍是原始容量 2。",
+          "picture": {
+            "caption": "预约结果",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "剩余",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "已登记",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "2\n0\n0 2\n"
+        }
+      ]
+    }
+  ]
+}

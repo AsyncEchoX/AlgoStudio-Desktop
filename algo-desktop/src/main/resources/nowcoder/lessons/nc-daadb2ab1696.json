@@ -1,0 +1,281 @@
+{
+  "prompt": "有四条提醒，其中一条后来被改期。Redis 的有序集合已经按时间排好序，为什么还会有人增加 List、Stream 或数据库？多个调度实例怎样防止把同一项重复转入就绪队列？",
+  "idea": "用 ZSet 成员保存稳定任务号，分值为到期时刻。更新同一成员可改变计划。调度器按分值范围查询不晚于当前时刻的少量任务。只取最小值的弹出命令没有截止时间检查，队列非空时仍可能提前取出未来任务。",
+  "proof": "用短脚本复核当前分值或版本，在相同分片上完成从定时集合到就绪结构的交接，避免多个客户端先查后删的竞态。写前核查键类型等前置条件，脚本报错不提供通用回滚。单用 ZSet 也能配合在途租约设计恢复，额外就绪队列方便将扫描与工作消费分开。",
+  "complexity": "List 可以配合处理列表和超时回收，Stream 可用消费组和待确认接管。先移除再由应用发送，崩溃时可能漏任务。重要计划应有可重建的持久账本和业务去重。大集合可按任务号分片，分别让定时键和就绪键同槽，控制批次、扫描成本和各片延迟。",
+  "boundary": "Java 用有序集合和编号索引模拟分值更新，把到期项移到内存就绪列表。输入每轮上限 1 到 4、观察截止时刻 0 到 12，每三拍扫描一次。单线程方法表示一次完整交接，未模拟 Redis 持久化或并发执行。已经进入就绪队列后再改期需另做版本检查。",
+  "form": "解答要点",
+  "reference": "https://redis.io/docs/latest/commands/zrange/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Job(String id, int due) {}\n    static final class CalendarQueue {\n        final TreeMap<String, Integer> times = new TreeMap<>();\n        final TreeSet<Job> due = new TreeSet<>(Comparator.comparingInt(Job::due)\n            .thenComparing(Job::id));\n        final List<String> ready = new ArrayList<>();\n\n        void put(String id, int at) {\n            Integer old = times.put(id, at);\n            if (old != null) due.remove(new Job(id, old));\n            due.add(new Job(id, at));\n        }\n        void release(int now, int cap) {\n            while (cap > 0 && !due.isEmpty() && due.first().due() <= now) {\n                Job job = due.pollFirst();\n                times.remove(job.id());\n                ready.add(job.id() + \"@\" + now);\n                cap--;\n            }\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        var in = new Scanner(System.in);\n        int cap = in.nextInt(), end = in.nextInt();\n        if (cap < 1 || cap > 4 || end < 0 || end > 12)\n            throw new IllegalArgumentException();\n        var queue = new CalendarQueue();\n        queue.put(\"A\", 2);\n        queue.put(\"B\", 3);\n        queue.put(\"C\", 3);\n        queue.put(\"D\", 8);\n        queue.put(\"A\", 6);\n        for (int tick = 3; tick <= end; tick += 3) {\n            queue.release(tick, cap);\n        }\n        System.out.println(queue.ready);\n        System.out.println(queue.times.keySet());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 28,
+          "title": "限制每次只转移一条",
+          "text": "输入 1 9。时刻 3、6、9 各做一次扫描，最多转移三项。",
+          "picture": {
+            "caption": "调度约束",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "每批上限",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "扫描间隔",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "截止",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "登记四条计划",
+          "text": "A 原定时刻 2，B 和 C 都定在 3，D 定在 8。",
+          "picture": {
+            "caption": "初始时间表",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "时刻二",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "时刻三",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "时刻三",
+                "active": false
+              },
+              {
+                "value": "D",
+                "detail": "时刻八",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "更新 A 的到期时间",
+          "text": "再用相同任务号写入 6，移除旧的计划。A 不应在时刻 2 和 6 各触发一次。",
+          "picture": {
+            "caption": "改期后排序",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "三",
+                "active": false
+              },
+              {
+                "value": "C",
+                "detail": "三",
+                "active": false
+              },
+              {
+                "value": "A",
+                "detail": "六",
+                "active": true
+              },
+              {
+                "value": "D",
+                "detail": "八",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "第一次扫描",
+          "text": "时刻 3，B 与 C 已到期。相同时间按任务号排列，B 在前。",
+          "picture": {
+            "caption": "可领取项",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "到期",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "到期",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "同时检查批次与时间",
+          "text": "批次还有一个位置，最小分值 3 不晚于当前时刻，可以移交。",
+          "picture": {
+            "caption": "领取条件",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "最小分值",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "当前",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "只移动 B",
+          "text": "删除 B 的定时索引并加入就绪列表，记录 B@3。上限已用完，C 仍在定时集合。",
+          "picture": {
+            "caption": "首次转移",
+            "cards": [
+              {
+                "value": "B@3",
+                "detail": "就绪",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "延后",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "先补上更早的 C",
+          "text": "时刻 6 再扫描，C 的分值 3 仍小于 A 的新分值 6，所以先转移 C。",
+          "picture": {
+            "caption": "第二次扫描",
+            "cards": [
+              {
+                "value": "C",
+                "detail": "原到期三",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "原到期六",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "为 C 记录实际转移时间",
+          "text": "C@6 比业务到期时刻晚了三拍，即使有序集合正确排序也会出现延迟。",
+          "picture": {
+            "caption": "排队代价",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "目标时刻",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "实际转移",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "第三次扫描",
+          "text": "A 在 6 到期，D 在 8 到期。本轮只移动 A，D 还要等到下一轮。",
+          "picture": {
+            "caption": "第三次扫描",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "先转入",
+                "active": true
+              },
+              {
+                "value": "D",
+                "detail": "仍在等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "查看就绪队列",
+          "text": "第一行 [B@3, C@6, A@9]。A 只出现一次，改期没有留下旧副本。",
+          "picture": {
+            "caption": "已转移",
+            "cards": [
+              {
+                "value": "B@3",
+                "detail": "第一",
+                "active": false
+              },
+              {
+                "value": "C@6",
+                "detail": "第二",
+                "active": false
+              },
+              {
+                "value": "A@9",
+                "detail": "第三",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "查出已经到期却尚未转移的项",
+          "text": "最后一行 [D]。把每轮上限改为 2，B 与 C 会同批转移，D 在时刻 9 就能进入就绪队列。",
+          "picture": {
+            "caption": "尚未交付",
+            "cards": [
+              {
+                "value": "D",
+                "detail": "下轮继续",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "1 9\n",
+          "output": "[B@3, C@6, A@9]\n[D]\n"
+        },
+        {
+          "input": "2 9\n",
+          "output": "[B@3, C@3, A@6, D@9]\n[]\n"
+        },
+        {
+          "input": "4 2\n",
+          "output": "[]\n[A, B, C, D]\n"
+        },
+        {
+          "input": "4 3\n",
+          "output": "[B@3, C@3]\n[A, D]\n"
+        }
+      ]
+    }
+  ]
+}

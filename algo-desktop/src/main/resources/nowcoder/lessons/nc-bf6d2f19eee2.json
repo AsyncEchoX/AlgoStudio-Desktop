@@ -1,0 +1,328 @@
+{
+  "prompt": "Java 服务突然内存溢出，怎样先恢复服务，再判断该查哪类内存？如果堆快照中一个缓存对象仅占 10 字节，怎样估计它连带保留了多少数据？练习只处理人工给出的引用图。",
+  "idea": "先保存故障窗口的异常详情、GC 日志、流量、版本与容器事件。按影响限流、隔离异常实例或回退近期变更。Java heap space 先查堆上限与回收后存活量，Metaspace 查类加载器，直接内存或创建线程失败需对照堆外占用、线程数和系统限制。容器被 OOMKilled 可能没有 Java 异常。CPU 同时升高时，用 GC 时间和热点线程区分频繁回收与业务计算。",
+  "proof": "检查堆上限 -Xmx 是否给堆外留足空间。可预先配置 -XX:+HeapDumpOnOutOfMemoryError 并规划转储目录。jcmd 的 GC.heap_dump 或 jmap 的 -dump 能采集堆快照，可能造成明显停顿并占用磁盘，需评估影响并限制敏感数据访问。用 MAT 查看支配树、保留大小及到 GC Roots 的引用路径，对照相近负载下多次回收后的变化，区分批量分配、容量不足与不该保留的对象。",
+  "complexity": "首行 N、M、T 分别是对象数、强引用边数和目标编号。第二行是对象 1 到 N 的自身字节数，非负且总和不超 long。之后每行 u v 表示 u 指向 v，0 是连接各根的虚拟节点，v 和 T 范围为 1 到 N。两次广度优先搜索都从 0 出发，第二次禁止进入 T。时间和空间均为 O(N+M)。",
+  "boundary": "输出两次可达字节数 live、without 及差值 retained。这只统计原本可达且失去 T 后不可达的对象，含 T 自身。共享对象若仍有其他路径，就不能计入。示例忽略弱引用等回收规则，不采集真实堆。一个快照不足以证明泄漏。修正缓存上限、生命周期或批处理规模后，用同类负载观察存活量、回收频率和延迟是否恢复。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "计算对象保留的字节数",
+      "code": "import java.util.*;\n\npublic class Main {\n    static long reachable(List<List<Integer>> edges, long[] size, int skip) {\n        boolean[] visited = new boolean[size.length];\n        Deque<Integer> queue = new ArrayDeque<>();\n        visited[0] = true;\n        queue.addLast(0);\n        long bytes = 0;\n        while (!queue.isEmpty()) {\n            int u = queue.removeFirst();\n            bytes += size[u];\n            for (int v : edges.get(u)) {\n                if (v == skip || visited[v]) continue;\n                visited[v] = true;\n                queue.addLast(v);\n            }\n        }\n        return bytes;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), m = in.nextInt(), target = in.nextInt();\n        long[] size = new long[n + 1];\n        for (int i = 1; i <= n; i++) size[i] = in.nextLong();\n        List<List<Integer>> edges = new ArrayList<>();\n        for (int i = 0; i <= n; i++) edges.add(new ArrayList<>());\n        for (int i = 0; i < m; i++) {\n            int from = in.nextInt(), to = in.nextInt();\n            edges.get(from).add(to);\n        }\n        long live = reachable(edges, size, -1);\n        long without = reachable(edges, size, target);\n        long retained = live - without;\n        System.out.printf(\"live %d without %d retained %d%n\", live, without, retained);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 24,
+          "title": "指定要调查的对象",
+          "text": "图中有 6 个对象和 7 条引用。先选择编号 1，再问如果这个对象消失，哪些字节仍能从根到达。",
+          "picture": {
+            "caption": "指定要调查的对象",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "对象数",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "边数",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "待查对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "区分自身与连带占用",
+          "text": "对象 1 自身只有 10 字节。这还没有计算它指向的对象，也没有算共享关系。编号 0 不占内存。",
+          "picture": {
+            "caption": "区分自身与连带占用",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "对象 1",
+                "active": true
+              },
+              {
+                "value": "20",
+                "detail": "对象 2",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "虚拟根",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "录入有方向的边",
+          "text": "根直接指向 1 和 2。两者都能到达 4，只有 1 连到 3，3 与 5 互相引用。6 没有来自根的路径。",
+          "picture": {
+            "caption": "录入有方向的边",
+            "cards": [
+              {
+                "value": "1、2",
+                "detail": "根的直接引用",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "共享",
+                "active": false
+              },
+              {
+                "value": "3、5",
+                "detail": "成环",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "孤立",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "建立基准",
+          "text": "第一次搜索传入无效编号负一，保留所有强引用。两轮均从同一个根开始，使用同一份对象图。",
+          "picture": {
+            "caption": "建立基准",
+            "cards": [
+              {
+                "value": "全图",
+                "detail": "第一次搜索",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "起点",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "从虚拟根进入",
+          "text": "先将根标为已见并入队。弹出根时累加零字节，再沿出边找到 1 和 2。",
+          "picture": {
+            "caption": "从虚拟根进入",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前节点",
+                "active": true
+              },
+              {
+                "value": "1、2",
+                "detail": "下一批",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "累加每个可达对象",
+          "text": "先后处理 1、2，已计入 30 字节。处理 1 时，3 和 4 已经排在 2 后面。",
+          "picture": {
+            "caption": "累加每个可达对象",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "累计字节",
+                "active": true
+              },
+              {
+                "value": "3、4",
+                "detail": "队列剩余",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "共享对象只计一次",
+          "text": "从 2 再次遇见已入队的 4，直接跳过。入队时就标记，才能避免两条路径重复排入同一对象。",
+          "picture": {
+            "caption": "共享对象只计一次",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "当前节点",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "已标记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "环也会走完",
+          "text": "处理 3 后发现 5，5 再指向 3 时已有标记。最终计入 1 至 5，孤立的 6 不计入。",
+          "picture": {
+            "caption": "环也会走完",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一次到达",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "沿边找到",
+                "active": false
+              },
+              {
+                "value": "150",
+                "detail": "基准字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "换一组访问标记",
+          "text": "第二次清空访问记录并禁止进入 1。若沿用第一次的标记，直接从根能到的 2 也会被错误跳过。",
+          "picture": {
+            "caption": "换一组访问标记",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "禁止进入",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "重新出发",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "查找剩余路径",
+          "text": "根只剩通往 2 的路径。2 仍可到达 4，二者共占 60 字节。3 与 5 虽互相引用，却均无法从根到达。",
+          "picture": {
+            "caption": "查找剩余路径",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "对象 2",
+                "active": false
+              },
+              {
+                "value": "40",
+                "detail": "对象 4",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "剩余字节",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "算出保留大小",
+          "text": "从 150 减去 60，得到 90。直接核对失去的集合，编号 1、3、5 的大小为 10、30、50。",
+          "picture": {
+            "caption": "算出保留大小",
+            "cards": [
+              {
+                "value": "150",
+                "detail": "原有",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "仍可达",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "决定下一步查什么",
+          "text": "继续查 1 为何被根引用，以及它的生命周期是否超过预期。一次观察到 90 字节，仍需后续快照验证增长趋势。",
+          "picture": {
+            "caption": "决定下一步查什么",
+            "cards": [
+              {
+                "value": "10",
+                "detail": "自身字节",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "额外保留",
+                "active": false
+              },
+              {
+                "value": "90",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 7 1\n10 20 30 40 50 60\n0 1\n0 2\n1 3\n1 4\n2 4\n3 5\n5 3\n",
+          "output": "live 150 without 60 retained 90\n"
+        },
+        {
+          "input": "3 4 1\n10 20 30\n0 1\n0 2\n1 3\n2 3\n",
+          "output": "live 60 without 50 retained 10\n"
+        },
+        {
+          "input": "3 3 3\n10 20 30\n0 1\n1 2\n3 2\n",
+          "output": "live 30 without 30 retained 0\n"
+        },
+        {
+          "input": "3 4 2\n4 5 6\n0 1\n1 2\n2 3\n3 2\n",
+          "output": "live 15 without 4 retained 11\n"
+        },
+        {
+          "input": "2 5 1\n3000000000 7\n0 1\n0 1\n1 1\n1 2\n1 2\n",
+          "output": "live 3000000007 without 0 retained 3000000007\n"
+        },
+        {
+          "input": "1 0 1\n4\n",
+          "output": "live 0 without 0 retained 0\n"
+        },
+        {
+          "input": "2 2 1\n0 33\n0 1\n1 2\n",
+          "output": "live 33 without 0 retained 33\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "prompt": "一轮任务回放从列表 [2, 5] 开始。迭代器创建后，另一个线程尝试追加一个尚不存在的编号。怎样保证本轮回放的输入不变，又让下一轮看到新增编号？",
+  "idea": "CopyOnWriteArrayList 的迭代器持有创建时的数组快照，后续结构写入不会改变旧迭代器。addIfAbsent 将检查与追加合在一次调用中。Collections.synchronizedList 也能安全管理列表，但需要在同一个包装对象锁内完整遍历或复制。",
+  "proof": "示例先创建写时复制迭代器，同时对同步列表做锁内 List.copyOf。写者在两个列表中分别尝试追加同一编号。等它退出后，用旧迭代器和旧副本读回第一轮，再单独检查当前列表。",
+  "complexity": "写时复制的成功追加通常需要复制整个数组，更适合读频繁、变更少的短列表。同步包装把成本放在持锁和需要快照时的复制上。Vector 的单个同步方法也无法让任意跨方法判断自动变成一次原子操作。",
+  "boundary": "不要在 CopyOnWriteArrayList 的快照迭代器上调用 remove。数组快照与 List.copyOf 都不会深复制可变元素，本例使用不可变整数。同步列表的所有访问必须通过相同包装对象。若只是多生产者向队尾交任务，可另考虑并发队列。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CopyOnWriteArrayList.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        int id = new Scanner(System.in).nextInt();\n        var copy = new CopyOnWriteArrayList<>(List.of(2, 5));\n        var guarded = Collections.synchronizedList(new ArrayList<>(copy));\n        var old = copy.iterator();\n        List<Integer> batch;\n        synchronized (guarded) {\n            batch = List.copyOf(guarded);\n        }\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            var write = pool.submit(() -> {\n                boolean inserted = copy.addIfAbsent(id);\n                synchronized (guarded) {\n                    if (!guarded.contains(id)) guarded.add(id);\n                }\n                return inserted;\n            });\n            System.out.println(write.get());\n        }\n        var replay = new ArrayList<Integer>();\n        old.forEachRemaining(replay::add);\n        System.out.println(replay + \" \" + batch);\n        System.out.println(copy + \" \" + guarded);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "输入待追加编号",
+          "text": "主样例为 8，现有列表中还没有这个编号。",
+          "picture": {
+            "caption": "待写入",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "建立两种独立列表",
+          "text": "两边初始内容都是 2 和 5。一边采用写时复制，一边给普通列表加同步包装。",
+          "picture": {
+            "caption": "初始两项",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "首项",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "次项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "创建旧迭代器",
+          "text": "迭代器保存这一刻的数组版本。这里还没有取出任何一项。",
+          "picture": {
+            "caption": "第一轮游标",
+            "cards": [
+              {
+                "value": "2和5",
+                "detail": "旧数组",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "为同步列表复制本轮输入",
+          "text": "在包装对象的监视器里复制整个列表，离开临界区后可独立遍历副本。",
+          "picture": {
+            "caption": "手动快照",
+            "cards": [
+              {
+                "value": "2和5",
+                "detail": "本轮副本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "写线程原子尝试追加",
+          "text": "8 不存在，addIfAbsent 成功，新列表有三项，但旧数组仍保留给先前的迭代器。",
+          "picture": {
+            "caption": "写时复制",
+            "cards": [
+              {
+                "value": "2和5",
+                "detail": "旧数组",
+                "active": false
+              },
+              {
+                "value": "2和5和8",
+                "detail": "新数组",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "同步列表用锁保护组合操作",
+          "text": "持有同一把锁时先检查后添加，其他遵循约定的写者无法在两步之间插入重复编号。",
+          "picture": {
+            "caption": "同步列表",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "新加入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "等到写入完成",
+          "text": "第一行输出 true。若输入 5，两处都应拒绝重复追加，结果为 false。",
+          "picture": {
+            "caption": "变更标志",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "再推进旧迭代器",
+          "text": "尽管写者已经退出，旧迭代器读到的仍只有 2、5。",
+          "picture": {
+            "caption": "旧游标读取",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "首项",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "末项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "比较两份旧输入",
+          "text": "一份由迭代器自动保存，一份由调用者在锁内复制，本轮结果相同。",
+          "picture": {
+            "caption": "两份快照",
+            "cards": [
+              {
+                "value": "2和5",
+                "detail": "写时复制",
+                "active": true
+              },
+              {
+                "value": "2和5",
+                "detail": "锁内副本",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "比较当前列表",
+          "text": "新开一轮会在两种列表上读到 2、5、8。读者是否看见新增取决于所用版本。",
+          "picture": {
+            "caption": "最新内容",
+            "cards": [
+              {
+                "value": "2和5和8",
+                "detail": "当前数组",
+                "active": true
+              },
+              {
+                "value": "2和5和8",
+                "detail": "当前列表",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8\n",
+          "output": "true\n[2, 5] [2, 5]\n[2, 5, 8] [2, 5, 8]\n"
+        },
+        {
+          "input": "5\n",
+          "output": "false\n[2, 5] [2, 5]\n[2, 5] [2, 5]\n"
+        },
+        {
+          "input": "-3\n",
+          "output": "true\n[2, 5] [2, 5]\n[2, 5, -3] [2, 5, -3]\n"
+        }
+      ]
+    }
+  ]
+}

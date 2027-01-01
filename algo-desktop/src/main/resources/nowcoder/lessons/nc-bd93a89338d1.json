@@ -1,0 +1,181 @@
+{
+  "prompt": "输入记录数 n 和各记录的分数。按分数升序，分别运行直接插入和简单选择排序。相同分数不额外比较编号。输出两种排序得到的原始编号序列，原编号从 0 开始。",
+  "idea": "直接插入只右移严格大于当前分数的记录，新来的同分记录插到已有同分记录后面。这种写法稳定。冒泡排序只在相邻左值严格大于右值时交换也稳定。归并时遇到相等项先取左侧，可以保留此前相对顺序。",
+  "proof": "简单选择即便每轮选中第一个最小值，也可能把前面的记录直接换到后面，越过同分记录。常规原地快排和堆排序也可能发生跨位置交换。改变移动策略后，需要重新判断稳定性。",
+  "complexity": "两种示例排序最坏时间都为 O(n²)。这里使用两个编号数组以便对照，存储 O(n)。如果先按时间、再按分数稳定排序，最后每个同分组仍保留先前的时间次序。",
+  "boundary": "n 在 0 到 2000 之间。某个输入上两行完全相同，并不能推断选择排序一定稳定。把原始编号也放进比较器作为次关键字，可以明确要求同分的先后关系，此时比较规则已经改变。",
+  "form": "解法",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int n = in.nextInt();\n        int[] score = new int[n], a = new int[n];\n        for (int i = 0; i < n; i++) {\n            score[i] = in.nextInt();\n            a[i] = i;\n        }\n        int[] b = a.clone();\n        for (int i = 1; i < n; i++) {\n            int id = a[i], j = i;\n            while (j > 0 && score[a[j - 1]] > score[id]) {\n                a[j] = a[j - 1];\n                j--;\n            }\n            a[j] = id;\n        }\n        for (int i = 0; i + 1 < n; i++) {\n            int min = i;\n            for (int j = i + 1; j < n; j++)\n                if (score[b[j]] < score[b[min]]) min = j;\n            int tmp = b[i]; b[i] = b[min]; b[min] = tmp;\n        }\n        System.out.println(Arrays.toString(a));\n        System.out.println(Arrays.toString(b));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 10,
+          "title": "标记同分记录",
+          "text": "编号 0 和 1 同为 8 分，编号 2 是 3 分。",
+          "picture": {
+            "caption": "标记同分记录",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "8 分",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "8 分",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "3 分",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "先处理第二个 8",
+          "text": "当前要插入编号 1。",
+          "picture": {
+            "caption": "先处理第二个 8",
+            "cards": [
+              {
+                "value": "待插入",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "同分不右移",
+          "text": "第一个 8 没有严格大于第二个 8，原顺序不变。",
+          "picture": {
+            "caption": "同分不右移",
+            "cards": [
+              {
+                "value": "编号",
+                "detail": "0 1 2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "插入较小分数",
+          "text": "3 分比两个 8 都小，先移动编号 1，再移动编号 0。",
+          "picture": {
+            "caption": "插入较小分数",
+            "cards": [
+              {
+                "value": "右移",
+                "detail": "1 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "放到开头",
+          "text": "插入后两个 8 仍然是编号 0 在前。",
+          "picture": {
+            "caption": "放到开头",
+            "cards": [
+              {
+                "value": "编号",
+                "detail": "2 0 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "用原始副本选择",
+          "text": "扫描找到最低分 3，它位于下标 2。",
+          "picture": {
+            "caption": "用原始副本选择",
+            "cards": [
+              {
+                "value": "最小项",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "直接跨位置交换",
+          "text": "编号 0 跳到编号 1 后面，下一轮两项同分，不会恢复。",
+          "picture": {
+            "caption": "直接跨位置交换",
+            "cards": [
+              {
+                "value": "编号",
+                "detail": "2 1 0",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "查看插入结果",
+          "text": "同分的两项保持了先后关系。",
+          "picture": {
+            "caption": "查看插入结果",
+            "cards": [
+              {
+                "value": "插入",
+                "detail": "2 0 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "对照选择结果",
+          "text": "分数同为 3、8、8，原始编号却有差异。",
+          "picture": {
+            "caption": "对照选择结果",
+            "cards": [
+              {
+                "value": "选择",
+                "detail": "2 1 0",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 8 8 3\n",
+          "output": "[2, 0, 1]\n[2, 1, 0]\n"
+        },
+        {
+          "input": "0\n",
+          "output": "[]\n[]\n"
+        },
+        {
+          "input": "3 1 1 1\n",
+          "output": "[0, 1, 2]\n[0, 1, 2]\n"
+        },
+        {
+          "input": "4 3 1 4 2\n",
+          "output": "[1, 3, 0, 2]\n[1, 3, 0, 2]\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,294 @@
+{
+  "prompt": "怎样测出一台服务器持续处理请求的能力？若压测报告只写每秒处理了多少请求，如何核对这个数字来自客户端发起、服务端完成还是客户端实际成功？请从多段离线记录复算两个速率，同时找出不适合用于结论的窗口。",
+  "idea": "先明确单机还是集群、接口响应内容、协议与连接复用、数据大小、并发连接、请求速率及持续时间。固定版本、配额和缓存状态，让独立压测端发送可验证的请求。先预热，再逐级增加负载并保持稳定区间，重复测量。要同步检查客户端的 CPU 和网络，避免压测端先达到上限。",
+  "proof": "记录客户端成功、失败与超时，服务端接收、排队和完成量，同时检查 p95、p99、错误率及 CPU、内存、带宽和连接池饱和度。按同一请求集核对双方计数。本练习假定每次请求都到达服务器且只对应一次完成，所有请求已结算，窗口间没有跨界请求。生产数据需要先处理超时、重试及在途请求差异。",
+  "complexity": "第一行给窗口数 N。每行依次为阶段 W 预热或 S 稳态、持续秒数、客户端发起数、服务端完成数、客户端成功数、客户端失败数、压测端饱和标志 0 或 1。秒数为正，其余计数非负，相关和不超 long。丢弃 W，稳态优先排除压测端饱和的窗口，再排除两端计数不符的窗口。时间 O(N)，额外空间 O(1)。",
+  "boundary": "输出有效总秒数、预热数、压测端饱和数和计数不符数，再用有效窗口的累计完成数与累计成功数分别除以总秒数。若无有效窗口输出 NA。示例不发请求，结果只适用于本次可比负载。不同负载级别应分别报告，不能把峰值或所有档位的平均数当成满足延迟目标的持续容量。",
+  "form": "解答要点",
+  "reference": "https://sre.google/sre-book/monitoring-distributed-systems/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "核对客户端与服务端吞吐量",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        int warm = 0, saturated = 0, mismatch = 0;\n        long seconds = 0, completed = 0, success = 0;\n        for (int i = 0; i < n; i++) {\n            String phase = in.next();\n            long duration = in.nextLong(), sent = in.nextLong(), done = in.nextLong();\n            long ok = in.nextLong(), failed = in.nextLong();\n            boolean busy = in.nextInt() == 1;\n            if (phase.equals(\"W\")) { warm++; continue; }\n            if (busy) { saturated++; continue; }\n            if (sent != done || sent != ok + failed) {\n                mismatch++;\n                continue;\n            }\n            seconds += duration;\n            completed += done;\n            success += ok;\n        }\n        System.out.printf(\"seconds %d warm %d saturated %d mismatch %d%n\",\n                seconds, warm, saturated, mismatch);\n        if (seconds == 0) System.out.println(\"NA\");\n        else System.out.printf(Locale.ROOT, \"completionQps %.2f successQps %.2f%n\",\n                (double) completed / seconds, (double) success / seconds);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "明确计数口径",
+          "text": "五段窗口里有一段预热，四段正式记录。正式记录还要核查压测端和两侧计数，不能直接全部相加。",
+          "picture": {
+            "caption": "明确计数口径",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "窗口数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "排除预热",
+          "text": "第一段虽然也完成了 40 次请求，但它在预热阶段。既不计请求，也不计持续秒数。",
+          "picture": {
+            "caption": "排除预热",
+            "cards": [
+              {
+                "value": "W",
+                "detail": "排除阶段",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "预热数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "读取第一段稳态",
+          "text": "第二段持续 2 秒，发起 200 次，服务端完成 200 次。客户端确认 190 次成功，10 次失败。",
+          "picture": {
+            "caption": "读取第一段稳态",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "秒",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "服务端完成",
+                "active": false
+              },
+              {
+                "value": "190",
+                "detail": "成功",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "失败",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "对齐本段计数",
+          "text": "两端确认的总次数都是 200。失败响应也可能属于服务器已经完成处理的请求，因此完成数可以大于成功数。",
+          "picture": {
+            "caption": "对齐本段计数",
+            "cards": [
+              {
+                "value": "190",
+                "detail": "成功",
+                "active": false
+              },
+              {
+                "value": "10",
+                "detail": "失败",
+                "active": false
+              },
+              {
+                "value": "200",
+                "detail": "总完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "按实际持续时间累计",
+          "text": "下一段有效稳态持续 6 秒。两段累计计算 8 秒，把两段速率直接平均会错误地赋予两段相同权重。",
+          "picture": {
+            "caption": "按实际持续时间累计",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第一段",
+                "active": false
+              },
+              {
+                "value": "6",
+                "detail": "第二段",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "有效总秒数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "汇总服务端记录",
+          "text": "两个有效窗口分别完成 200 和 480 次，累计完成 680 次。",
+          "picture": {
+            "caption": "汇总服务端记录",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "第一段",
+                "active": false
+              },
+              {
+                "value": "480",
+                "detail": "第二段",
+                "active": false
+              },
+              {
+                "value": "680",
+                "detail": "完成总量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "汇总客户端认可的结果",
+          "text": "两段成功次数分别为 190 和 450，共计 640。这两个口径相差的 40 次就是本例里的失败数。",
+          "picture": {
+            "caption": "汇总客户端认可的结果",
+            "cards": [
+              {
+                "value": "190",
+                "detail": "第一段",
+                "active": false
+              },
+              {
+                "value": "450",
+                "detail": "第二段",
+                "active": false
+              },
+              {
+                "value": "640",
+                "detail": "成功总量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "识别压测端的限制",
+          "text": "第四段的压测端已饱和。此时观察到的请求量容易受发起端限制，单独计数，不能据此给服务器定上限。",
+          "picture": {
+            "caption": "识别压测端的限制",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "饱和窗口",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "发现缺失的完成记录",
+          "text": "第五段发出 300 次，服务器只记录了 298 次完成。需要先检查计数范围和在途请求，不能擅自补齐。",
+          "picture": {
+            "caption": "发现缺失的完成记录",
+            "cards": [
+              {
+                "value": "300",
+                "detail": "发出",
+                "active": false
+              },
+              {
+                "value": "298",
+                "detail": "完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "报告剔除原因",
+          "text": "五段中剔除预热、压测端饱和与计数不符各一次。若所有窗口都被剔除，速率应为未知。",
+          "picture": {
+            "caption": "报告剔除原因",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "有效秒数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "预热",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "饱和",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "不符",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "计算两个速率",
+          "text": "680 除以 8 为每秒完成 85 次，640 除以 8 为每秒成功 80 次。判断服务容量还要对照延迟目标与允许的失败率。",
+          "picture": {
+            "caption": "计算两个速率",
+            "cards": [
+              {
+                "value": "85.00",
+                "detail": "完成速率",
+                "active": false
+              },
+              {
+                "value": "80.00",
+                "detail": "成功速率",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5\nW 1 40 40 40 0 0\nS 2 200 200 190 10 0\nS 6 480 480 450 30 0\nS 4 100 100 100 0 1\nS 3 300 298 297 3 0\n",
+          "output": "seconds 8 warm 1 saturated 1 mismatch 1\ncompletionQps 85.00 successQps 80.00\n"
+        },
+        {
+          "input": "3\nW 2 5 5 5 0 1\nS 1 2 1 1 1 1\nS 3 10 10 8 1 0\n",
+          "output": "seconds 0 warm 1 saturated 1 mismatch 1\nNA\n"
+        },
+        {
+          "input": "1\nS 3 5 5 4 1 0\n",
+          "output": "seconds 3 warm 0 saturated 0 mismatch 0\ncompletionQps 1.67 successQps 1.33\n"
+        },
+        {
+          "input": "1\nS 2 0 0 0 0 0\n",
+          "output": "seconds 2 warm 0 saturated 0 mismatch 0\ncompletionQps 0.00 successQps 0.00\n"
+        },
+        {
+          "input": "2\nS 2 4000000000 4000000000 2000000000 2000000000 0\nS 2 4000000000 4000000000 4000000000 0 0\n",
+          "output": "seconds 4 warm 0 saturated 0 mismatch 0\ncompletionQps 2000000000.00 successQps 1500000000.00\n"
+        },
+        {
+          "input": "0\n",
+          "output": "seconds 0 warm 0 saturated 0 mismatch 0\nNA\n"
+        }
+      ]
+    }
+  ]
+}

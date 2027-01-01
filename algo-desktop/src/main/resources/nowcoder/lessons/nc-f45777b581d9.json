@@ -1,0 +1,255 @@
+{
+  "prompt": "构造一个有 b 个桶的整数映射。输入 b、查询键 q，后面是按顺序写入的若干对整数键和值。相同键的新值覆盖旧值，桶内按首次出现顺序排列。输出 q 的桶号、在这个桶中依次比较的键数，以及找到的值或 MISS。",
+  "idea": "C++ unordered_map 先根据散列值确定候选桶，再用键相等谓词区分不同记录。等价的键必须有相同的散列值。两个键进入同一桶并不保证等价，也可能是从散列值到桶号的映射发生了碰撞。",
+  "proof": "示例用每桶一条链，把整数按对 b 取非负余数分桶。写入时先匹配已有键，再决定覆盖还是追加。查询时只检查目标桶，命中立即停下。链尾仍无匹配时，其他桶中也不可能有目标键。",
+  "complexity": "散列分布均匀且负载受控时，单次查询平均 O(1)。若 n 个键都积在一个桶中，查找最坏 O(n)。增加桶数可以缓解取模导致的拥挤，相同的完整散列值仍需靠键比较区分。",
+  "boundary": "C++ 标准规定桶接口和等价关系，未指定本例的桶号公式、遍历顺序或比较次数。Java 用显式链表展示一种做法。b 在 1 到 100 之间，输入至多 1000 对。一个桶都没有候选时，比较次数为 0。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/unord.req",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Entry {\n        final int key;\n        int value;\n        Entry(int key, int value) { this.key = key; this.value = value; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int b = in.nextInt(), query = in.nextInt();\n        var bins = new ArrayList<LinkedList<Entry>>();\n        for (int i = 0; i < b; i++) bins.add(new LinkedList<>());\n        while (in.hasNextInt()) {\n            int key = in.nextInt(), value = in.nextInt();\n            var chain = bins.get(Math.floorMod(key, b));\n            Entry hit = null;\n            for (Entry e : chain) {\n                if (e.key == key) { hit = e; break; }\n            }\n            if (hit == null) chain.addLast(new Entry(key, value));\n            else hit.value = value;\n        }\n        int bucket = Math.floorMod(query, b), probes = 0;\n        String answer = \"MISS\";\n        for (Entry e : bins.get(bucket)) {\n            probes++;\n            if (e.key == query) { answer = String.valueOf(e.value); break; }\n        }\n        System.out.println(bucket + \" \" + probes + \" \" + answer);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "明确目标",
+          "text": "三个桶编号 0、1、2，要找的键是 7。",
+          "picture": {
+            "caption": "明确目标",
+            "cards": [
+              {
+                "value": "桶数",
+                "detail": "3",
+                "active": false
+              },
+              {
+                "value": "查询",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "建立空链",
+          "text": "三条链各自独立，初始都没有记录。",
+          "picture": {
+            "caption": "建立空链",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "空",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "写入键 4",
+          "text": "4 对 3 取余为 1，选中桶 1。",
+          "picture": {
+            "caption": "写入键 4",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "桶 1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "保存首项",
+          "text": "桶中无候选，将键 4 和值 40 一起保存。",
+          "picture": {
+            "caption": "保存首项",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "40",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "遇到冲突",
+          "text": "7 也进桶 1，但它与已存的 4 不相等。",
+          "picture": {
+            "caption": "遇到冲突",
+            "cards": [
+              {
+                "value": "已存",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "新键",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "允许两项共存",
+          "text": "第二项追加到链尾，此时桶中顺序为 4、7。",
+          "picture": {
+            "caption": "允许两项共存",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "40",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "70",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "只更新同键项",
+          "text": "再次写入 7 时，覆盖值为 71，链长不变。",
+          "picture": {
+            "caption": "只更新同键项",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "40",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "71",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "查询开始",
+          "text": "使用写入时的分桶规则，直接选中桶 1。",
+          "picture": {
+            "caption": "查询开始",
+            "cards": [
+              {
+                "value": "目标桶",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "比较链头",
+          "text": "先比较键 4，未命中，不能返回 40。",
+          "picture": {
+            "caption": "比较链头",
+            "cards": [
+              {
+                "value": "键",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "比较",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "比较下一项",
+          "text": "第二项的键为 7，命中更新后的记录。",
+          "picture": {
+            "caption": "比较下一项",
+            "cards": [
+              {
+                "value": "键",
+                "detail": "7",
+                "active": true
+              },
+              {
+                "value": "值",
+                "detail": "71",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "返回结果",
+          "text": "在桶 1 中比较两次，最终取到 71。",
+          "picture": {
+            "caption": "返回结果",
+            "cards": [
+              {
+                "value": "桶号",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "比较",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "结果",
+                "detail": "71",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 7 4 40 7 70 7 71\n",
+          "output": "1 2 71\n"
+        },
+        {
+          "input": "4 -1 7 2 -1 5\n",
+          "output": "3 2 5\n"
+        },
+        {
+          "input": "1 13 10 2 11 5\n",
+          "output": "0 2 MISS\n"
+        },
+        {
+          "input": "5 3\n",
+          "output": "3 0 MISS\n"
+        },
+        {
+          "input": "2 4 4 -1 8 0\n",
+          "output": "0 1 -1\n"
+        }
+      ]
+    }
+  ]
+}

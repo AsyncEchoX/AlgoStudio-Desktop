@@ -1,0 +1,290 @@
+{
+  "prompt": "实现一个单线程、小型的控制反转容器。显式注册工厂，按类型查找，只在第一次需要时创建，单例必须完整构造后才可见。重复定义、漏注册和循环依赖分别怎么处理？输入 ok、missing、cycle、duplicate 或 retry。",
+  "idea": "向容器登记“类型 → 工厂”。获取服务时先查完成表，未命中才执行工厂。正在构造的类型保存在按插入顺序排列的集合中。创建失败用 finally 清掉当前标记，避免后续重试被误判为循环。",
+  "proof": "一条递归路径再次遇到自己，说明构造器的前置依赖无法满足，直接报出闭环。只有工厂成功返回非空且类型匹配的实例才存入完成表，所以后续获取不会看到半初始化对象。构造函数本身若把 this 提前暴露给外部，则超出这个保证。",
+  "complexity": "忽略业务构造成本，首次解析无环图的平均时间 O(V + E)，V 个类型、E 条依赖。缓存与路径最多 O(V)，递归深度不超过最长依赖链。缓存命中平均 O(1)。",
+  "boundary": "这里按类型只有一个定义，只演示构造器注入，不含作用域、自动扫描、注解与代理。可在启动阶段单线程组装后安全发布，不能让并发请求直接共享这个未同步的可变容器。失败时已成功建立的依赖仍保留。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.function.Function;\n\npublic class Main {\n    record Store(String name) {}\n    record Service(Store store) {}\n\n    static final class Box {\n        private final Map<Class<?>, Function<Box, ?>> definitions = new HashMap<>();\n        private final Map<Class<?>, Object> ready = new HashMap<>();\n        private final Set<Class<?>> path = new LinkedHashSet<>();\n\n        <T> void bind(Class<T> type, Function<Box, ? extends T> factory) {\n            Objects.requireNonNull(factory);\n            if (definitions.putIfAbsent(type, factory) != null)\n                throw new IllegalStateException(\"duplicate \" + type.getSimpleName());\n        }\n\n        <T> T get(Class<T> type) {\n            Object cached = ready.get(type);\n            if (cached != null) return type.cast(cached);\n            var factory = definitions.get(type);\n            if (factory == null)\n                throw new IllegalStateException(\"missing \" + type.getSimpleName());\n            if (!path.add(type)) {\n                var names = new StringJoiner(\" -> \");\n                for (var t : path) names.add(t.getSimpleName());\n                throw new IllegalStateException(\"cycle \" + names.add(type.getSimpleName()));\n            }\n            try {\n                T result = type.cast(Objects.requireNonNull(factory.apply(this)));\n                ready.put(type, result);\n                return result;\n            } finally {\n                path.remove(type);\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        String mode = in.next();\n        Box b = new Box();\n        try {\n            b.bind(Service.class, x -> new Service(x.get(Store.class)));\n            if (mode.equals(\"duplicate\")) b.bind(Service.class, x -> null);\n            if (mode.equals(\"cycle\"))\n                b.bind(Store.class, x -> new Store(x.get(Service.class).store.name));\n            else if (!mode.equals(\"missing\") && !mode.equals(\"retry\"))\n                b.bind(Store.class, x -> new Store(\"orders\"));\n            if (mode.equals(\"retry\")) {\n                try { b.get(Service.class); }\n                catch (IllegalStateException ex) { System.out.println(ex.getMessage()); }\n                b.bind(Store.class, x -> new Store(\"recovered\"));\n            }\n            Service service = b.get(Service.class);\n            System.out.println(service.store.name + \" \" + (b.get(Service.class) == service));\n        } catch (IllegalStateException e) {\n            System.out.println(e.getMessage());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 42,
+          "title": "只登记定义",
+          "text": "本例输入 ok。先建空容器，服务依赖一个数据仓库。",
+          "picture": {
+            "caption": "只登记定义",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "定义",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "实例",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "注册 Service",
+          "text": "工厂接到容器后才会索取 Store，现在不执行。",
+          "picture": {
+            "caption": "注册 Service",
+            "cards": [
+              {
+                "value": "Service",
+                "detail": "待创建",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "实例",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "注册 Store",
+          "text": "第二个工厂不依赖其他服务。先登记哪个工厂并不重要，首次取对象前定义齐全即可。",
+          "picture": {
+            "caption": "注册 Store",
+            "cards": [
+              {
+                "value": "Service",
+                "detail": "待创建",
+                "active": false
+              },
+              {
+                "value": "Store",
+                "detail": "待创建",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 56,
+          "title": "第一次获取服务",
+          "text": "入口只请求 Service，由工厂声明如何组装它。",
+          "picture": {
+            "caption": "第一次获取服务",
+            "cards": [
+              {
+                "value": "Service",
+                "detail": "请求",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "完成",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "先查完成表",
+          "text": "Service 没有现成实例，继续找创建方法。",
+          "picture": {
+            "caption": "先查完成表",
+            "cards": [
+              {
+                "value": "未命中",
+                "detail": "Service",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "放入构造路径",
+          "text": "先标记正在构造，再执行构造，才能识别循环。",
+          "picture": {
+            "caption": "放入构造路径",
+            "cards": [
+              {
+                "value": "Service",
+                "detail": "构造中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "工厂请求依赖",
+          "text": "Service 的工厂继续调用 get(Store.class)。如果工厂缺失，此处会报告缺少 Store。",
+          "picture": {
+            "caption": "工厂请求依赖",
+            "cards": [
+              {
+                "value": "Service",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "Store",
+                "detail": "请求",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "再次检查路径",
+          "text": "Store 不在路径里，可以继续。输入 cycle 时 Store 反向索取 Service，在这一行报循环。",
+          "picture": {
+            "caption": "再次检查路径",
+            "cards": [
+              {
+                "value": "Service",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "Store",
+                "detail": "构造中",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "先完成 Store",
+          "text": "只有合法的非空实例才进入缓存。Store 的名称为 orders。",
+          "picture": {
+            "caption": "先完成 Store",
+            "cards": [
+              {
+                "value": "Store",
+                "detail": "已缓存",
+                "active": true
+              },
+              {
+                "value": "Service",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "返回上层",
+          "text": "finally 无论是否抛出异常都会移除 Store 的创建标记。",
+          "picture": {
+            "caption": "返回上层",
+            "cards": [
+              {
+                "value": "Store",
+                "detail": "完成",
+                "active": false
+              },
+              {
+                "value": "Service",
+                "detail": "继续",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "再完成 Service",
+          "text": "依赖准备好后，Service 也可以加入完成表。",
+          "picture": {
+            "caption": "再完成 Service",
+            "cards": [
+              {
+                "value": "Store",
+                "detail": "完成",
+                "active": false
+              },
+              {
+                "value": "Service",
+                "detail": "完成",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "第二次获取",
+          "text": "同样的类型命中缓存，直接返回上次的实例。",
+          "picture": {
+            "caption": "第二次获取",
+            "cards": [
+              {
+                "value": "Service",
+                "detail": "命中",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "缓存项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 57,
+          "title": "比较对象身份",
+          "text": "输出 orders true。换成 retry 可以看到失败后补充依赖再获取成功。",
+          "picture": {
+            "caption": "比较对象身份",
+            "cards": [
+              {
+                "value": "orders",
+                "detail": "仓库",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "同一实例",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "ok\n",
+          "output": "orders true\n"
+        },
+        {
+          "input": "missing\n",
+          "output": "missing Store\n"
+        },
+        {
+          "input": "cycle\n",
+          "output": "cycle Service -> Store -> Service\n"
+        },
+        {
+          "input": "duplicate\n",
+          "output": "duplicate Service\n"
+        },
+        {
+          "input": "retry\n",
+          "output": "missing Store\nrecovered true\n"
+        }
+      ]
+    }
+  ]
+}

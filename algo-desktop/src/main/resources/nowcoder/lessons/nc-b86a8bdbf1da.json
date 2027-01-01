@@ -1,0 +1,318 @@
+{
+  "prompt": "主智能体把一个问题拆成两项独立核查，分别查来源和查日期。第二项先返回，第一项曾因超时重新分派。旧回执、重复回执甚至别的会话的结果都可能到达。通信时应该传什么，主智能体怎样决定能否生成带依据的最终回答？",
+  "idea": "主智能体向每个子任务发一份工作说明，包括请求号、子任务号、执行轮次、目标、必要的上下文引用、输出格式和截止时间。进程内可用方法返回值，跨进程可用消息队列或接口回调。子智能体按约定返回相同的关联字段、状态、结论和证据引用。主智能体先验证来源、权限和格式，再按编号接收。信息有依赖时把上游确认过的结果传给下游，互不依赖的核查可以并行。",
+  "proof": "每个子任务只接受当前轮次的回执。收到的第一个有效引用占据一个槽位，同一引用再来不会填满另一个槽位。若同一轮给出不同引用，标记冲突。收集结束后有冲突就复核，缺项就等待或明确标明未完成，只有全部齐备且无冲突才按任务顺序汇总。引用指向不可变结果，实际作答前还需核对不同来源的结论能否相互印证。",
+  "complexity": "设有 n 个子任务、m 份定长回执，时间 O(n+m)，额外空间 O(n)。多实例可在存储层对请求号和任务号设置唯一约束，条件更新时核对执行轮次，并保证最终汇总只提交一次。只把获准的必要材料传给子任务，避免无关历史干扰判断。拆得过细会丢失背景，还会增加传输和核对成本。",
+  "boundary": "先输入请求号、正整数 n，再依次输入任务 1 到 n 当前的执行轮次。其后每四项是一份已校验来源的成功回执，内容依次是请求号、任务号、轮次、无空格的结果引用。输入结束代表一次汇总检查。输出 REVIEW 表示有冲突，WAIT 表示缺项，否则输出 READY 和按任务号排列的结果引用。示例只模拟接收与汇总。",
+  "form": "解答要点",
+  "reference": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Reply(int request, int task, int round, String ref) {}\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int request = in.nextInt(), n = in.nextInt();\n        int[] expected = new int[n + 1];\n        for (int i = 1; i <= n; i++) expected[i] = in.nextInt();\n        String[] refs = new String[n + 1];\n        boolean conflict = false;\n        while (in.hasNextInt()) {\n            Reply r = new Reply(in.nextInt(), in.nextInt(), in.nextInt(), in.next());\n            int task = r.task();\n            if (r.request() != request || task < 1 || task > n) continue;\n            if (r.round() != expected[task]) continue;\n            if (refs[task] == null) {\n                refs[task] = r.ref();\n            } else if (!refs[task].equals(r.ref())) {\n                conflict = true;\n            }\n        }\n        if (conflict) {\n            System.out.println(\"REVIEW\");\n            return;\n        }\n        StringJoiner result = new StringJoiner(\" \");\n        for (int i = 1; i <= n; i++) {\n            if (refs[i] == null) {\n                System.out.println(\"WAIT\");\n                return;\n            }\n            result.add(refs[i]);\n        }\n        System.out.println(\"READY \" + result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "确定汇总范围",
+          "text": "主智能体正在收集请求 9 的两个子任务。其他请求即使子任务号相同也不能混入。",
+          "picture": {
+            "caption": "确定汇总范围",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "请求",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "任务数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "记下当前轮次",
+          "text": "查来源的任务 1 已经重派，当前是第 2 轮。查日期的任务 2 仍在第 1 轮。",
+          "picture": {
+            "caption": "记下当前轮次",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "任务1轮次",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "任务2轮次",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "任务 2 先返回",
+          "text": "回执带着请求号、任务号、轮次和证据引用。抵达顺序无法说明这是谁的结果。",
+          "picture": {
+            "caption": "任务 2 先返回",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "请求",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "任务",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "轮次",
+                "active": false
+              },
+              {
+                "value": "E2",
+                "detail": "引用",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "定位任务",
+          "text": "请求号一致，任务 2 也在预期范围内。先检查编号再访问数组。",
+          "picture": {
+            "caption": "定位任务",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "请求",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "槽位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "核对执行轮次",
+          "text": "任务 2 返回第 1 轮的结果，与登记信息相符。",
+          "picture": {
+            "caption": "核对执行轮次",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "预期",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "收到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "放入第二格",
+          "text": "保留引用 E2。第一格仍为空，尚不能生成最终回答。",
+          "picture": {
+            "caption": "放入第二格",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "任务1",
+                "active": false
+              },
+              {
+                "value": "E2",
+                "detail": "任务2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "跳过迟到的旧回执",
+          "text": "任务 1 的第 1 轮终于返回，但当前已经是第 2 轮。旧结果不能抢占新结果的位置。",
+          "picture": {
+            "caption": "跳过迟到的旧回执",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "收到",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "预期",
+                "active": false
+              },
+              {
+                "value": "空",
+                "detail": "任务1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "重复投递不增加进度",
+          "text": "任务 2 再次返回 E2。引用相同，既不新增记录也不触发冲突。",
+          "picture": {
+            "caption": "重复投递不增加进度",
+            "cards": [
+              {
+                "value": "E2",
+                "detail": "已收",
+                "active": false
+              },
+              {
+                "value": "E2",
+                "detail": "重复",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "补上缺项",
+          "text": "任务 1 第 2 轮的 E1 通过校验。两项各有一份结果。",
+          "picture": {
+            "caption": "补上缺项",
+            "cards": [
+              {
+                "value": "E1",
+                "detail": "任务1",
+                "active": true
+              },
+              {
+                "value": "E2",
+                "detail": "任务2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "先排除同一轮冲突",
+          "text": "本批没有同一任务同一轮返回两个不同引用的情况，可以继续检查完整性。",
+          "picture": {
+            "caption": "先排除同一轮冲突",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "有冲突",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "检查第一格",
+          "text": "任务 1 已经给出证据。若这里为空，应报告缺项。",
+          "picture": {
+            "caption": "检查第一格",
+            "cards": [
+              {
+                "value": "E1",
+                "detail": "任务1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "按约定次序合并",
+          "text": "E2 虽然更早到达，仍然排在 E1 后面，主智能体可以按原分工引用证据。",
+          "picture": {
+            "caption": "按约定次序合并",
+            "cards": [
+              {
+                "value": "E1",
+                "detail": "来源",
+                "active": false
+              },
+              {
+                "value": "E2",
+                "detail": "日期",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "交给主智能体核验",
+          "text": "READY 只表示两份结果已收齐。还需读取引用并验证内容，才能据此作答。",
+          "picture": {
+            "caption": "交给主智能体核验",
+            "cards": [
+              {
+                "value": "READY",
+                "detail": "汇总状态",
+                "active": true
+              },
+              {
+                "value": "E1",
+                "detail": "第一项",
+                "active": false
+              },
+              {
+                "value": "E2",
+                "detail": "第二项",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "9 2 2 1 9 2 1 E2 9 1 1 old 9 2 1 E2 9 1 2 E1\n",
+          "output": "READY E1 E2\n"
+        },
+        {
+          "input": "1 1 1\n",
+          "output": "WAIT\n"
+        },
+        {
+          "input": "3 2 1 3 3 2 3 a 3 2 3 a 3 1 2 b\n",
+          "output": "WAIT\n"
+        },
+        {
+          "input": "5 1 2 5 1 2 A 5 1 2 B 5 1 2 A\n",
+          "output": "REVIEW\n"
+        },
+        {
+          "input": "7 1 3 6 1 3 no 7 0 3 no 7 2 3 no 7 1 4 no 7 1 3 yes\n",
+          "output": "READY yes\n"
+        },
+        {
+          "input": "8 2 1 1 8 2 1 same 8 1 1 same\n",
+          "output": "READY same same\n"
+        },
+        {
+          "input": "2 2 1 1 2 1 1 a 2 1 1 b\n",
+          "output": "REVIEW\n"
+        }
+      ]
+    }
+  ]
+}

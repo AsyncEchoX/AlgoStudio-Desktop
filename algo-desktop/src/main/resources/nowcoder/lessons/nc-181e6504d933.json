@@ -1,0 +1,161 @@
+{
+  "prompt": "输入若干个 名字:编号 形式的卡片，名字和编号均为不带冒号的单词。相同名字代表同一对象且保证编号一致。第一行输出按对象身份去重的名字，第二行按编号去重，均保留第一次出现的顺序。",
+  "idea": "JavaScript 可以用 Array.from(new Set(items)) 去掉同一个值的重复出现。Set 用 SameValueZero 比较，NaN 能去重，正负零视作相同。两个单独创建的空对象即使结构相同也不会合并，因为对象按身份比较。",
+  "proof": "按业务字段去重时，可以用 reduce 从左往右累积一个 Map。首次见到 id 才写入，最后展开 values()。若每次都 set，同一 id 会留下最后一个值，键的位置仍按首次插入排序。单用数组的 map 做转换不会减少数组长度。",
+  "complexity": "常见哈希实现下期望耗时 O(n)，额外空间 O(n)。每次都在结果数组中逐个查找会退化到二次时间。若需要深层结构等价，应先定义字段、缺失值和循环引用的规则，不能直接把所有对象都转成字符串比较。",
+  "boundary": "Java 用池把同名输入还原到同一张卡片。Card 沿用 Object 的身份相等，LinkedHashSet 与 LinkedHashMap 负责保序。仅演示对象和字符串编号，Java 对浮点数的集合比较不能直接代替 JavaScript 的全部语义。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Card {\n        final String name, id;\n        Card(String name, String id) { this.name = name; this.id = id; }\n        public String toString() { return name; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var pool = new HashMap<String, Card>();\n        var objects = new LinkedHashSet<Card>();\n        var byId = new LinkedHashMap<String, Card>();\n        while (in.hasNext()) {\n            String[] parts = in.next().split(\":\", 2);\n            Card item = pool.computeIfAbsent(parts[0], name -> new Card(name, parts[1]));\n            objects.add(item);\n            byId.putIfAbsent(item.id, item);\n        }\n        System.out.println(objects);\n        System.out.println(byId.values());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "确定第一套规则",
+          "text": "每一个不同的 Card 对象最多出现一次。",
+          "picture": {
+            "caption": "确定第一套规则",
+            "cards": [
+              {
+                "value": "比较",
+                "detail": "对象身份",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "确定第二套规则",
+          "text": "Map 的键取编号，保留首次写入的卡片。",
+          "picture": {
+            "caption": "确定第二套规则",
+            "cards": [
+              {
+                "value": "比较",
+                "detail": "编号",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "读第一张",
+          "text": "A 的编号是 7，两套容器目前都没有它。",
+          "picture": {
+            "caption": "读第一张",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "建立对象",
+          "text": "A、B 虽然编号相同，却按不同名字分配为两个对象。",
+          "picture": {
+            "caption": "建立对象",
+            "cards": [
+              {
+                "value": "身份",
+                "detail": "A 与 B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "观察第二次 A",
+          "text": "再读到 A 时复用原对象，集合跳过这次重复。",
+          "picture": {
+            "caption": "观察第二次 A",
+            "cards": [
+              {
+                "value": "按身份",
+                "detail": "A B",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "保留第一个",
+          "text": "编号 7 已经留给 A，B 不覆盖。新编号 8 留给 C。",
+          "picture": {
+            "caption": "保留第一个",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "C",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "查看身份去重",
+          "text": "三个不同对象依次为 A、B、C。",
+          "picture": {
+            "caption": "查看身份去重",
+            "cards": [
+              {
+                "value": "对象",
+                "detail": "A B C",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "查看业务去重",
+          "text": "按编号只有 A、C。先问清去重标准才能决定哪一行符合题意。",
+          "picture": {
+            "caption": "查看业务去重",
+            "cards": [
+              {
+                "value": "编号",
+                "detail": "A C",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A:7 B:7 A:7 C:8\n",
+          "output": "[A, B, C]\n[A, C]\n"
+        },
+        {
+          "input": "X:a X:a\n",
+          "output": "[X]\n[X]\n"
+        },
+        {
+          "input": "Z:1 Y:1 X:1\n",
+          "output": "[Z, Y, X]\n[Z]\n"
+        },
+        {
+          "input": "C:3 A:1 B:2\n",
+          "output": "[C, A, B]\n[C, A, B]\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "prompt": "给出模拟模式、最大步数、栈预算、堆预算、每帧成本和每份对象的成本。recurse 表示每步多一层调用，retain 表示循环中保留新的对象，both 表示每层调用都保留一份新对象。输出最先失败的位置、步号及当时两处已用空间。全部完成时以 ok 开头。",
+  "idea": "每次递归调用还没有返回，前面的调用现场就要继续保留。即使函数体没有显式申请对象，层数足够深时也可能超过线程栈上限。反过来，普通循环可以保持调用深度不变，却一直把新对象存进仍可访问的容器。",
+  "proof": "同时出现两种增长时，先进入新的一层，再执行该层的分配。程序逐项检查预算，无法增加栈帧就不再分配对象。如果已经进入新帧才发现对象放不下，输出的栈用量就会包含刚刚建立的这一帧。即便两处都在同一步达到上限，也要区分恰好装下和下一步超出。",
+  "complexity": "遇到深度问题应先确认终止条件和最深路径，必要时用迭代或显式工作栈。遇到保留过多对象则要检查持有关系、缓存和批量加载。Java 常见信号分别是 StackOverflowError 和堆不足引发的 OutOfMemoryError。C++ 普通抛出式 new 最终分配失败通常抛 std::bad_alloc，栈耗尽不保证有可捕获的标准异常。",
+  "boundary": "Java 只用整数扣减预算，没有真实递归或批量申请内存。忽略初始开销、编译优化和额外分配，假定已分配对象全部存活。步数为 1 到一万，两个预算非负，两个单位成本为正，各不超过十亿。模拟耗时 O(步数)，额外空间 O(1)。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html#jvms-2.5.2",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        int steps = in.nextInt();\n        long stackLimit = in.nextLong(), heapLimit = in.nextLong();\n        long frame = in.nextLong(), object = in.nextLong();\n        long stack = 0, heap = 0;\n        for (int i = 1; i <= steps; i++) {\n            if (!mode.equals(\"retain\")) {\n                if (stack + frame > stackLimit) {\n                    System.out.println(\"stack \" + i + \" \" + stack + \" \" + heap);\n                    return;\n                }\n                stack += frame;\n            }\n            if (!mode.equals(\"recurse\")) {\n                if (heap + object > heapLimit) {\n                    System.out.println(\"heap \" + i + \" \" + stack + \" \" + heap);\n                    return;\n                }\n                heap += object;\n            }\n        }\n        System.out.println(\"ok \" + steps + \" \" + stack + \" \" + heap);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "给出两份预算",
+          "text": "栈最多用 10，堆最多用 8，每一层先用 2 的栈，再用 4 的堆。",
+          "picture": {
+            "caption": "给出两份预算",
+            "cards": [
+              {
+                "value": "栈",
+                "detail": "0/10",
+                "active": true
+              },
+              {
+                "value": "堆",
+                "detail": "0/8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "尝试第一层",
+          "text": "栈还能增加一帧，允许进入调用。",
+          "picture": {
+            "caption": "尝试第一层",
+            "cards": [
+              {
+                "value": "需要",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "剩余",
+                "detail": "10",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "建立第一帧",
+          "text": "栈用量变为 2，尚未分配对象。",
+          "picture": {
+            "caption": "建立第一帧",
+            "cards": [
+              {
+                "value": "栈",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "堆",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "留下第一份对象",
+          "text": "分配成功，堆用量变成 4。",
+          "picture": {
+            "caption": "留下第一份对象",
+            "cards": [
+              {
+                "value": "栈",
+                "detail": "2",
+                "active": false
+              },
+              {
+                "value": "堆",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "第二层刚好放下",
+          "text": "栈又增加 2，堆达到上限 8，仍是合法状态。",
+          "picture": {
+            "caption": "第二层刚好放下",
+            "cards": [
+              {
+                "value": "栈",
+                "detail": "4",
+                "active": false
+              },
+              {
+                "value": "堆",
+                "detail": "8",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "进入第三层",
+          "text": "栈还能增加一帧，已用空间变为 6。",
+          "picture": {
+            "caption": "进入第三层",
+            "cards": [
+              {
+                "value": "栈",
+                "detail": "6",
+                "active": true
+              },
+              {
+                "value": "堆",
+                "detail": "8",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "检查新对象",
+          "text": "还要 4 个单位，堆已经没有空余。",
+          "picture": {
+            "caption": "检查新对象",
+            "cards": [
+              {
+                "value": "堆余量",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "需求",
+                "detail": "4",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "标明失败位置",
+          "text": "第 3 步堆分配失败。此刻已有三层栈帧、两份对象。",
+          "picture": {
+            "caption": "标明失败位置",
+            "cards": [
+              {
+                "value": "失败",
+                "detail": "heap 3",
+                "active": true
+              },
+              {
+                "value": "栈",
+                "detail": "6",
+                "active": false
+              },
+              {
+                "value": "堆",
+                "detail": "8",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "both 8 10 8 2 4\n",
+          "output": "heap 3 6 8\n"
+        },
+        {
+          "input": "both 5 4 8 2 4\n",
+          "output": "stack 3 4 8\n"
+        },
+        {
+          "input": "retain 4 1 9 2 3\n",
+          "output": "heap 4 0 9\n"
+        },
+        {
+          "input": "recurse 3 9 0 3 4\n",
+          "output": "ok 3 9 0\n"
+        },
+        {
+          "input": "recurse 1 0 5 2 4\n",
+          "output": "stack 1 0 0\n"
+        },
+        {
+          "input": "both 2 4 8 2 4\n",
+          "output": "ok 2 4 8\n"
+        }
+      ]
+    }
+  ]
+}

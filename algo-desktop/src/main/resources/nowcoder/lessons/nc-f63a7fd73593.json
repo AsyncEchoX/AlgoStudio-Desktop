@@ -1,0 +1,224 @@
+{
+  "prompt": "有一个声明为 Lock 的对象 gate。主线程执行 synchronized(gate) 时，另一线程能否成功调用 gate.tryLock？若主线程换成 gate.lock，结果又怎样？",
+  "idea": "Java 对象自带的监视器由 synchronized 管理。Lock 是一个获取与释放锁的接口，具体语义取决于实现。本例用 ReentrantLock，它自己的锁状态与这个对象作为普通 Java 对象时的监视器独立。",
+  "proof": "第一次由主线程独占 gate 的监视器，后台线程仍能取得显式锁。第二次主线程真正调用 lock，后台用 tryLock 立即失败。同时 holdsLock 只反映主线程对对象监视器的持有情况。",
+  "complexity": "同一份共享状态要统一采用一种同步约定。选择 Lock 时可以利用非阻塞尝试、限时获取、可中断获取以及实现支持的条件对象，但要安排清晰的释放路径。",
+  "boundary": "Lock 接口不承诺每个实现都可重入或支持所有扩展能力。不要混用 synchronized(gate) 和 gate.lock 来保护同一份数据。即使用的是同一个对象引用，也不自动建立跨机制的互斥关系。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Lock.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.locks.*;\n\npublic class Main {\n    static boolean probe(Lock gate) {\n        if (!gate.tryLock()) return false;\n        try {\n            return true;\n        } finally {\n            gate.unlock();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Lock gate = new ReentrantLock();\n        try (var pool = Executors.newSingleThreadExecutor()) {\n            synchronized (gate) {\n                System.out.println(Thread.holdsLock(gate));\n                var first = pool.submit(() -> probe(gate));\n                System.out.println(first.get(3, TimeUnit.SECONDS));\n            }\n\n            gate.lock();\n            try {\n                System.out.println(Thread.holdsLock(gate));\n                var second = pool.submit(() -> probe(gate));\n                System.out.println(second.get(3, TimeUnit.SECONDS));\n            } finally {\n                gate.unlock();\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 15,
+          "title": "锁对象也有普通监视器",
+          "text": "gate 的动态类型是 ReentrantLock。下面分别操作它的监视器和显式锁。",
+          "picture": {
+            "caption": "两套独立状态",
+            "cards": [
+              {
+                "value": "空闲",
+                "detail": "监视器",
+                "active": true
+              },
+              {
+                "value": "空闲",
+                "detail": "显式锁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "主线程进入同步块",
+          "text": "synchronized 使用对象监视器，没有调用 Lock 接口上的获取方法。",
+          "picture": {
+            "caption": "第一轮",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "监视器",
+                "active": true
+              },
+              {
+                "value": "空闲",
+                "detail": "显式锁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "查询当前监视器",
+          "text": "Thread.holdsLock(gate) 返回 true，证明同步块已生效。",
+          "picture": {
+            "caption": "第一行输出",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "持有监视器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "后台尝试显式锁",
+          "text": "后台只调用 gate.tryLock，并不申请主线程持有的对象监视器。",
+          "picture": {
+            "caption": "两个线程各用一种锁",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "监视器",
+                "active": false
+              },
+              {
+                "value": "后台",
+                "detail": "申请显式锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "后台成功进入",
+          "text": "tryLock 成功，后台返回 true 并在 finally 里释放显式锁。",
+          "picture": {
+            "caption": "两种持有可以重叠",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "监视器",
+                "active": false
+              },
+              {
+                "value": "后台",
+                "detail": "显式锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "收到第一轮结果",
+          "text": "主线程打印 true 后离开同步块，自动释放监视器。",
+          "picture": {
+            "caption": "第一轮探测",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "后台获得",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "换成接口方法",
+          "text": "主线程改用 gate.lock，显式锁已由主线程持有，监视器处于空闲。",
+          "picture": {
+            "caption": "第二轮",
+            "cards": [
+              {
+                "value": "空闲",
+                "detail": "监视器",
+                "active": false
+              },
+              {
+                "value": "主线程",
+                "detail": "显式锁",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "再查监视器",
+          "text": "holdsLock 返回 false。它不了解 ReentrantLock 内部记录的所有者。",
+          "picture": {
+            "caption": "第三行输出",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "持有监视器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "仍由后台尝试",
+          "text": "后台这次要申请的正是主线程已经持有的那把显式锁。",
+          "picture": {
+            "caption": "使用统一同步机制",
+            "cards": [
+              {
+                "value": "主线程",
+                "detail": "持有",
+                "active": false
+              },
+              {
+                "value": "后台",
+                "detail": "申请",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "非阻塞尝试失败",
+          "text": "tryLock 返回 false，后台没有获得锁，无须也不能释放它。",
+          "picture": {
+            "caption": "第二轮探测",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "后台获得",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "持有者配对解锁",
+          "text": "由真正调用 lock 成功的主线程执行 unlock。",
+          "picture": {
+            "caption": "两套状态都空闲",
+            "cards": [
+              {
+                "value": "空闲",
+                "detail": "监视器",
+                "active": false
+              },
+              {
+                "value": "空闲",
+                "detail": "显式锁",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "true\ntrue\nfalse\nfalse\n"
+        }
+      ]
+    }
+  ]
+}

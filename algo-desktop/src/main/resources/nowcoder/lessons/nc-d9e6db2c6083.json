@@ -1,0 +1,155 @@
+{
+  "prompt": "假设站点只有根路径入口，应用路由为 / 和 /chat。输入 hash 或 history、服务器是否对前端路径回退到入口的 0 或 1，再输入访问路径。输出浏览器地址、刷新时服务器收到的路径及最终结果。",
+  "idea": "Hash 模式把路由放在井号后，浏览器请求不会携带片段。History 模式把路由放进真实路径，通过历史记录 API 更新地址。客户端跳转通常不需要重新请求整页，直接打开和刷新却要向服务器请求当前路径。",
+  "proof": "能否显示页面有两道判断。先看服务器是否返回入口文件，入口运行后再看前端路由是否匹配。服务器 404 和前端页面显示未找到是两种结果。",
+  "complexity": "能配置服务器时 History 可提供简洁路径。托管受限时 Hash 更方便。回退规则需排除真实静态资源和服务端接口，应用也应该有未匹配页面的处理。",
+  "boundary": "Java 只拆分本例路径，server404 表示入口缺失，app404 表示已加载入口但应用未匹配。输入不含查询串、片段、编码字符或子目录，没有网络操作。",
+  "form": "解答要点",
+  "reference": "https://router.vuejs.org/guide/essentials/history-mode.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean hash = in.next().equals(\"hash\");\n        boolean fallback = in.nextInt() == 1;\n        String route = in.next();\n        String address = hash ? \"/#\" + route : route;\n        int mark = address.indexOf('#');\n        String request = mark < 0 ? address : address.substring(0, mark);\n        boolean served = request.equals(\"/\") || fallback;\n        boolean known = Set.of(\"/\", \"/chat\").contains(route);\n        String result = !served ? \"server404\" : known ? \"ok\" : \"app404\";\n        System.out.println(address + \" \" + request + \" \" + result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "查看配置",
+          "text": "history 0 /chat 表示路径模式且无服务器回退。",
+          "picture": {
+            "caption": "查看配置",
+            "cards": [
+              {
+                "value": "回退",
+                "detail": "关闭",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "生成地址",
+          "text": "地址直接使用 /chat。",
+          "picture": {
+            "caption": "生成地址",
+            "cards": [
+              {
+                "value": "地址",
+                "detail": "/chat",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "寻找片段",
+          "text": "找不到井号，说明没有要剥离的片段。",
+          "picture": {
+            "caption": "寻找片段",
+            "cards": [
+              {
+                "value": "位置",
+                "detail": "-1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "模拟刷新",
+          "text": "请求目标为 /chat。切换成 hash 后只会请求根路径。",
+          "picture": {
+            "caption": "模拟刷新",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "/chat",
+                "active": true
+              },
+              {
+                "value": "Hash",
+                "detail": "/",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "查入口",
+          "text": "服务器没有 /chat 文件，也未配置回退。",
+          "picture": {
+            "caption": "查入口",
+            "cards": [
+              {
+                "value": "入口",
+                "detail": "缺失",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "区分客户端配置",
+          "text": "客户端路由表虽然认识 /chat，这次页面却没有机会启动。",
+          "picture": {
+            "caption": "区分客户端配置",
+            "cards": [
+              {
+                "value": "路由",
+                "detail": "存在",
+                "active": false
+              },
+              {
+                "value": "脚本",
+                "detail": "未启动",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "确认故障位置",
+          "text": "结果是 server404。开启回退或改用片段后，结果才是 ok。",
+          "picture": {
+            "caption": "确认故障位置",
+            "cards": [
+              {
+                "value": "故障",
+                "detail": "服务器",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "history 0 /chat\n",
+          "output": "/chat /chat server404\n"
+        },
+        {
+          "input": "hash 0 /chat\n",
+          "output": "/#/chat / ok\n"
+        },
+        {
+          "input": "history 1 /chat\n",
+          "output": "/chat /chat ok\n"
+        },
+        {
+          "input": "history 1 /missing\n",
+          "output": "/missing /missing app404\n"
+        },
+        {
+          "input": "hash 0 /missing\n",
+          "output": "/#/missing / app404\n"
+        }
+      ]
+    }
+  ]
+}

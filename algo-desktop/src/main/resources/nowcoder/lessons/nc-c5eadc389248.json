@@ -1,0 +1,610 @@
+{
+  "prompt": "n 个外观相同的球中只有一颗重量异常。已知它更重时，最少称几次就能保证定位？输入 n 和用于模拟的重球编号，输出找到的编号和实际称量次数。第二个版本限定 8 球，轻重未知，无额外标准球，输入三次反馈，还需判断偏轻或偏重。",
+  "idea": "已知偏重时，左右各取 k = ⌊(n + 1) / 3⌋ 个，留下一组。平衡就选剩下的一组，否则选重的一组。轻重未知时，用 3 行分别表示 123 对 456、147 对 258、12 对 37。把每颗球出场的位置写成一列，轻球的反馈等于列向量的相反数。",
+  "proof": "已知偏重时，一次只有三种反馈，w 次至多区分 3ʷ 个位置。每轮最大组不超过 ⌈n / 3⌉，因此可达到下界。8 球轻重未知时，若第一轮各称 1 个，平衡后尚有 6 个候选。若各称 k ≥ 2 个且不平衡，候选至少有 2k 个。两种情况下最后一次都不能保证定位。所给三行的 8 列非零、互异且互不相反，所以三次一定够。",
+  "complexity": "已知偏重时，最坏称 ⌈log₃ n⌉ 次，在题设整数范围内额外空间 O(1)。固定 8 球时只需三次，最多检验 16 个候选状态。",
+  "boundary": "第一种允许 1 ≤ n ≤ 10¹⁸，编号从 1 开始。只有一个球不用称。第二种中，1 表示左重，0 表示平衡，−1 表示右重。若有两颗异常球、标准球可用，或只有部分反馈，需要重新建立候选集合。",
+  "form": "最优解",
+  "reference": "",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "已知偏重",
+      "code": "import java.util.*;\n\npublic class Main {\n    // 模拟天平。左右各 k 个球，异常球编号只由天平读取。\n    record Scale(long secret) {\n        int weigh(long start, long k) {\n            if (secret < start + k) return 1;\n            return secret < start + 2*k ? -1 : 0;\n        }\n    }\n\n    static String locate(long n, Scale scale) {\n        long start = 1; int times = 0;\n        while (n > 1) {\n            long k = (n + 1) / 3;\n            int side = scale.weigh(start, k);\n            ++times;\n            if (side == 0) {\n                start += 2*k;\n                n -= 2*k;\n            } else {\n                if (side < 0) start += k;\n                n = k;\n            }\n        }\n        return start + \" \" + times;\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextLong()) {\n            long n = in.nextLong(), secret = in.nextLong();\n            if (n < 1 || n > 1_000_000_000_000_000_000L || secret < 1 || secret > n)\n                System.out.println(\"INVALID\");\n            else\n                System.out.println(locate(n, new Scale(secret)));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 32,
+          "title": "这次已知异常球更重",
+          "text": "9 个球，8 号偏重。编号 8 只用于生成天平的模拟反馈。",
+          "picture": {
+            "caption": "这次已知异常球更重",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "球数",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "模拟重球",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "搜索函数拿到一台天平",
+          "text": "程序只使用称量结果。每次称相同数量的球，左盘重记 1，平衡记 0，右盘重记 −1。",
+          "picture": {
+            "caption": "搜索函数拿到一台天平",
+            "cards": [
+              {
+                "value": "+1",
+                "detail": "左重",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "平衡",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "右重",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "候选从 1 号开始",
+          "text": "用起始编号和候选数量描述连续区间，不用搬动数组。",
+          "picture": {
+            "caption": "候选从 1 号开始",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第一个",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "候选数",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "称量次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "三组各有三个球",
+          "text": "k = (9 + 1) 整除 3 = 3。两边各放三个，剩下三个不上秤。",
+          "picture": {
+            "caption": "三组各有三个球",
+            "cards": [
+              {
+                "value": "1–3",
+                "detail": "左盘",
+                "active": true
+              },
+              {
+                "value": "4–6",
+                "detail": "右盘",
+                "active": true
+              },
+              {
+                "value": "7–9",
+                "detail": "未称",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "第一轮平衡",
+          "text": "8 号在最后一组，故左右盘相等。",
+          "picture": {
+            "caption": "第一轮平衡",
+            "cards": [
+              {
+                "value": "1–3",
+                "detail": "正常",
+                "active": false
+              },
+              {
+                "value": "4–6",
+                "detail": "正常",
+                "active": false
+              },
+              {
+                "value": "7–9",
+                "detail": "待查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "各种反馈都算一次",
+          "text": "已使用一次称量，得到了三种结果中的平衡。",
+          "picture": {
+            "caption": "各种反馈都算一次",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "称量次数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "天平反馈",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "跳过两盘",
+          "text": "起点从 1 向右移两组，得到 7。",
+          "picture": {
+            "caption": "跳过两盘",
+            "cards": [
+              {
+                "value": "1–6",
+                "detail": "排除",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "新起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "留下未称的球",
+          "text": "新的候选数为 9 − 2 × 3 = 3。",
+          "picture": {
+            "caption": "留下未称的球",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第二轮每边一个",
+          "text": "k = (3 + 1) 整除 3 = 1。取 7 对 8。",
+          "picture": {
+            "caption": "第二轮每边一个",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "左盘",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "右盘",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "未称",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "右盘下沉",
+          "text": "异常球确定偏重，只保留右盘。此时若不知道轻重，还需考虑 7 号偏轻。",
+          "picture": {
+            "caption": "右盘下沉",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "排除",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "右重",
+                "active": true
+              },
+              {
+                "value": "9",
+                "detail": "排除",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "向右移一个编号",
+          "text": "从 7 移动一个球位，剩下的区间从 8 开始。",
+          "picture": {
+            "caption": "向右移一个编号",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "原起点",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "新起点",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "候选数变为 1",
+          "text": "每盘只有一个，搜索结束。",
+          "picture": {
+            "caption": "候选数变为 1",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "剩余数量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "两次就能确定",
+          "text": "输出 8 2。一次称量只有三种反馈，一定不够区分九个候选，两次达到了下界。",
+          "picture": {
+            "caption": "两次就能确定",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "重球编号",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "实际次数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "9 8\n",
+          "output": "8 2\n"
+        },
+        {
+          "input": "1 1\n",
+          "output": "1 0\n"
+        },
+        {
+          "input": "8 5\n",
+          "output": "5 2\n"
+        },
+        {
+          "input": "2 1\n",
+          "output": "1 1\n"
+        },
+        {
+          "input": "4 4\n",
+          "output": "4 2\n"
+        },
+        {
+          "input": "4 1\n",
+          "output": "1 1\n"
+        },
+        {
+          "input": "8 9\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "INVALID\n"
+        }
+      ]
+    },
+    {
+      "language": "JAVA",
+      "variant": "轻重未知",
+      "code": "import java.util.*;\n\npublic class Main {\n    // + 左盘，- 右盘，. 不上秤。一列就是一颗球。\n    static final String[] row = {\n        \"+++---..\",\n        \"+-.+-.+-\",\n        \"++-...-.\"\n    };\n\n    static String decode(int[] result) {\n        for (int i = 0; i < 8; ++i) {\n            for (int sign : new int[]{1, -1}) {\n                boolean ok = true;\n                for (int r = 0; r < 3; ++r) {\n                    int side = \"-.+\".indexOf(row[r].charAt(i)) - 1;\n                    if (result[r] != sign * side) {\n                        ok = false;\n                        break;\n                    }\n                }\n                if (ok) return (i+1) + (sign == 1 ? \" heavy\" : \" light\");\n            }\n        }\n        return \"INVALID\";\n    }\n\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        while (in.hasNextInt()) {\n            int[] result = {in.nextInt(), in.nextInt(), in.nextInt()};\n            System.out.println(decode(result));\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "轻重未知时换一种称法",
+          "text": "8 个球，恰好一个异常。行代表称量方案，+ 代表左盘，− 代表右盘，其余球放在场外。",
+          "picture": {
+            "caption": "轻重未知时换一种称法",
+            "cards": [
+              {
+                "value": "123",
+                "detail": "左盘",
+                "active": true
+              },
+              {
+                "value": "456",
+                "detail": "右盘",
+                "active": true
+              },
+              {
+                "value": "78",
+                "detail": "场外",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "第二次交叉分组",
+          "text": "让先前同盘的球分开。左侧放 1、4、7，右侧放 2、5、8。",
+          "picture": {
+            "caption": "第二次交叉分组",
+            "cards": [
+              {
+                "value": "147",
+                "detail": "左盘",
+                "active": true
+              },
+              {
+                "value": "258",
+                "detail": "右盘",
+                "active": true
+              },
+              {
+                "value": "36",
+                "detail": "场外",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "第三次打破对称",
+          "text": "左放 1、2，右放 3、7。每次左右数量相同，正常球的重量彼此抵消。",
+          "picture": {
+            "caption": "第三次打破对称",
+            "cards": [
+              {
+                "value": "12",
+                "detail": "左盘",
+                "active": true
+              },
+              {
+                "value": "37",
+                "detail": "右盘",
+                "active": true
+              },
+              {
+                "value": "4568",
+                "detail": "场外",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "观察三次结果",
+          "text": "约定左重为 +1，平衡为 0，右重为 −1。本例第一次平，第二次右重，第三次左重。",
+          "picture": {
+            "caption": "观察三次结果",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "第一轮",
+                "active": true
+              },
+              {
+                "value": "−1",
+                "detail": "第二轮",
+                "active": true
+              },
+              {
+                "value": "+1",
+                "detail": "第三轮",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "逐列假设异常位置",
+          "text": "平衡说明异常球没有参与第一次称量，1 到 6 号全都可以排除。",
+          "picture": {
+            "caption": "逐列假设异常位置",
+            "cards": [
+              {
+                "value": "1–6",
+                "detail": "排除",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "候选",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "候选",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "读取 7 号的三次位置",
+          "text": "7 号依次不上秤、在左盘、在右盘。若偏重，应得到 0、+1、−1。",
+          "picture": {
+            "caption": "读取 7 号的三次位置",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "场外",
+                "active": true
+              },
+              {
+                "value": "+1",
+                "detail": "左",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "右",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "偏重假设不成立",
+          "text": "第二次实际右重，和 7 号偏重的预测不符。",
+          "picture": {
+            "caption": "偏重假设不成立",
+            "cards": [
+              {
+                "value": "+1",
+                "detail": "预测",
+                "active": false
+              },
+              {
+                "value": "−1",
+                "detail": "实际",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "切换为偏轻假设",
+          "text": "若它偏轻，每次的称量方向都与偏重时相反，0 取反仍是 0。",
+          "picture": {
+            "caption": "切换为偏轻假设",
+            "cards": [
+              {
+                "value": "−1",
+                "detail": "符号",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "球号",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "三行都吻合",
+          "text": "把这一列乘以 −1，恰好得到输入的全部结果。",
+          "picture": {
+            "caption": "三行都吻合",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "相同",
+                "active": true
+              },
+              {
+                "value": "−1",
+                "detail": "相同",
+                "active": true
+              },
+              {
+                "value": "+1",
+                "detail": "相同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "输出 7 light",
+          "text": "八列彼此不同且互不相反，因此 16 种情况各有唯一结果。若反馈与任何一列及其相反数都不符，输出 INVALID。",
+          "picture": {
+            "caption": "输出 7 light",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "异常球",
+                "active": true
+              },
+              {
+                "value": "light",
+                "detail": "偏轻",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "0 -1 1\n",
+          "output": "7 light\n"
+        },
+        {
+          "input": "1 1 1\n",
+          "output": "1 heavy\n"
+        },
+        {
+          "input": "-1 0 0\n",
+          "output": "6 heavy\n"
+        },
+        {
+          "input": "0 -1 0\n",
+          "output": "8 heavy\n"
+        },
+        {
+          "input": "0 0 0\n",
+          "output": "INVALID\n"
+        },
+        {
+          "input": "2 0 1\n",
+          "output": "INVALID\n"
+        }
+      ]
+    }
+  ]
+}

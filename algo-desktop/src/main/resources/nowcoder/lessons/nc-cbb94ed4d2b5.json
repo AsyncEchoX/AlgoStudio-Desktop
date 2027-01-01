@@ -1,0 +1,329 @@
+{
+  "prompt": "用户反馈页面卡顿。怎样区分网络加载慢、点击后等待、事件回调耗时和渲染延迟？给出几次交互的时间点和主线程任务区间，找出超时交互中最值得先调查的阶段，并统计输入等待与长任务的重叠。",
+  "idea": "先核实版本、上报口径与样本量，按页面、设备、网络和版本对比异常前后的分位数。白屏可约定从导航开始到首次内容绘制 FCP 的时长，若骨架屏也计入，须另定义主要内容可见的完成点。首屏慢时看网络瀑布、服务器首字节延迟、关键资源和最大内容绘制 LCP。布局跳动看 CLS。互动卡顿结合 INP 和具体操作的性能记录，确认用户实际受影响的步骤。",
+  "proof": "在浏览器性能面板复现同一次点击，核对主线程、调用栈、布局和绘制。输入等待长时看哪些长任务占用主线程，拆分工作并让出执行机会。处理慢时定位昂贵回调、重复计算和频繁布局读写，适合的纯计算可移到工作线程。呈现慢时检查大范围重排、绘制和界面更新。越用越卡时，重复同一轮交互，对比最初与后续的任务耗时、节点数、事件监听数和回收后仍保留的堆对象。通过快照检查已移除却仍被引用的节点，也要排查重复订阅或不断增长的列表。固定操作和设备复测，再对照线上相同分组。",
+  "complexity": "输入正整数 Q 和时延预算，之后每次交互给短编号、输入时刻、回调开始、回调结束、下一帧呈现时刻及任务数，随后给各任务起止时刻。单位均为毫秒，时间非负且在 int 范围，交互的四个时刻非递减。任务为互不重叠的左闭右开区间，持续时间超过 50 才算长任务。若任务共 N 条，时间 O(Q + N)，额外空间 O(1)。",
+  "boundary": "逐行输出编号、总时延、等待时长、处理时长、呈现延迟、与等待区间有正重叠的长任务数、重叠总毫秒数和建议。总时延不超预算报 OK，超出则按最长阶段报 INPUT、HANDLER 或 PAINT，并列按此顺序优先。Java 回放简化的单次交互。重叠仅是定位线索，不能直接当成总阻塞时间 TBT，也不能由一次点击推出页面 INP。",
+  "form": "解答要点",
+  "reference": "https://developer.chrome.com/docs/devtools/performance/reference",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "拆解单次交互并对照主线程长任务",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int q = in.nextInt(), budget = in.nextInt();\n        for (int i = 0; i < q; i++) {\n            String id = in.next();\n            int input = in.nextInt(), begin = in.nextInt();\n            int end = in.nextInt(), paint = in.nextInt(), n = in.nextInt();\n            int wait = begin - input, handler = end - begin, render = paint - end;\n            int count = 0, overlap = 0;\n            for (int j = 0; j < n; j++) {\n                int a = in.nextInt(), b = in.nextInt();\n                if (b - a <= 50) continue;\n                int shared = Math.min(begin, b) - Math.max(input, a);\n                if (shared > 0) {\n                    count++;\n                    overlap += shared;\n                }\n            }\n            int total = paint - input;\n            String hint;\n            if (total <= budget) hint = \"OK\";\n            else if (wait >= handler && wait >= render) hint = \"INPUT\";\n            else if (handler >= render) hint = \"HANDLER\";\n            else hint = \"PAINT\";\n            System.out.println(id + \" \" + total + \" \" + wait + \" \" + handler + \" \"\n                    + render + \" \" + count + \" \" + overlap + \" \" + hint);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "先设定分析范围",
+          "text": "四次交互都按 200 毫秒的示例预算筛查。这是对每次操作的练习约定，不能直接用来代表整站体验。",
+          "picture": {
+            "caption": "先设定分析范围",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "交互",
+                "active": true
+              },
+              {
+                "value": "200",
+                "detail": "预算毫秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "对齐交互 A 的时间轴",
+          "text": "用户在 100 毫秒输入，250 开始处理，280 结束，320 呈现下一帧。各时间点须使用相同时间基准。",
+          "picture": {
+            "caption": "对齐交互 A 的时间轴",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "输入",
+                "active": false
+              },
+              {
+                "value": "250",
+                "detail": "处理开始",
+                "active": true
+              },
+              {
+                "value": "280",
+                "detail": "处理结束",
+                "active": false
+              },
+              {
+                "value": "320",
+                "detail": "已呈现",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "分解总时延",
+          "text": "回调前等待 150 毫秒，处理用 30 毫秒，结束到呈现用 40 毫秒。三段相加恰为 220 毫秒。",
+          "picture": {
+            "caption": "分解总时延",
+            "cards": [
+              {
+                "value": "150",
+                "detail": "等待",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "处理",
+                "active": false
+              },
+              {
+                "value": "40",
+                "detail": "呈现",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "判断任务是否够长",
+          "text": "第一个任务从 40 到 120，总长 80 毫秒，符合长任务条件。判断是否为长任务时看完整区间。",
+          "picture": {
+            "caption": "判断任务是否够长",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "开始",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "结束",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "时长",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "只算相交部分",
+          "text": "输入等待是从 100 到 250。第一项任务只有从 100 到 120 这 20 毫秒落在等待期间。",
+          "picture": {
+            "caption": "只算相交部分",
+            "cards": [
+              {
+                "value": "100",
+                "detail": "较晚开始",
+                "active": false
+              },
+              {
+                "value": "120",
+                "detail": "较早结束",
+                "active": false
+              },
+              {
+                "value": "20",
+                "detail": "重叠",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "累加第二个长任务",
+          "text": "第二个任务从 130 到 210，完整的 80 毫秒都在等待区间。两个长任务合计重叠 100 毫秒。",
+          "picture": {
+            "caption": "累加第二个长任务",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "第一项",
+                "active": false
+              },
+              {
+                "value": "80",
+                "detail": "第二项",
+                "active": false
+              },
+              {
+                "value": "100",
+                "detail": "合计",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "排除短任务",
+          "text": "215 到 245 只有 30 毫秒，本次长任务统计跳过。剩余等待仍可能与短任务或其他调度有关。",
+          "picture": {
+            "caption": "排除短任务",
+            "cards": [
+              {
+                "value": "30",
+                "detail": "短任务",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "长任务数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "给出 A 的排查起点",
+          "text": "A 超出预算，150 毫秒的输入等待最长。优先打开对应区间，追到占用主线程的脚本和调用来源。",
+          "picture": {
+            "caption": "给出 A 的排查起点",
+            "cards": [
+              {
+                "value": "220",
+                "detail": "总时延",
+                "active": false
+              },
+              {
+                "value": "INPUT",
+                "detail": "优先排查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "检查 B 的时间边界",
+          "text": "B 从 80 等到 91。前一个任务恰好在 80 结束，后一个从 91 开始，都没有占用这段等待。",
+          "picture": {
+            "caption": "检查 B 的时间边界",
+            "cards": [
+              {
+                "value": "11",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "重叠",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "定位 B 的慢回调",
+          "text": "B 的处理时长为 301 减 91，即 210 毫秒。在等待区间没有长任务也可能卡顿，要转向回调内部。",
+          "picture": {
+            "caption": "定位 B 的慢回调",
+            "cards": [
+              {
+                "value": "210",
+                "detail": "处理",
+                "active": true
+              },
+              {
+                "value": "6",
+                "detail": "呈现",
+                "active": false
+              },
+              {
+                "value": "HANDLER",
+                "detail": "优先排查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "定位 C 的呈现延迟",
+          "text": "C 在 130 结束处理，到 365 才呈现，间隔 235 毫秒。优先检查后续样式、布局、绘制及其他主线程工作。",
+          "picture": {
+            "caption": "定位 C 的呈现延迟",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "等待",
+                "active": false
+              },
+              {
+                "value": "25",
+                "detail": "处理",
+                "active": false
+              },
+              {
+                "value": "235",
+                "detail": "呈现",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查恰好达标",
+          "text": "D 的三段为 50、75、75，合计 200 毫秒，等于预算。等于 50 毫秒的任务也没有超过长任务阈值。",
+          "picture": {
+            "caption": "检查恰好达标",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "总时延",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "重叠长任务",
+                "active": false
+              },
+              {
+                "value": "OK",
+                "detail": "本次达标",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 200\nA 100 250 280 320 3 40 120 130 210 215 245\nB 80 91 301 307 2 10 80 91 301\nC 100 105 130 365 1 130 300\nD 0 50 125 200 1 0 50\n",
+          "output": "A 220 150 30 40 2 100 INPUT\nB 227 11 210 6 0 0 HANDLER\nC 265 5 25 235 0 0 PAINT\nD 200 50 75 75 0 0 OK\n"
+        },
+        {
+          "input": "1 100\nT 0 100 200 300 0\n",
+          "output": "T 300 100 100 100 0 0 INPUT\n"
+        },
+        {
+          "input": "2 50\nA 0 0 25 50 0\nB 0 0 26 52 0\n",
+          "output": "A 50 0 25 25 0 0 OK\nB 52 0 26 26 0 0 HANDLER\n"
+        },
+        {
+          "input": "1 30\nM 100 120 130 132 1 10 120\n",
+          "output": "M 32 20 10 2 1 20 INPUT\n"
+        },
+        {
+          "input": "1 150\nP 20 171 176 189 3 0 51 53 103 110 171\n",
+          "output": "P 169 151 5 13 2 92 INPUT\n"
+        },
+        {
+          "input": "2 20\nZ 10 10 10 10 0\nL 0 2147483647 2147483647 2147483647 1 0 2147483647\n",
+          "output": "Z 0 0 0 0 0 0 OK\nL 2147483647 2147483647 0 0 1 2147483647 INPUT\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,289 @@
+{
+  "prompt": "两个慢速归档任务先到，随后来一条需要及时完成的消息确认。总预算为两个工作线程和一个等待位。加大共享池与给实时业务预留独立线程有何区别？",
+  "idea": "共用池便于不同业务利用空闲容量，但一类慢任务可以占满所有工作线程，其他请求即使本身很快也要等。分池可分别限制并发、排队长度和拒绝策略，为重要业务保留执行机会。",
+  "proof": "第一轮两条慢任务都在共享池内等放行，消息确认只能排队。第二轮归档池只有一条工作线程和一个等待位，实时池有一条工作线程且不排队。慢任务仍未放行时，确认任务就可以完成。",
+  "complexity": "时延目标、阻塞比例、故障影响范围和下游配额差异大时值得隔离。负载相近且峰值错开的业务共享资源可能利用率更好。每个独立池都应有容量依据和监控，不能靠不断增加线程数兜底。",
+  "boundary": "分池只隔离这里的工作线程和等待位，无法消除共享数据库连接、处理器或内存瓶颈。预留资源也会降低一部分慢业务的峰值吞吐量。本例用闩锁固定阻塞，不是生产延时测量。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\n\npublic class Main {\n    static ThreadPoolExecutor pool(int threads, BlockingQueue<Runnable> queue) {\n        return new ThreadPoolExecutor(threads, threads, 0, TimeUnit.SECONDS,\n                queue, new ThreadPoolExecutor.AbortPolicy());\n    }\n\n    static void trial(ThreadPoolExecutor archive, ThreadPoolExecutor confirm) throws Exception {\n        var running = new CountDownLatch(archive.getCorePoolSize());\n        var release = new CountDownLatch(1);\n        Callable<Integer> slow = () -> {\n            running.countDown();\n            if (!release.await(6, TimeUnit.SECONDS)) throw new TimeoutException();\n            return 1;\n        };\n        var a = archive.submit(slow);\n        var b = archive.submit(slow);\n        Future<Integer> fast;\n        try {\n            if (!running.await(3, TimeUnit.SECONDS)) throw new TimeoutException();\n            fast = confirm.submit(() -> 7);\n            if (archive != confirm) fast.get(3, TimeUnit.SECONDS);\n            System.out.println(fast.isDone() + \" \" + archive.getQueue().size());\n        } finally {\n            release.countDown();\n        }\n        if (a.get() + b.get() + fast.get() != 9) throw new AssertionError();\n    }\n\n    public static void main(String[] args) throws Exception {\n        try (var shared = pool(2, new ArrayBlockingQueue<>(1))) {\n            trial(shared, shared);\n        }\n        try (var archive = pool(1, new ArrayBlockingQueue<>(1));\n             var confirm = pool(1, new SynchronousQueue<>())) {\n            trial(archive, confirm);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 32,
+          "title": "给共享池两个工作线程",
+          "text": "归档和确认都使用这一组线程，只有一个等待位置。",
+          "picture": {
+            "caption": "共用资源",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "等待位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "先做共享实验",
+          "text": "两类任务收到了同一个执行器对象。慢任务都要等主线程发出放行信号。",
+          "picture": {
+            "caption": "第一轮",
+            "cards": [
+              {
+                "value": "共享",
+                "detail": "执行器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "提交两条归档任务",
+          "text": "两个慢任务恰好各占一个线程，确认任务还未提交。",
+          "picture": {
+            "caption": "归档占满线程",
+            "cards": [
+              {
+                "value": "慢甲",
+                "detail": "线程一",
+                "active": true
+              },
+              {
+                "value": "慢乙",
+                "detail": "线程二",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "确认工作线程都被占用",
+          "text": "running 的计数已归零，两个慢任务均已进入执行阶段，放行闩锁却仍关着。",
+          "picture": {
+            "caption": "尚无可用工作线程",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "空闲线程",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "等待位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "再提交消息确认",
+          "text": "当前没有空闲工作线程，这项快速任务只能进入共享池唯一的等待位。",
+          "picture": {
+            "caption": "共享池排队",
+            "cards": [
+              {
+                "value": "慢甲",
+                "detail": "执行",
+                "active": false
+              },
+              {
+                "value": "慢乙",
+                "detail": "执行",
+                "active": false
+              },
+              {
+                "value": "确认",
+                "detail": "排队",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "放行前检查",
+          "text": "快速任务仍未完成，后台池队列长度为 1，打印 false 1。排队的是确认任务。",
+          "picture": {
+            "caption": "第一轮观察",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "确认已完成",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "队列长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "放行已接收的任务",
+          "text": "慢任务结束后共享池可以执行确认。主线程取回所有结果，准备第二轮。",
+          "picture": {
+            "caption": "共享实验结束",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "已接收任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "限制归档并发",
+          "text": "归档池只保留一条工作线程和一个等待位。第二条归档任务需要排队。",
+          "picture": {
+            "caption": "慢业务预算",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "归档线程",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "等待位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "为确认预留一条线程",
+          "text": "实时池使用直接交接队列，没有额外等待位。总线程和总等待位预算不变。",
+          "picture": {
+            "caption": "实时业务预算",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "确认线程",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "等待位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "切换到隔离实验",
+          "text": "本轮将两种任务送到不同的池，提交顺序与第一轮一致。",
+          "picture": {
+            "caption": "第二轮",
+            "cards": [
+              {
+                "value": "分池",
+                "detail": "执行器",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "慢任务只能占一个线程",
+          "text": "慢甲运行并等待放行，慢乙进入归档池的唯一等待位。",
+          "picture": {
+            "caption": "归档池已满",
+            "cards": [
+              {
+                "value": "慢甲",
+                "detail": "执行",
+                "active": false
+              },
+              {
+                "value": "慢乙",
+                "detail": "排队",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "消息确认独立执行",
+          "text": "确认任务提交给专属执行器。主线程可以在慢任务停住的情况下等它完成。",
+          "picture": {
+            "caption": "实时服务仍有容量",
+            "cards": [
+              {
+                "value": "确认",
+                "detail": "独立线程",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "同样在放行前检查",
+          "text": "打印 true 1。后台队列仍有一项，但排队的是另一条慢任务。",
+          "picture": {
+            "caption": "第二轮观察",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "确认已完成",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "归档排队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "释放归档并等待结束",
+          "text": "所有任务都有机会完成，两个池随即关闭。隔离改变的是发生拥堵时谁需要等待。",
+          "picture": {
+            "caption": "两轮确认完成状态",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "共享时",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "隔离时",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "false 1\ntrue 1\n"
+        }
+      ]
+    }
+  ]
+}

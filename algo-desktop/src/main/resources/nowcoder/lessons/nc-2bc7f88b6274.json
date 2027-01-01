@@ -1,0 +1,322 @@
+{
+  "prompt": "一台 Linux 主机的平均负载升高，部分接口也变慢了。如何判断是 CPU 排队、内存回收还是 I/O 等待造成的压力？给一段等间隔采样，找出高负载持续期间反复出现的压力信号，并说明下一步用什么证据核实。",
+  "idea": "先对齐告警时段、流量与发布记录，用 uptime 和 top 看负载趋势、各核占用和进程状态。平均负载包括正在运行、等待运行和不可中断睡眠的任务。先分清宿主机与容器范围，再查 CPU 配额和亲和性。若内核支持 PSI，/proc/pressure 下的 cpu、memory、io 会报告资源压力。some 的 avg10 反映近十秒内至少有任务因相应资源受阻的时间占比趋势。三类等待可以同时发生，不能把这些百分数相加。",
+  "proof": "CPU 压力持续时用 vmstat 看运行队列，用 top、pidstat 找占用突出的进程和线程。内存压力看 free 的 available、vmstat 的换入换出及进程驻留集趋势。I/O 压力看 iostat 的延迟与队列，再用 pidstat 的读写统计及 D 状态任务交叉验证。若接口仍慢，再核对 ss 的连接数与收发队列、下游时延及应用排队。每次调整后在相近流量下复查延迟、错误率与压力。",
+  "complexity": "输入样本数 N、连续次数门槛 K 和逻辑 CPU 数 C，均为 1 到十万的整数。随后每行给一分钟平均负载乘 100 的非负整数，以及 CPU、内存和 I/O 三个 some avg10 整数百分数。负载字段在十亿以内。示例以负载字段至少为 100 乘 C 视作高负载，压力门槛依次为 20、10、15。每项只在高负载且该项达标时延长连续计数，否则清零。时间 O(N)，额外空间 O(1)。",
+  "boundary": "先输出最长连续高负载样本数，再输出判断。未持续 K 次为 BRIEF，否则按 CPU、MEM、IO 顺序以加号连接各自曾连续命中 K 次的方向，均未命中则为 TRACE。各方向可能发生在不同时段。Java 仅读取模拟主机数据，门槛只为本题设置。持续压力是排查线索，仍需结合业务基线和进程证据确认原因。",
+  "form": "解答要点",
+  "reference": "https://docs.kernel.org/accounting/psi.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "用时间序列识别高负载期间持续的资源压力",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), k = in.nextInt(), cpus = in.nextInt();\n        int[] threshold = {20, 10, 15};\n        String[] names = {\"CPU\", \"MEM\", \"IO\"};\n        int[] streak = new int[3];\n        boolean[] reached = new boolean[3];\n        int run = 0, longest = 0;\n        for (int i = 0; i < n; i++) {\n            boolean high = in.nextInt() >= 100 * cpus;\n            run = high ? run + 1 : 0;\n            longest = Math.max(longest, run);\n            for (int p = 0; p < 3; p++) {\n                int value = in.nextInt();\n                streak[p] = high && value >= threshold[p] ? streak[p] + 1 : 0;\n                if (streak[p] >= k) reached[p] = true;\n            }\n        }\n        StringJoiner choices = new StringJoiner(\"+\");\n        for (int p = 0; p < 3; p++) {\n            if (reached[p]) choices.add(names[p]);\n        }\n        String result = longest < k ? \"BRIEF\"\n                : choices.length() == 0 ? \"TRACE\" : choices.toString();\n        System.out.println(longest + \" \" + result);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "统一采样口径",
+          "text": "有 6 次采样，主机有 4 个逻辑 CPU，至少连续两次达标才保留线索。",
+          "picture": {
+            "caption": "统一采样口径",
+            "cards": [
+              {
+                "value": "6",
+                "detail": "样本数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "连续要求",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "逻辑 CPU",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 7,
+          "title": "各类压力分别比较",
+          "text": "CPU、内存和 I/O 有不同的门槛。每一列记录的是对应资源出现等待的时间占比。",
+          "picture": {
+            "caption": "各类压力分别比较",
+            "cards": [
+              {
+                "value": "20",
+                "detail": "CPU",
+                "active": true
+              },
+              {
+                "value": "10",
+                "detail": "内存",
+                "active": false
+              },
+              {
+                "value": "15",
+                "detail": "I/O",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "第一次负载恰好到线",
+          "text": "第一条的 400 代表 4.00。题设包含边界，首次高负载成立。",
+          "picture": {
+            "caption": "第一次负载恰好到线",
+            "cards": [
+              {
+                "value": "400",
+                "detail": "负载字段",
+                "active": true
+              },
+              {
+                "value": "400",
+                "detail": "门槛",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "为每种资源单独计数",
+          "text": "第一条的 CPU 和内存达到门槛，I/O 只有 4。三个计数分别更新为 1、1、0。",
+          "picture": {
+            "caption": "为每种资源单独计数",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "CPU",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "内存",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "I/O",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第二次确认 CPU 方向",
+          "text": "第二条负载 5.20，CPU 达到 23，内存降到 9，I/O 升至 18。只有 CPU 首次累积到 2。",
+          "picture": {
+            "caption": "第二次确认 CPU 方向",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "CPU",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "内存",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "I/O",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "较低负载截断连续段",
+          "text": "第三条的 399 比 400 低。高负载连续次数清零，三个资源的连续计数也都要重置。",
+          "picture": {
+            "caption": "较低负载截断连续段",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "当前连续次数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "历史最长",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "完整读取每一条采样",
+          "text": "即使第三条负载未达标，它的三个压力值也要读完，否则下一轮会把压力值误作负载。",
+          "picture": {
+            "caption": "完整读取每一条采样",
+            "cards": [
+              {
+                "value": "80",
+                "detail": "CPU",
+                "active": true
+              },
+              {
+                "value": "50",
+                "detail": "内存",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "I/O",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "在第四条重新开始",
+          "text": "第四条负载 4.10，CPU 为 1，内存为 12，I/O 为 15。前一个时段的 I/O 不能与这次合并。",
+          "picture": {
+            "caption": "在第四条重新开始",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "CPU",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "内存",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "I/O",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第五条确认 I/O 方向",
+          "text": "第五条 I/O 仍为 15，连续两次达标。内存降到 0，没有形成持续压力。",
+          "picture": {
+            "caption": "第五条确认 I/O 方向",
+            "cards": [
+              {
+                "value": "CPU",
+                "detail": "已保留",
+                "active": false
+              },
+              {
+                "value": "IO",
+                "detail": "新保留",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "第六条延长高负载",
+          "text": "第四到第六条构成连续三次高负载，超过开头的两次。最后一次压力降低不会抹去历史线索。",
+          "picture": {
+            "caption": "第六条延长高负载",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "最长连续次数",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "上一段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "按固定顺序列出方向",
+          "text": "CPU 与 I/O 各自有持续压力，出现时段并不相同。内存没有连续达到门槛。",
+          "picture": {
+            "caption": "按固定顺序列出方向",
+            "cards": [
+              {
+                "value": "CPU",
+                "detail": "第一段",
+                "active": true
+              },
+              {
+                "value": "IO",
+                "detail": "第二段",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "决定下一步核实什么",
+          "text": "输出 3 CPU+IO。分别对照第一段的热点线程、第二段的设备延迟和等待队列，检查是否影响接口耗时。",
+          "picture": {
+            "caption": "决定下一步核实什么",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "最长连续次数",
+                "active": true
+              },
+              {
+                "value": "CPU+IO",
+                "detail": "排查方向",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "6 2 4\n400 20 10 4\n520 23 9 18\n399 80 50 60\n410 1 12 15\n420 0 0 15\n415 0 0 0\n",
+          "output": "3 CPU+IO\n"
+        },
+        {
+          "input": "3 2 1\n100 20 10 15\n99 20 10 15\n110 20 10 15\n",
+          "output": "1 BRIEF\n"
+        },
+        {
+          "input": "3 2 4\n450 20 9 14\n400 19 10 14\n401 19 9 15\n",
+          "output": "3 TRACE\n"
+        },
+        {
+          "input": "2 2 1\n100 20 10 15\n100 20 10 15\n",
+          "output": "2 CPU+MEM+IO\n"
+        },
+        {
+          "input": "2 1 2\n200 19 10 14\n199 80 80 80\n",
+          "output": "1 MEM\n"
+        },
+        {
+          "input": "1 2 1\n100 100 100 100\n",
+          "output": "1 BRIEF\n"
+        },
+        {
+          "input": "2 1 100000\n0 100 100 100\n9999999 100 100 100\n",
+          "output": "0 BRIEF\n"
+        },
+        {
+          "input": "3 2 2\n300 10 9 15\n300 1 0 99\n199 1 0 0\n",
+          "output": "2 IO\n"
+        }
+      ]
+    }
+  ]
+}

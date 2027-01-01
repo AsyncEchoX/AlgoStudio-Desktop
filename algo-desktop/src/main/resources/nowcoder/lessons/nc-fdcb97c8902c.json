@@ -1,0 +1,349 @@
+{
+  "prompt": "输入数组个数 k，接着每组给出长度和按非降序排列的 32 位整数。求在每组中都出现过的数字，升序输出，每种值只输出一次。约定没有输入组时输出 []。总长度不超过一百万。",
+  "idea": "先把第一组相邻的重复项压成一个。逐组归并，遇到相等的值就写回候选数组头部，随后只保留已写入的有效前缀。交集一旦为空，立即结束。",
+  "proof": "每轮开始时，候选表正好是已读各组的去重交集。两个游标中较小的值不可能在对方剩下的有序部分中再次匹配。相等时写入并消费一项候选，即使输入重复也只保留一份。始终有 write ≤ i，覆盖写不会破坏还未读的值。",
+  "complexity": "总时间 O(N + k)，N 是所有数组的总长度。每组每项只读一次，每轮候选数不超过上一组的长度。额外空间 O(n₁)，只保留首组规模的候选表。若各组都已在内存中，可从最短数组开始并在其上原地写回。",
+  "boundary": "输入须有序，注意空组、单组、全相等、完全不交及整数边界。若要求按最少出现次数保留重复项，去掉首轮去重，每次相等仍只消耗一对。",
+  "form": "最优解",
+  "reference": "",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static final StreamTokenizer in = new StreamTokenizer(\n        new BufferedReader(new InputStreamReader(System.in)));\n    static int read() throws IOException {\n        if (in.nextToken() != StreamTokenizer.TT_NUMBER)\n            throw new EOFException();\n        return (int) in.nval;\n    }\n\n    public static void main(String[] args) throws IOException {\n        int k = read();\n        if (k <= 0) { System.out.println(\"[]\"); return; }\n        int n = read();\n        int[] common = new int[n];\n        int size = 0;\n        for (int i = 0; i < n; ++i) {\n            int x = read();\n            if (size == 0 || common[size - 1] != x)\n                common[size++] = x;\n        }\n        for (int a = 1; a < k && size > 0; ++a) {\n            int m = read(), i = 0, write = 0;\n            for (int j = 0; j < m; ++j) {\n                int x = read();\n                while (i < size && common[i] < x)\n                    ++i;\n                if (i < size && common[i] == x) {\n                    common[write] = x;\n                    ++i; ++write;\n                }\n            }\n            size = write;\n        }\n        System.out.println(Arrays.toString(Arrays.copyOf(common, size)));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 17,
+          "title": "从第一行建立候选表",
+          "text": "样例有三组有序数。第一组的五个位置足够容纳最终交集。后两组只需读取一次。",
+          "picture": {
+            "caption": "输入第一组",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "第 1 个",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "第 2 个",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "第 3 个",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "第 4 个",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "第 5 个",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "压缩相邻的相等值",
+          "text": "第一组中两个 2 相邻，只保留一个。每个值最多输出一次。",
+          "picture": {
+            "caption": "有效长度 size = 4",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "下标 0",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "下标 1",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "下标 2",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "下标 3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "与第二组相交",
+          "text": "i 读取候选值，write 记录下一个写入位置。第二组依次是 2、2、3、7。",
+          "picture": {
+            "caption": "i = 0，write = 0",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "候选首项",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "新值",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "待查",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "待查",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "跳过比 2 小的候选",
+          "text": "第二组首项是 2，以后不会再出现 1。舍弃 1，i 前进到 2。",
+          "picture": {
+            "caption": "i = 1，write = 0",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "淘汰",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "当前候选",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "未读",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "未读",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "匹配到 2，写回表头",
+          "text": "write 不超过 i，所以本轮写入只覆盖已经处理过的位置。下标 0 现在保存交集里的首个元素。",
+          "picture": {
+            "caption": "写入 common[0]",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已确认",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "刚读过",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "未读",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "未读",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "一次匹配后移动两个游标",
+          "text": "i 移到 4，write 移到下标 1。相等即消耗一项候选，因此第二组重复的 2 不会被输出两次。",
+          "picture": {
+            "caption": "i = 2，write = 1",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已确认",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "写入下标",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "当前候选",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "未读",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "第二个 2 和 3 都小于 4",
+          "text": "当前候选保持 4，等待读到更大的值。新值只向前读，不回退。",
+          "picture": {
+            "caption": "候选游标不变",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "已确认",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "等待匹配",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "未读",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "跳过 4，保留 7",
+          "text": "读到 7 时丢弃 4，匹配 7，写入下标 1。第二组处理结束。",
+          "picture": {
+            "caption": "write = 2",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "交集",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "交集",
+                "active": true
+              },
+              {
+                "value": "4",
+                "detail": "失效",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "失效",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "缩小有效范围",
+          "text": "将有效长度更新为 2。下一轮只比较前两个值，旧的尾部数据不会再次参与。",
+          "picture": {
+            "caption": "候选区间 [0, 2)",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "有效",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "有效",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "第三组依次读到 0、2、7",
+          "text": "0 比候选表首项小，跳过它。2 和 7 依次匹配，两次都是原位写回。",
+          "picture": {
+            "caption": "第三组",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "跳过",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "匹配",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "匹配",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "输出去重后的升序交集",
+          "text": "两项都出现在全部三组中。把第一组改为空组，可验证提前结束。",
+          "picture": {
+            "caption": "最终结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第 1 个",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "第 2 个",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n5 1 2 2 4 7\n4 2 2 3 7\n3 0 2 7\n",
+          "output": "[2, 7]\n"
+        },
+        {
+          "input": "0\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "3\n1 2\n0\n2 2 3\n",
+          "output": "[]\n"
+        },
+        {
+          "input": "1\n5 -1 -1 0 5 5\n",
+          "output": "[-1, 0, 5]\n"
+        },
+        {
+          "input": "2\n4 -2147483648 -2 -2 2147483647\n4 -2147483648 -1 1 2147483647\n",
+          "output": "[-2147483648, 2147483647]\n"
+        },
+        {
+          "input": "3\n1 4\n2 2 3\n1 4\n",
+          "output": "[]\n"
+        }
+      ]
+    }
+  ]
+}

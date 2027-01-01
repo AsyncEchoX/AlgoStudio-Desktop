@@ -1,0 +1,331 @@
+{
+  "prompt": "在浏览器普通脚本中先输出 start，注册零延时计时器，再创建 Promise。执行器输出 enter、可选地兑现一个整数、输出 leave。给 Promise 注册 then 后输出 end。观察这些文本、then 的结果与 timer 的顺序。输入 flat、nest 或 delay 和一个整数。",
+  "idea": "有些面试记录省略了完整代码和运行环境。这里用一个独立的浏览器例子，假设没有其他任务、异常或页面跳转。flat 与 nest 在执行器内用普通整数兑现，delay 改为在计时器回调中兑现。nest 还会额外排入 peer 微任务，并在 then 中再排入 child 微任务。",
+  "proof": "先按调用栈走完同步代码。Promise 执行器在构造过程中同步执行。向已兑现的 Promise 注册 then 会排入微任务，向待定的 Promise 注册则先记录反应。进入微任务检查点后按入队顺序执行，期间新增的微任务也要继续处理，直到队列为空。",
+  "complexity": "零延时只表示申请的延时很短，不能让回调抢占当前脚本。这个例子里仅有一个计时器任务，排在首轮微任务检查点之后。delay 在回调里兑现，因而 then 会排在 timer 的输出之后。真实浏览器另有不同任务来源和渲染机会。",
+  "boundary": "Java 程序手动推进两个队列，省略实际时钟、多个任务源和 Promise 吸收其他异步结果的规则。Node.js 还有 process.nextTick。比较顶层 nextTick 与普通微任务时，CommonJS 通常先处理前者，ES 模块顶层本身已经在微任务处理中，顺序可能相反。",
+  "form": "解答要点",
+  "reference": "https://html.spec.whatwg.org/multipage/webappapis.html#event-loops",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static void drain(Deque<Runnable> micro) {\n        while (!micro.isEmpty()) micro.removeFirst().run();\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        int result = in.nextInt();\n        boolean nested = mode.equals(\"nest\"), delayed = mode.equals(\"delay\");\n        Deque<Runnable> tasks = new ArrayDeque<>();\n        Deque<Runnable> micro = new ArrayDeque<>();\n        Runnable then = () -> {\n            System.out.println(\"then \" + result);\n            if (nested) micro.addLast(() -> System.out.println(\"child\"));\n        };\n\n        System.out.println(\"start\");\n        tasks.addLast(() -> {\n            System.out.println(\"timer\");\n            if (delayed) micro.addLast(then);\n        });\n        System.out.println(\"enter\");\n        boolean fulfilled = !delayed;\n        System.out.println(\"leave\");\n        if (fulfilled) micro.addLast(then);\n        if (nested) micro.addLast(() -> System.out.println(\"peer\"));\n        System.out.println(\"end\");\n        drain(micro);\n        while (!tasks.isEmpty()) {\n            tasks.removeFirst().run();\n            drain(micro);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 14,
+          "title": "记两列待办",
+          "text": "输入 nest 42。Java 在这里先准备回调和两条队列，定义一个 Runnable 并不会运行回调。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "待运行任务",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "微任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "走同步脚本",
+          "text": "第一条日志是 start。此时还没有任何计时器回调或 Promise 反应运行。",
+          "picture": {
+            "caption": "已输出",
+            "cards": [
+              {
+                "value": "start",
+                "detail": "同步",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "暂存计时器",
+          "text": "计时器登记在先，回调稍后才运行。这里直接放入唯一的待选任务队列，省略了等待时钟到期的过程。",
+          "picture": {
+            "caption": "当前仍在脚本中",
+            "cards": [
+              {
+                "value": "timer",
+                "detail": "后续任务",
+                "active": true
+              },
+              {
+                "value": "空",
+                "detail": "微任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "同步进入执行器",
+          "text": "创建 Promise 时立即调用执行器，第二条日志为 enter。",
+          "picture": {
+            "caption": "脚本还没有结束",
+            "cards": [
+              {
+                "value": "enter",
+                "detail": "执行器开头",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "先兑现普通整数",
+          "text": "nest 在此兑现值 42。因为还没注册 then，此时还不会排入对应的微任务。",
+          "picture": {
+            "caption": "状态变化与回调执行分开",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "已兑现的值",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "待处理微任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "继续当前函数",
+          "text": "执行器兑现后仍顺序向下执行，打印 leave。兑现动作没有提前退出执行器。",
+          "picture": {
+            "caption": "同步日志",
+            "cards": [
+              {
+                "value": "start",
+                "detail": "第一条",
+                "active": false
+              },
+              {
+                "value": "enter",
+                "detail": "第二条",
+                "active": false
+              },
+              {
+                "value": "leave",
+                "detail": "第三条",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "登记 then",
+          "text": "Promise 已兑现，此时把 then 的反应排入微任务队列。它还没有打印结果。",
+          "picture": {
+            "caption": "等待检查点",
+            "cards": [
+              {
+                "value": "then",
+                "detail": "微任务队首",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "再排入并列的微任务",
+          "text": "nest 随后登记 peer，位于先入队的 then 后面。",
+          "picture": {
+            "caption": "微任务队列",
+            "cards": [
+              {
+                "value": "then",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "peer",
+                "detail": "队尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "同步部分收尾",
+          "text": "脚本输出 end。到这里前四行依次为 start、enter、leave、end。",
+          "picture": {
+            "caption": "同步部分结束",
+            "cards": [
+              {
+                "value": "end",
+                "detail": "第四行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "开始处理微任务",
+          "text": "从队首取出 then 执行。计时器仍在后续任务中等待。",
+          "picture": {
+            "caption": "先处理当前队列",
+            "cards": [
+              {
+                "value": "then",
+                "detail": "运行中",
+                "active": true
+              },
+              {
+                "value": "peer",
+                "detail": "等待中",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "打印兑现结果",
+          "text": "第五行是 then 42。回调执行时用到前面兑现的那个整数。",
+          "picture": {
+            "caption": "反应拿到结果",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "在微任务里再排一个",
+          "text": "child 只能加在尚未运行的 peer 后面。先前的 then 并没有占住整条微任务队列。",
+          "picture": {
+            "caption": "检查点内继续入队",
+            "cards": [
+              {
+                "value": "peer",
+                "detail": "队首",
+                "active": false
+              },
+              {
+                "value": "child",
+                "detail": "队尾",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 5,
+          "title": "继续处理直到队列为空",
+          "text": "依次打印 peer 和 child。新增的 child 也在这次检查点内执行完。",
+          "picture": {
+            "caption": "后两条微任务日志",
+            "cards": [
+              {
+                "value": "peer",
+                "detail": "第六行",
+                "active": true
+              },
+              {
+                "value": "child",
+                "detail": "第七行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "现在轮到计时器",
+          "text": "计时器回调输出 timer。nest 在这里不会再兑现一次，后续检查点也没有新的微任务。",
+          "picture": {
+            "caption": "首组结束",
+            "cards": [
+              {
+                "value": "timer",
+                "detail": "第八行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "换成 delay 42",
+          "text": "这次脚本里注册 then 时 Promise 尚未兑现。计时器先打印 timer，再兑现并排入 then。",
+          "picture": {
+            "caption": "兑现位置决定何时入队",
+            "cards": [
+              {
+                "value": "timer",
+                "detail": "先输出",
+                "active": true
+              },
+              {
+                "value": "then",
+                "detail": "新入队",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "在计时器后再做检查",
+          "text": "delay 的末行是 then 42。对照 flat 模式，先得到 then 42 再看到 timer。",
+          "picture": {
+            "caption": "比较两种兑现时机",
+            "cards": [
+              {
+                "value": "delay",
+                "detail": "计时器后见结果",
+                "active": true
+              },
+              {
+                "value": "flat",
+                "detail": "计时器前见结果",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "nest 42\n",
+          "output": "start\nenter\nleave\nend\nthen 42\npeer\nchild\ntimer\n"
+        },
+        {
+          "input": "flat 8\n",
+          "output": "start\nenter\nleave\nend\nthen 8\ntimer\n"
+        },
+        {
+          "input": "delay 42\n",
+          "output": "start\nenter\nleave\nend\ntimer\nthen 42\n"
+        },
+        {
+          "input": "nest -3\n",
+          "output": "start\nenter\nleave\nend\nthen -3\npeer\nchild\ntimer\n"
+        }
+      ]
+    }
+  ]
+}

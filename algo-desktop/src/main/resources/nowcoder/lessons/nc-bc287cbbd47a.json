@@ -1,0 +1,231 @@
+{
+  "prompt": "消息服务的接口层已完成认证。业务层要判断当前用户能否查看一条私有消息。如何让同一请求内的多层方法读取身份，并保证上次请求抛异常后，下一个匿名请求读不到旧身份？",
+  "idea": "入口使用受信任认证流程得到的不可变身份对象，放进当前处理线程的 ThreadLocal。业务方法读取主体，再结合资源的所有者或权限规则作授权判断。请求结束时在 finally 中 remove，正常与异常路径都要覆盖。",
+  "proof": "ThreadLocal 只按线程区分槽位。请求之间即使没有时间重叠，也可能复用同一条工作线程。程序先以用户 7 访问，随后让同一个执行器处理匿名请求和用户 8 的请求。每次入口都检查是否残留上次身份。",
+  "complexity": "这能减少同一线程内重复取认证结果与层层传参。明确传参也有调用关系清晰、易测试的好处。跨线程、响应式链路、跨服务调用都需要各自的上下文传递和验证措施，另一个线程不会自动得到普通 ThreadLocal 的值。",
+  "boundary": "示例把用户 7 和 8 作为认证后的固定主体，输入只控制资源所有者和业务异常，不实现令牌验证。禁止把客户端自报的用户编号直接当作认证结果。示例限定最外层请求入口，嵌套切换身份时应保存并恢复外层值。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ThreadLocal.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\nimport java.util.concurrent.*;\n\npublic class Main {\n    record User(int id) {}\n    static final ThreadLocal<User> current = new ThreadLocal<>();\n    static class BusinessFailure extends RuntimeException {}\n\n    static String request(User verified, int owner, boolean fail) {\n        try {\n            if (current.get() != null) throw new IllegalStateException(\"stale identity\");\n            if (verified != null) current.set(verified);\n            return read(owner, fail);\n        } finally {\n            current.remove();\n        }\n    }\n\n    static String read(int owner, boolean fail) {\n        User user = current.get();\n        if (user == null) return \"guest\";\n        if (user.id() != owner) return \"denied\";\n        if (fail) throw new BusinessFailure();\n        return \"ok\";\n    }\n\n    public static void main(String[] args) throws Exception {\n        var input = new Scanner(System.in);\n        int owner = input.nextInt();\n        boolean fail = input.nextBoolean();\n        try (var worker = Executors.newSingleThreadExecutor()) {\n            var first = worker.submit(() -> request(new User(7), owner, fail));\n            try {\n                System.out.println(first.get());\n            } catch (ExecutionException e) {\n                if (!(e.getCause() instanceof BusinessFailure)) throw e;\n                System.out.println(\"failed\");\n            }\n            var guest = worker.submit(() -> request(null, owner, false));\n            System.out.println(guest.get());\n            var next = worker.submit(() -> request(new User(8), owner, false));\n            System.out.println(next.get());\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "指定资源归属",
+          "text": "主样例输入 7 和 true。消息属于 7，首次读取时模拟业务异常。",
+          "picture": {
+            "caption": "资源",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "所有者",
+                "active": true
+              },
+              {
+                "value": "开启",
+                "detail": "异常开关",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "固定一条工作线程",
+          "text": "三个请求依次提交。复用线程能真正检验清理是否生效。",
+          "picture": {
+            "caption": "工作线程",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "线程数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "首个请求已有认证主体",
+          "text": "用户 7 进入请求边界。只有认证层给出的主体可被安装。",
+          "picture": {
+            "caption": "第一个请求",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "主体",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "写入线程局部变量",
+          "text": "入口先检查旧槽位。当前无残留，业务方法能在本线程读到用户 7。",
+          "picture": {
+            "caption": "当前身份",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "线程局部值",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "核对所有者",
+          "text": "当前用户与资源所有者相同，继续业务逻辑。只读出用户编号还没有完成授权。",
+          "picture": {
+            "caption": "允许继续",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "当前用户",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "所有者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "模拟业务层失败",
+          "text": "输入开关为真，主动抛出业务异常，控制流将跳过正常返回。",
+          "picture": {
+            "caption": "失败路径",
+            "cards": [
+              {
+                "value": "异常",
+                "detail": "业务处理",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "异常时也清除身份",
+          "text": "入口的 finally 先执行 remove，之后失败结果才交给调用者。",
+          "picture": {
+            "caption": "清理完成",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "线程槽位",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "核对失败类型",
+          "text": "get 报告包装异常，只把预设业务失败转换成 failed，其他错误继续抛出。",
+          "picture": {
+            "caption": "首次输出",
+            "cards": [
+              {
+                "value": "failed",
+                "detail": "请求一",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "同一线程接收匿名请求",
+          "text": "入口检查上次请求没有残留，也不会为匿名用户安装身份。",
+          "picture": {
+            "caption": "第二个请求",
+            "cards": [
+              {
+                "value": "空",
+                "detail": "当前身份",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 40,
+          "title": "匿名访问被拒绝",
+          "text": "没有认证主体，业务方法返回 guest。这个分支返回后仍执行清理。",
+          "picture": {
+            "caption": "第二次输出",
+            "cards": [
+              {
+                "value": "guest",
+                "detail": "未登录",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 41,
+          "title": "切换到另一个用户",
+          "text": "用户 8 具有合法身份，资源所有者仍是 7。",
+          "picture": {
+            "caption": "第三个请求",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "主体",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "所有者",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 42,
+          "title": "分开认证和授权",
+          "text": "用户 8 无权查看，输出 denied。若把输入所有者改成 8，则第三次返回 ok。",
+          "picture": {
+            "caption": "第三次输出",
+            "cards": [
+              {
+                "value": "denied",
+                "detail": "无权访问",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "7 true\n",
+          "output": "failed\nguest\ndenied\n"
+        },
+        {
+          "input": "7 false\n",
+          "output": "ok\nguest\ndenied\n"
+        },
+        {
+          "input": "8 true\n",
+          "output": "denied\nguest\nok\n"
+        },
+        {
+          "input": "9 false\n",
+          "output": "denied\nguest\ndenied\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "prompt": "一个正方形需要名称、面积和周长。希望所有图形共享名称与报告格式，也让需要周长的调用者只依赖一个小接口。哪些内容放在抽象类里，哪些放在接口里？输入单词名称和 1 到 100 的边长。",
+  "idea": "接口描述可以依赖的行为。Named 约定如何取得名称，并提供默认标签格式。Outline 只要求给出周长。抽象类 Shape 可以有实例字段、构造方法和普通方法，它保存名称、固定报告流程，把面积留给子类计算。",
+  "proof": "Square 继承一个 Shape，同时满足 Named 和 Outline 两个接口。经 Shape 引用调用报告方法时，模板仍然会调用实际正方形实现的 area。把同一对象交给 Outline 使用，调用者不需要知道它怎样保存名称。",
+  "complexity": "跨越不同类层次的能力适合用接口。若一组实现确实共享实例状态、初始化约束和流程，可以提取抽象基类。一个类至多直接继承一个类，但可以实现多个接口。",
+  "boundary": "抽象类无法直接实例化，仍然有构造方法来初始化子类对象里的基类部分。接口也可以有 default、static 和 private 方法，接口字段隐式为 public static final，不为每个实例保存独立状态。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    interface Named {\n        String name();\n        default String tag() { return \"[\" + name() + \"]\"; }\n    }\n    interface Outline {\n        int perimeter();\n    }\n    abstract static class Shape implements Named {\n        private final String id;\n        Shape(String id) { this.id = id; }\n        public String name() { return id; }\n        abstract int area();\n        final String report() { return tag() + \" \" + area(); }\n    }\n    static final class Square extends Shape implements Outline {\n        private final int side;\n        Square(String id, int side) {\n            super(id);\n            this.side = side;\n        }\n        @Override int area() { return side * side; }\n        @Override public int perimeter() { return 4 * side; }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        Square square = new Square(in.next(), in.nextInt());\n        Shape shape = square;\n        Outline outline = square;\n        System.out.println(shape.report());\n        System.out.println(outline.perimeter());\n        System.out.println(shape == outline);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 30,
+          "title": "构造正方形",
+          "text": "输入 box 3。Square 接收名称和边长，并先让 Shape 处理名称。",
+          "picture": {
+            "caption": "一个图形的两份数据",
+            "cards": [
+              {
+                "value": "box",
+                "detail": "名称",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "边长",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "基类保存状态",
+          "text": "Shape 构造方法保存 id。不同正方形对象可以有各自的名称。",
+          "picture": {
+            "caption": "共享初始化逻辑",
+            "cards": [
+              {
+                "value": "box",
+                "detail": "实例字段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "子类完成初始化",
+          "text": "返回 Square 的构造方法，把边长存入 side。",
+          "picture": {
+            "caption": "图形的具体状态",
+            "cards": [
+              {
+                "value": "box",
+                "detail": "名称",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "边长",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "从基类视角使用",
+          "text": "shape 指向刚创建的正方形。调用者可使用 Shape 提供的报告流程。",
+          "picture": {
+            "caption": "一个对象的多个视角",
+            "cards": [
+              {
+                "value": "Shape",
+                "detail": "报告",
+                "active": true
+              },
+              {
+                "value": "Square",
+                "detail": "实际类型",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "从接口视角使用",
+          "text": "outline 也指向同一个对象，只要求它能计算周长。",
+          "picture": {
+            "caption": "调用方只关心一项能力",
+            "cards": [
+              {
+                "value": "Outline",
+                "detail": "周长",
+                "active": true
+              },
+              {
+                "value": "Square",
+                "detail": "实际类型",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "进入公共报告流程",
+          "text": "report 依次取得标签和面积。格式统一，计算细节可以各自实现。",
+          "picture": {
+            "caption": "等待两个组成部分",
+            "cards": [
+              {
+                "value": "标签",
+                "detail": "接口默认方法",
+                "active": true
+              },
+              {
+                "value": "面积",
+                "detail": "抽象方法",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 6,
+          "title": "执行接口默认方法",
+          "text": "Named 的 tag 调用 name，获得基类保存的 box，再加方括号。",
+          "picture": {
+            "caption": "名称到标签",
+            "cards": [
+              {
+                "value": "box",
+                "detail": "名称",
+                "active": false
+              },
+              {
+                "value": "[box]",
+                "detail": "标签",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "回到具体图形",
+          "text": "对象是正方形，调用 Square.area 得到 3 × 3 = 9。第一行报告是 [box] 9。",
+          "picture": {
+            "caption": "运行时选择面积实现",
+            "cards": [
+              {
+                "value": "9",
+                "detail": "面积",
+                "active": true
+              },
+              {
+                "value": "[box]",
+                "detail": "标签",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "只通过接口计算周长",
+          "text": "Outline 引用调用 perimeter，得到 4 × 3 = 12。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "边长",
+                "active": false
+              },
+              {
+                "value": "12",
+                "detail": "周长",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "检查对象身份",
+          "text": "两个变量的声明类型不一样，但都来自同一条 new 表达式，比较结果为 true。",
+          "picture": {
+            "caption": "两个视角共享实例",
+            "cards": [
+              {
+                "value": "Shape",
+                "detail": "引用一",
+                "active": false
+              },
+              {
+                "value": "Outline",
+                "detail": "引用二",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "同一对象",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "box 3\n",
+          "output": "[box] 9\n12\ntrue\n"
+        },
+        {
+          "input": "tile 1\n",
+          "output": "[tile] 1\n4\ntrue\n"
+        },
+        {
+          "input": "A 100\n",
+          "output": "[A] 10000\n400\ntrue\n"
+        }
+      ]
+    }
+  ]
+}

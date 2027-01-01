@@ -1,0 +1,191 @@
+{
+  "prompt": "每个记录先放一个字节标记，再放宽度为 w 的数值。输入 w、假设的访存块宽度 b 和记录数 n。比较按 w 字节对齐与紧凑排列时的记录步长、总空间、未对齐的数值个数以及跨块的数值个数。数组起点地址设为 0。",
+  "idea": "C++ 类型有对齐要求，可以用 alignof 查看。在未满足类型对齐要求的存储上直接创建该类型对象会产生未定义行为。有的硬件不支持某些未对齐访问，有的会额外处理跨边界数据。即使能读出来，也不能据此推断在语言层面合法。",
+  "proof": "本例假设数值的对齐要求等于自身宽度。普通布局先放标记，再填到偏移 w，数值结束于 2w，整个记录步长也是 2w。这样第二条及之后记录中的数值仍然满足同样的对齐要求。",
+  "complexity": "紧凑编码让数值从偏移 1 开始，步长为 w 加 1。比较数值首尾所在的块编号就能统计跨块次数。用紧凑格式传输数据时，应按编码读出后放到对齐的对象中并处理字节序，不能直接把任意偏移强转为数值指针。",
+  "boundary": "Java 只计算地址区间，紧凑方案表示字节串，不访问未对齐对象。w 取 1、2、4 或 8，b 为 w 的正整数倍，b 和 n 都在 1 至一百万内。实际 ABI、CPU、访存粒度和编译器会影响成本，统计量不能直接换算为耗时。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/basic.align",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int width = in.nextInt(), block = in.nextInt(), count = in.nextInt();\n        for (boolean aligned : new boolean[]{true, false}) {\n            int offset = aligned ? width : 1;\n            int stride = offset + width;\n            int unaligned = 0, split = 0;\n            for (int i = 0; i < count; i++) {\n                int first = i * stride + offset;\n                int last = first + width - 1;\n                if (first % width != 0) unaligned++;\n                if (first / block != last / block) split++;\n            }\n            String layout = aligned ? \"aligned\" : \"packed\";\n            System.out.println(layout + \" \" + stride + \" \" + stride * count + \" \" +\n                    unaligned + \" \" + split);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "明确假设",
+          "text": "每个数值占 4 字节，每个块占 8 字节，共有 5 条记录。",
+          "picture": {
+            "caption": "明确假设",
+            "cards": [
+              {
+                "value": "数值",
+                "detail": "4",
+                "active": true
+              },
+              {
+                "value": "块",
+                "detail": "8",
+                "active": false
+              },
+              {
+                "value": "记录",
+                "detail": "5",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "补齐首个数值",
+          "text": "标记放在地址 0，把地址 1 到 3 空出来，数值从地址 4 开始。",
+          "picture": {
+            "caption": "补齐首个数值",
+            "cards": [
+              {
+                "value": "标记",
+                "detail": "0",
+                "active": false
+              },
+              {
+                "value": "留空",
+                "detail": "1 到 3",
+                "active": false
+              },
+              {
+                "value": "数值",
+                "detail": "4 到 7",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "保持下一条对齐",
+          "text": "自然布局的步长为 8，5 条共 40 字节。每个数值都在同一个块内。",
+          "picture": {
+            "caption": "保持下一条对齐",
+            "cards": [
+              {
+                "value": "步长",
+                "detail": "8",
+                "active": true
+              },
+              {
+                "value": "空间",
+                "detail": "40",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "比较紧凑编码",
+          "text": "紧凑步长 5，数值首地址分别是 1、6、11、16、21。",
+          "picture": {
+            "caption": "比较紧凑编码",
+            "cards": [
+              {
+                "value": "步长",
+                "detail": "5",
+                "active": true
+              },
+              {
+                "value": "空间",
+                "detail": "25",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "观察第二条",
+          "text": "从 6 开始连续占用 4 字节，末尾在地址 9。",
+          "picture": {
+            "caption": "观察第二条",
+            "cards": [
+              {
+                "value": "区间",
+                "detail": "6 到 9",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "统计错位",
+          "text": "仅首地址 16 能被 4 整除，其他四条未对齐。",
+          "picture": {
+            "caption": "统计错位",
+            "cards": [
+              {
+                "value": "未对齐",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "判断跨块",
+          "text": "地址 6 到 9 跨过 8，21 到 24 跨过 24，共两次。",
+          "picture": {
+            "caption": "判断跨块",
+            "cards": [
+              {
+                "value": "跨块",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "权衡空间",
+          "text": "紧凑编码少用 15 字节。两次跨块是本模型的结果，不能当作固定罚时。",
+          "picture": {
+            "caption": "权衡空间",
+            "cards": [
+              {
+                "value": "对齐",
+                "detail": "40",
+                "active": false
+              },
+              {
+                "value": "紧凑",
+                "detail": "25",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "4 8 5\n",
+          "output": "aligned 8 40 0 0\npacked 5 25 4 2\n"
+        },
+        {
+          "input": "2 8 4\n",
+          "output": "aligned 4 16 0 0\npacked 3 12 2 1\n"
+        },
+        {
+          "input": "8 16 4\n",
+          "output": "aligned 16 64 0 0\npacked 9 36 4 2\n"
+        },
+        {
+          "input": "1 8 8\n",
+          "output": "aligned 2 16 0 0\npacked 2 16 0 0\n"
+        }
+      ]
+    }
+  ]
+}

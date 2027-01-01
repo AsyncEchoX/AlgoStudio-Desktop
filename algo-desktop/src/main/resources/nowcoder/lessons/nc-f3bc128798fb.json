@@ -1,0 +1,160 @@
+{
+  "prompt": "设 D 先后直接继承 L、R，两者都虚继承 V。D 的两个成员按 a、b 顺序声明，初始化列表故意先写 b。输入 ok 表示成功，或输入 V、L、R、a、b、D 指定哪个构造函数体抛出异常。输出 + 表示构造完成，! 表示失败，- 表示执行析构函数体。",
+  "idea": "在这个非委托构造场景中，最派生的 D 先负责构造唯一的虚基类 V。随后按基类声明顺序构造 L、R，再按成员声明顺序构造 a、b，最后进入 D 的构造函数体。把初始化列表写成相反顺序也改变不了这些依赖。",
+  "proof": "正常退出先执行 D 的析构函数体，再按构造完成次序反向清理成员与基类。共享的 V 最后析构一次。若某个构造失败，栈展开只销毁已完整构造的子对象，不会为那个未完成的对象调用析构函数。",
+  "complexity": "把资源放进管理自身生存期的成员，可让异常路径自然释放。若 a 的初始化错误依赖排在后面的 b，调整初始化列表无法解决，应检查声明顺序或重新组织依赖。",
+  "boundary": "Java 用栈记录已完成步骤，没有实现 C++ 多重继承。假设 L、R、V、a、b 没有额外可见的子对象，异常被上层捕获，析构不抛异常。若有多个虚基类，还要按基类图深度优先、从左到右处理。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/class.base.init",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        String fail = new Scanner(System.in).next();\n        var order = List.of(\"V\", \"L\", \"R\", \"a\", \"b\", \"D\");\n        var completed = new ArrayDeque<String>();\n        var trace = new StringJoiner(\" \");\n        for (String part : order) {\n            if (part.equals(fail)) {\n                trace.add(\"!\" + part);\n                break;\n            }\n            trace.add(\"+\" + part);\n            completed.push(part);\n        }\n        while (!completed.isEmpty()) {\n            String part = completed.pop();\n            trace.add(\"-\" + part);\n        }\n        System.out.println(trace);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "从声明画出顺序",
+          "text": "V 只列一次，接着是直接基类 L、R 和成员 a、b，最后才到 D。",
+          "picture": {
+            "caption": "从声明画出顺序",
+            "cards": [
+              {
+                "value": "次序",
+                "detail": "V L R a b D",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "建好基类",
+          "text": "前三次全成功，共享的 V 没有重复构造。",
+          "picture": {
+            "caption": "建好基类",
+            "cards": [
+              {
+                "value": "完成",
+                "detail": "V L R",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "存下 a",
+          "text": "成员 a 先建好，成为栈顶。",
+          "picture": {
+            "caption": "存下 a",
+            "cards": [
+              {
+                "value": "栈顶",
+                "detail": "a",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "检查 b",
+          "text": "输入 b 指定这一项在构造中失败。",
+          "picture": {
+            "caption": "检查 b",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "b",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "停止构造",
+          "text": "记录 !b，b 没入栈，D 的构造函数体也未执行。",
+          "picture": {
+            "caption": "停止构造",
+            "cards": [
+              {
+                "value": "失败",
+                "detail": "b",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第一个清理项",
+          "text": "栈顶 a 首先弹出。",
+          "picture": {
+            "caption": "第一个清理项",
+            "cards": [
+              {
+                "value": "首个",
+                "detail": "a",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "继续展开",
+          "text": "随后依次清理 R、L、V。",
+          "picture": {
+            "caption": "继续展开",
+            "cards": [
+              {
+                "value": "后续",
+                "detail": "R L V",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "检查日志",
+          "text": "没有 -b 或 -D。换成 ok 可看到完整析构的顺序。",
+          "picture": {
+            "caption": "检查日志",
+            "cards": [
+              {
+                "value": "尾项",
+                "detail": "-V",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "b\n",
+          "output": "+V +L +R +a !b -a -R -L -V\n"
+        },
+        {
+          "input": "ok\n",
+          "output": "+V +L +R +a +b +D -D -b -a -R -L -V\n"
+        },
+        {
+          "input": "V\n",
+          "output": "!V\n"
+        },
+        {
+          "input": "D\n",
+          "output": "+V +L +R +a +b !D -b -a -R -L -V\n"
+        },
+        {
+          "input": "R\n",
+          "output": "+V +L !R -L -V\n"
+        }
+      ]
+    }
+  ]
+}

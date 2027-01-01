@@ -1,0 +1,223 @@
+{
+  "prompt": "订单事件 E7 因字段缺失无法解析。消费者拒收后，运维想从隔离队列取出原文修复。哪些事件会触发死信，怎样确认消息最终到了隔离队列？",
+  "idea": "RabbitMQ 中，源队列配置死信交换机，目标队列绑定该交换机。拒收且不重新入队、消息过期、容量限制下被淘汰、仲裁队列达到投递限制而丢弃，都可能触发死信转发。死信交换机负责重新路由，隔离队列才保存收到的消息。",
+  "proof": "先判断消息是否已从源队列作为死信移出，再检查交换机、路由键和目标绑定。未配置死信交换机，或默认转发找不到有效路由，都可能丢失消息。普通的重新入队不会自动把消息转去隔离区，源队列整体过期也不会让其中每一条消息都成为死信。",
+  "complexity": "隔离后按消息标识、来源、发生时间与原因告警。AMQP 0-9-1 的 x-death 历史能辅助排查，记录按队列和原因合并。修正数据后按原业务键幂等重放，限制次数，避免无限回流。重要链路还要检查仲裁队列的至少一次死信转发配置与目标可用性。",
+  "boundary": "Java 模拟单次路由，输入 reject、expire、overflow、limit、retry 或 queueGone，以及目标是否已绑定。假设死信交换机存在且可用，队列溢出采用默认淘汰队首策略，retry 未超过投递限制，转发按默认无重试保障处理。输出源队列余量、隔离队列条数、原因及去向。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/dlx",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        String event = in.next();\n        boolean bound = in.nextBoolean();\n        Deque<String> source = new ArrayDeque<>(List.of(\"E7\"));\n        List<String> quarantine = new ArrayList<>();\n        String reason = switch (event) {\n            case \"reject\" -> \"rejected\";\n            case \"expire\" -> \"expired\";\n            case \"overflow\" -> \"maxlen\";\n            case \"limit\" -> \"delivery_limit\";\n            case \"retry\", \"queueGone\" -> \"-\";\n            default -> throw new IllegalArgumentException();\n        };\n        boolean dead = !reason.equals(\"-\");\n        String state = \"STAY\";\n        if (dead) {\n            String message = source.removeFirst();\n            String routingKey = \"order.review\";\n            Set<String> bindings = bound ? Set.of(\"order.review\") : Set.of();\n            if (bindings.contains(routingKey)) {\n                quarantine.add(message);\n                state = \"ISOLATED\";\n            } else {\n                state = \"UNROUTED\";\n            }\n        } else if (event.equals(\"queueGone\")) {\n            source.clear();\n            state = \"REMOVED\";\n        }\n        System.out.println(source.size() + \" \" + quarantine.size() + \" \" + reason + \" \" + state);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "选择不可解析的消息",
+          "text": "输入 reject true。消费者明确拒收且不请求重新排队，隔离队列已经绑定。",
+          "picture": {
+            "caption": "两个判断条件",
+            "cards": [
+              {
+                "value": "reject",
+                "detail": "拒收",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "已绑定",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "确认消息已经入过队",
+          "text": "E7 已成功进入订单队列。初次发布就找不到路由属于另一个问题。",
+          "picture": {
+            "caption": "转发前",
+            "cards": [
+              {
+                "value": "E7",
+                "detail": "源队列",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "隔离条数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "标记此次拒收的原因",
+          "text": "reject 对应 rejected。若输入 expire，原因改为消息自己的有效期已过。",
+          "picture": {
+            "caption": "原因分类",
+            "cards": [
+              {
+                "value": "rejected",
+                "detail": "拒收",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "判断是否触发死信转发",
+          "text": "这条消息有死信原因。普通 retry 只重排，queueGone 表示整条队列消失。",
+          "picture": {
+            "caption": "本次触发",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "死信",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "移出源队列的队首",
+          "text": "从源队列取出 E7，此刻源队列已经空了，还不能据此说隔离成功。",
+          "picture": {
+            "caption": "两侧暂时都为空",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "源队列",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "隔离区",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "选用配置的路由键",
+          "text": "源队列指定了专用路由键 order.review，交给死信交换机处理。",
+          "picture": {
+            "caption": "指定目标用途",
+            "cards": [
+              {
+                "value": "review",
+                "detail": "订单复核",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "查看目标队列的绑定",
+          "text": "true 表示隔离队列恰好绑定了这条路由键。",
+          "picture": {
+            "caption": "可用绑定",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "有效绑定",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查路由能否匹配",
+          "text": "本次能找到目标。把 true 改成 false，消息就会出现 UNROUTED，隔离条数为 0。",
+          "picture": {
+            "caption": "比较路由键",
+            "cards": [
+              {
+                "value": "匹配",
+                "detail": "目标存在",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "确认隔离队列收到原文",
+          "text": "隔离区保留原消息 E7，可供后续人工复核，恢复前先检查业务是否已经处理过。",
+          "picture": {
+            "caption": "等待复核",
+            "cards": [
+              {
+                "value": "E7",
+                "detail": "隔离队列",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "区分触发和送达",
+          "text": "输出 0 1 rejected ISOLATED。源队列空了，隔离队列收到一条拒收消息。",
+          "picture": {
+            "caption": "最终路由结果",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "源队列",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "已隔离",
+                "active": true
+              },
+              {
+                "value": "rejected",
+                "detail": "拒收",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "reject true\n",
+          "output": "0 1 rejected ISOLATED\n"
+        },
+        {
+          "input": "reject false\n",
+          "output": "0 0 rejected UNROUTED\n"
+        },
+        {
+          "input": "retry true\n",
+          "output": "1 0 - STAY\n"
+        },
+        {
+          "input": "queueGone true\n",
+          "output": "0 0 - REMOVED\n"
+        },
+        {
+          "input": "expire true\n",
+          "output": "0 1 expired ISOLATED\n"
+        },
+        {
+          "input": "overflow true\n",
+          "output": "0 1 maxlen ISOLATED\n"
+        },
+        {
+          "input": "limit true\n",
+          "output": "0 1 delivery_limit ISOLATED\n"
+        }
+      ]
+    }
+  ]
+}

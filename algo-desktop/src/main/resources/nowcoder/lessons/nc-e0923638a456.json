@@ -1,0 +1,280 @@
+{
+  "prompt": "回调知道订单处理函数已经返回了吗？持锁的工作线程抛出异常，服务进程仍在运行，这时看门狗一定会停吗？",
+  "idea": "以 Redisson 4.9.0 的普通 RLock 为例，看门狗根据客户端维护的续期登记和 Redis 中的锁归属工作。它不检查业务函数的返回值。没有显式固定租期时，成功加锁会安排续期，完全解锁时撤销对应登记。锁有重入次数时，内层退出一次未必解除持有。",
+  "proof": "到达续期时刻，本地仍有登记且客户端能运行才可能发送请求。服务端检查锁对应的持有者字段仍存在，只有匹配才续期。普通 RLock 用客户端实例与线程标识区分不同持有者，不能只看锁名是否存在。服务端若已把锁授给 B，A 的旧任务不应替 B 延长时间。",
+  "complexity": "业务返回后漏掉解锁，或者线程一直卡在外部调用中，客户端仍可能持续维护登记。要在获取成功后用 finally 配对释放，设置业务超时和异常告警。发现超时先阻止旧任务继续产生副作用，切勿盲目删除当前锁。客户端停机、长暂停及网络中断又会让续期来不及执行。",
+  "boundary": "Java 模拟一次续期回调。先输入快照数量，每份依次给出业务已结束、客户端可运行、本地还有登记，以及服务端持有者 A、B 或短横线。前三项是布尔值。初始租期按示例设为 30 秒，未刷新时还剩 5 秒，锁不存在时为零。输出回调动作和剩余秒数。只比较同一时刻的独立快照，不模拟网络。",
+  "form": "解答要点",
+  "reference": "https://github.com/redisson/redisson/blob/redisson-4.9.0/redisson/src/main/java/org/redisson/renewal/LockTask.java",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        for (int i = 0; i < n; i++) {\n            boolean finished = in.nextBoolean();\n            boolean alive = in.nextBoolean();\n            boolean registered = in.nextBoolean();\n            String owner = in.next();\n            int left = owner.equals(\"-\") ? 0 : 5;\n            String action;\n            if (!alive || !registered) {\n                action = \"SKIP\";\n            } else if (!owner.equals(\"A\")) {\n                action = \"LOST\";\n            } else {\n                left = 30;\n                action = finished ? \"LEAK\" : \"RENEW\";\n            }\n            System.out.println(action + \" \" + left);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "准备独立快照",
+          "text": "五个快照覆盖异常返回、正常运行、正常解锁、持有者变化和客户端停机。",
+          "picture": {
+            "caption": "各看一次回调",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "场景数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "业务已经返回",
+          "text": "第一行表示业务已结束。这一项只用于诊断，不参与是否允许续期的决定。",
+          "picture": {
+            "caption": "业务状态",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "已经结束",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "客户端仍登记",
+          "text": "服务进程还在运行，本地登记仍存在，服务端记录为 A。",
+          "picture": {
+            "caption": "遗漏解锁",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "进程运行",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "登记中",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "服务端",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "检查本地资格",
+          "text": "进程和登记均有效，回调有条件继续。它不会询问订单函数是否已经结束。",
+          "picture": {
+            "caption": "可以发起检查",
+            "cards": [
+              {
+                "value": "运行",
+                "detail": "客户端",
+                "active": true
+              },
+              {
+                "value": "保留",
+                "detail": "登记",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "校验锁归属",
+          "text": "锁还属于 A，因此允许刷新到期时间。",
+          "picture": {
+            "caption": "匹配持有者",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "记录",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "期望",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "续期生效",
+          "text": "剩余时间从 5 秒重置为 30 秒。此时业务其实已结束。",
+          "picture": {
+            "caption": "仍然会续",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "原剩余",
+                "active": false
+              },
+              {
+                "value": "30",
+                "detail": "新剩余",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "识别漏解锁",
+          "text": "模型把已结束却仍然续期的快照标成 LEAK，便于运维发现异常。",
+          "picture": {
+            "caption": "业务和锁寿命分离",
+            "cards": [
+              {
+                "value": "LEAK",
+                "detail": "告警",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "剩余秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "对比正常执行",
+          "text": "第二行业务尚未结束，其他状态相同，同样可以刷新时间，诊断为 RENEW。",
+          "picture": {
+            "caption": "合法续期",
+            "cards": [
+              {
+                "value": "RENEW",
+                "detail": "正常",
+                "active": true
+              },
+              {
+                "value": "30",
+                "detail": "剩余秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "正常释放后停用",
+          "text": "第三行没有续期登记，锁也已不存在，跳过回调。",
+          "picture": {
+            "caption": "不再发送",
+            "cards": [
+              {
+                "value": "SKIP",
+                "detail": "跳过",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "无锁",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "防止替别人续",
+          "text": "第四行本地尚有旧登记，但锁已归 B。A 不刷新 B 剩下的 5 秒。",
+          "picture": {
+            "caption": "服务端拒绝",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "当前持有",
+                "active": false
+              },
+              {
+                "value": "LOST",
+                "detail": "失去资格",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "不变",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "客户端无法执行",
+          "text": "第五行客户端停止，即使快照里仍有登记，也无法执行后续续期。",
+          "picture": {
+            "caption": "等待自然失效",
+            "cards": [
+              {
+                "value": "SKIP",
+                "detail": "未发送",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "剩余秒",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "区分三种原因",
+          "text": "跳过、失去资格和业务已结束却继续续期各有不同含义。最后一行只表示此时没有刷新。",
+          "picture": {
+            "caption": "汇报本次快照",
+            "cards": [
+              {
+                "value": "SKIP",
+                "detail": "本次",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "剩余秒",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 true true true A false true true A true true false - false true true B false false true A\n",
+          "output": "LEAK 30\nRENEW 30\nSKIP 0\nLOST 5\nSKIP 5\n"
+        },
+        {
+          "input": "1 false true true -\n",
+          "output": "LOST 0\n"
+        },
+        {
+          "input": "2 true true false B false true false A\n",
+          "output": "SKIP 5\nSKIP 5\n"
+        },
+        {
+          "input": "1 true false true A\n",
+          "output": "SKIP 5\n"
+        },
+        {
+          "input": "2 false true true A true true true A\n",
+          "output": "RENEW 30\nLEAK 30\n"
+        }
+      ]
+    }
+  ]
+}

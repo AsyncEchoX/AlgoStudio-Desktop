@@ -1,0 +1,161 @@
+{
+  "prompt": "输入简化的资源事件。加号接编号再接空格和字节数表示分配，减号接编号表示释放，tick 表示一轮相同业务已结束。每个 tick 输出当前未释放数量、总字节数、连续至少两轮仍存在的编号列表及累计记录异常数。编号用英文字母。",
+  "idea": "给分配事件记录唯一身份、大小、调用点和时间，释放时按身份准确核销。重复分配同一活动编号或释放未知编号都提示记录异常。只看一次总次数差会漏掉大小变化，还可能把对象池预热和有意缓存误报为泄漏。",
+  "proof": "对不能逐个改调用点的 C++ 程序，可以在可控测试构建中替换允许替换的全局 operator new 与 operator delete，记录成功分配和对应释放，覆盖数组、对齐和带大小等相关重载。需防止记录器递归分配，处理并发和事件丢失。类专用分配器、内存池和 malloc 路径还需单独核对。",
+  "complexity": "在有垃圾回收的应用中，可在预期生命周期结束后用弱引用及引用队列观察保留情况，再通过堆快照检查到根的强引用路径。应复现多轮并检查存活趋势，按调用点聚合，对比修复前后同等负载。仍有引用的对象不一定无用，未及时回收也不足以证明泄漏。",
+  "boundary": "Java 只分析人工提供的事件，未替换分配器、强制回收或读取进程。两轮是观察阈值，候选仍需核实。编号允许释放后复用，每次从零计龄。最多一万项事件，每次分配 1 到十亿字节，单次查找期望 O(1)，每次快照扫描活动项并排序候选。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/new.delete.single",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Allocation(long bytes, int born) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var active = new HashMap<String, Allocation>();\n        long bytes = 0;\n        int round = 0, errors = 0;\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"tick\")) {\n                round++;\n                var suspects = new TreeSet<String>();\n                for (var row : active.entrySet()) {\n                    if (round - row.getValue().born() >= 2) suspects.add(row.getKey());\n                }\n                System.out.println(active.size() + \" \" + bytes + \" \" + suspects + \" \" + errors);\n                continue;\n            }\n            String id = op.substring(1);\n            if (op.startsWith(\"+\")) {\n                long size = in.nextLong();\n                var previous = active.putIfAbsent(id, new Allocation(size, round));\n                if (previous == null) bytes += size;\n                else errors++;\n            } else {\n                var released = active.remove(id);\n                if (released == null) errors++;\n                else bytes -= released.bytes();\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 25,
+          "title": "记录首次分配",
+          "text": "a 占 64 字节，b 占 8 字节。两项都在第 0 轮登记。",
+          "picture": {
+            "caption": "记录首次分配",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "64",
+                "active": true
+              },
+              {
+                "value": "b",
+                "detail": "8",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "核对当前占用",
+          "text": "第一次快照前，两项共 72 字节。",
+          "picture": {
+            "caption": "核对当前占用",
+            "cards": [
+              {
+                "value": "字节",
+                "detail": "72",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "结束第一轮",
+          "text": "两项各经历一次观察，还不能进入两轮候选。",
+          "picture": {
+            "caption": "结束第一轮",
+            "cards": [
+              {
+                "value": "轮次",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "候选",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "按编号释放",
+          "text": "收到 -b，移除 b 的分配记录。",
+          "picture": {
+            "caption": "按编号释放",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "保留",
+                "active": false
+              },
+              {
+                "value": "b",
+                "detail": "释放",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "校正空间",
+          "text": "扣去记录中的 8，剩下 64 字节。",
+          "picture": {
+            "caption": "校正空间",
+            "cards": [
+              {
+                "value": "字节",
+                "detail": "64",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "再观察一轮",
+          "text": "第 2 轮减去 a 的出生轮 0 得到 2，a 进入候选。",
+          "picture": {
+            "caption": "再观察一轮",
+            "cards": [
+              {
+                "value": "候选",
+                "detail": "a",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "观察后续释放",
+          "text": "收到 -a 后第三轮记录回到零。说明第二轮的候选可能只是长寿命对象。",
+          "picture": {
+            "caption": "观察后续释放",
+            "cards": [
+              {
+                "value": "占用",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "候选",
+                "detail": "空",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "+a 64 +b 8 tick -b tick -a tick\n",
+          "output": "2 72 [] 0\n1 64 [a] 0\n0 0 [] 0\n"
+        },
+        {
+          "input": "+a 16 tick -a +a 32 tick tick\n",
+          "output": "1 16 [] 0\n1 32 [] 0\n1 32 [a] 0\n"
+        },
+        {
+          "input": "+x 4 +x 7 -y tick -x -x tick\n",
+          "output": "1 4 [] 2\n0 0 [] 3\n"
+        },
+        {
+          "input": "+z 30 +a 1 tick tick +b 2 tick\n",
+          "output": "2 31 [] 0\n2 31 [a, z] 0\n3 33 [a, z] 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "prompt": "输入 constructor、setter 或 field，再输入依赖的名称。分别打印构造时和装配完成后读到的名称，尚无依赖时输出 none。依赖名不取 none。比较每种方式何时能安全使用依赖。",
+  "idea": "构造器注入在新建对象时传入依赖，适合必须具备的协作者，也便于使用 final 字段并独立测试。只有一个构造器时，现代 Spring 通常可直接采用它，无需显式标注 Autowired。",
+  "proof": "Setter 注入在实例构造之后调用方法，可以加入校验，也适合有明确默认值的可选配置。字段注入通常由后置处理器在构造后写入，手动用 new 创建对象时不会自动发生这种装配。",
+  "complexity": "示例让同一个 Service 在构造阶段拍下一份快照，再按选择调用 setter 或通过公开字段完成装配。对后两种方式，构造器执行期间传入的依赖仍为空，直到装配结束才具备配置值。",
+  "boundary": "本例用 Java 语句模拟容器执行步骤，公开字段只为便于观察。真实容器还能处理私有注入点、方法参数、限定符和生命周期回调。需要在多个依赖全部就绪后执行的逻辑可放在初始化回调中。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Client(String name) {}\n    static final class Service {\n        Client client;\n        final String atConstruction;\n        Service(Client client) {\n            this.client = client;\n            atConstruction = name();\n        }\n        void setClient(Client client) { this.client = client; }\n        String name() { return client == null ? \"none\" : client.name(); }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String mode = in.next();\n        Client client = new Client(in.next());\n        Service service = new Service(mode.equals(\"constructor\") ? client : null);\n        System.out.println(service.atConstruction);\n        if (mode.equals(\"setter\")) service.setClient(client);\n        if (mode.equals(\"field\")) service.client = client;\n        System.out.println(service.name());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "选择注入路径",
+          "text": "主样例选择 setter，依赖在构造后传入。",
+          "picture": {
+            "caption": "选择注入路径",
+            "cards": [
+              {
+                "value": "方式",
+                "detail": "setter",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "准备协作者",
+          "text": "创建名为 inbox 的客户端。",
+          "picture": {
+            "caption": "准备协作者",
+            "cards": [
+              {
+                "value": "依赖",
+                "detail": "inbox",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "构造业务服务",
+          "text": "这条路径先使用空引用构造服务。",
+          "picture": {
+            "caption": "构造业务服务",
+            "cards": [
+              {
+                "value": "传入",
+                "detail": "null",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "记录构造状态",
+          "text": "执行构造器时尚未拿到客户端，记录 none。",
+          "picture": {
+            "caption": "记录构造状态",
+            "cards": [
+              {
+                "value": "快照",
+                "detail": "none",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "输出第一行",
+          "text": "打印构造过程留下的快照。",
+          "picture": {
+            "caption": "输出第一行",
+            "cards": [
+              {
+                "value": "首行",
+                "detail": "none",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "调用设置方法",
+          "text": "将 inbox 对象交给已创建的服务。",
+          "picture": {
+            "caption": "调用设置方法",
+            "cards": [
+              {
+                "value": "当前",
+                "detail": "inbox",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "检查直接写入路径",
+          "text": "本次没有采用字段注入，已有配置不变。",
+          "picture": {
+            "caption": "检查直接写入路径",
+            "cards": [
+              {
+                "value": "方式",
+                "detail": "setter",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "检查最终状态",
+          "text": "服务现在能读到依赖名称 inbox。",
+          "picture": {
+            "caption": "检查最终状态",
+            "cards": [
+              {
+                "value": "末行",
+                "detail": "inbox",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "setter inbox\n",
+          "output": "none\ninbox\n"
+        },
+        {
+          "input": "constructor inbox\n",
+          "output": "inbox\ninbox\n"
+        },
+        {
+          "input": "field cache\n",
+          "output": "none\ncache\n"
+        },
+        {
+          "input": "constructor remote\n",
+          "output": "remote\nremote\n"
+        }
+      ]
+    }
+  ]
+}

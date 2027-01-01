@@ -1,0 +1,275 @@
+{
+  "prompt": "下单方法拿到订单锁，再在同一线程内调用库存检查方法，最后又进入需要同一订单锁的内层逻辑。直接用 SETNX 和使用 Redisson 的普通 RLock 有什么不同？",
+  "idea": "SETNX 是一条不存在才写入的命令，键已经存在就失败，对调用者是否为原持有者没有特殊处理。实际开发中常改用 SET 配合 NX 和过期参数。要实现可重入，还得自行维护持有者、计数和配对释放等规则。",
+  "proof": "Redisson 提供面向 Java 的锁接口。普通 RLock 允许同一持有线程重复获取同一资源，每层成功获取都要释放一次。还可设置获取等待时间，选择固定租期或使用看门狗。跨线程或跨服务调用不会因为传入同一个订单号就自动变成同一持有者。",
+  "complexity": "简单的短时互斥可以选取最少必要的功能，但仍需控制租期和安全释放。嵌套调用确实需要重入时，可重入接口能减少自己维护状态的工作。先检查是否可以把重复加锁合并到外层。两种方案都不能单靠锁消除过期后的迟到写入。",
+  "boundary": "Java 读取嵌套深度 1 到 20，再读每层要申请的资源名。所有调用都在同一线程。用 Map 的 putIfAbsent 模拟 NX，用本地 ReentrantLock 类比普通 RLock 的重入行为。输出两种方案实际进入的层数和退出后仍被持有的锁数。本例只验证接口语义，不实现 Redis 通信、故障切换和续期。",
+  "form": "解答要点",
+  "reference": "https://redisson.pro/docs/data-and-services/locks-and-synchronizers/",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.locks.ReentrantLock;\n\npublic class Main {\n    static int basic(String[] keys, int i, ConcurrentHashMap<String, Integer> tokens) {\n        if (i == keys.length) return i;\n        if (tokens.putIfAbsent(keys[i], i) != null) return i;\n        try {\n            return basic(keys, i + 1, tokens);\n        } finally {\n            tokens.remove(keys[i], i);\n        }\n    }\n\n    static int nested(String[] keys, int i, Map<String, ReentrantLock> locks) {\n        if (i == keys.length) return i;\n        ReentrantLock lock = locks.computeIfAbsent(keys[i], k -> new ReentrantLock());\n        lock.lock();\n        try {\n            return nested(keys, i + 1, locks);\n        } finally {\n            lock.unlock();\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt();\n        if (n < 1 || n > 20) throw new IllegalArgumentException();\n        String[] keys = new String[n];\n        for (int i = 0; i < n; i++) keys[i] = in.next();\n        var tokens = new ConcurrentHashMap<String, Integer>();\n        int first = basic(keys, 0, tokens);\n        System.out.println(first + \" \" + tokens.size());\n        Map<String, ReentrantLock> locks = new HashMap<>();\n        int second = nested(keys, 0, locks);\n        long held = locks.values().stream().filter(ReentrantLock::isLocked).count();\n        System.out.println(second + \" \" + held);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 32,
+          "title": "还原调用链",
+          "text": "同一个工作线程依次申请订单、库存、订单三把锁。其中第一个和第三个名字相同。",
+          "picture": {
+            "caption": "三层请求",
+            "cards": [
+              {
+                "value": "order",
+                "detail": "第一层",
+                "active": true
+              },
+              {
+                "value": "stock",
+                "detail": "第二层",
+                "active": false
+              },
+              {
+                "value": "order",
+                "detail": "第三层",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "先试条件写入",
+          "text": "初始没有任何占用标识，调用从下标 0 开始。",
+          "picture": {
+            "caption": "NX 模型",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "已进入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "登记前两层",
+          "text": "第一层给 order 登记 0，第二层给 stock 登记 1。两个资源各自为空，均能进入。",
+          "picture": {
+            "caption": "两个成功键",
+            "cards": [
+              {
+                "value": "order",
+                "detail": "标识0",
+                "active": true
+              },
+              {
+                "value": "stock",
+                "detail": "标识1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "同名键拒绝重入",
+          "text": "第三层申请 order，发现原有标识 0，条件写入失败。它不能因为在同一线程就绕过限制。",
+          "picture": {
+            "caption": "止于第三层前",
+            "cards": [
+              {
+                "value": "order",
+                "detail": "已占用",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "进入两层",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "撤销成功的两层",
+          "text": "从内向外，库存层和订单层各自移除自己的标识。失败的第三层没有释放权限。",
+          "picture": {
+            "caption": "逐层退出",
+            "cards": [
+              {
+                "value": "stock",
+                "detail": "先释放",
+                "active": false
+              },
+              {
+                "value": "order",
+                "detail": "后释放",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 35,
+          "title": "核对第一种方案",
+          "text": "实际进入两层，退出后剩余键数为零。",
+          "picture": {
+            "caption": "NX 的结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "深度",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "未释放",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 37,
+          "title": "再试可重入锁",
+          "text": "从同一请求序列重新开始，每个资源名对应一个本地锁对象。",
+          "picture": {
+            "caption": "第二次执行",
+            "cards": [
+              {
+                "value": "order",
+                "detail": "对象一",
+                "active": true
+              },
+              {
+                "value": "stock",
+                "detail": "对象二",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "取得同一对象",
+          "text": "第三层申请 order，查表得到第一层的同一个锁。",
+          "picture": {
+            "caption": "复用已有锁",
+            "cards": [
+              {
+                "value": "order",
+                "detail": "第一层对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "允许重入",
+          "text": "当前线程已持有这个对象，计数由一增加到二，允许第三层继续。",
+          "picture": {
+            "caption": "进入全部三层",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "订单锁次数",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "库存锁次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "对应释放",
+          "text": "第三层先减去一次订单持有，随后释放库存，最后才完全释放订单锁。",
+          "picture": {
+            "caption": "每次获取配对一次",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "订单锁次数",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "库存锁次数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "只数仍然持有的锁",
+          "text": "Map 中还有两个锁对象，但它们现在都没有持有者。",
+          "picture": {
+            "caption": "对象存在不等于持锁",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "对象数",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "持有数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 39,
+          "title": "对照结果",
+          "text": "同一调用链在第二种方案进入了三层。若第三层改成另一个资源，两种方案都能进入三层。",
+          "picture": {
+            "caption": "比较进入深度",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "条件写入",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "可重入",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 order stock order\n",
+          "output": "2 0\n3 0\n"
+        },
+        {
+          "input": "3 order stock payment\n",
+          "output": "3 0\n3 0\n"
+        },
+        {
+          "input": "1 x\n",
+          "output": "1 0\n1 0\n"
+        },
+        {
+          "input": "4 x x x x\n",
+          "output": "1 0\n4 0\n"
+        },
+        {
+          "input": "5 a b c d b\n",
+          "output": "4 0\n5 0\n"
+        }
+      ]
+    }
+  ]
+}

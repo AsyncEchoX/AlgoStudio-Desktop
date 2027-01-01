@@ -1,0 +1,209 @@
+{
+  "prompt": "同一个消息查询接口有两种示例装配方案。输入框架 spring 或 boot、部署方式 war 或 jar、请求路径和一个消息编号。第一行打印注册方式与服务器来源，第二行打印请求结果。路径 /message 返回 200 和消息编号，其他路径返回 404。",
+  "idea": "Spring Framework 提供 IoC 容器、依赖注入、AOP、事务和 Spring MVC 等基础能力。Spring Boot 构建在这些能力之上，提供依赖版本管理、starter、条件化自动配置、外部化配置和统一的启动入口。使用 Boot 时仍然由 Spring 容器装配业务对象。",
+  "proof": "这里的 spring 方案显式注册 MVC 入口。boot 方案假定已引入所需 Web 依赖、默认配置生效且没有自定义替代项，框架自动注册入口。两条路径都调用同一个控制器，依赖也由同一套构造逻辑提供，接口的行为保持一致。",
+  "complexity": "两种方案都能采用不同的部署方式。本题规定 war 部署到已有 Servlet 容器，输出 external。jar 采用嵌入式容器，显式方案手动集成，输出 manual，Boot 方案由默认配置集成，输出 embedded。第一列用 explicit 或 auto 表示注册来源。",
+  "boundary": "Java 程序只模拟装配与分发，不启动真实服务器。实际 Spring MVC 会通过 DispatcherServlet 和处理器映射等组件处理请求。Boot 的 Servlet 应用也能部署为 WAR，不能仅靠文件扩展名判断所用框架或实际服务器来源。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-boot/reference/web/servlet.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class MessageService {\n        String find(String id) { return id; }\n    }\n    record Controller(MessageService service) {\n        String get(String id) { return \"200 \" + service.find(id); }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        boolean boot = in.next().equals(\"boot\");\n        boolean war = in.next().equals(\"war\");\n        String path = in.next(), id = in.next();\n        MessageService service = new MessageService();\n        Controller controller = new Controller(service);\n        String registration = boot ? \"auto\" : \"explicit\";\n        String server = war ? \"external\" : (boot ? \"embedded\" : \"manual\");\n        System.out.println(registration + \" \" + server);\n        String response = path.equals(\"/message\") ? controller.get(id) : \"404\";\n        System.out.println(response);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 13,
+          "title": "选择框架",
+          "text": "本次使用 boot 方案，已具备示例要求的 Web 依赖。",
+          "picture": {
+            "caption": "选择框架",
+            "cards": [
+              {
+                "value": "方案",
+                "detail": "boot",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "读取部署方式",
+          "text": "war 在本题约定中部署到已有 Servlet 容器。",
+          "picture": {
+            "caption": "读取部署方式",
+            "cards": [
+              {
+                "value": "部署",
+                "detail": "war",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "查看请求",
+          "text": "请求命中消息路径，消息编号为 17。",
+          "picture": {
+            "caption": "查看请求",
+            "cards": [
+              {
+                "value": "路径",
+                "detail": "/message",
+                "active": true
+              },
+              {
+                "value": "编号",
+                "detail": "17",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "创建业务服务",
+          "text": "不论是否使用 Boot，都需要这个业务组件。",
+          "picture": {
+            "caption": "创建业务服务",
+            "cards": [
+              {
+                "value": "组件",
+                "detail": "service",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "装配控制器",
+          "text": "把服务交给控制器，后续请求通过它查询消息。",
+          "picture": {
+            "caption": "装配控制器",
+            "cards": [
+              {
+                "value": "依赖",
+                "detail": "已注入",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "识别注册来源",
+          "text": "Boot 的默认条件成立，MVC 入口自动注册。",
+          "picture": {
+            "caption": "识别注册来源",
+            "cards": [
+              {
+                "value": "注册",
+                "detail": "auto",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "确认服务器来源",
+          "text": "虽然使用 Boot，当前部署选择的仍是外部容器。",
+          "picture": {
+            "caption": "确认服务器来源",
+            "cards": [
+              {
+                "value": "服务器",
+                "detail": "external",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "核对启动方式",
+          "text": "第一行展示两个独立选择的结果。",
+          "picture": {
+            "caption": "核对启动方式",
+            "cards": [
+              {
+                "value": "注册",
+                "detail": "auto",
+                "active": false
+              },
+              {
+                "value": "来源",
+                "detail": "external",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "匹配业务路径",
+          "text": "访问消息接口，调用装配好的控制器。",
+          "picture": {
+            "caption": "匹配业务路径",
+            "cards": [
+              {
+                "value": "匹配",
+                "detail": "成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "比较业务结果",
+          "text": "改成 spring 方案只会改变装配方式，响应仍为 200 和 17。",
+          "picture": {
+            "caption": "比较业务结果",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "200",
+                "active": true
+              },
+              {
+                "value": "消息",
+                "detail": "17",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "boot war /message 17\n",
+          "output": "auto external\n200 17\n"
+        },
+        {
+          "input": "spring war /message 17\n",
+          "output": "explicit external\n200 17\n"
+        },
+        {
+          "input": "spring jar /message 0\n",
+          "output": "explicit manual\n200 0\n"
+        },
+        {
+          "input": "boot jar /message 0\n",
+          "output": "auto embedded\n200 0\n"
+        },
+        {
+          "input": "boot jar /unknown 5\n",
+          "output": "auto embedded\n404\n"
+        },
+        {
+          "input": "spring war /other 8\n",
+          "output": "explicit external\n404\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "prompt": "每件商品 5 元。先给数量初值，随后输入 read 或 set 加新数量。read 输出总价及累计计算次数，set 仅在值变化时输出一条新旧数量记录。每个操作单独完成，不合并两次赋值。",
+  "idea": "computed 表达从响应式数据推导出的值。读取时若依赖未变可以用缓存，依赖变化会使旧结果失效。计算函数应保持纯净。watch 观察指定来源，适合在变化后记录日志、同步外部状态或触发异步任务。",
+  "proof": "把缓存是否仍有效与数量是否变化分开处理。没有任何读取者时，数量仍可多次变化而不必每次算总价。记录变更却需要在变化发生时执行，不能绑到计算函数上。",
+  "complexity": "watch 默认不立即跑回调，可用 immediate 请求首次执行。默认调度可能合并连续写入，例子用同步监听单个数字来明确每次通知。异步请求还要清理过期任务。",
+  "boundary": "Java 手动标记缓存失效并打印变更，未模拟 Vue 的订阅关系。输入为非负 int，总价使用 long。两种状态都只占常数空间。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/essentials/computed.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int amount = in.nextInt(), runs = 0;\n        long total = 0;\n        boolean dirty = true;\n        while (in.hasNext()) {\n            if (in.next().equals(\"set\")) {\n                int next = in.nextInt();\n                if (next == amount) continue;\n                int old = amount;\n                amount = next;\n                dirty = true;\n                System.out.println(\"watch \" + old + \" \" + amount);\n            } else {\n                if (dirty) {\n                    total = 5L * amount;\n                    runs++;\n                    dirty = false;\n                }\n                System.out.println(\"total \" + total + \" \" + runs);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 6,
+          "title": "设定初值",
+          "text": "数量为 2，尚未读取总价，也未触发监听。",
+          "picture": {
+            "caption": "设定初值",
+            "cards": [
+              {
+                "value": "数量",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "计算",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "首次读取",
+          "text": "read 得到 10 元，累计计算一次。",
+          "picture": {
+            "caption": "首次读取",
+            "cards": [
+              {
+                "value": "总价",
+                "detail": "10",
+                "active": true
+              },
+              {
+                "value": "次数",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "再次读取",
+          "text": "第二次 read 发现缓存有效，次数仍为 1。",
+          "picture": {
+            "caption": "再次读取",
+            "cards": [
+              {
+                "value": "缓存",
+                "detail": "10",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "标记失效",
+          "text": "set 3 使缓存无效，没有立刻计算 15。",
+          "picture": {
+            "caption": "标记失效",
+            "cards": [
+              {
+                "value": "数量",
+                "detail": "3",
+                "active": true
+              },
+              {
+                "value": "旧总价",
+                "detail": "待更新",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "执行副作用",
+          "text": "记录 2 到 3。接着 set 4 再记录 3 到 4。",
+          "picture": {
+            "caption": "执行副作用",
+            "cards": [
+              {
+                "value": "记录一",
+                "detail": "2 → 3",
+                "active": true
+              },
+              {
+                "value": "记录二",
+                "detail": "3 → 4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "跳过相同值",
+          "text": "另一次 set 4 没有变化，不新增日志。",
+          "picture": {
+            "caption": "跳过相同值",
+            "cards": [
+              {
+                "value": "数量",
+                "detail": "4",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "读取最终值",
+          "text": "最后 read 算出 20，累计只计算两次。",
+          "picture": {
+            "caption": "读取最终值",
+            "cards": [
+              {
+                "value": "总价",
+                "detail": "20",
+                "active": true
+              },
+              {
+                "value": "次数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 read read set 3 set 4 set 4 read\n",
+          "output": "total 10 1\ntotal 10 1\nwatch 2 3\nwatch 3 4\ntotal 20 2\n"
+        },
+        {
+          "input": "0 set 1 set 2\n",
+          "output": "watch 0 1\nwatch 1 2\n"
+        },
+        {
+          "input": "5 set 5 read\n",
+          "output": "total 25 1\n"
+        },
+        {
+          "input": "1 read set 0 read\n",
+          "output": "total 5 1\nwatch 1 0\ntotal 0 2\n"
+        }
+      ]
+    }
+  ]
+}

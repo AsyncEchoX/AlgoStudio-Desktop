@@ -1,0 +1,146 @@
+{
+  "prompt": "输入待观察的组件名、局部类名，再输入若干组 组件名 类名 颜色，按顺序代表各组件的样式规则。输出普通全局类名与按组件生成独立类名时的结果。所有规则只有一个类选择器，优先级相同，未命中显示 inherit。",
+  "idea": "全局样式表里两个组件都写 .title 就会发生重叠。在来源、优先级、层叠层与作用范围都相同的条件下，后出现的有效声明会覆盖较早声明。排查时先查看目标元素实际命中了哪些选择器。",
+  "proof": "可用 BEM 等命名规范降低冲突，也可通过 CSS Modules 在构建时生成局部名字，让模板和规则都引用映射结果。Vue 单文件组件的 scoped 方案则给元素和选择器增加范围标记，子组件根节点仍可能同时受父级样式影响。",
+  "complexity": "需要更强的选择器边界时可以使用 Shadow DOM，但继承属性和 CSS 自定义属性仍可能跨过边界。真正需要共用的基础样式可以显式放在全局。选择方案时应一起考虑主题、弹层挂载位置及第三方组件。",
+  "boundary": "Java 以组件名和类名组成的二元键模拟局部映射，避免把简化算法误认成真实哈希生成规则。不模拟层叠层、内联、继承值计算、重要性标记或选择器组合。输出 inherit 只代表这里没有显式命中。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/api/sfc-css-features",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Local(String owner, String name) {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String widget = in.next(), name = in.next();\n        var globals = new HashMap<String, String>();\n        var locals = new HashMap<Local, String>();\n        while (in.hasNext()) {\n            String owner = in.next(), css = in.next(), color = in.next();\n            globals.put(css, color);\n            locals.put(new Local(owner, css), color);\n        }\n        String a = globals.getOrDefault(name, \"inherit\");\n        String b = locals.getOrDefault(new Local(widget, name), \"inherit\");\n        System.out.println(a + \" \" + b);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "选择标题",
+          "text": "关注 Card 里的 title。",
+          "picture": {
+            "caption": "选择标题",
+            "cards": [
+              {
+                "value": "目标",
+                "detail": "Card.title",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "先读组件规则",
+          "text": "Card 先把自己的 title 设为 blue。",
+          "picture": {
+            "caption": "先读组件规则",
+            "cards": [
+              {
+                "value": "颜色",
+                "detail": "blue",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "再加载 Dialog",
+          "text": "全局表里只有类名 title，后写的 red 覆盖 blue。",
+          "picture": {
+            "caption": "再加载 Dialog",
+            "cards": [
+              {
+                "value": "title",
+                "detail": "red",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "分开存储",
+          "text": "二元键允许两个 title 同时保留。",
+          "picture": {
+            "caption": "分开存储",
+            "cards": [
+              {
+                "value": "Card",
+                "detail": "blue",
+                "active": true
+              },
+              {
+                "value": "Dialog",
+                "detail": "red",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "查全局",
+          "text": "不看组件名时，Card 的标题跟着变为 red。",
+          "picture": {
+            "caption": "查全局",
+            "cards": [
+              {
+                "value": "全局",
+                "detail": "red",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "查局部",
+          "text": "按 Card 和 title 查到原来的 blue。",
+          "picture": {
+            "caption": "查局部",
+            "cards": [
+              {
+                "value": "局部",
+                "detail": "blue",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "比对输出",
+          "text": "同一组规则，最终得到 red blue。",
+          "picture": {
+            "caption": "比对输出",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "red blue",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "Card title Card title blue Dialog title red\n",
+          "output": "red blue\n"
+        },
+        {
+          "input": "Card title Dialog title red\n",
+          "output": "red inherit\n"
+        },
+        {
+          "input": "Card text Card title blue\n",
+          "output": "inherit inherit\n"
+        },
+        {
+          "input": "Card title Card title red Card title gray\n",
+          "output": "gray gray\n"
+        }
+      ]
+    }
+  ]
+}

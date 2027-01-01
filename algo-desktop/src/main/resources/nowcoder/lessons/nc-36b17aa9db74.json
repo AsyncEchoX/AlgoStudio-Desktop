@@ -1,0 +1,262 @@
+{
+  "prompt": "设计一个容量为二的消息队列，同一时刻只允许一条消息在途。消费者领取 A 后失联，B 仍在等待。怎样让 A 到期重投、避免 B 越过 A，并防止旧消费者迟来的确认误删新一轮交付？",
+  "idea": "先约定顺序和交付语义。每条消息有稳定业务号，每次领取另发唯一交付凭证。发布时检查重复与容量，领取时把队首移入在途状态并设置到期时刻。消费成功后只确认当前仍有效的凭证，超时则将原消息恢复到队首。",
+  "proof": "在途消息仍占容量，领取不会让总量凭空减少。超时后重领会换凭证，所以旧确认不能误删新租约。单通道一次只交付一条，代价是队首失败会拖住后续工作。若按会话分区可让不同会话并行，同一会话仍需约束顺序。",
+  "complexity": "生产环境要在确认发布前持久化日志并按故障模型复制，记录消费进度和重试状态，重启后恢复未完成项。还要处理毒消息、限流、历史去重记录回收、分区迁移与监控。租约并不能阻止旧执行者继续写外部系统，业务端仍要幂等或检查代次。",
+  "boundary": "Java 为单线程内存模型，凭证在本次运行内递增。使用逻辑时刻，领取和确认时惰性回收过期交付。输入第二次操作的时刻 0 到 10，时刻 3 起原租约失效。容量与过期处理是本例约定，并非某个消息产品的默认设置。",
+  "form": "解答要点",
+  "reference": "https://www.rabbitmq.com/docs/confirms",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    record Ticket(String id, int number, int expires) {}\n    static final class Broker {\n        final Deque<String> ready = new ArrayDeque<>();\n        final Set<String> seen = new HashSet<>();\n        Ticket active;\n        int serial;\n\n        String send(String id) {\n            if (seen.contains(id)) return \"DUP\";\n            if (ready.size() + (active == null ? 0 : 1) >= 2) return \"FULL\";\n            seen.add(id);\n            ready.addLast(id);\n            return \"OK\";\n        }\n        void expire(int now) {\n            if (active != null && active.expires() <= now) {\n                ready.addFirst(active.id());\n                active = null;\n            }\n        }\n        Ticket take(int now) {\n            expire(now);\n            if (active != null || ready.isEmpty()) return null;\n            active = new Ticket(ready.removeFirst(), ++serial, now + 3);\n            return active;\n        }\n        boolean ack(int number, int now) {\n            expire(now);\n            if (active == null || active.number() != number) return false;\n            active = null;\n            return true;\n        }\n    }\n\n    public static void main(String[] args) throws Exception {\n        int now = new Scanner(System.in).nextInt();\n        if (now < 0 || now > 10) throw new IllegalArgumentException();\n        var broker = new Broker();\n        broker.send(\"A\");\n        broker.send(\"B\");\n        System.out.println(broker.send(\"A\"));\n        Ticket first = broker.take(0);\n        System.out.println(broker.send(\"C\"));\n        boolean oldAck = broker.ack(first.number(), now);\n        Ticket current = broker.take(now);\n        System.out.println(oldAck + \" \" + current.id() + \" \" + current.number());\n        System.out.println(broker.ack(current.number(), now));\n        System.out.println(broker.send(\"C\") + \" \" + broker.ready);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 39,
+          "title": "让第一次租约刚好过期",
+          "text": "输入 3，第一项在时刻零领取，租约持续三拍，时刻三不再有效。",
+          "picture": {
+            "caption": "时间条件",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "领取",
+                "active": false
+              },
+              {
+                "value": "3",
+                "detail": "检查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 43,
+          "title": "放入两条独立消息",
+          "text": "A 和 B 依次加入就绪队列，总量达到上限。",
+          "picture": {
+            "caption": "初始状态",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "队首",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "队尾",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 44,
+          "title": "识别重复业务号",
+          "text": "再发布 A，命中已接收集合，返回 DUP，不增加容量占用。",
+          "picture": {
+            "caption": "去重",
+            "cards": [
+              {
+                "value": "DUP",
+                "detail": "结果",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "总量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 45,
+          "title": "领取 A 并分配凭证",
+          "text": "A 成为在途项，编号一，到期时刻三。B 继续在就绪队列等待。",
+          "picture": {
+            "caption": "首次交付",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "在途",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "凭证",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 46,
+          "title": "尝试发送 C",
+          "text": "一条在途加一条等待仍为二，返回 FULL。未接收的 C 不写入去重集合。",
+          "picture": {
+            "caption": "容量核算",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "在途",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "就绪",
+                "active": false
+              },
+              {
+                "value": "FULL",
+                "detail": "拒绝",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 47,
+          "title": "旧调用者提交确认",
+          "text": "收到编号一的确认，先用当前时刻检查租约。",
+          "picture": {
+            "caption": "收到确认",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "旧凭证",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "当前时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "恢复已经过期的交付",
+          "text": "将 A 放回队首，清除原在途状态。编号一的确认失效，返回 false。",
+          "picture": {
+            "caption": "恢复顺序",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "重新排头",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "仍在后面",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "重新领取队首",
+          "text": "A 再次交付，使用新的编号二，不会沿用此前的凭证。",
+          "picture": {
+            "caption": "第二次交付",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "在途",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "凭证",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 49,
+          "title": "输出迟到确认和新租约",
+          "text": "输出 false A 2。若输入 2，旧确认仍有效，下一次领取的将是 B。",
+          "picture": {
+            "caption": "旧确认结果",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "旧确认",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "本轮",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "只接受新凭证",
+          "text": "这次编号匹配且在时间内，返回 true，释放一个队列位置。",
+          "picture": {
+            "caption": "确认生效",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "新确认",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "空位",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 51,
+          "title": "重试先前被拒绝的 C",
+          "text": "C 现在成功入队，输出 OK [B, C]。B 始终排在 C 前面。",
+          "picture": {
+            "caption": "最终队列",
+            "cards": [
+              {
+                "value": "B",
+                "detail": "队首",
+                "active": true
+              },
+              {
+                "value": "C",
+                "detail": "队尾",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3\n",
+          "output": "DUP\nFULL\nfalse A 2\ntrue\nOK [B, C]\n"
+        },
+        {
+          "input": "2\n",
+          "output": "DUP\nFULL\ntrue B 2\ntrue\nOK [C]\n"
+        },
+        {
+          "input": "10\n",
+          "output": "DUP\nFULL\nfalse A 2\ntrue\nOK [B, C]\n"
+        }
+      ]
+    }
+  ]
+}

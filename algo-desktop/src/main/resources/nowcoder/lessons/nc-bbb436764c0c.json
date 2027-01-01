@@ -1,0 +1,171 @@
+{
+  "prompt": "设 C++ 基类 Item 有虚函数，Text 和 Image 分别公开、非虚地单继承 Item。给出若干词，text、image、base 和 null 分别表示基类指针实际指向的对象或空指针。输出动态指针转换的结果，以及静态向下转换的前提是否满足。",
+  "idea": "公开且无歧义的向上转换通常可以隐式完成。反过来，从多态基类向下转换时，如果无法保证真实类型，dynamic_cast 会做运行时检查。对指针转换，检查失败得到空指针。对引用转换，检查失败抛出 std::bad_cast。",
+  "proof": "static_cast 也能处理许多编译期允许的转换，包括这里的非虚基类向下转换。合法的类型关系只解决能否编译，不能替你确认每次传入的对象。非空指针若没有指向目标派生对象内相应的基类子对象，这种静态向下转换会产生未定义行为。",
+  "complexity": "若逻辑本来就是让每类对象各自处理显示，可优先考虑虚函数。若业务明确只关心一种子类型，可以在边界处检查转换结果再使用。原指针为空时，两种指针转换在本题中都得到空指针。",
+  "boundary": "Java 用 instanceof 模拟动态检查，再用显式前提判断标记静态转换是否有定义。输出 unsafe 表示不会尝试该操作。Java 的引用强转本身也会检查类型，不能直接当作 C++ 的 static_cast。本例不讨论多重继承、虚继承或悬空指针。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/expr.dynamic.cast",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static class Item {}\n    static class Text extends Item {}\n    static class Image extends Item {}\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        while (in.hasNext()) {\n            Item source = switch (in.next()) {\n                case \"text\" -> new Text();\n                case \"image\" -> new Image();\n                case \"base\" -> new Item();\n                case \"null\" -> null;\n                default -> throw new IllegalArgumentException();\n            };\n            Text checked = source instanceof Text t ? t : null;\n            String result = checked == null ? \"null\" : \"text\";\n            String precondition;\n            if (source == null) precondition = \"null-ok\";\n            else if (source instanceof Text) precondition = \"object-ok\";\n            else precondition = \"unsafe\";\n            System.out.println(result + \" \" + precondition);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 12,
+          "title": "构造正确的子类型",
+          "text": "第一个 Item 引用实际指向 Text 对象。",
+          "picture": {
+            "caption": "构造正确的子类型",
+            "cards": [
+              {
+                "value": "声明",
+                "detail": "Item",
+                "active": true
+              },
+              {
+                "value": "实际",
+                "detail": "Text",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "检查能否向下转换",
+          "text": "匹配到 Text，动态检查返回有效对象。",
+          "picture": {
+            "caption": "检查能否向下转换",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "text",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "确认静态前提",
+          "text": "真实对象符合要求，第一行是 text object-ok。",
+          "picture": {
+            "caption": "确认静态前提",
+            "cards": [
+              {
+                "value": "前提",
+                "detail": "object-ok",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "换成另一种子类型",
+          "text": "第二个对象是 Image，虽然也能由 Item 引用，它却不是 Text。",
+          "picture": {
+            "caption": "换成另一种子类型",
+            "cards": [
+              {
+                "value": "实际",
+                "detail": "Image",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "标出不能执行的操作",
+          "text": "动态指针转换失败，静态向下转换没有满足对象前提。",
+          "picture": {
+            "caption": "标出不能执行的操作",
+            "cards": [
+              {
+                "value": "动态",
+                "detail": "null",
+                "active": true
+              },
+              {
+                "value": "静态",
+                "detail": "unsafe",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "读到空指针",
+          "text": "没有实际对象，动态指针转换仍得到空指针。",
+          "picture": {
+            "caption": "读到空指针",
+            "cards": [
+              {
+                "value": "输入",
+                "detail": "null",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "区分空值与类型错误",
+          "text": "在这条合法的类型关系中，空指针静态转换也只得到空指针。",
+          "picture": {
+            "caption": "区分空值与类型错误",
+            "cards": [
+              {
+                "value": "前提",
+                "detail": "null-ok",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "最后检查基类实例",
+          "text": "独立的基类实例也不能作为 Text 使用，最后输出 null unsafe。",
+          "picture": {
+            "caption": "最后检查基类实例",
+            "cards": [
+              {
+                "value": "动态",
+                "detail": "null",
+                "active": true
+              },
+              {
+                "value": "静态",
+                "detail": "unsafe",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "text image null base\n",
+          "output": "text object-ok\nnull unsafe\nnull null-ok\nnull unsafe\n"
+        },
+        {
+          "input": "null\n",
+          "output": "null null-ok\n"
+        },
+        {
+          "input": "image text\n",
+          "output": "null unsafe\ntext object-ok\n"
+        },
+        {
+          "input": "base image\n",
+          "output": "null unsafe\nnull unsafe\n"
+        }
+      ]
+    }
+  ]
+}

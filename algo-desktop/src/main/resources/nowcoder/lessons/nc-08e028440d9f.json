@@ -1,0 +1,207 @@
+{
+  "prompt": "两个 C++ 计数器共用一个成员函数，函数怎样知道该改谁？为什么 return *this 能让调用连写？输入 0 到 100 的初值和增量，在 Java 中用同一个接收对象的两次调用验证。",
+  "idea": "在普通非静态成员函数中，this 指向本次调用的对象。a.add(d) 的接收对象是 a，p->add(d) 的接收对象是 p 所指向的对象。把 this 看作隐式传入的接收者参数便于理解。",
+  "proof": "C++ 的 *this 表示当前对象。若 add 返回 Counter&，多次调用会作用在同一个对象上。Java 通过 return this 返回同一个引用，再用引用身份比较确认没有新建计数器。",
+  "complexity": "const 成员函数中的 this 指向带 const 限定的对象。静态成员函数没有 this，需要显式接收要操作的对象。程序用一次静态调用作为对照。",
+  "boundary": "Java 的 this 是当前对象的引用，C++ 的 this 是普通非静态成员函数中的指针，具体传参寄存器取决于平台。模型对照的是接收对象和返回身份，不模拟地址或 ABI。C++ 不能用空指针调用这里的非静态成员函数。",
+  "form": "解答要点",
+  "reference": "https://eel.is/c++draft/expr.prim.this",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    static final class Counter {\n        private int value;\n        Counter(int value) { this.value = value; }\n        Counter add(int delta) {\n            this.value += delta;\n            return this;\n        }\n        int read() { return value; }\n        static void bump(Counter target) {\n            target.value++;\n        }\n    }\n\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        int initial = in.nextInt(), delta = in.nextInt();\n        Counter a = new Counter(initial), b = new Counter(initial);\n        Counter result = a.add(delta).add(1);\n        System.out.println(result == a);\n        Counter p = b;\n        p.add(delta);\n        System.out.println(a.read() + \" \" + b.read());\n        Counter.bump(b);\n        System.out.println(a.read() + \" \" + b.read());\n    }\n}\n",
+      "steps": [
+        {
+          "line": 20,
+          "title": "区分同值对象",
+          "text": "输入 5 2。a 和 b 都从 5 开始，各自拥有独立的 value 字段。",
+          "picture": {
+            "caption": "同一类型的两个实例",
+            "cards": [
+              {
+                "value": "5",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "确定第一次接收者",
+          "text": "表达式从 a.add(2) 开始，编译器把 a 作为本次成员调用的接收者。",
+          "picture": {
+            "caption": "首次进入 add",
+            "cards": [
+              {
+                "value": "a",
+                "detail": "this 所指",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "delta",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 8,
+          "title": "更新对应字段",
+          "text": "通过 this 访问 a 的 value，5 加 2 得到 7。b 没有被修改。",
+          "picture": {
+            "caption": "第一次加上增量",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "返回当前对象的引用",
+          "text": "C++ 可返回 *this 的引用，Java 返回 this。下一次 add(1) 仍作用在 a 上，使它变为 8。",
+          "picture": {
+            "caption": "链式调用后的状态",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "b",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "验证没有复制",
+          "text": "result 与 a 引用同一个对象，第一行打印 true。",
+          "picture": {
+            "caption": "引用身份比较",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "同一对象",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "换一个接收对象",
+          "text": "Java 引用 p 指向 b，模拟 C++ 中的 p->add。现在 add 的 this 对应 b，于是 b 从 5 变为 7。",
+          "picture": {
+            "caption": "调用同一段代码，接收者已变",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "a",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "b",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "读取两个字段",
+          "text": "Java 通过 read 分别读取两个对象，打印 8 7。",
+          "picture": {
+            "caption": "第二行输出",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "b",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "用静态函数作对照",
+          "text": "bump 没有 this。调用者显式传入 b 的引用，函数把 b 加到 8。",
+          "picture": {
+            "caption": "显式目标",
+            "cards": [
+              {
+                "value": "b",
+                "detail": "target",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "新值",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "对照最终状态",
+          "text": "两个计数器此时数值相同，仍然是两个独立对象。",
+          "picture": {
+            "caption": "第三行输出",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "a",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "b",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "5 2\n",
+          "output": "true\n8 7\n8 8\n"
+        },
+        {
+          "input": "0 0\n",
+          "output": "true\n1 0\n1 1\n"
+        },
+        {
+          "input": "100 3\n",
+          "output": "true\n104 103\n104 104\n"
+        }
+      ]
+    }
+  ]
+}

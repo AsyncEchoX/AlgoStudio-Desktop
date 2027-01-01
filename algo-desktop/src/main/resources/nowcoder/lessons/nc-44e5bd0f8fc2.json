@@ -1,0 +1,293 @@
+{
+  "prompt": "服务器返回 HTTP 200，响应体里有几行 data 字段。浏览器是否一定会收到 SSE 事件？网络读取刚好只拿到一个汉字的一部分，应该在什么时候解码、什么时候交给页面？",
+  "idea": "SSE 借助 HTTP 响应体把事件从服务端发给客户端。浏览器的 EventSource 发起请求，期望最终响应状态为 200、媒体类型为 text/event-stream。连接保持期间可以陆续收到多条事件，无须先切换到另一种帧协议。204 表示服务端要求停止自动重连。",
+  "proof": "事件流按 UTF-8 解码。网络分块可能拆开一个字符，也可能含有多行。保留解码器状态，按完整行处理。冒号开头是注释，event 指定事件类型，多个 data 字段用换行连接。遇到空行时，有数据的事件才交给应用。仅仅到达响应体末尾不会派发尚未结束的那一块。",
+  "complexity": "原生 EventSource 已负责解析。通过 Fetch 获取响应体时，能够按字节流读取，但需要自行处理解码、事件边界和连接生命周期。不要把一次读取等同于一次事件。用后续独立请求提交用户操作，同一条 SSE 响应的业务数据只从服务器流向浏览器。",
+  "boundary": "Java 模拟最终 HTTP 响应，输入状态码、无空格的媒体类型、每块字节数 1 到 64 和末尾是否补齐空行。固定响应含一段心跳注释与一条两行数据的 delta 事件。输出时用斜杠显示事件里的换行。只演示本例出现的字段，不模拟重定向、事件编号与重试。STOP 表示停止，REJECT 表示未接受，NONE 表示未收到完整事件。",
+  "form": "解答要点",
+  "reference": "https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.nio.charset.StandardCharsets;\nimport java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int status = in.nextInt();\n        String type = in.next().split(\";\", 2)[0];\n        int width = in.nextInt();\n        boolean complete = in.nextBoolean();\n        if (width < 1 || width > 64) throw new IllegalArgumentException();\n        if (status == 204) {\n            System.out.println(\"STOP\");\n            return;\n        }\n        if (status != 200 || !type.equalsIgnoreCase(\"text/event-stream\")) {\n            System.out.println(\"REJECT\");\n            return;\n        }\n        String body = \":ping\\n\\nevent: delta\\ndata: 你\\ndata: 好\\n\" + (complete ? \"\\n\" : \"\");\n        byte[] raw = body.getBytes(StandardCharsets.UTF_8);\n        var parts = new Vector<InputStream>();\n        for (int i = 0; i < raw.length; i += width)\n            parts.add(new ByteArrayInputStream(raw, i, Math.min(width, raw.length - i)));\n        var combined = new SequenceInputStream(parts.elements());\n        try (var lines = new BufferedReader(new InputStreamReader(combined, StandardCharsets.UTF_8))) {\n            var data = new StringJoiner(\"\\n\");\n            String event = \"message\";\n            boolean hasData = false, emitted = false;\n            String line;\n            while ((line = lines.readLine()) != null) {\n                if (line.startsWith(\":\")) continue;\n                if (line.isEmpty()) {\n                    if (hasData) {\n                        System.out.println(event + \"=\" + data.toString().replace(\"\\n\", \"/\"));\n                        emitted = true;\n                    }\n                    data = new StringJoiner(\"\\n\");\n                    event = \"message\";\n                    hasData = false;\n                    continue;\n                }\n                int colon = line.indexOf(':');\n                String field = colon < 0 ? line : line.substring(0, colon);\n                String value = colon < 0 ? \"\" : line.substring(colon + 1);\n                if (value.startsWith(\" \")) value = value.substring(1);\n                if (field.equals(\"event\")) event = value.isEmpty() ? \"message\" : value;\n                if (field.equals(\"data\")) {\n                    data.add(value);\n                    hasData = true;\n                }\n            }\n            if (!emitted) System.out.println(\"NONE\");\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "读取 HTTP 响应信息",
+          "text": "输入 200 text/event-stream 1 true。第一项是最终状态，第二项给出媒体类型。",
+          "picture": {
+            "caption": "响应头",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "状态",
+                "active": true
+              },
+              {
+                "value": "事件流",
+                "detail": "媒体类型",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "强制按单字节分块",
+          "text": "宽度为 1，末尾会补一行空行。两个汉字的编码各会被拆成三份。",
+          "picture": {
+            "caption": "读取条件",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "每块字节",
+                "active": true
+              },
+              {
+                "value": "true",
+                "detail": "补齐空行",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "确认响应能作为事件流处理",
+          "text": "200 和媒体类型同时符合。仅改成 application/json，即使内容一样，本例也会拒绝。",
+          "picture": {
+            "caption": "接受条件",
+            "cards": [
+              {
+                "value": "200",
+                "detail": "状态正确",
+                "active": false
+              },
+              {
+                "value": "通过",
+                "detail": "类型符合",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "构造多行事件",
+          "text": "第一块只含心跳注释。下一块指定事件名 delta，有两行 data，末尾再给出空行。",
+          "picture": {
+            "caption": "逻辑结构",
+            "cards": [
+              {
+                "value": "注释",
+                "detail": "第一块",
+                "active": false
+              },
+              {
+                "value": "delta",
+                "detail": "第二块",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "拆成很小的读取单元",
+          "text": "这段响应体按 UTF-8 编码共 41 字节，分为 41 段。不能对每个单字节分别建字符串。",
+          "picture": {
+            "caption": "网络分块",
+            "cards": [
+              {
+                "value": "41",
+                "detail": "总字节",
+                "active": true
+              },
+              {
+                "value": "41",
+                "detail": "分段数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "跨分块共享解码器",
+          "text": "按顺序连接输入段，再用同一个字符解码器和读行器处理，字符不会因分块损坏。",
+          "picture": {
+            "caption": "三字节可跨三段",
+            "cards": [
+              {
+                "value": "你",
+                "detail": "解码后字符",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 33,
+          "title": "跳过心跳注释",
+          "text": "以冒号开始的 ping 行不贡献数据，也不定义事件类型。",
+          "picture": {
+            "caption": "第一块",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "数据行数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "第一个空行没有可发内容",
+          "text": "hasData 仍为假，所以不会给页面发空通知。接着开始处理下一块。",
+          "picture": {
+            "caption": "已交付事件数",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "暂无事件",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 48,
+          "title": "确认下一块的事件名",
+          "text": "去掉分隔符后的一个可选空格，记录类型 delta，替换默认的 message。",
+          "picture": {
+            "caption": "应用订阅的名称",
+            "cards": [
+              {
+                "value": "delta",
+                "detail": "事件类型",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "收下第一行数据",
+          "text": "字符“你”虽然曾被拆成三个字节输入，读到这里已经是完整字符。先加入数据缓冲。",
+          "picture": {
+            "caption": "一行数据",
+            "cards": [
+              {
+                "value": "你",
+                "detail": "第一行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 50,
+          "title": "合并第二行数据",
+          "text": "追加“好”，两行之间保留一个换行。当前仍是一条事件。",
+          "picture": {
+            "caption": "两行同属一条消息",
+            "cards": [
+              {
+                "value": "你",
+                "detail": "第一行",
+                "active": false
+              },
+              {
+                "value": "好",
+                "detail": "第二行",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "第二个空行触发交付",
+          "text": "这次 hasData 为真，事件块完整。如果输入最后一项为 false，就不会遇到这个空行。",
+          "picture": {
+            "caption": "事件边界",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "已有数据",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 36,
+          "title": "按类型输出完整消息",
+          "text": "输出 delta=你/好，斜杠只是本程序展示换行的记号。",
+          "picture": {
+            "caption": "本次交付",
+            "cards": [
+              {
+                "value": "delta",
+                "detail": "类型",
+                "active": false
+              },
+              {
+                "value": "你/好",
+                "detail": "两行内容",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 54,
+          "title": "区分完整事件与流结束",
+          "text": "已派发一次，不再输出 NONE。缺少最后空行时会得到 NONE，放大每块字节数也不能补回事件边界。",
+          "picture": {
+            "caption": "完整交付",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "事件数",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "200 text/event-stream 1 true\n",
+          "output": "delta=你/好\n"
+        },
+        {
+          "input": "200 text/event-stream 1 false\n",
+          "output": "NONE\n"
+        },
+        {
+          "input": "200 text/event-stream;charset=UTF-8 7 true\n",
+          "output": "delta=你/好\n"
+        },
+        {
+          "input": "200 text/event-stream 64 true\n",
+          "output": "delta=你/好\n"
+        },
+        {
+          "input": "200 application/json 8 true\n",
+          "output": "REJECT\n"
+        },
+        {
+          "input": "204 - 8 true\n",
+          "output": "STOP\n"
+        },
+        {
+          "input": "503 text/event-stream 1 true\n",
+          "output": "REJECT\n"
+        }
+      ]
+    }
+  ]
+}

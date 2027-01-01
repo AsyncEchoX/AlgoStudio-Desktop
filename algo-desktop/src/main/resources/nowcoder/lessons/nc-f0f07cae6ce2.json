@@ -1,0 +1,255 @@
+{
+  "prompt": "怎样同时查看一台 Linux 服务器的 CPU 使用和内存余量？只有两项在同一时段都接近预设阈值才触发本练习的提示。请在连续采样中找出满足条件的最长一段，并列取最早出现的那段。",
+  "idea": "用 top 对照整机 CPU 汇总和内存摘要，进一步可用 mpstat 按固定间隔观察各核活动，配合同一主机同一时刻的 free 或 /proc/meminfo。区分当前间隔的百分比和自启动以来累计值。记录主机、时间和采样周期，不能把两条曲线不同时刻的峰值拼成一次告警。",
+  "proof": "本题 CPU 执行占比取 100 减空闲 id、I/O 等待 wa 和虚拟化被占用时间 st。内存用可用量 available 判断。每当执行占比达到或超过下限且可用量不高于设定值，当前连续段延长一格，否则清零。只在严格更长时更新最优记录，因此并列时会保留较早的片段。",
+  "complexity": "第一行给出非负样本数 N、执行百分比下限、可用内存上限 MiB。每条按 id wa st available 排列，前三列是非负整数百分数，合计不超过 100。内存单位均为 MiB。按从 1 开始的样本编号输出首尾序号和长度，无符合片段则输出三个零。时间 O(N)，额外空间 O(1)。",
+  "boundary": "这是离线演示，输入间隔相等且没有缺测。真实监控遇到采样缺失要标记未知，时间窗口需重新对齐。阈值应根据工作负载和服务目标设定。两项压力持续偏高时再查看进程资源、请求延迟和回收情况，这组条件本身无法证明故障原因。",
+  "form": "解答要点",
+  "reference": "https://man7.org/linux/man-pages/man1/top.1.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "寻找 CPU 与内存同时紧张的时段",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), cpuFloor = in.nextInt();\n        long availableLimit = in.nextLong();\n        int length = 0, start = 0, end = 0, best = 0;\n        for (int i = 1; i <= n; i++) {\n            int idle = in.nextInt(), wait = in.nextInt(), steal = in.nextInt();\n            long available = in.nextLong();\n            int running = 100 - idle - wait - steal;\n            if (running < cpuFloor || available > availableLimit) {\n                length = 0;\n                continue;\n            }\n            length++;\n            if (length > best) {\n                best = length;\n                start = i - length + 1;\n                end = i;\n            }\n        }\n        System.out.printf(\"%d %d %d%n\", start, end, best);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "同时设置两个条件",
+          "text": "本题读取八次采样，CPU 执行比例至少 80%，可用内存最多 512 MiB。两个边界都包括等号。",
+          "picture": {
+            "caption": "同时设置两个条件",
+            "cards": [
+              {
+                "value": "80",
+                "detail": "CPU 下限",
+                "active": true
+              },
+              {
+                "value": "512",
+                "detail": "可用量上限",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "首次观察",
+          "text": "第一格空闲 5%，无等待和被占用时间，执行比例为 95%，但可用内存为 900 MiB。只有 CPU 符合，连续段仍为空。",
+          "picture": {
+            "caption": "首次观察",
+            "cards": [
+              {
+                "value": "95",
+                "detail": "执行比例",
+                "active": false
+              },
+              {
+                "value": "900",
+                "detail": "可用 MiB",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "处理刚好达标的格子",
+          "text": "第二格空闲 10%、等待 5%、被占用 5%，故执行占比为 80%。可用量正好是 512 MiB。",
+          "picture": {
+            "caption": "处理刚好达标的格子",
+            "cards": [
+              {
+                "value": "80",
+                "detail": "执行比例",
+                "active": true
+              },
+              {
+                "value": "512",
+                "detail": "可用量",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "开始第一个片段",
+          "text": "第二格首次同时满足条件，连续长度从 0 变为 1。",
+          "picture": {
+            "caption": "开始第一个片段",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "起始样本",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "当前长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "扩展到第三格",
+          "text": "第三格有 90% 执行时间和 400 MiB 可用内存。连续长度达到 2，起点按 3 减 2 加 1 得到 2。",
+          "picture": {
+            "caption": "扩展到第三格",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "起点",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "终点",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "识别高等待",
+          "text": "第四格空闲为 0，但等待占了 40%。执行比例只有 60%，即使可用量仅 100 MiB，也要清空当前长度。",
+          "picture": {
+            "caption": "识别高等待",
+            "cards": [
+              {
+                "value": "40",
+                "detail": "等待百分比",
+                "active": false
+              },
+              {
+                "value": "60",
+                "detail": "执行百分比",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "新长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "第二段与第一段并列",
+          "text": "第五、六格再次达标，长度也为 2。只在严格更长时换掉答案，因此仍记住更早的第二至三格。",
+          "picture": {
+            "caption": "第二段与第一段并列",
+            "cards": [
+              {
+                "value": "5 至 6",
+                "detail": "当前段",
+                "active": false
+              },
+              {
+                "value": "2 至 3",
+                "detail": "保留片段",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "不把两次不同峰值合并",
+          "text": "第七格执行比例 90%，可用 513 MiB，刚超过上限。这格打断了第二段。",
+          "picture": {
+            "caption": "不把两次不同峰值合并",
+            "cards": [
+              {
+                "value": "90",
+                "detail": "执行比例",
+                "active": false
+              },
+              {
+                "value": "513",
+                "detail": "可用量",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "处理结尾",
+          "text": "最后一格达到条件，长度从零变成一。逐格更新最优片段，即使最后没有额外的不达标样本，也不会漏算。",
+          "picture": {
+            "caption": "处理结尾",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "样本",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "当前长度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "读取结果",
+          "text": "两个长度为 2 的片段中，选择较早的 2 到 3。结果表示样本编号和样本数量，换算时长还需知道实际采样间隔。",
+          "picture": {
+            "caption": "读取结果",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "开始",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "结束",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "持续格数",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "8 80 512\n5 0 0 900\n10 5 5 512\n10 0 0 400\n0 40 0 100\n0 1 1 500\n10 10 0 512\n10 0 0 513\n10 5 0 20\n",
+          "output": "2 3 2\n"
+        },
+        {
+          "input": "3 50 60\n0 20 31 40\n20 10 10 61\n100 0 0 0\n",
+          "output": "0 0 0\n"
+        },
+        {
+          "input": "1 0 0\n100 0 0 0\n",
+          "output": "1 1 1\n"
+        },
+        {
+          "input": "5 70 80\n30 0 0 80\n40 0 0 0\n0 0 30 80\n0 20 10 60\n1 0 0 1\n",
+          "output": "3 5 3\n"
+        },
+        {
+          "input": "0 100 0\n",
+          "output": "0 0 0\n"
+        }
+      ]
+    }
+  ]
+}

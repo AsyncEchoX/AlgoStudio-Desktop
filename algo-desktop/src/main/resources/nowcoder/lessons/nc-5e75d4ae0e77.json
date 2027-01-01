@@ -1,0 +1,211 @@
+{
+  "prompt": "页面仅显示当前选中的字段。初始选 A，A 和 B 都为 0。输入 A 或 B 加整数表示写字段，pick 加 A 或 B 表示切换，flush 表示刷新队列。每次 flush 输出页面文字和累计渲染次数，包含首次渲染。",
+  "idea": "Vue 3 在响应式对象的读取过程中，把当前活跃的渲染作用登记到目标对象的相应属性上。写入变化时通知相关作用，同一组件的多次刷新请求可以合并。数据已改变时，DOM 可能仍是旧值。",
+  "proof": "这段视图每次会读选择器和被选字段。选择器变化会触发重新执行，执行后清理已不再读取的依赖。切到 B 后修改 A 就不会安排本视图更新，除非它通过其他路径也读取了 A。",
+  "complexity": "每次写入只检查一个视图，待刷新标记最多一个。真实调度器可能有多个组件和监听器，各自依赖不同。实际开发需要等待 DOM 更新时可用 nextTick，等待它不意味着浏览器已绘制。",
+  "boundary": "Java 手动登记读过的名称，用 flush 代表一次调度处理，不会自动触发微任务。只处理数字和切换分支，未实现代理、深层监听及虚拟节点比较。",
+  "form": "解答要点",
+  "reference": "https://vuejs.org/guide/extras/reactivity-in-depth.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var values = new HashMap<>(Map.of(\"A\", 0, \"B\", 0));\n        String chosen = \"A\", dependency = chosen;\n        int screen = values.get(chosen), renders = 1;\n        boolean pending = false;\n        while (in.hasNext()) {\n            String op = in.next();\n            if (op.equals(\"flush\")) {\n                if (pending) {\n                    dependency = chosen;\n                    screen = values.get(chosen);\n                    renders++;\n                    pending = false;\n                }\n                System.out.println(dependency + \"=\" + screen + \" \" + renders);\n            } else if (op.equals(\"pick\")) {\n                String next = in.next();\n                pending |= !next.equals(chosen);\n                chosen = next;\n            } else {\n                int next = in.nextInt();\n                int old = values.put(op, next);\n                pending |= old != next && dependency.equals(op);\n            }\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "首次运行",
+          "text": "视图读选择器和 A，计数 1。B 尚未成为依赖。",
+          "picture": {
+            "caption": "首次运行",
+            "cards": [
+              {
+                "value": "选择",
+                "detail": "A",
+                "active": true
+              },
+              {
+                "value": "A",
+                "detail": "0",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "连续写入",
+          "text": "先 A 1，再 A 2。第一次只改变数据，并发出刷新请求。",
+          "picture": {
+            "caption": "连续写入",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "1",
+                "active": true
+              },
+              {
+                "value": "页面",
+                "detail": "A=0",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "合并请求",
+          "text": "第二次更新后标志仍为真，一个待处理任务就足够。",
+          "picture": {
+            "caption": "合并请求",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "2",
+                "active": true
+              },
+              {
+                "value": "待刷新",
+                "detail": "1",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "处理队列",
+          "text": "第一次 flush 重新读取 A 的最终值 2，渲染计数变为 2。",
+          "picture": {
+            "caption": "处理队列",
+            "cards": [
+              {
+                "value": "页面",
+                "detail": "A=2",
+                "active": true
+              },
+              {
+                "value": "次数",
+                "detail": "2",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "切换选项",
+          "text": "pick B 使选择器变化，随后 B 8。即使旧视图没读 B，选择器已触发更新。",
+          "picture": {
+            "caption": "切换选项",
+            "cards": [
+              {
+                "value": "选择",
+                "detail": "B",
+                "active": true
+              },
+              {
+                "value": "B",
+                "detail": "8",
+                "active": false
+              },
+              {
+                "value": "待刷新",
+                "detail": "1",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "重建依赖",
+          "text": "第二次 flush 用 B 替换上次依赖的 A。",
+          "picture": {
+            "caption": "重建依赖",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "移除",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "新增",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "更新页面",
+          "text": "从 B 读取最新的 8，第三次渲染完成。",
+          "picture": {
+            "caption": "更新页面",
+            "cards": [
+              {
+                "value": "页面",
+                "detail": "B=8",
+                "active": true
+              },
+              {
+                "value": "次数",
+                "detail": "3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "忽略无关变化",
+          "text": "再写 A 9 并 flush，页面仍是 B=8，计数仍为 3。",
+          "picture": {
+            "caption": "忽略无关变化",
+            "cards": [
+              {
+                "value": "A",
+                "detail": "9",
+                "active": false
+              },
+              {
+                "value": "B",
+                "detail": "8",
+                "active": true
+              },
+              {
+                "value": "次数",
+                "detail": "3",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "A 1 A 2 flush pick B B 8 flush A 9 flush\n",
+          "output": "A=2 2\nB=8 3\nB=8 3\n"
+        },
+        {
+          "input": "B 1 flush pick B flush\n",
+          "output": "A=0 1\nB=1 2\n"
+        },
+        {
+          "input": "A 0 flush flush\n",
+          "output": "A=0 1\nA=0 1\n"
+        },
+        {
+          "input": "pick B pick A A 5 flush\n",
+          "output": "A=5 2\n"
+        }
+      ]
+    }
+  ]
+}

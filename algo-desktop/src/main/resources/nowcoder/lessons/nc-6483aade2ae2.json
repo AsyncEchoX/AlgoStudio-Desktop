@@ -1,0 +1,267 @@
+{
+  "prompt": "两个对象都有一个自己的数量字段，同时读写同一个 static 字段。这几份数值在 JVM 中分别和谁关联？如果静态字段保存数组引用，改成 null 会让原数组马上消失吗？输入两种商品各自的数量 a、b 和一个共享额度 q，均为较小的非负整数。",
+  "idea": "实例字段属于具体对象。静态字段属于声明它的运行时类，无须创建实例就能有一份类级状态。同一个运行时类的所有实例都访问这份状态。同名类若由不同的定义类加载器加载，则可能是两个不同的运行时类。",
+  "proof": "按 JVM 的逻辑分区，方法区保存每个类的字段描述等元数据。以 OpenJDK 21 的 HotSpot 实现为例，静态字段的值位于与该类对应的 java.lang.Class 镜像对象内，这个镜像在 Java 堆中。静态字段若为引用，被引用的数组或对象还有自己的身份。",
+  "complexity": "本例先观察没有实例时的共享额度，再分别创建两份记录并只更新第一份数量。经其中一个对象扣减共享额度，从另一个对象也能看到变化。给静态字段赋 null 只断开一条引用路径，局部变量仍能访问先前的数组。",
+  "boundary": "程序用实际读写证明共享关系，不通过打印地址推断内存区域。镜像的具体布局属于虚拟机实现细节。若其余强引用也不再存在，目标对象可能变为可回收，实际回收时刻不由赋空语句决定。类卸载也受定义类加载器可回收性等条件约束。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.1.1",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    static final class Line {\n        static int[] quota;\n        int count;\n\n        Line(int initial) { count = initial; }\n        void useOne() {\n            if (quota[0] > 0) quota[0]--;\n        }\n        int remaining() { return quota[0]; }\n    }\n\n    public static void main(String[] args) {\n        var input = new Scanner(System.in);\n        int a = input.nextInt(), b = input.nextInt(), q = input.nextInt();\n        Line.quota = new int[]{q};\n        System.out.println(\"before \" + Line.quota[0]);\n\n        Line first = new Line(a);\n        Line second = new Line(b);\n        System.out.println(\"class \" + (first.getClass() == second.getClass()));\n        first.count++;\n        System.out.println(\"counts \" + first.count + \" \" + second.count);\n\n        int[] saved = Line.quota;\n        first.useOne();\n        System.out.println(\"shared \" + first.remaining() + \" \" + second.remaining());\n        Line.quota = null;\n        System.out.println(\"cleared \" + (Line.quota == null) + \" \" + saved[0]);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 18,
+          "title": "先给静态字段赋值",
+          "text": "输入 2 5 8。在任何 Line 实例被创建前，先将一个单元素数组的引用交给 Line.quota。",
+          "picture": {
+            "caption": "类级状态",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "共享额度",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "Line 实例",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "不创建实例也能读取",
+          "text": "输出 before 8。对于同一个运行时类，静态字段的数量不随实例数增长。",
+          "picture": {
+            "caption": "区分类与实例",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "quota 字段",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "记录对象",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "第一份实例字段",
+          "text": "创建 first，它有自己的 count，初始值为 2。此时仍只存在一个共享的 quota 字段。",
+          "picture": {
+            "caption": "第一个对象",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "first.count",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "第二份实例字段",
+          "text": "创建 second，它自己的 count 初始值为 5。",
+          "picture": {
+            "caption": "数量与额度分离",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "first",
+                "active": false
+              },
+              {
+                "value": "5",
+                "detail": "second",
+                "active": true
+              },
+              {
+                "value": "8",
+                "detail": "共享额度",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "看类身份",
+          "text": "两个实例不同，getClass 返回的类对象却相同。输出 class true。",
+          "picture": {
+            "caption": "同一运行时类",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "类镜像相同",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "只改第一份数量",
+          "text": "对 first.count 加一。没有修改 second.count，更没有在两个对象间复制数值。",
+          "picture": {
+            "caption": "仅一处更新",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "first",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "second",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "验证独立性",
+          "text": "输出 counts 3 5。实例字段的读取路径经过所选对象。",
+          "picture": {
+            "caption": "两个实例有各自的状态",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "第一份",
+                "active": true
+              },
+              {
+                "value": "5",
+                "detail": "第二份",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 27,
+          "title": "给共享数组另留一个引用",
+          "text": "局部变量 saved 暂时指向和 Line.quota 一样的数组。此时有两条可以访问数组的路径。",
+          "picture": {
+            "caption": "两个位置保存引用",
+            "cards": [
+              {
+                "value": "Line.quota",
+                "detail": "类字段",
+                "active": false
+              },
+              {
+                "value": "saved",
+                "detail": "局部引用",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "从第一份记录扣额度",
+          "text": "useOne 将共享数组中的额度减一。它改的是数组内容，没有改两个实例的 count。",
+          "picture": {
+            "caption": "额度变化",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "扣减前",
+                "active": false
+              },
+              {
+                "value": "7",
+                "detail": "扣减后",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "两个对象都读到新额度",
+          "text": "打印 shared 7 7。两个 remaining 方法读取同一个静态字段，再从同一数组取值。",
+          "picture": {
+            "caption": "共享状态",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "first 读取",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "second 读取",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "只断开静态字段的引用",
+          "text": "Line.quota 变成 null。原数组并未被清零或销毁，局部变量 saved 仍引用它。",
+          "picture": {
+            "caption": "一条路径被切断",
+            "cards": [
+              {
+                "value": "null",
+                "detail": "静态字段",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "局部引用可读",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "验证另一路径",
+          "text": "末行是 cleared true 7。只能确定静态字段已置空，不能据此断言执行了垃圾回收。",
+          "picture": {
+            "caption": "最终读取",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "类字段为空",
+                "active": true
+              },
+              {
+                "value": "7",
+                "detail": "原数组内容",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 5 8\n",
+          "output": "before 8\nclass true\ncounts 3 5\nshared 7 7\ncleared true 7\n"
+        },
+        {
+          "input": "0 0 1\n",
+          "output": "before 1\nclass true\ncounts 1 0\nshared 0 0\ncleared true 0\n"
+        },
+        {
+          "input": "4 4 0\n",
+          "output": "before 0\nclass true\ncounts 5 4\nshared 0 0\ncleared true 0\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "prompt": "输入起始整数，后接操作 add n、mul n 或 fail。每项是尚未调用的异步函数，分别进行加法、乘法或产生失败。输出真正启动过的步骤及各自收到的参数，再输出最终结果。全部计算在 int 范围内。",
+  "idea": "要控制启动顺序，传入一组函数而非一组已经发出的请求。依赖明确时可在 async 函数内用 for…of 逐个执行 value = await task(value)。无需传值的版本也可忽略参数，只保留完成依赖。",
+  "proof": "另一种写法是以 Promise.resolve(initial) 作为起点，用 reduce 将每个函数接成 chain.then(task)。函数返回的 Promise 被当前步骤采纳，下一项在它成功后才执行。空函数列表原样返回初值。",
+  "complexity": "这里让失败直接终止成功链。若某项允许降级，应在该步明确提供替代值，再继续。Promise.all 负责汇总输入，不能替代有数据依赖的调用链。forEach 配上异步回调也不会自动等待上一轮。",
+  "boundary": "Java 用 thenCompose 承接上一步值，并通过手动推进的执行队列真正延后每个步骤的完成。没有网络请求，也不要求线程阻塞等待，队列清空后才读取已完成结果。示例只返回最后一个值，若需每步结果可额外收集。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        var queue = new ArrayDeque<Runnable>();\n        var log = new ArrayList<String>();\n        var chain = CompletableFuture.completedFuture(in.nextInt());\n        while (in.hasNext()) {\n            String op = in.next();\n            int n = op.equals(\"fail\") ? 0 : in.nextInt();\n            chain = chain.thenCompose(previous -> {\n                log.add(op + \"(\" + previous + \")\");\n                var step = new CompletableFuture<Integer>();\n                queue.add(() -> {\n                    if (op.equals(\"fail\")) step.completeExceptionally(new IllegalStateException());\n                    else step.complete(op.equals(\"add\") ? previous + n : previous * n);\n                });\n                return step;\n            });\n        }\n        while (!queue.isEmpty()) queue.remove().run();\n        System.out.println(log);\n        try { System.out.println(chain.join()); }\n        catch (CompletionException e) { System.out.println(\"failed\"); }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 9,
+          "title": "准备初值",
+          "text": "从已完成结果 2 开始，后面接三个函数。",
+          "picture": {
+            "caption": "准备初值",
+            "cards": [
+              {
+                "value": "初值",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 13,
+          "title": "连接而非批量启动",
+          "text": "第一步拥有输入，可启动。其余步骤仍依赖尚未完成的前驱。",
+          "picture": {
+            "caption": "连接而非批量启动",
+            "cards": [
+              {
+                "value": "首项",
+                "detail": "add",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "传入当前值",
+          "text": "第一条日志记录 add(2)，对应操作是加 3。",
+          "picture": {
+            "caption": "传入当前值",
+            "cards": [
+              {
+                "value": "参数",
+                "detail": "2",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "登记完成动作",
+          "text": "加法结果留待执行队列处理，暂未给乘法提供输入。",
+          "picture": {
+            "caption": "登记完成动作",
+            "cards": [
+              {
+                "value": "待定",
+                "detail": "加法",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "交回异步结果",
+          "text": "后续步骤挂在这次结果之上。",
+          "picture": {
+            "caption": "交回异步结果",
+            "cards": [
+              {
+                "value": "下一步",
+                "detail": "等待",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "推进队列",
+          "text": "加法完成为 5，随即才能记录 mul(5)。",
+          "picture": {
+            "caption": "推进队列",
+            "cards": [
+              {
+                "value": "第二项",
+                "detail": "mul(5)",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "继续传值",
+          "text": "乘以 4 得到 20，最后一次 add 收到 20，再加 1。",
+          "picture": {
+            "caption": "继续传值",
+            "cards": [
+              {
+                "value": "第三项",
+                "detail": "add(20)",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "返回终值",
+          "text": "所有步骤完成，最终结果为 21。",
+          "picture": {
+            "caption": "返回终值",
+            "cards": [
+              {
+                "value": "结果",
+                "detail": "21",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "2 add 3 mul 4 add 1\n",
+          "output": "[add(2), mul(5), add(20)]\n21\n"
+        },
+        {
+          "input": "5 fail mul 2\n",
+          "output": "[fail(5)]\nfailed\n"
+        },
+        {
+          "input": "3 mul 0 add 4 fail add 8\n",
+          "output": "[mul(3), add(0), fail(4)]\nfailed\n"
+        },
+        {
+          "input": "9\n",
+          "output": "[]\n9\n"
+        },
+        {
+          "input": "-1 mul -2\n",
+          "output": "[mul(-1)]\n2\n"
+        }
+      ]
+    }
+  ]
+}

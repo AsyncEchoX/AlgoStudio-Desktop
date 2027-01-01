@@ -1,0 +1,406 @@
+{
+  "prompt": "给定线程数 N 与上限 M，让线程 1 打印 1，线程 2 打印 2，依次轮到线程 N。下一个数字重新交给线程 1，一直打印到 M。既要保证次序，也要保证最后一轮不足 N 个数字时没有线程一直等待。",
+  "idea": "先分配每个线程负责的数字，再控制每次输出的时机。从 1 编号的线程 t 只负责 t、t 加 N、t 加两倍 N 等不超过 M 的数。每个线程各等一个信号量，初始只有线程 1 拥有许可。每写入一个数字，若仍有下一个数字，则把许可交给下一位。",
+  "proof": "归纳来看，打印 k 之前只有编号为 1 加上 (k−1) 除以 N 的余数的线程能拿到许可。写完才释放给后继，释放前的写入对后继获得许可后的操作可见。共享输出缓冲区因此只有一名写入者。各线程先判断自己是否还有任务，再申请许可，最后一个数字不必继续传递。",
+  "complexity": "生成 M 项需要 M 次许可获取，额外同步空间为 O(N)，缓冲输出另计。可用一把锁配合条件变量检查轮次，唤醒后重新判断。只靠原子自增能分配不同数字，却不能保证输出顺序。循环长期运行时应提供停止信号并唤醒等待者，本例以 M 为边界。",
+  "boundary": "Java 输入 N（1 到 32）与 M（0 到 1000）。每个工作线程把自己的编号、冒号和数字作为一项写入缓冲区，主线程等全部任务结束再统一打印，M 为 0 时输出短横线。池大小等于 N，防止轮到的任务还在队列中。限时等待用于报告意外停滞，异常时中断其余任务并关闭线程池。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Semaphore.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\nimport java.util.concurrent.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int n = in.nextInt(), limit = in.nextInt();\n        if (n < 1 || n > 32 || limit < 0 || limit > 1000)\n            throw new IllegalArgumentException();\n        Semaphore[] turn = new Semaphore[n];\n        for (int i = 0; i < n; i++) turn[i] = new Semaphore(i == 0 ? 1 : 0);\n        StringJoiner out = new StringJoiner(\" \");\n        List<Future<Void>> jobs = new ArrayList<>();\n        try (ExecutorService pool = Executors.newFixedThreadPool(n)) {\n            try {\n                for (int i = 0; i < n; i++) {\n                    int id = i;\n                    jobs.add(pool.submit(() -> {\n                        for (int value = id + 1; value <= limit; value += n) {\n                            if (!turn[id].tryAcquire(3, TimeUnit.SECONDS))\n                                throw new TimeoutException(\"missing turn\");\n                            out.add((id + 1) + \":\" + value);\n                            if (value < limit)\n                                turn[(id + 1) % n].release();\n                        }\n                        return null;\n                    }));\n                }\n                for (Future<Void> job : jobs) job.get(4, TimeUnit.SECONDS);\n            } finally {\n                pool.shutdownNow();\n            }\n        }\n        System.out.println(limit == 0 ? \"-\" : out);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "拆成两轮和余数",
+          "text": "三个线程打印到 8，先走两轮，再多打印两个数字。",
+          "picture": {
+            "caption": "轮数与余量",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "线程数",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "上限",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "完整轮",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "剩余项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "唯一初始许可",
+          "text": "三个信号量依次初始化为 1、0、0。即使线程 2 先获得 CPU，也不能抢先写入。",
+          "picture": {
+            "caption": "许可分布",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "线程1",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "线程2",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "线程3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "给每个角色一个位置",
+          "text": "为三个角色准备三个工作线程。某个角色阻塞时，其他角色仍能进入任务。",
+          "picture": {
+            "caption": "避免排队互等",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "工作线程",
+                "active": true
+              },
+              {
+                "value": "3",
+                "detail": "任务",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "分配各自序列",
+          "text": "数组下标从 0 开始，所以首次数字为下标加一，后面每次增加 3。",
+          "picture": {
+            "caption": "本次角色分工",
+            "cards": [
+              {
+                "value": "1,4,7",
+                "detail": "线程1",
+                "active": true
+              },
+              {
+                "value": "2,5,8",
+                "detail": "线程2",
+                "active": false
+              },
+              {
+                "value": "3,6",
+                "detail": "线程3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "线程一取得许可",
+          "text": "取走唯一许可后，其他线程都拿不到许可，此刻可以独占写入缓冲区。",
+          "picture": {
+            "caption": "写入前的状态",
+            "cards": [
+              {
+                "value": "持有",
+                "detail": "线程1",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "线程2",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "线程3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "写入第一项",
+          "text": "缓冲区记录角色 1 和数字 1。此时还没有把许可交给下一位。",
+          "picture": {
+            "caption": "记录顺序",
+            "cards": [
+              {
+                "value": "1:1",
+                "detail": "首项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "交给第二位",
+          "text": "1 还小于 8，释放到下标 1 对应的信号量。对方尚未运行时许可也会保留。",
+          "picture": {
+            "caption": "轮到线程二",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "线程1",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "线程2",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "线程3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "连续写入第二和第三项",
+          "text": "线程 2 写入 2 后交给线程 3，线程 3 拿到许可再写入 3。",
+          "picture": {
+            "caption": "第一轮完成",
+            "cards": [
+              {
+                "value": "1:1",
+                "detail": "第一项",
+                "active": false
+              },
+              {
+                "value": "2:2",
+                "detail": "第二项",
+                "active": true
+              },
+              {
+                "value": "3:3",
+                "detail": "第三项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "环回开头",
+          "text": "下标 2 加一后对 3 取余为 0。线程 1 继续打印 4，接下来依次打印 5、6。",
+          "picture": {
+            "caption": "第二轮完成",
+            "cards": [
+              {
+                "value": "1:4",
+                "detail": "线程1",
+                "active": true
+              },
+              {
+                "value": "2:5",
+                "detail": "线程2",
+                "active": false
+              },
+              {
+                "value": "3:6",
+                "detail": "线程3",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "线程三退出",
+          "text": "打印 6 并交接后，线程 3 的下一个数是 9，超过 8。它退出循环，不再尝试拿许可。",
+          "picture": {
+            "caption": "不会等待不存在的轮次",
+            "cards": [
+              {
+                "value": "7",
+                "detail": "线程1",
+                "active": false
+              },
+              {
+                "value": "8",
+                "detail": "线程2",
+                "active": false
+              },
+              {
+                "value": "9",
+                "detail": "越界退出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "打印不足一轮的尾部",
+          "text": "线程 1 写入 7 并交给线程 2，线程 2 写入 8。本轮不需要线程 3。",
+          "picture": {
+            "caption": "最后两项",
+            "cards": [
+              {
+                "value": "1:7",
+                "detail": "倒数第二",
+                "active": false
+              },
+              {
+                "value": "2:8",
+                "detail": "最后一项",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "不再交接",
+          "text": "8 已达到上限，没有任何数字待打印，最后一份许可无需释放给后继。",
+          "picture": {
+            "caption": "结束传递",
+            "cards": [
+              {
+                "value": "8",
+                "detail": "达到上限",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "剩余项",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 29,
+          "title": "等所有任务完成",
+          "text": "主线程检查三个 Future，既等到结果可见，也能发现任一任务抛出的异常。",
+          "picture": {
+            "caption": "汇合三个工作线程",
+            "cards": [
+              {
+                "value": "完成",
+                "detail": "线程1",
+                "active": true
+              },
+              {
+                "value": "完成",
+                "detail": "线程2",
+                "active": true
+              },
+              {
+                "value": "完成",
+                "detail": "线程3",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "关闭线程池",
+          "text": "正常路径上任务已全部完成。异常路径通过中断让正在限时等待的任务退出。",
+          "picture": {
+            "caption": "清理工作线程",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "未完成任务",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "对照完整输出",
+          "text": "缓冲区共有 8 项。每个数字只出现一次，最后一项来自第二个角色。",
+          "picture": {
+            "caption": "从头检查到尾",
+            "cards": [
+              {
+                "value": "1:1",
+                "detail": "首项",
+                "active": false
+              },
+              {
+                "value": "3:6",
+                "detail": "第二轮末",
+                "active": false
+              },
+              {
+                "value": "1:7",
+                "detail": "尾部",
+                "active": false
+              },
+              {
+                "value": "2:8",
+                "detail": "末项",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 8\n",
+          "output": "1:1 2:2 3:3 1:4 2:5 3:6 1:7 2:8\n"
+        },
+        {
+          "input": "1 4\n",
+          "output": "1:1 1:2 1:3 1:4\n"
+        },
+        {
+          "input": "5 2\n",
+          "output": "1:1 2:2\n"
+        },
+        {
+          "input": "4 0\n",
+          "output": "-\n"
+        },
+        {
+          "input": "3 100\n",
+          "output": "1:1 2:2 3:3 1:4 2:5 3:6 1:7 2:8 3:9 1:10 2:11 3:12 1:13 2:14 3:15 1:16 2:17 3:18 1:19 2:20 3:21 1:22 2:23 3:24 1:25 2:26 3:27 1:28 2:29 3:30 1:31 2:32 3:33 1:34 2:35 3:36 1:37 2:38 3:39 1:40 2:41 3:42 1:43 2:44 3:45 1:46 2:47 3:48 1:49 2:50 3:51 1:52 2:53 3:54 1:55 2:56 3:57 1:58 2:59 3:60 1:61 2:62 3:63 1:64 2:65 3:66 1:67 2:68 3:69 1:70 2:71 3:72 1:73 2:74 3:75 1:76 2:77 3:78 1:79 2:80 3:81 1:82 2:83 3:84 1:85 2:86 3:87 1:88 2:89 3:90 1:91 2:92 3:93 1:94 2:95 3:96 1:97 2:98 3:99 1:100\n"
+        },
+        {
+          "input": "5 100\n",
+          "output": "1:1 2:2 3:3 4:4 5:5 1:6 2:7 3:8 4:9 5:10 1:11 2:12 3:13 4:14 5:15 1:16 2:17 3:18 4:19 5:20 1:21 2:22 3:23 4:24 5:25 1:26 2:27 3:28 4:29 5:30 1:31 2:32 3:33 4:34 5:35 1:36 2:37 3:38 4:39 5:40 1:41 2:42 3:43 4:44 5:45 1:46 2:47 3:48 4:49 5:50 1:51 2:52 3:53 4:54 5:55 1:56 2:57 3:58 4:59 5:60 1:61 2:62 3:63 4:64 5:65 1:66 2:67 3:68 4:69 5:70 1:71 2:72 3:73 4:74 5:75 1:76 2:77 3:78 4:79 5:80 1:81 2:82 3:83 4:84 5:85 1:86 2:87 3:88 4:89 5:90 1:91 2:92 3:93 4:94 5:95 1:96 2:97 3:98 4:99 5:100\n"
+        },
+        {
+          "input": "2 1\n",
+          "output": "1:1\n"
+        },
+        {
+          "input": "4 12\n",
+          "output": "1:1 2:2 3:3 4:4 1:5 2:6 3:7 4:8 1:9 2:10 3:11 4:12\n"
+        },
+        {
+          "input": "9 31\n",
+          "output": "1:1 2:2 3:3 4:4 5:5 6:6 7:7 8:8 9:9 1:10 2:11 3:12 4:13 5:14 6:15 7:16 8:17 9:18 1:19 2:20 3:21 4:22 5:23 6:24 7:25 8:26 9:27 1:28 2:29 3:30 4:31\n"
+        }
+      ]
+    }
+  ]
+}

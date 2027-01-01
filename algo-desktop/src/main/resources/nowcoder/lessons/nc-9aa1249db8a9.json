@@ -1,0 +1,298 @@
+{
+  "prompt": "页面要展示处理进度。后端有时很久不变，有时一秒内连续更新。每隔几秒轮询一次，和改用 WebSocket 推送，分别要付出什么代价？只返回最新进度还会丢掉哪些信息？",
+  "idea": "短轮询每隔一段时间发起查询。若 N 个页面各自每隔 k 秒查一次，持续运行时平均每秒约有 N 除以 k 次查询，哪怕数据完全不变。忽略网络与执行耗时，刚错过本轮的更新要等接近一个周期。缩短周期能减少等待，也增加空查和服务压力。",
+  "proof": "按递增游标获取增量，一次查询可带回多个变化。若只取最新快照，中途变化可能从未显示。进度条往往只关心最新值，聊天记录则需要每条消息。WebSocket 可以在事件产生后及时推送，省去周期性询问，但要维护连接、心跳和慢客户端，还要在断线恢复后按进度补齐缺口。",
+  "complexity": "先给出用户能接受的延迟、活跃页面数和变化频率。低频且允许等待时可用轮询，限制同时在途请求并错开启动时刻。长轮询把请求保留到有新数据或超时，再重新发起。频繁变化且要求低延迟时可考虑推送，必要时保留拉取接口做恢复。请求次数和推送消息数不能直接当成字节数或服务器总成本。",
+  "boundary": "Java 用离散时间模拟短轮询。输入正整数间隔和最多 60 位的更新串，第一格时刻为 0，最后一格须为查询时刻。每格先登记变化再查询，1 表示发生一次更新。输出查询数、空查数、增量中最长等待、仅取最新快照会跳过的版本数和逐条推送的消息数。假设起点已同步，无传输耗时和合并推送。",
+  "form": "解答要点",
+  "reference": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner in = new Scanner(System.in);\n        int period = in.nextInt();\n        String events = in.next();\n        if (period <= 0 || !events.matches(\"[01]{1,60}\")\n                || (events.length() - 1) % period != 0) throw new IllegalArgumentException();\n        int version = 0, cursor = 0, first = -1;\n        int polls = 0, empty = 0, wait = 0, skipped = 0;\n        for (int t = 0; t < events.length(); t++) {\n            if (events.charAt(t) == '1') {\n                if (version == cursor) first = t;\n                version++;\n            }\n            if (t % period != 0) continue;\n            polls++;\n            int count = version - cursor;\n            if (count == 0) {\n                empty++;\n                continue;\n            }\n            wait = Math.max(wait, t - first);\n            skipped += count - 1;\n            cursor = version;\n        }\n        System.out.println(polls + \" \" + empty + \" \" + wait + \" \" + skipped + \" \" + version);\n    }\n}\n",
+      "steps": [
+        {
+          "line": 7,
+          "title": "选定查询周期",
+          "text": "输入 3 0101101。七格代表时刻 0 到 6，变化发生在 1、3、4、6。",
+          "picture": {
+            "caption": "时间安排",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "间隔",
+                "active": true
+              },
+              {
+                "value": "0,3,6",
+                "detail": "查询时刻",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "假设开始时已经同步",
+          "text": "服务端版本和已读游标都是 0，暂时没有待取事件。",
+          "picture": {
+            "caption": "计算起点",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "服务端",
+                "active": false
+              },
+              {
+                "value": "0",
+                "detail": "游标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "时刻零发起查询",
+          "text": "查询时刻必须是 3 的倍数，第 0 格符合。先计入一次请求。",
+          "picture": {
+            "caption": "第一次轮询",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "时刻",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "查询数",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "没有新变化",
+          "text": "版本号减去游标等于 0，这一次是空查。即使没有新数据也消耗了一次往返。",
+          "picture": {
+            "caption": "空查成本",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "空查",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "记录最早待取的事件",
+          "text": "时刻 1 发生第一次变化，先记下 1。直到本批取走之前，后来的更新都不能覆盖这个时刻。",
+          "picture": {
+            "caption": "首条积压",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "到达时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 15,
+          "title": "在下一次轮询前增加版本",
+          "text": "时刻 3 先登记第二次变化，服务端版本变成 2。此时尚未移动游标。",
+          "picture": {
+            "caption": "服务端进度",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "当前版本",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "游标",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "第二次请求一次取到两条",
+          "text": "到达查询时刻 3，版本 2 减去游标 0，增量记录数为 2。",
+          "picture": {
+            "caption": "本批增量",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首条版本",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "末条版本",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 24,
+          "title": "计算本批最长等待",
+          "text": "最早一条等到时刻 3，等待 3 减 1 等于 2。时刻 3 才发生的第二条无需等待。",
+          "picture": {
+            "caption": "不同到达时刻",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "第一条等待",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "第二条等待",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 25,
+          "title": "比较仅取快照的路径",
+          "text": "最新快照只显示版本 2，会跳过版本 1。这里的跳过数量用于对比，没有把增量记录真的删掉。",
+          "picture": {
+            "caption": "快照损失",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "跳过版本数",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 26,
+          "title": "推进游标",
+          "text": "本批取走，游标移动到 2。下一次变化将成为新批次里最早的一条。",
+          "picture": {
+            "caption": "已同步",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "游标",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 14,
+          "title": "时刻四开始下一批",
+          "text": "时刻 4 发生第三次更新，最早到达时刻改为 4。",
+          "picture": {
+            "caption": "新批次",
+            "cards": [
+              {
+                "value": "4",
+                "detail": "首条时刻",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 19,
+          "title": "时刻六处理最后两条",
+          "text": "时刻 6 新增第四个版本，本批也是两条，最长等待仍为 2。只读最新快照又会跳过一条。",
+          "picture": {
+            "caption": "最后一批",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "本批条数",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "累计跳过",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 28,
+          "title": "对照周期缩短后的代价",
+          "text": "输出 3 1 2 2 4。改成间隔 1 得到 7 3 0 0 4。逐条推送始终有四条业务消息，未计维护连接的额外流量。",
+          "picture": {
+            "caption": "本次成本",
+            "cards": [
+              {
+                "value": "3",
+                "detail": "查询",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "空查",
+                "active": false
+              },
+              {
+                "value": "2",
+                "detail": "最长等待",
+                "active": true
+              },
+              {
+                "value": "2",
+                "detail": "快照跳过",
+                "active": false
+              },
+              {
+                "value": "4",
+                "detail": "逐条推送",
+                "active": false
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "3 0101101\n",
+          "output": "3 1 2 2 4\n"
+        },
+        {
+          "input": "1 0101101\n",
+          "output": "7 3 0 0 4\n"
+        },
+        {
+          "input": "3 0000000\n",
+          "output": "3 3 0 0 0\n"
+        },
+        {
+          "input": "3 1001001\n",
+          "output": "3 0 0 0 3\n"
+        },
+        {
+          "input": "6 1111111\n",
+          "output": "2 0 5 5 7\n"
+        },
+        {
+          "input": "2 01010\n",
+          "output": "3 1 1 0 2\n"
+        },
+        {
+          "input": "2 1\n",
+          "output": "1 0 0 0 1\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "prompt": "写线程先把 payload 设为 42，再把 volatile 标志 ready 设为真。另一个线程看到 ready 为真后，能否读到 42？两个线程分别给一个 volatile 整数加一又能否保证得到 2？",
+  "idea": "对同一个 volatile 变量的写先行发生于后续读。结合线程内的程序顺序，读到发布标志的线程也能看见发布前写好的数据。volatile 还保证单次读和写的原子性，并约束会破坏这些语义的重排序。",
+  "proof": "先让读者等到标志为真，再使用普通字段。第二段把自增拆成读数、计算和写回，用屏障固定两次读取都为 0 的合法交错。两次写入单独看都正确，但都写了 1。",
+  "complexity": "volatile 适合单次状态发布或停止标志。需要多个写者累加时可用 AtomicInteger.incrementAndGet，要协调多个字段的复合约束时可用锁。",
+  "boundary": "可见性并不保护一组操作的互斥性。示例只发布一次，数据在发布后不再变化。若标志反复切换，单个布尔值不能区分不同批次。示例的限时轮询用于观察标志，长期等待宜用阻塞式通知。",
+  "form": "解答要点",
+  "reference": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.concurrent.*;\nimport java.util.concurrent.locks.LockSupport;\n\npublic class Main {\n    static int payload;\n    static volatile boolean ready;\n    static volatile int counter;\n    static final CyclicBarrier both = new CyclicBarrier(2);\n\n    static int read() throws TimeoutException {\n        long start = System.nanoTime();\n        while (!ready) {\n            if (System.nanoTime() - start > TimeUnit.SECONDS.toNanos(3))\n                throw new TimeoutException();\n            LockSupport.parkNanos(100_000);\n        }\n        return payload;\n    }\n\n    static int addOne() throws Exception {\n        int old = counter;\n        both.await(3, TimeUnit.SECONDS);\n        counter = old + 1;\n        return old;\n    }\n\n    public static void main(String[] args) throws Exception {\n        try (var pool = Executors.newFixedThreadPool(2)) {\n            var reader = pool.submit(Main::read);\n            payload = 42;\n            ready = true;\n            System.out.println(reader.get());\n\n            var left = pool.submit(Main::addOne);\n            var right = pool.submit(Main::addOne);\n            left.get();\n            right.get();\n            System.out.println(counter);\n        }\n    }\n}\n",
+      "steps": [
+        {
+          "line": 29,
+          "title": "准备读取任务",
+          "text": "主线程先提交读者。写入 payload 发生在提交之后，例中用 ready 发布后面的数据。",
+          "picture": {
+            "caption": "初始字段",
+            "cards": [
+              {
+                "value": "false",
+                "detail": "ready",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "payload",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 30,
+          "title": "先写普通字段",
+          "text": "生产者把要交给读者的值设为 42，此时还没有发出就绪信号。",
+          "picture": {
+            "caption": "数据准备完成",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "payload",
+                "active": true
+              },
+              {
+                "value": "false",
+                "detail": "ready",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 31,
+          "title": "再写发布标志",
+          "text": "主线程按程序顺序写入 volatile 标志 true。",
+          "picture": {
+            "caption": "发布动作",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "数据",
+                "active": false
+              },
+              {
+                "value": "true",
+                "detail": "ready",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "读取同一标志",
+          "text": "读者一旦看见 true，就能通过先行发生关系观察到更早的普通写入。",
+          "picture": {
+            "caption": "读者看到就绪",
+            "cards": [
+              {
+                "value": "true",
+                "detail": "读到的标志",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "读取已发布数据",
+          "text": "先读标志后读 payload，没有其他写入修改 payload，因此返回 42。",
+          "picture": {
+            "caption": "可见性成立",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "读者取得",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 32,
+          "title": "主线程接收结果",
+          "text": "Future 送回读者的取值，第一行打印 42。",
+          "picture": {
+            "caption": "第一次验证",
+            "cards": [
+              {
+                "value": "42",
+                "detail": "输出",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 34,
+          "title": "换成两个写入者",
+          "text": "两个任务都执行一次拆开的自增操作，counter 也是 volatile 字段。",
+          "picture": {
+            "caption": "第二段起点",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "counter",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 21,
+          "title": "两次都先读取",
+          "text": "每个任务先把 0 保存到自己的局部变量，谁都不能在另一个读取前越过屏障。",
+          "picture": {
+            "caption": "相同的本地副本",
+            "cards": [
+              {
+                "value": "0",
+                "detail": "甲读到",
+                "active": true
+              },
+              {
+                "value": "0",
+                "detail": "乙读到",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 22,
+          "title": "控制写回时机",
+          "text": "屏障只为展示一次可能发生的交错。此时两个加一操作各自都算出 1。",
+          "picture": {
+            "caption": "两个候选值",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "甲候选",
+                "active": true
+              },
+              {
+                "value": "1",
+                "detail": "乙候选",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 23,
+          "title": "分别写回",
+          "text": "两次 volatile 写各自完整执行，但后一次仍写入 1。更新过程没有被整段保护。",
+          "picture": {
+            "caption": "第二次覆盖相同的值",
+            "cards": [
+              {
+                "value": "1",
+                "detail": "首次写",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "再次写",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 38,
+          "title": "核对最后结果",
+          "text": "两项任务结束后，计数只有 1。单次访问的保证无法推出整个自增不可分割。",
+          "picture": {
+            "caption": "复合操作丢失一次增量",
+            "cards": [
+              {
+                "value": "2",
+                "detail": "目标",
+                "active": false
+              },
+              {
+                "value": "1",
+                "detail": "实际",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "",
+          "output": "42\n1\n"
+        }
+      ]
+    }
+  ]
+}

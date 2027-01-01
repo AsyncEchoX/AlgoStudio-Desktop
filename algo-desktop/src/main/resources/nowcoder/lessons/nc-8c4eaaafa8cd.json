@@ -1,0 +1,181 @@
+{
+  "prompt": "输入一个启动场景，ok 表示全部成功，refresh 表示刷新上下文失败，runner 表示启动任务失败，none 表示没有启动任务。输出本次经过的关键阶段，省略框架事件名称的公共前后缀。",
+  "idea": "main 通常调用 SpringApplication.run。框架准备监听器和运行环境，处理配置后创建应用上下文，执行初始化器，加载主要 Bean 定义。Prepared 位于加载主要定义之后、调用 refresh 之前。",
+  "proof": "刷新阶段会继续解析配置、注册其他定义、创建非懒加载的单例等。成功返回后发布 Started，再调用 ApplicationRunner 和 CommandLineRunner。启动任务顺利完成后才发布 Ready。",
+  "complexity": "如果运行过程中出现未处理的失败，Spring Boot 会尝试通知失败监听器。示例把失败简化为记录 Failed 并停止。刷新失败时还没有 Started，启动任务失败时则已有 Started，但没有 Ready。",
+  "boundary": "纯 Java 记录一个典型启动过程的关键顺序，不加载 Spring 依赖。示例省略可用性状态事件、Web 服务器事件与资源关闭过程。Ready 也不能代替对外部依赖和业务健康情况的持续检查。",
+  "form": "解答要点",
+  "reference": "https://docs.spring.io/spring-boot/reference/features/spring-application.html",
+  "examples": [
+    {
+      "language": "JAVA",
+      "variant": "",
+      "code": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        var in = new Scanner(System.in);\n        String scenario = in.next();\n        var events = new ArrayList<String>();\n        events.add(\"Starting\");\n        events.add(\"EnvironmentPrepared\");\n        events.add(\"ContextInitialized\");\n        events.add(\"Prepared\");\n        events.add(\"refresh\");\n        if (scenario.equals(\"refresh\")) {\n            events.add(\"Failed\");\n        } else {\n            events.add(\"Started\");\n            if (!scenario.equals(\"none\")) events.add(\"run\");\n            events.add(scenario.equals(\"runner\") ? \"Failed\" : \"Ready\");\n        }\n        System.out.println(String.join(\" \", events));\n    }\n}\n",
+      "steps": [
+        {
+          "line": 8,
+          "title": "启动应用",
+          "text": "输入 runner，表示稍后有一项启动任务会失败。",
+          "picture": {
+            "caption": "启动应用",
+            "cards": [
+              {
+                "value": "状态",
+                "detail": "Starting",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 9,
+          "title": "准备运行环境",
+          "text": "加载并整理环境属性，后续创建上下文时会使用。",
+          "picture": {
+            "caption": "准备运行环境",
+            "cards": [
+              {
+                "value": "阶段",
+                "detail": "环境就绪",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 10,
+          "title": "初始化上下文",
+          "text": "上下文已创建，初始化器已被调用。",
+          "picture": {
+            "caption": "初始化上下文",
+            "cards": [
+              {
+                "value": "阶段",
+                "detail": "上下文初始化",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 11,
+          "title": "加载主要定义",
+          "text": "此时尚未开始刷新和创建全部非懒加载单例。",
+          "picture": {
+            "caption": "加载主要定义",
+            "cards": [
+              {
+                "value": "事件",
+                "detail": "Prepared",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 12,
+          "title": "刷新上下文",
+          "text": "本例刷新成功，可以进入下一阶段。",
+          "picture": {
+            "caption": "刷新上下文",
+            "cards": [
+              {
+                "value": "刷新",
+                "detail": "成功",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 16,
+          "title": "发布已启动事件",
+          "text": "Started 出现在启动任务之前。",
+          "picture": {
+            "caption": "发布已启动事件",
+            "cards": [
+              {
+                "value": "已启动",
+                "detail": "是",
+                "active": true
+              },
+              {
+                "value": "就绪",
+                "detail": "否",
+                "active": false
+              }
+            ]
+          }
+        },
+        {
+          "line": 17,
+          "title": "执行启动任务",
+          "text": "runner 场景在这里出现未处理异常。",
+          "picture": {
+            "caption": "执行启动任务",
+            "cards": [
+              {
+                "value": "任务",
+                "detail": "失败",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 18,
+          "title": "记录失败",
+          "text": "启动没有顺利结束，追加 Failed。",
+          "picture": {
+            "caption": "记录失败",
+            "cards": [
+              {
+                "value": "末事件",
+                "detail": "Failed",
+                "active": true
+              }
+            ]
+          }
+        },
+        {
+          "line": 20,
+          "title": "查看事件顺序",
+          "text": "输出中包含 Started 和 run，没有 Ready。",
+          "picture": {
+            "caption": "查看事件顺序",
+            "cards": [
+              {
+                "value": "已启动",
+                "detail": "是",
+                "active": false
+              },
+              {
+                "value": "已就绪",
+                "detail": "否",
+                "active": true
+              }
+            ]
+          }
+        }
+      ],
+      "checks": [
+        {
+          "input": "runner\n",
+          "output": "Starting EnvironmentPrepared ContextInitialized Prepared refresh Started run Failed\n"
+        },
+        {
+          "input": "none\n",
+          "output": "Starting EnvironmentPrepared ContextInitialized Prepared refresh Started Ready\n"
+        },
+        {
+          "input": "ok\n",
+          "output": "Starting EnvironmentPrepared ContextInitialized Prepared refresh Started run Ready\n"
+        },
+        {
+          "input": "refresh\n",
+          "output": "Starting EnvironmentPrepared ContextInitialized Prepared refresh Failed\n"
+        }
+      ]
+    }
+  ]
+}
